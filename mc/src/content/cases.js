@@ -5,8 +5,9 @@ import c2 from "./case2.js";
 import c3 from "./case3.js";
 import c4 from "./case4.js";
 import c5 from "./case5.js";
+import c6 from "./case6.js";
 
-export const CASES = [c1, c2, c3, c4, c5];
+export const CASES = [c1, c2, c3, c4, c5, c6];
 export const caseById = (id) => CASES.find((c) => c.id === id);
 
 // A count in words, for the headings that say how many cases there are.
