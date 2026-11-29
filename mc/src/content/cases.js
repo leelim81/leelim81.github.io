@@ -1,8 +1,14 @@
-// The four worked cases, in the order the plan uses them.
+// The worked cases. The first four are the ones the plan uses, in plan order.
+// The rest are other kinds of case a panel might ask. Each of those is marked "extra".
 import c1 from "./case1.js";
 import c2 from "./case2.js";
 import c3 from "./case3.js";
 import c4 from "./case4.js";
+import c5 from "./case5.js";
 
-export const CASES = [c1, c2, c3, c4];
+export const CASES = [c1, c2, c3, c4, c5];
 export const caseById = (id) => CASES.find((c) => c.id === id);
+
+// A count in words, for the headings that say how many cases there are.
+const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
+export const caseCountWord = () => WORDS[CASES.length] || String(CASES.length);
