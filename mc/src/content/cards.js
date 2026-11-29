@@ -30,6 +30,7 @@ export const CARDS = [
   c("frame", "answers", "The three answers to any request for your team.", ["Fund it.", "Not now, with a date and a trigger.", "Not ours, with something useful to take away."], "Never silence."),
   c("frame", "intake", "What a build needs before it starts.", ["A named owner who answers for the number.", "A number it should move.", "Data you can use.", "A path to production."], "The owner is the sponsor for a business build, and you for platform work."),
   c("frame", "four", "What does four mean in your portfolio?", "Four funded pieces of work at a time. Today that is three builds and one spike.", "A fifth starts when one finishes or stops. Count each person once."),
+  c("frame", "gates", "The two gates of a co-build with a customer.", ["Gate 1, at week two: an owner, a number, and data in hand.", "Gate 2, at week eight: the number moved, and the route to production is agreed."], "The first gate is the cheapest stop there is. It comes before the pod starts."),
 
   // ---- payments ----
   c("pay", "decides", "Who approves or declines a card payment?", "The issuer, which is the cardholder's bank.", "The network routes the request and can supply a risk score. Say \"we supply the score, and the bank keeps the decision\"."),
@@ -46,6 +47,11 @@ export const CARDS = [
   c("pay", "token", "What is tokenization?", "The card number is replaced by a token that only works in one context, such as one device or one merchant.", "Stolen tokens are worth much less than stolen card numbers."),
   c("pay", "sg-scams", "Singapore scam figures for 2025.", "37,308 cases and about SGD 913 million lost.", "Down from 51,501 cases and about SGD 1.1 billion in 2024."),
   c("pay", "self", "What share of Singapore scams involve a transfer the victim made?", "78.8% in the first half of 2025.", "That is why device and identity checks miss them."),
+  c("pay", "agent3", "Three questions for a payment made by an AI agent.", ["Is it a known agent?", "Did the customer authorize this?", "Did the agent stay inside it?"], "With a person there is one question: was it you?"),
+  c("pay", "agent4", "A bank's four answers to an agent payment.", ["Approve.", "Approve with a narrower limit.", "Ask the customer to confirm.", "Decline."], "Four answers, not two."),
+  c("pay", "agentwrong", "Three kinds of wrong agent purchase.", ["Not the customer at all.", "Outside what was authorized.", "Inside it, and unwanted."], "Three different labels. Only the first trains the fraud score."),
+  c("pay", "authitems", "What does a standard authorization carry about a purchase?", "The amount and the merchant, not the items.", "So the merchant checks the cart, and you check the money."),
+  c("pay", "trust5", "The five parts of the published trust frame for agent payments.", ["Identity.", "Intent.", "Controls.", "Trusted execution.", "Intelligence."], "The risk layer is the fifth, and it reads the other four."),
 
   // ---- models at scale ----
   c("model", "skew", "What is training-serving skew, and the fix?", "A feature is computed one way in training and another way in serving. The fix is one definition, computed once, with the served values logged for training.", "That fixes the logic skew. The timing skew needs a second time on each value: when a live model could first read it."),
@@ -69,6 +75,11 @@ export const CARDS = [
   c("model", "three", "A model is good offline and bad in production. Three causes to check, in order.", ["Skew between training and serving.", "Leakage through time.", "Drift after training."]),
   c("model", "registry", "What does a model registry record?", ["The version and its metrics.", "The data and feature versions it was trained on.", "Who approved it, and its status."]),
   c("model", "fresh", "How fresh does a feature need to be?", "Decide for each feature. Most can be a day old. A few, such as counts in the last hour, need seconds.", "Streaming costs more to run, so keep that list short."),
+  c("model", "lift", "Redemption and lift: what is the difference?", "Redemption counts everyone who buys with the offer. Lift counts only the people who buy because of it.", "At a 4% base rate and a 10% lift, 11 redemptions hold 1 extra purchase."),
+  c("model", "arm", "A rule of thumb for the size of each arm in a test.", "16 times p times (1 minus p), over the lift squared.", "A 4% base rate and a lift of 0.4 points need about 38,000 in each arm."),
+  c("model", "assign", "Why read an experiment by assignment, and not by who redeemed?", "Customers who redeem chose themselves. The assignment was random.", "It still works when nobody tells you who saw the offer."),
+  c("model", "uplift", "What does an uplift model predict, and what does it train on?", "The chance of buying with the offer, minus the chance without it. It trains on a random slice only.", "The cost follows who buys. The gain follows who changes."),
+  c("model", "ruleof3", "No failures in n trials. What is the highest failure rate that still fits?", "About 3 over n.", "No wrong action in 3,000 cases shows a rate under about 0.1%."),
 
   // ---- Spark ----
   c("spark", "shuffle", "What is a shuffle, and why does it hurt?", "Rows with the same key are moved between machines so they can meet, for a join or a group by.", "It uses the network and the disk. It is the main cost of a big job."),
@@ -105,6 +116,8 @@ export const CARDS = [
   c("parts", "bar", "The security bar you draw under every diagram.", ["Roles with least privilege.", "Keys you control.", "An audit log.", "A private network.", "Where the data lives."], "AWS examples: IAM, KMS, CloudTrail, VPC with PrivateLink, and one Region for each market."),
   c("parts", "plink", "How does a bank reach your scoring service?", "Over a private connection, with no route over the public internet.", "Examples: private circuits, a VPN, or AWS PrivateLink."),
   c("parts", "afd", "Which managed service should you not design on, and why?", "Amazon Fraud Detector. It closed to new customers on 7 November 2025.", "Say it only if a managed fraud service comes up."),
+  c("parts", "wfagent", "A workflow with an agent inside: who owns what?", ["The workflow: state, deadlines, and what happens next.", "The agent: reading and judgment.", "The gateway: limits on every action."], "The model never sets an amount, a date, or a reason code."),
+  c("parts", "undo", "Two questions that decide what an agent may do alone.", ["Can it be undone?", "Who loses if it is wrong?"], "Small and undoable: alone, inside limits. A refusal: always a person."),
 
   // ---- rules and residency ----
   c("rules", "rbi", "India's rule on payment data.", "A central bank circular of 6 April 2018 requires payment system data to be stored only in India."),
@@ -115,6 +128,10 @@ export const CARDS = [
   c("rules", "feat", "FEAT: the four principles.", "Fairness, Ethics, Accountability, and Transparency."),
   c("rules", "srf", "Singapore's Shared Responsibility Framework.", "In force from 16 December 2024. It sets duties on financial institutions and telcos for phishing scams.", "It does not cover payments that the customer authorized. Bank duties include a 12-hour cooling period and fraud surveillance."),
   c("rules", "moves", "Under residency rules, what stays and what moves?", "Raw data, features, and scoring stay in the market. Approved aggregates and model artifacts move."),
+  c("rules", "masdates", "When do Singapore's guidelines on AI risk take effect?", "7 October 2027 for oversight, the inventory, and materiality. 7 October 2028 for the life cycle controls."),
+  c("rules", "agents4", "Singapore's national framework for agents: its four parts.", ["Assess and bound the risks up front.", "Make people accountable.", "Add technical controls.", "Tell and train the end user."], "Launched on 22 January 2026. The fourth part is the one teams forget."),
+  c("rules", "register", "The first thing to build for governance, and why.", "A register of every model and agent, with an owner and a tier.", "You can't govern what you can't list."),
+  c("rules", "pack", "The one rule that joins governance to delivery.", "No complete evidence pack, no release.", "The pipeline writes the evidence, and the pipeline enforces the rule."),
 
   // ---- your numbers ----
   c("you", "team", "The team you built.", "15 people, all hired by you, with three managers reporting to you. You founded the unit in November 2023."),

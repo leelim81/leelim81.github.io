@@ -63,7 +63,7 @@ export const SESSIONS = [
       { kind: "todo", id: "s5-mock", title: "Run the mock panel on an unseen prompt, standing, with a pen", href: "#/drills/mock", meta: "25 min, then score" },
       { kind: "video", ref: "3PRJjNaqcdY" },
       { kind: "todo", id: "s5-mine", title: "Present your own case: three minutes, then ten, with the picture", href: "#/mine", meta: "20 min" },
-      { kind: "todo", id: "s5-close", title: "Say the two-minute close of each case against the clock", href: "#/cases", meta: "10 min" },
+      { kind: "todo", id: "s5-close", title: "Say the two-minute close of the four cases in your plan, against the clock", href: "#/cases", meta: "10 min" },
       { kind: "todo", id: "s5-missed", title: "A last recall round. Missed cards come up first", href: "#/drills/recall", meta: "5 min" },
     ],
   },
@@ -78,7 +78,7 @@ export const WARMUP = [
 
 export const DAY = [
   { id: "d-names", text: "Learn the six names, and how to say each one." },
-  { id: "d-closes", text: "Read your four two-minute closes once. Nothing new today." },
+  { id: "d-closes", text: "Read the two-minute closes of the four cases in your plan once. Nothing new today." },
   { id: "d-numbers", text: "Say your own numbers aloud: 15, 100 and 30, SGD 6 million, 40%, 50, and 20." },
   { id: "d-kit", text: "Pack two whiteboard markers, a notebook, and a photo ID for the front desk." },
   { id: "d-early", text: "Arrive 20 minutes early. Use the time to slow down, not to cram." },
