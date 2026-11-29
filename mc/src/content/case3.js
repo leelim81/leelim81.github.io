@@ -39,12 +39,12 @@ export default {
   recommend: "B for the first release. Then earn more autonomy with evidence: widen the question set, then allow suggested actions, then consider the customer channel.",
   diagrams: [
     {
-      intro: "Eight boxes. Draw the loop first: a person, an agent, and a model. Then the tools behind one gateway, and the data they read. Finish with what makes it safe: guardrails, identity, one customer for each session, evals, and the person who sends the answer.",
+      intro: "Nine boxes. Draw the loop first: a person who signs on, an agent, and a model. Then the tools behind one gateway, and the data they read. Finish with what makes it safe: guardrails, the person's identity carried down to the data, one customer for each session, evals, and the person who sends the answer.",
       spec: {
         id: "insights-agent",
         title: "A constrained insights assistant, with the controls outside the model",
         layers: [
-          { label: "People", nodes: ["user"] },
+          { label: "People", nodes: ["user", "idp"] },
           { label: "Reason", nodes: ["agent"] },
           { nodes: ["gr", "llm", "gw"] },
           { label: "Tools", nodes: ["kb", "met"] },
@@ -52,6 +52,7 @@ export default {
         ],
         nodes: {
           user: { t: "Account manager", s: "picks the customer, asks, edits, sends", k: "human", at: 1 },
+          idp: { t: "Sign-on and identity", s: "(IAM Identity Center, AgentCore Identity)", at: 1 },
           agent: { t: "Agent runtime", s: "(AgentCore Runtime)", at: 1 },
           gr: { t: "Guardrails", s: "(Bedrock Guardrails)", at: 4 },
           llm: { t: "Model", s: "(Amazon Bedrock)", at: 1 },
@@ -61,24 +62,26 @@ export default {
           data: { t: "Documents and data marts", s: "(S3, Lake Formation)", k: "store", at: 3 },
         },
         edges: [
-          { a: "user", b: "agent", at: 1, n: 1 },
-          { a: "agent", b: "llm", at: 1, n: 2 },
-          { a: "agent", b: "gw", at: 2, n: 3 },
+          { a: "user", b: "idp", at: 1, n: 1 },
+          { a: "user", b: "agent", at: 1, n: 2 },
+          { a: "agent", b: "llm", at: 1, n: 3 },
+          { a: "agent", b: "gw", at: 2, n: 4 },
           { a: "gw", b: "kb", at: 2 },
-          { a: "gw", b: "met", at: 2, n: 4 },
+          { a: "gw", b: "met", at: 2, n: 5 },
           { a: "kb", b: "data", at: 3 },
-          { a: "met", b: "data", at: 3, n: 5 },
+          { a: "met", b: "data", at: 3, n: 6 },
+          { a: "idp", b: "data", at: 3, dash: true, via: "right" },
           { a: "gr", b: "llm", at: 4 },
-          { a: "agent", b: "user", at: 6, n: 6, dash: true },
+          { a: "agent", b: "user", at: 6, n: 7, dash: true },
         ],
         base: [
           { t: "Identity and scope: the person signs on and picks one customer for the session. The gateway pins that customer on every tool call, and the data layer filters rows by the person's own identity.", at: 3 },
           { t: "Evals and audit: a golden question set on frozen data gates every release. Every prompt, tool call, draft, and final note is logged in a governed store.", at: 5 },
         ],
         steps: [
-          "Start with the loop. A person picks the customer and asks, the agent runtime runs the session, and the agent calls a model.",
+          "Start with the loop. A person signs on, picks the customer, and asks. The agent runtime checks who they are and runs the session, and the agent calls a model.",
           "Give the agent tools through one gateway: a search over documents, and a metrics tool for numbers. The model chooses a metric and its filters. It does not write free SQL, and it does not choose the customer: the gateway pins the one the person picked.",
-          "Now the part that keeps customers apart. The metrics tool reads the marts under the person's own identity, and the data layer filters the rows. One session holds one customer, so two banks can't mix. The search index is a copy, so it holds only material that every account manager may read. Say it aloud: entitlements live in the data, and the customer is a session setting, not a model choice.",
+          "Now the part that keeps customers apart. Draw the dashed line from sign-on down to the data. An agent calls its tools as itself unless you pass the person's authority on. So the metrics tool runs each query on the person's behalf, and the data layer filters the rows. One session holds one customer, so two banks can't mix. The search index is a copy, so it holds only material that every account manager may read. Say it aloud: entitlements live in the data, and the customer is a session setting, not a model choice.",
           "Add guardrails on the way in and on the way out: prompt attacks, personal data, off-topic requests, and a grounding check on the answer. Figures get an exact check in code, because the model never types a number: the system fills each one from the tool result.",
           "Add evals and audit under everything. A golden set of questions, run on frozen data with a fixed date, decides whether a release ships.",
           "Close with the person. The draft goes back to the account manager, beside the tool's own table of numbers. They edit, mark it final, and send. That is your ladder of autonomy: the agent drafts, and a person delivers.",
@@ -86,9 +89,15 @@ export default {
       },
       notes: {
         user: "An internal account manager, signed in through the company's sign-on. They pick one customer for the session, then ask from a chat screen, or from a plug-in to the chat tool they already use. About 300 of them in the first release. The same person is the last check: they see the draft beside the tool's own table of numbers, with sources. They edit in that screen and mark the note final. The final text is logged beside the draft, so their edits become new eval cases.",
+        idp: {
+          what: "The company's sign-on for people, and a separate identity for the agent. The person's token says who is asking. The agent's identity says which software is acting. As an AWS example, IAM Identity Center signs people in and can carry a person's identity through to Lake Formation, and AgentCore Identity gives the agent an identity of its own.",
+          why: "Signing the person in is only half of it. A runtime checks the person on the way in, but it calls its tools as itself unless you pass the person's authority on. So the tool acts on the person's behalf, with a token that names both the person and the agent, and the data layer sees who is asking. Without that, every query runs as one powerful service account, and the row rules can't tell people apart. Tokens are short-lived, and they never enter a prompt or a log.",
+          alt: "One service account for the agent, with a customer filter added in the tool's own code. It works in a demo, and it is one bug away from a leak.",
+          eq: "Your identity provider, with a token exchange so that a tool acts on a person's behalf.",
+        },
         agent: {
           what: "Runs the agent loop for one session, isolated from every other session.",
-          why: "Session isolation and managed scaling, without building a runtime.",
+          why: "Session isolation and managed scaling, without building a runtime. It checks the person's token on every request, and it has an identity of its own.",
           alt: "Your own containers on Kubernetes, if the platform team has a standard.",
           eq: "An agent framework running on Kubernetes.",
         },
@@ -99,7 +108,7 @@ export default {
         },
         llm: { what: "The language model, called through one managed gateway.", why: "You can change the model without changing the application.", eq: "The company's model gateway, or another provider's API." },
         gw: {
-          what: "The single door to every tool. A policy engine allows or denies each tool call before it runs, and it pins the session's customer on every call.",
+          what: "The single door to every tool. A policy engine allows or denies each tool call before it runs, and it pins the session's customer on every call. It knows which agent is calling, and on whose behalf.",
           why: "Deterministic rules outside the model. The agent cannot talk its way past them. A pasted customer email is untrusted text, and it can't change the customer, the tools, or the access.",
           eq: "An API gateway with a policy engine in front of your tools.",
         },
@@ -143,9 +152,10 @@ export default {
       h: "Your four checks",
       points: [
         "Authenticate: the person signs on, and the agent has an identity of its own. The agent's identity reaches the tools. The person's identity reaches the data. A call needs both.",
+        "Signing in is not enough. An agent calls its tools as itself unless you pass the person's authority on. Do that on purpose, and prove it: two people, the same question, different rows.",
         "Authorize: a policy decides each tool call and pins the session's customer, and the data layer filters the rows.",
         "Assess: evals before every release, and on live traffic.",
-        "Account: a full trail of prompts, tool calls, drafts, and final notes, in a governed store with access by role and a retention period.",
+        "Account: a full trail of prompts, tool calls, drafts, and final notes, in a governed store with access by role and a retention period. Each line names the person, the agent, and the customer.",
       ],
     },
     {
@@ -197,7 +207,7 @@ export default {
     risks: [
       { l: "D", name: "Drift and staleness", text: "Metric definitions and documents change. Give each one an owner, and rerun the evals on a schedule." },
       { l: "R", name: "Regulation and privacy", text: "Customer data, and the bank customers' own duties for third-party AI. Keep data in region, and keep the evidence. The cache, the log, and the eval set are copies of customer data, so each gets the access rule of its source. The search index is a copy too, so it holds only material that every account manager may read." },
-      { l: "I", name: "Integration is slow", text: "Access to the data marts and to sign-on. Named owners and dates in week one." },
+      { l: "I", name: "Integration is slow", text: "Access to the data marts and to sign-on. Named owners and dates in week one. Ask how fast a change in account coverage reaches the access rules: that lag is the exposure when a person moves team." },
       { l: "F", name: "Frontline resistance", text: "Account managers fear being replaced or blamed. Position it as a draft that they own." },
       { l: "T", name: "Trust", text: "One wrong number, and people stop using it. Show sources, and say \"I don't have that\" when the data is missing." },
       { l: "S", name: "Scale and cost", text: "Token spend grows quietly. Cache the fixed part of the prompt, route simple questions to a small model, and set a budget per answer. A cached answer is a copy of customer data, so its key includes the person, the customer, and the data date." },
@@ -205,6 +215,7 @@ export default {
     gates: [
       "The golden set passes the agreed bar.",
       "Red-team tests show no leak across customers, including a person who covers two banks.",
+      "The same question from two people with different access returns different rows, and the log names the person on each query.",
       "The risk tier and the human review step are signed off.",
       "Prompts, tools, and model versions are under change control.",
       "The log and the eval set follow the access rules of the data they copy.",
@@ -219,6 +230,7 @@ export default {
     { q: "What if a document contains hidden instructions?", a: "Everything the agent retrieves is treated as data. It can't change which tools the agent may call, because a policy outside the model decides that. I'd add injection cases to the red-team set. And in this release the agent has no tool that sends anything outside the company." },
     { q: "Three months is fixed. What do you cut?", a: "Scope, not safety. One region, the top 20 questions, read-only, and internal users. I'd keep the evals, the access rules, and the audit trail, because those let us widen it afterwards without starting again." },
     { q: "An account manager covers two banks. What stops the agent from putting one bank's numbers in a note for the other?", a: "Row filters alone wouldn't, because that person may see both. So the customer is a session setting, not a model choice. The person picks the customer at the start, the gateway pins it on every tool call, and the draft shows the customer's name. One session holds one customer. I'd put this exact case in the red-team set. How many customers does one account manager cover here?" },
+    { q: "The agent runs as a service account. How does the data layer know who is asking?", a: "It wouldn't, and that is the trap. A runtime checks the person on the way in, but by default it calls its tools as itself. So the metrics tool runs each query on the person's behalf: their token is exchanged for one that names both the person and the agent, and the data layer filters the rows for that person. I'd prove it with a test: two people, the same question, different rows." },
     { q: "The tool returns 4.2 and the draft says 2.4. What catches that in production?", a: "Nothing should need to, because the model doesn't type the figure. It writes a slot, and the system fills it from the tool result. As a second line, code compares every number in the draft with the tool results and flags any that don't match. The account manager sees the tool's own table beside the draft. A grounding filter alone wouldn't do, because it scores against a threshold." },
     { q: "Your golden answers come from live data. What happens when the data refreshes?", a: "They would go stale, and the gate would fail for no reason or pass by luck. So the golden set runs on a frozen, masked copy of the marts, with the date pinned. A failure then always means the agent changed. I score the tool call and the figures exactly. On live traffic the check is different: every figure in a note must match a tool result." },
     { q: "Banks will ask how they compare with their peers.", a: "They will, and that is the one answer that crosses customers by design. So a benchmark is its own approved metric, over a table that is already aggregated, with a minimum group size so that no single bank shows through. The agent never builds a comparison from other banks' rows. If the group is too small, it says so. What minimum group size does your data office use?" },

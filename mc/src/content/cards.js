@@ -117,6 +117,7 @@ export const CARDS = [
   c("parts", "plink", "How does a bank reach your scoring service?", "Over a private connection, with no route over the public internet.", "Examples: private circuits, a VPN, or AWS PrivateLink."),
   c("parts", "afd", "Which managed service should you not design on, and why?", "Amazon Fraud Detector. It closed to new customers on 7 November 2025.", "Say it only if a managed fraud service comes up."),
   c("parts", "wfagent", "A workflow with an agent inside: who owns what?", ["The workflow: state, deadlines, and what happens next.", "The agent: reading and judgment.", "The gateway: limits on every action."], "The model never sets an amount, a date, or a reason code."),
+  c("parts", "deputy", "A person signs in to an agent. Whose identity do its tool calls carry?", "The agent's own, unless you pass the person's authority on.", "Pass it on purpose, down to the data. Then prove it: two people, the same question, different rows."),
   c("parts", "undo", "Two questions that decide what an agent may do alone.", ["Can it be undone?", "Who loses if it is wrong?"], "Small and undoable: alone, inside limits. A refusal: always a person."),
 
   // ---- rules and residency ----
