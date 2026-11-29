@@ -128,7 +128,7 @@ export function kitView(root) {
         [
           "Batch first. Real time has to earn its cost with a decision that is waiting.",
           "Managed first. Run it yourself only when you need control of latency, cost, or a company standard.",
-          "One definition of a feature, served two ways. That removes the skew between training and serving.",
+          "One definition of a feature, computed once, and kept two ways: online for scoring, offline for training. Log the values you served.",
           "Every arrow needs a budget or a schedule. Say the milliseconds or the hour.",
           "Name the component first, and a product only as an example. A box that says \"event stream\" survives any stack.",
           "Nine boxes or fewer. If a box does not change the answer, move it to the bar underneath.",
