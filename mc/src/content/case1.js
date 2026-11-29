@@ -8,7 +8,7 @@ export default {
   prompt:
     "A bank in one of our markets has a scam problem. Its customers are being tricked into making payments themselves, and the bank's fraud tools miss it. They want a real-time scam risk score from us. You have this team. Walk us through how you'd approach it.",
   first:
-    "I'd treat this as three loops. A real-time loop that scores each payment in milliseconds. A learning loop that retrains from history. A label loop that brings confirmed scam reports back. We supply the score and the reasons. The bank keeps the decision.",
+    "I'd treat this as three loops. A real-time loop that scores each payment in milliseconds. A learning loop that retrains from what the real-time loop logged. A label loop that brings confirmed scam reports back. We supply the score and the reasons. The bank keeps the decision.",
   insight: {
     title: "The line that shows you understand the problem",
     text: "A scam is not fraud. In fraud, someone else uses the customer's credentials, so authentication signals help. In a scam, the real customer approves the payment, so the signal moves to the payee, the pattern, and the context.",
@@ -39,7 +39,7 @@ export default {
   recommend: "Go with B now, and shape C as the phase-two bet. B reuses the platform, ships in months, and gives the bank a number it can act on.",
   diagrams: [
     {
-      intro: "Nine boxes. Draw the top three rows first: they are the real-time loop, and they answer the question the panel asked. The next two rows keep the features fresh and run the learning loop. The label loop is slow and starts at the bank, so it goes in the bar underneath.",
+      intro: "Nine boxes. Draw the top three rows first: they are the real-time loop, and they answer the question the panel asked. The next two rows keep the features fresh and run the learning loop. One rule joins the two: each feature is computed once, the service logs the values it used, and training reads that log. The label loop is slow and starts at the bank, so it goes in the bar underneath.",
       spec: {
         id: "scam-score",
         title: "Real-time scam scoring, with a loop that learns",
@@ -48,7 +48,7 @@ export default {
           { label: "Score in milliseconds", nodes: ["svc"] },
           { nodes: ["on", "ep"] },
           { label: "Keep features fresh", nodes: ["kin", "fl"] },
-          { label: "Learn", nodes: ["lake", "train"] },
+          { label: "Learn from what was served", nodes: ["lake", "train"] },
           { nodes: ["reg"] },
         ],
         nodes: {
@@ -78,8 +78,8 @@ export default {
         steps: [
           "Start with who asks and who decides. The bank sends each payment to our scoring service, and gets back a score with reasons. Say it aloud: the bank keeps the decision.",
           "Inside the budget, the service does two things: it reads fresh features by key, and it calls the model. Write the milliseconds on each arrow.",
-          "Fresh behavior matters most for scams. Every scored event goes onto a stream, a stream job keeps rolling counts for each card and each payee, and those land back in the online features.",
-          "The same stream fills the lake. A training pipeline builds point-in-time features from it, then trains and backtests.",
+          "Fresh behavior matters most for scams. The service puts every scored event on a stream, with the feature values it used and the score. A stream job reads it, keeps rolling counts for each card and each payee, and writes them to the online features. That job is the only place those features are computed.",
+          "The same stream fills the lake, so the lake holds every payment with its features as the model saw them. The training pipeline joins that log to the labels, then trains and backtests. It does not rebuild the features, so nothing is computed twice.",
           "A registry holds each version, and only an approved version reaches the endpoint. Draw that arrow dashed, because it is a release, not a request.",
           "Write the bar underneath. Start with the label loop: confirmed scam reports arrive days to weeks late. Then what answers when the model is slow, what you watch, and how the bank connects.",
         ],
@@ -87,14 +87,14 @@ export default {
       notes: {
         bank: "The bank that issued the card. It sends the payment for a score inside its own authorization flow, then approves, steps up, or declines. You never decide for it. The first release covers card payments. Bank transfers follow in phase two. The bank also owns the label loop: its confirmed scam reports and disputes arrive days to weeks late. That feed is usually the slowest dependency, so name an owner and a date in week one.",
         svc: {
-          what: "Receives the request, reads features, applies hard rules such as a list of known mule payees, calls the model, and returns a score with reason codes.",
+          what: "Receives the request, reads features, applies hard rules such as a list of known mule payees, calls the model, and returns a score with reason codes. After it answers, it logs the event, the feature values it used, and the score.",
           why: "One place to enforce the latency budget and the fallback. If the model times out, the service answers with the rules alone.",
           alt: "Calling the model straight from the payment switch. It leaves no room for rules, features, or a fallback.",
           eq: "Any low-latency service on Kubernetes.",
         },
         on: {
-          what: "Returns the latest feature values for a card or a payee in milliseconds.",
-          why: "The same feature definitions feed training and serving, which prevents skew between the two.",
+          what: "Returns the latest feature values for a card or a payee in milliseconds. Fast features arrive from the stream job. Slow ones, such as a 90-day profile of a payee, arrive from a nightly batch job.",
+          why: "Each feature has one job that computes it, and it is read here by key. The service logs the values it reads, so training sees what the model saw. A long window that must also be fresh is split in two: a nightly total, and a count for today. The service adds them.",
           alt: "A key-value store or a cache that you run yourself, such as DynamoDB or ElastiCache. Faster to tune, and more to own.",
           eq: "Redis, Aerospike, or Cassandra, or the online side of your own feature store.",
         },
@@ -105,23 +105,25 @@ export default {
           eq: "KServe, Triton, or an in-house serving platform.",
         },
         kin: {
-          what: "Carries every scored event to the stream job and to the lake.",
-          why: "It decouples scoring from everything downstream, so a slow consumer never slows a payment.",
+          what: "Carries every scored event, with the features it used and the score, to the stream job and to the lake.",
+          why: "It decouples scoring from everything downstream, so a slow consumer never slows a payment. One stream with two readers is fine: one computes, and one stores. One feature with two implementations is the thing to avoid.",
           eq: "Kafka. On AWS, that is also available as Amazon MSK.",
         },
         fl: {
-          what: "Keeps rolling features fresh: counts and sums for each card and each payee over the last minutes and hours.",
+          what: "Keeps rolling features fresh: counts and sums for each card and each payee over the last minutes and hours. It is the only place those features are computed.",
           why: "Scam patterns show up in the last few minutes, not in last night's batch.",
+          alt: "A second job that rebuilds the same features from the lake for training. Two implementations of one feature drift apart, and you pay for the compute twice.",
           eq: "Flink, or Spark Structured Streaming.",
         },
         lake: {
-          what: "Every event and, later, every label, kept as tables with a catalog.",
-          why: "One governed history for training, audits, and backtests. Confirmed scam reports join it days or weeks later, each with the date it was reported.",
+          what: "Every scored event with its features as served, and later every label, kept as tables with a catalog.",
+          why: "One governed history for training, audits, and backtests. For any score, you can show the exact inputs. Confirmed scam reports join it days or weeks later, each with the date it was reported. A new feature has no history here, so you backfill it by replaying past events through the same stream job.",
           eq: "HDFS or object storage, with Hive, Iceberg, or Delta tables.",
         },
         train: {
-          what: "Builds point-in-time features from the lake, trains, backtests on a later period, and packages the model.",
-          why: "It uses the PySpark skills the team has, and every model can be rebuilt from a code version and a data version. Scammers adapt, so the model decays. An alarm on drift starts a retrain.",
+          what: "Joins the logged features to the labels, trains, backtests on a later period, and packages the model. It does not rebuild features from raw events.",
+          why: "The model trains on the values it saw in production, so training and serving use the same numbers. It uses the PySpark skills the team has, and every model can be rebuilt from a code version and a data version. Scammers adapt, so the model decays. An alarm on drift starts a retrain.",
+          alt: "A point-in-time join against the offline side of a feature store. That is the better choice on a shared platform with many models. For one model, the log is simpler and exact.",
           eq: "Spark on Hadoop or Databricks, with Airflow and MLflow.",
         },
         reg: {
@@ -165,6 +167,7 @@ export default {
         "The payee: new to this customer, new to the network, or suddenly receiving from many first-time payers.",
         "Velocity over minutes and hours, from the stream.",
         "Signal across banks. That is what a network sees and a single bank cannot.",
+        "Each feature is computed once: fast ones in the stream job, slow ones in a nightly batch job. Never both.",
       ],
     },
     {
@@ -180,6 +183,7 @@ export default {
       points: [
         "Budget each hop and write the budget on the board.",
         "On a timeout, answer with the rules alone. A payment never waits for a model.",
+        "Log the features and the score with every decision. That log is the training set and the audit trail.",
         "Release in shadow first, then to a small slice, then widen on evidence.",
       ],
     },
@@ -189,8 +193,8 @@ export default {
     { k: "Peak load", v: "about 650 a second", how: "Ten times the average is a safe first guess. Ask for the real peak." },
     { k: "Whole-network scale, for reference", v: "about 5,000 a second on average", how: "159 billion a year divided by 31.5 million. Published peaks are near 70,000 a second." },
     { k: "Latency budget", v: "50 ms for our part", how: "Network 5, features 10, rules 5, model 15, headroom 15. The whole payment flow typically completes in under 300 ms." },
-    { k: "Stream size", v: "under 1 MB a second", how: "650 events of about 1 KB each, which is small for any event stream. As an AWS example, one Kinesis shard takes 1 MB a second, so two to four shards give headroom." },
-    { k: "Storage", v: "about 2 TB a year", how: "2 billion events of about 1 KB each, before compression." },
+    { k: "Stream size", v: "under 1 MB a second", how: "650 events of about 1 KB each: about 100 features at 8 bytes, plus the payment fields and the score. That is small for any event stream. As an AWS example, one Kinesis shard takes 1 MB a second, so two to four shards give headroom." },
+    { k: "Storage", v: "about 2 TB a year", how: "2 billion scored events of about 1 KB each, features and score included, before compression." },
     { k: "Alert budget", v: "about 5,500 a day", how: "If the bank can act on 0.1% of payments: 2 billion times 0.001, divided by 365." },
   ],
   tradeoffs: [
@@ -198,6 +202,7 @@ export default {
     { call: "Step up before you decline.", because: "The customer is real, so a false decline costs trust.", flip: "A payee on a confirmed mule list. Decline that." },
     { call: "Build on the platform that exists.", because: "The team built it and knows how it fails.", flip: "It cannot serve online features inside the budget." },
     { call: "One shared model, per-market thresholds.", because: "Labels in one market are scarce.", flip: "A market with enough labels and patterns of its own." },
+    { call: "Log the features at scoring. Do not rebuild them for training.", because: "Two implementations of one feature drift apart, and you pay for the compute twice.", flip: "A new feature with no history. Then replay past events through the same job to backfill it." },
     { call: "A managed online store first.", because: "Fewer things to run while you prove the value.", flip: "The 99th percentile misses the budget. Then move the hot features to an in-memory cache." },
   ],
   lead: {
@@ -233,6 +238,7 @@ export default {
     { q: "We already have a fraud score. Why build a separate scam model?", a: "Because the label and the signal differ. In fraud the customer did not make the payment. In a scam they did. I'd build it on the same features and serving path, and I'd only keep it if it beats the fraud score at the same false-positive rate. If it doesn't, we stop, and we've lost a few weeks." },
     { q: "Fifty milliseconds is far too generous for our flow.", a: "Then tell me the real budget and I'll rework it on the board. The levers are the same at any budget: precompute features, shrink the model, cut a network hop, and fall back to the rules on a timeout. Which hop costs you the most today?" },
     { q: "Bank labels are late and messy. Your model will learn garbage.", a: "That is the main risk, and it is why the label feed is in week one. I'd agree a label ladder with the bank, train only on windows old enough to have matured, and measure label delay as a metric of its own. If the feed isn't there by the first gate, I'd pause the build before spending the team." },
+    { q: "Your stream job computes features for scoring, and your training pipeline reads the lake. Aren't you computing the same features twice?", a: "That is the trap, and I'd design it out. Each feature has one job: the stream job for fast ones, a nightly batch for slow ones. The scoring service logs the values it used with every score, and training joins that log to the labels. Nothing is rebuilt, so training sees what the model saw. A new feature has no history, so I'd replay past events through the same job and compare the replay with live values before I trust it. How do you handle that today?" },
     { q: "These are boxes. What would you build it on?", a: "On what you already run. I drew jobs, not products: a stream, an online store, a model endpoint, a lake, and a registry. Tell me what you use for each, and I'll write your names in. Where you have nothing today, I'd choose a managed service before I'd build one." },
     { q: "This market won't let the data leave the country.", a: "Then training and scoring stay in that market, and only model code and aggregates move. If a shared model needs data that can't move, I'd train a local model and compare. I'd settle that with legal in the first three weeks, before we design around a guess." },
     { q: "False positives will hurt good customers, and the bank will blame us.", a: "Agreed, so the first release only steps up. It never declines. The bank sets the alert budget to what its team can handle, we track approval rate as the bodyguard, and the rollback criteria are written down before go-live." },
@@ -240,5 +246,5 @@ export default {
     { q: "The team is already full. What stops to make room for this?", a: "I'd bring that to the leads with numbers, not decide it alone. This needs six people for five months. I'd look at what is in flight without a named sponsor or a path to production, and pause one of those in the open, with a date to review it." },
   ],
   summary:
-    "The bank's customers are being tricked into approving payments, so this is a scam problem, not a fraud problem, and the usual authentication signals don't help. I'd build a dedicated scam score on the platform you already run. In real time, a scoring service fetches fresh features, applies hard rules, calls a small explainable model, and returns a score with reason codes inside a budget of about 50 milliseconds. The bank keeps the decision, and for scams we step up before we decline. Behind that, every event feeds a stream for rolling features and a lake for training, and confirmed scam reports flow back as labels, late, so we train on matured windows and validate on later data. I'd run it in four phases over about five months: map the data and labels, make a baseline that has to beat the fraud score, mirror it in shadow mode, then measure it live on a slice. Success is scam value prevented, with false positives and approval rate as bodyguards. The three risks I'd manage from week one are the label feed, data residency, and trust. What I need first is a named owner at the bank for the label feed.",
+    "The bank's customers are being tricked into approving payments, so this is a scam problem, not a fraud problem, and the usual authentication signals don't help. I'd build a dedicated scam score on the platform you already run. In real time, a scoring service fetches fresh features, applies hard rules, calls a small explainable model, and returns a score with reason codes inside a budget of about 50 milliseconds. The bank keeps the decision, and for scams we step up before we decline. Behind that, every scored event goes onto a stream with the features it used. The stream keeps rolling features fresh and fills a lake that training reads, so each feature is computed once. Confirmed scam reports flow back as labels, late, so we train on matured windows and validate on later data. I'd run it in four phases over about five months: map the data and labels, make a baseline that has to beat the fraud score, mirror it in shadow mode, then measure it live on a slice. Success is scam value prevented, with false positives and approval rate as bodyguards. The three risks I'd manage from week one are the label feed, data residency, and trust. What I need first is a named owner at the bank for the label feed.",
 };
