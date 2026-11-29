@@ -79,7 +79,7 @@ export default {
         steps: [
           "Start with who asks and who decides. The bank sends each payment to our scoring service, and gets back a score with reasons. Say it aloud: the bank keeps the decision.",
           "Inside the budget, the service does two things: it reads fresh features by key, and it calls the model. Write the milliseconds on each arrow.",
-          "Fresh behavior matters most for scams. The service puts every scored event on a stream, with the feature values it used and the score. A stream job reads it, keeps rolling counts for each card and each payee, and writes them to the online features. That job is the only place those features are computed.",
+          "Fresh behavior matters most for scams. The service puts every scored event on a stream, with the feature values it used and the score. A stream job reads it, keeps counts in small time buckets for each card and each payee, and writes them to the online features. The read adds the buckets still inside the window, so a payee that goes quiet reads as zero. That job is the only place those counts are made.",
           "Two feeds fill the lake. The stream brings every payment with the features the model used. The stream job brings every value it computes, with its time, so the history is complete even for a payee that never gets another payment. The training pipeline joins the logged payments to the labels, then trains and backtests. It does not rebuild the features, so nothing is computed twice.",
           "A registry holds each version, and only an approved version reaches the endpoint. Draw that arrow dashed, because it is a release, not a request.",
           "Write the bar underneath. Start with the label loop: confirmed scam reports arrive days to weeks late. Then what answers when the model is slow, what you watch, and how the bank connects.",
@@ -94,8 +94,8 @@ export default {
           eq: "Any low-latency service on Kubernetes.",
         },
         on: {
-          what: "Returns the latest feature values for a card or a payee in milliseconds. Fast features arrive from the stream job. Slow ones, such as a 90-day profile of a payee, arrive from a nightly batch job.",
-          why: "Each feature has one job that computes it, and it is read here by key. The service logs the values it reads, so training sees what the model saw. A long window that must also be fresh is split in two: a nightly total, and a count for today. The service adds them.",
+          what: "Returns the latest feature values for a card or a payee in milliseconds. Fast features arrive from the stream job as small time buckets. Slow ones, such as a 90-day profile of a payee, arrive from a nightly batch job.",
+          why: "Each feature has one job that computes it, and it is read here by key. Latest is not the same as current: a count written at the last payment stays there when a payee goes quiet. So the service adds only the buckets still inside the window, and a quiet payee reads as zero. A long window that must also be fresh works the same way: a nightly total, and buckets for today. The service logs the values it used, so training sees what the model saw.",
           alt: "A key-value store or a cache that you run yourself, such as DynamoDB or ElastiCache. Faster to tune, and more to own.",
           eq: "Redis, Aerospike, or Cassandra, or the online side of your own feature store.",
         },
@@ -111,13 +111,13 @@ export default {
           eq: "Kafka. On AWS, that is also available as Amazon MSK.",
         },
         fl: {
-          what: "Keeps rolling features fresh: counts and sums for each card and each payee over the last minutes and hours. It is the only place those features are computed. Each value goes two ways: to the online store, and to the lake with its time.",
-          why: "Scam patterns show up in the last few minutes, not in last night's batch. The copy in the lake keeps the history complete. A value that no later payment reads would never reach the scoring log. On a feature store, one write does both. As an AWS example, SageMaker Feature Store lands a value online at once, and in its offline store within 15 minutes.",
+          what: "Keeps rolling features fresh: counts and sums in small time buckets, for each card and each payee, over the last minutes and hours. It is the only place those counts are made. Each update goes two ways: to the online store, and to the lake with its time.",
+          why: "Scam patterns show up in the last few minutes, not in last night's batch. The copy in the lake keeps the history complete. A value that no later payment reads would never reach the scoring log. On a feature store, one write does both. Two separate writes disagree when one of them fails, so write once, and compare the two sides every night. As an AWS example, SageMaker Feature Store lands a value online at once, and in its offline store within 15 minutes.",
           alt: "A second job that rebuilds the same features from the lake for training. Two implementations of one feature drift apart, and you pay for the compute twice.",
           eq: "Flink, or Spark Structured Streaming.",
         },
         lake: {
-          what: "Three things, kept as tables with a catalog: every scored event with its features as served, every feature value with the time it was true, and later every label.",
+          what: "Three things, kept as tables with a catalog, each for its retention period: every scored event with its features as served, every feature value with the time it was true, and later every label.",
           why: "One governed history for training, audits, and backtests. The scoring log is exact: for any score, you can show the inputs. The feature history is complete: it covers a new model, a model over every payee, and an investigation. Confirmed scam reports join days or weeks later, each with the date it was reported. A new feature has no history here, so you backfill it by replaying past events through the same stream job.",
           eq: "HDFS or object storage, with Hive, Iceberg, or Delta tables.",
         },
@@ -169,7 +169,8 @@ export default {
         "Velocity over minutes and hours, from the stream.",
         "Signal across banks. That is what a network sees and a single bank cannot.",
         "Each feature is computed once: fast ones in the stream job, slow ones in a nightly batch job. Never both.",
-        "Every value is kept with its time, whether or not a later payment reads it.",
+        "Every value is kept with its time, for its retention period, whether or not a later payment reads it.",
+        "A windowed feature needs a clock, not only events. The job keeps small time buckets, and the read adds the ones still inside the window.",
       ],
     },
     {
@@ -205,7 +206,7 @@ export default {
     { call: "Build on the platform that exists.", because: "The team built it and knows how it fails.", flip: "It cannot serve online features inside the budget." },
     { call: "One shared model, per-market thresholds.", because: "Labels in one market are scarce.", flip: "A market with enough labels and patterns of its own." },
     { call: "Log the features at scoring. Do not rebuild them for training.", because: "Two implementations of one feature drift apart, and you pay for the compute twice.", flip: "A new feature with no history. Then replay past events through the same job to backfill it." },
-    { call: "Keep every feature value in the lake, beside the scoring log.", because: "The log holds only what a payment read. A value that nothing reads would be lost, and a new model has no log.", flip: "Only this model ever reads these features. Then the log alone is enough." },
+    { call: "Keep every feature value in the lake, beside the scoring log.", because: "The log holds only what a payment read. A value that nothing reads would be lost, and a new model has no log. Each table has a retention period, agreed with the data office.", flip: "Only this model ever reads these features. Then the log alone is enough." },
     { call: "A managed online store first.", because: "Fewer things to run while you prove the value.", flip: "The 99th percentile misses the budget. Then move the hot features to an in-memory cache." },
   ],
   lead: {
@@ -243,6 +244,7 @@ export default {
     { q: "Bank labels are late and messy. Your model will learn garbage.", a: "That is the main risk, and it is why the label feed is in week one. I'd agree a label ladder with the bank, train only on windows old enough to have matured, and measure label delay as a metric of its own. If the feed isn't there by the first gate, I'd pause the build before spending the team." },
     { q: "Your stream job computes features for scoring, and your training pipeline reads the lake. Aren't you computing the same features twice?", a: "That is the trap, and I'd design it out. Each feature has one job: the stream job for fast ones, a nightly batch for slow ones. The scoring service logs the values it used with every score, and training joins that log to the labels. Nothing is rebuilt, so training sees what the model saw. A new feature has no history, so I'd replay past events through the same job and compare the replay with live values before I trust it. How do you handle that today?" },
     { q: "A payee gets one payment and never another. Its last feature values are never read, so they never reach your scoring log. Is that a hole?", a: "For this model, no. A training row is a scored payment, and each one carries the values it used. For everything else, yes, so the stream job also writes every value to the lake with its time. That history serves a model over every payee, a new model that has no log yet, and an investigation. One job still computes each feature. Who else reads these features today?" },
+    { q: "A payee gets five payments in ten minutes, then nothing. Two hours later a new payment arrives. What does your count say?", a: "Without care, it says five, and that is wrong. A stream job writes when a payment arrives, and silence writes nothing. So the job keeps the counts in small time buckets, and the scoring service adds only the buckets still inside the window. A payee that goes quiet reads as zero. Training reads the scoring log, so it sees the same values the model used. Which of your windows are short enough for this to bite?" },
     { q: "These are boxes. What would you build it on?", a: "On what you already run. I drew jobs, not products: a stream, an online store, a model endpoint, a lake, and a registry. Tell me what you use for each, and I'll write your names in. Where you have nothing today, I'd choose a managed service before I'd build one." },
     { q: "This market won't let the data leave the country.", a: "Then training and scoring stay in that market, and only model code and aggregates move. If a shared model needs data that can't move, I'd train a local model and compare. I'd settle that with legal in the first three weeks, before we design around a guess." },
     { q: "False positives will hurt good customers, and the bank will blame us.", a: "Agreed, so the first release only steps up. It never declines. The bank sets the alert budget to what its team can handle, we track approval rate as the bodyguard, and the rollback criteria are written down before go-live." },
