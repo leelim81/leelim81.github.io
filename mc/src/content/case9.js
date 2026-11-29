@@ -107,7 +107,7 @@ export default {
           eq: "The company's model gateway, or another provider's.",
         },
         gw: {
-          what: "The single door to every tool. A policy engine allows or denies each call before it runs: which tool, for which kind of dispute, up to what amount, and how many times today.",
+          what: "The single door to every tool. A policy engine allows or denies each call before it runs: which tool, for which kind of dispute, up to what amount, and how many times today. The agent has an identity of its own, and an approval carries the analyst's own sign-on.",
           why: "Deterministic limits outside the model. The agent can't talk its way past them, and neither can a sentence hidden in a customer's document.",
           eq: "An API gateway with a policy engine in front of your tools.",
         },
@@ -177,6 +177,7 @@ export default {
       points: [
         "A cap for each case, a cap for each day, and a cap for each merchant. The worst day has a number.",
         "Every action carries a key, so a retry can't pay twice.",
+        "The agent has an identity of its own, with these tools and nothing else. An approval carries the analyst's own sign-on.",
         "One switch sends every case back to people, and the bank holds it.",
         "A person reviews a random 5% of what the agent did alone. What they find goes into the golden set.",
       ],
