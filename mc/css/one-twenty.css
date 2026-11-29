@@ -130,6 +130,7 @@
 .dg-badge.is-now circle { fill: var(--marker); stroke: var(--marker-edge); }
 .dg-badge.is-now text { fill: var(--marker-ink); }
 .dg-lab { font: 600 9.5px var(--sans); fill: var(--faint); letter-spacing: 0.07em; text-transform: uppercase; paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; }
+.dg-lab.is-end { text-anchor: end; }
 .dg-base rect { fill: var(--desk); stroke: var(--rule-strong); stroke-width: 1; }
 .dg-base text { font: 400 10.5px var(--sans); fill: var(--muted); }
 .dg-base.is-now rect { fill: var(--marker); stroke: var(--marker-edge); }

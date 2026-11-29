@@ -38,7 +38,7 @@ export default {
   recommend: "Go with B. Extend what you have, add the three things it lacks, and prove it on two models before you ask anyone else to move.",
   diagrams: [
     {
-      intro: "Two columns, four rows. The left column is the batch path, which most models use. The right column is the live path. One arrow joins them: the offline store feeds the online store, so both paths serve the same definition.",
+      intro: "Two columns, four rows. The left column is the batch path, which most models use. The right column is the live path. Two arrows join them, so every value is computed once and kept in both stores: batch values load online, and stream values are also written offline.",
       spec: {
         id: "feature-platform",
         title: "A shared feature and embedding platform",
@@ -66,6 +66,7 @@ export default {
           { a: "on", b: "rt", at: 2, n: 5 },
           { a: "evt", b: "stream", at: 3 },
           { a: "stream", b: "on", at: 3, n: 6 },
+          { a: "stream", b: "off", at: 3, n: 7 },
         ],
         base: [
           { t: "Catalog and access: every feature has an owner, a description, lineage, and a freshness target (Glue Data Catalog, Lake Formation).", at: 4 },
@@ -74,7 +75,7 @@ export default {
         steps: [
           "Start with the batch path, because most models use it: lake, batch job, offline store, training. One definition now feeds every model. Embeddings ride this path too, as one more batch job, stored with a version.",
           "Add the online store and real-time scoring. The offline store loads the latest values online, so the same definition serves live traffic. That removes the skew between training and serving.",
-          "Add the stream, for the few features that must be fresh within seconds.",
+          "Add the stream, for the few features that must be fresh within seconds. The stream job computes each value once, and the value lands in both stores: online to serve now, and offline, with its time, to train on later. Nothing is computed a second time for training.",
           "Draw the catalog under everything. Without owners and access rules, this is a pile of tables.",
           "Finish with the quality gates. A shared feature that breaks, breaks twenty models.",
         ],
@@ -89,13 +90,14 @@ export default {
           eq: "Spark on Hadoop or Databricks, scheduled by Airflow, with a batch inference job on GPUs for the embeddings.",
         },
         stream: {
-          what: "Computes rolling features from the event stream within seconds.",
-          why: "Only a few features need this. Keep the list short, because streaming costs more to run.",
+          what: "Computes rolling features from the event stream within seconds. Each value lands in both stores.",
+          why: "Only a few features need this. Keep the list short, because streaming costs more to run. The offline copy means training never rebuilds a stream feature.",
+          alt: "A batch job that computes the same features again for training. Two implementations of one feature drift apart.",
           eq: "Flink, or Spark Structured Streaming.",
         },
         off: {
-          what: "Every feature value with the time it was true, so a training set can be rebuilt as of any date.",
-          why: "Point-in-time joins stop a model from seeing the future.",
+          what: "Every feature value with the time it was true, from the batch job and from the stream job, so a training set can be rebuilt as of any date.",
+          why: "Point-in-time joins stop a model from seeing the future. As an AWS example, a record put into SageMaker Feature Store reaches the online store at once, and the offline store within 15 minutes.",
           eq: "Feature tables in the lake, or the offline side of an open-source feature store such as Feast.",
         },
         on: {
@@ -109,7 +111,7 @@ export default {
           why: "A registry records which feature versions each model version was trained on. When a feature or an embedding changes, you know which models to retest.",
           eq: "Airflow or Kubeflow with MLflow, and a Spark scoring job.",
         },
-        rt: { what: "Live models that read features by key and answer in milliseconds.", eq: "KServe, Triton, or an in-house serving platform." },
+        rt: { what: "Live models that read features by key and answer in milliseconds. Each one logs the feature values it used, which is the audit record and the check for skew.", eq: "KServe, Triton, or an in-house serving platform." },
       },
     },
   ],
@@ -126,6 +128,7 @@ export default {
       points: [
         "A feature is a small file: the logic, the owner, the entity, the freshness target, and a test. It goes through review like any other code.",
         "The backfill is part of the definition, so history can always be rebuilt.",
+        "Each feature has one job, batch or stream, never both. Its values land in both stores: online to serve, and offline to train.",
       ],
     },
     {

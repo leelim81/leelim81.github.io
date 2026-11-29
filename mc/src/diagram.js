@@ -78,7 +78,8 @@ function layout(spec, wide, extra = []) {
     const GY = 38;
     let y = 6;
     spec.layers.forEach((layer, i) => {
-      const pre = layer.label ? 17 : 0;
+      // room for the label, and for the arrowhead that lands on the box below it
+      const pre = layer.label ? 20 : 0;
       if (layer.label) {
         labels.push({ x: padL, y: y + 9, text: layer.label });
         y += pre;
@@ -152,6 +153,13 @@ function layout(spec, wide, extra = []) {
     x += NW + GX + (extra[i] || 0);
   });
   W = x - GX - (extra[cols.length - 1] || 0) + 12;
+  // A label that would run off the right edge is set against that edge instead.
+  for (const lab of labels) {
+    if (lab.x + lab.text.length * 6.8 > W - 6) {
+      lab.x = W - 12;
+      lab.end = true;
+    }
+  }
   let y = padT + maxCol + 12 + 10 * side.right.length;
   for (const b of spec.base || []) {
     const lines = wrap(b.t, Math.floor((W - 24 - 16) / 4.8));
@@ -197,7 +205,23 @@ function routes(spec, L) {
     const node = N[key.split("|")[0]];
     list.sort((p, q) => p.key - q.key);
     const step = Math.min(18, (A.cs(node) - 18) / list.length);
-    list.forEach((item, i) => (item.e["_o" + item.end] = (i - (list.length - 1) / 2) * step));
+    list.forEach((item, i) => (item.o = (i - (list.length - 1) / 2) * step));
+    // An arrow between two boxes in one column should run straight. If one arrow on this side goes
+    // to such a box, and it is the only arrow on that side of that box, slide the whole group so
+    // that this arrow leaves from the middle. The other arrows keep their order beside it.
+    const straight =
+      list.length > 1 &&
+      list.find((item) => {
+        const other = item.end === "a" ? item.e.b : item.e.a;
+        const side = item.end === "a" ? item.e._sb : item.e._sa;
+        return !item.e._lane && Math.abs(A.cc(N[other]) - A.cc(node)) < 0.5 && groups[other + "|" + side].length === 1;
+      });
+    if (straight) {
+      const shift = -straight.o;
+      const room = (A.cs(node) - 18) / 2;
+      if (list.every((item) => Math.abs(item.o + shift) <= room)) for (const item of list) item.o += shift;
+    }
+    for (const item of list) item.e["_o" + item.end] = item.o;
   }
   // 3. Give every run across a gap a track. Runs that leave one box, or arrive at one box, share a
   //    track and read as a bus. Unrelated runs that would overlap get tracks of their own, and the
@@ -386,7 +410,7 @@ function draw(spec, wide, cur, picked, onPick) {
     heads.push(el("g", { class: cls }, el("polygon", { points: arrowHead(pts[end - 1], pts[end]) })));
   }
 
-  for (const lab of L.labels) svg.append(el("text", { x: lab.x, y: lab.y, class: "dg-lab" }, lab.text));
+  for (const lab of L.labels) svg.append(el("text", { x: lab.x, y: lab.y, class: "dg-lab" + (lab.end ? " is-end" : "") }, lab.text));
   for (const head of heads) svg.append(head);
 
   for (const n of Object.values(L.nodes)) {
