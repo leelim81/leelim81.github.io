@@ -1,5 +1,5 @@
 // The cases: try each one cold against a clock, then open the worked answer.
-import { CASES, caseById } from "./content/cases.js";
+import { CASES, caseById, caseCountWord } from "./content/cases.js";
 import { diagram, nodeList } from "./diagram.js";
 import { add, clear, h, icon } from "./dom.js";
 import { notice, pageHead } from "./shell.js";
@@ -15,6 +15,8 @@ export function caseState(c) {
 }
 
 export function casesView(root) {
+  const planned = CASES.filter((c) => !c.extra);
+  const extra = CASES.filter((c) => c.extra);
   clear(root);
   add(
     root,
@@ -24,7 +26,7 @@ export function casesView(root) {
       h(
         "div",
         { class: "hero" },
-        h("div", null, h("h1", { class: "display" }, "Four cases, worked in full"), h("p", { class: "hero-sub" }, "Try each one cold against the clock, out loud, with a pen. Then open the worked answer and compare. Every case has a diagram you can replay in draw order.")),
+        h("div", null, h("h1", { class: "display" }, `${caseCountWord()} cases, worked in full`), h("p", { class: "hero-sub" }, "Try each one cold against the clock, out loud, with a pen. Then open the worked answer and compare. Every case has a diagram you can replay in draw order.")),
         h(
           "div",
           { class: "next" },
@@ -32,27 +34,27 @@ export function casesView(root) {
           h("ol", { class: "rules" }, h("li", null, "Read the prompt once, as the panel would say it."), h("li", null, "Talk for 20 minutes: questions first, then options, then the design."), h("li", null, "Open the answer. Mark what you missed, not what you got.")),
         ),
       ),
-      h(
-        "ol",
-        { class: "lessons" },
-        CASES.map((c) => {
-          const state = caseState(c);
-          return h(
-            "li",
-            { class: "les" + (state === "open" ? " is-current" : "") },
-            h(
-              "a",
-              { class: "les-row", href: "#/case/" + c.id },
-              h("span", { class: "les-n" }, state === "done" ? icon("check", "Done") : c.n),
-              h("span", null, h("span", { class: "les-title" }, c.title), h("span", { class: "les-meta" }, c.kicker)),
-              h("span", { class: "les-end" }, state === "done" ? "Done" : state === "open" ? "Answer opened" : `${c.minutes} min cold`),
-            ),
-          );
-        }),
-      ),
+      extra.length ? h("h2", { class: "h-sec" }, "The four in your plan") : null,
+      h("ol", { class: "lessons" }, planned.map(caseRow)),
+      extra.length ? [h("h2", { class: "h-sec" }, "More kinds of case a panel might ask"), h("ol", { class: "lessons" }, extra.map(caseRow))] : null,
     ),
   );
   return () => {};
+}
+
+function caseRow(c) {
+  const state = caseState(c);
+  return h(
+    "li",
+    { class: "les" + (state === "open" ? " is-current" : "") },
+    h(
+      "a",
+      { class: "les-row", href: "#/case/" + c.id },
+      h("span", { class: "les-n" }, state === "done" ? icon("check", "Done") : c.n),
+      h("span", null, h("span", { class: "les-title" }, c.title), h("span", { class: "les-meta" }, c.kicker)),
+      h("span", { class: "les-end" }, state === "done" ? "Done" : state === "open" ? "Answer opened" : `${c.minutes} min cold`),
+    ),
+  );
 }
 
 export function caseView(root, id) {
