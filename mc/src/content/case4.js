@@ -96,8 +96,8 @@ export default {
         ],
       },
       notes: {
-        req: "One page: the problem in the sponsor's words, the named owner who answers for the number, the number that moves, the data, and the date that matters. For a business build the owner is the sponsor. For platform work it is you.",
-        board: "A standing hour each month with the leads. You score together with WEIGH: which number moves, effort and elapsed time, interdependencies, guardrails and risk, and horizon. Each request gets its risk tier here. The whole list is ranked again every month, including the requests you turned down. The sponsors see the ranking. Decisions and reasons are written down and sent to every sponsor.",
+        req: "One page: the problem in the sponsor's words, the named owner who answers for the number, the number that moves, the data, and the date that matters. For a business build the owner is the sponsor. For platform work it is you. Your team adds a risk tier when the page arrives.",
+        board: "A standing hour each month with the leads. You score together with WEIGH: which number moves, effort and elapsed time, interdependencies, guardrails and risk, and horizon. The risk tier from intake feeds the G. The whole list is ranked again every month, including the requests you turned down. The sponsors see the ranking. Decisions and reasons are written down and sent to every sponsor.",
         fund: "Four funded pieces of work at any time. Today that is three builds and one spike. A fifth starts when one finishes or stops. A spike that passes its gate goes back on the ranking with its evidence.",
         later: "A real answer: when you will look again, and what would move it up. A funded sponsor, a data feed, or a finished dependency. It comes back to the monthly review on its date, or sooner when its trigger fires. That is the dashed arrow.",
         no: "For work that another team should own. They leave with a reference pattern and a slot in your office hours.",
@@ -240,7 +240,7 @@ export default {
     ],
     risks: [
       { l: "D", name: "Drift", text: "Priorities move in the middle of a quarter. They change in the monthly review, not in the corridor." },
-      { l: "R", name: "Regulation", text: "A request can look small and carry high risk. Give every request a risk tier when you score it, under the G in WEIGH." },
+      { l: "R", name: "Regulation", text: "A request can look small and carry high risk. Give every request a risk tier at intake. Your team adds it when the page arrives, and it feeds the G in WEIGH." },
       { l: "I", name: "Integration", text: "Builds that depend on another team's roadmap. Write the dependency and its owner on the page." },
       { l: "F", name: "Frontline resistance", text: "Sponsors who escalate, and engineers attached to a project you stop. Explain in person first." },
       { l: "T", name: "Trust", text: "Yours, as the new person. You earn it by keeping the first three promises you make." },
