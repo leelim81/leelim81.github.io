@@ -605,7 +605,7 @@ export const MINE = [
     ],
     bridge: [
       "Winning work from business units is what your unit does every week.",
-      "An intake with a score is how a team of 34 says no without a fight.",
+      "An intake that asks every request the same questions is how a team of 34 says no without a fight.",
       "Gates and evidence are what a bank will ask this team for.",
       "A self-serve platform is one answer to the requests a team can't staff.",
     ],

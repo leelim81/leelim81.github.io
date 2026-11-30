@@ -16,27 +16,29 @@ export const MOVES = [
 ];
 
 // Your frameworks, as the recall cards word them: [name, card id, show the card's note too].
+// The pushback pattern and the four P's are not repeated here: the ten parts above already say them.
 export const FRAMES = [
   ["SLICE", "frame-slice"],
   ["The four M weeks", "frame-fourm", true],
   ["Metrics with bodyguards", "frame-bodyguards"],
   ["DRIFTS", "frame-drifts"],
-  ["Four P's and an Ask", "frame-fourp", true],
-  ["WEIGH", "frame-weigh"],
+  ["The impact and feasibility grid", "frame-grid"],
+  ["Shape, size, span", "frame-staff", true],
   ["The four A's, for agents", "frame-foura", true],
   ["Three levels of agents", "frame-levels"],
   ["Before a build starts", "frame-intake"],
   ["Three answers to a request", "frame-answers", true],
-  ["A pushback", "frame-pushback"],
 ];
 
 // For each case in the plan: which sentences of its key line to show, which numbers, and the value
-// metric with its bodyguard. The words themselves come from the case.
+// metric with its bodyguard. The words themselves come from the case. A case can also take its numbers from
+// a talk point (point: how it starts) and from the bar under a drawing (bar: the drawing's id), and it can
+// show its first few drawings only (draw: how many).
 export const CASE_PICKS = {
   "scam-score": { line: [0, 2], nums: ["Latency budget", "Peak load", "Alert budget"], value: "scam value prevented", guard: "false-positive rate and approval rate" },
   "feature-platform": { line: [0, 1, 3], nums: ["Target", "Reuse rate", "One feature snapshot"], value: "weeks from an idea to a trained model", guard: "model metrics must not drop after migration" },
   "insights-agent": { line: [2, 3], nums: ["Golden set", "Pass bar", "Load"], value: "minutes saved per customer question", guard: "numeric accuracy on the golden set" },
-  portfolio: { line: [0, 1], nums: [], value: "builds that reached production and moved their number", guard: "the health of live models" },
+  portfolio: { line: [0], draw: 2, nums: [], point: "Today: six people", bar: "portfolio-flow", value: "builds that reached production and moved their number", guard: "the health of live models" },
 };
 
 // For the other cases: how many sentences of the key line to show.

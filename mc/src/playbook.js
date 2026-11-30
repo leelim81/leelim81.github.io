@@ -28,7 +28,8 @@ export const TOOLS = [
   ["Metrics with bodyguards", "Value, quality, technical, and adoption. Every value metric has a quality metric that must not get worse.", "Any time you name a success measure."],
   ["DRIFTS", "Drift and staleness. Regulation and privacy. Integration is slow. Frontline resistance. Trust. Scale and latency.", "The risk check before you close a design."],
   ["Four P's and an Ask", "Problem, Play, Pilot, Proof, and one Ask.", "The two-minute close."],
-  ["WEIGH", "Which number moves. Effort and elapsed time. Interdependencies. Guardrails and risk. Horizon.", "Ranking requests, or choosing between options."],
+  ["The impact and feasibility grid", "Impact: prize, clock, reach, horizon. Feasibility: owner, data, road, time. High means three yes answers or more on impact, and all four on feasibility. No weights.", "Ranking requests, or the ideas from a workshop."],
+  ["Shape, size, span", "Who is on the pod, how many, and for how long, up to a gate.", "Resourcing a build."],
   ["The four A's", "Authenticate, Authorize, Assess, Account.", "Governing any agent."],
   ["Three levels of agents", "Personal, team, and enterprise. Each needs heavier governance than the last.", "Deciding how much control a use needs."],
 ];

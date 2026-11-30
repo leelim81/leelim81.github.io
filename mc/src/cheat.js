@@ -44,7 +44,12 @@ function boxes(d) {
 function planCase(c) {
   const pick = CASE_PICKS[c.id];
   const key = sentences(c.insight.text);
-  const nums = pick.nums.length ? pick.nums.map((k) => c.numbers.find((x) => x.k === k)).map((x) => `${x.k}: ${x.v}.`).join(" ") : c.diagrams[0].spec.base[0].t;
+  // the numbers of a case: its picked figures, then a talk point, then the bar under one of its drawings
+  const nums = [
+    ...pick.nums.map((k) => c.numbers.find((x) => x.k === k)).map((x) => `${x.k}: ${x.v}.`),
+    ...(pick.point ? [c.talk.flatMap((t) => t.points).find((x) => x.startsWith(pick.point))] : []),
+    ...(pick.bar ? [c.diagrams.find((d) => d.spec.id === pick.bar).spec.base[0].t] : []),
+  ].join(" ");
   return h(
     "div",
     { class: "cs-block cs-case" },
@@ -53,7 +58,7 @@ function planCase(c) {
     kv([
       ["Pick", c.options.find((o) => o.pick).name],
       ["Key line", pick.line.map((i) => key[i]).join(" ")],
-      ...c.diagrams.map((d, i) => [i ? "Then draw" : "Draw", boxes(d)]),
+      ...c.diagrams.slice(0, pick.draw || c.diagrams.length).map((d, i) => [i ? "Then draw" : "Draw", boxes(d)]),
       ["Numbers", nums],
       ["Measure", `Value: ${pick.value}. Bodyguard: ${pick.guard}.`],
       ["First ask", lastSentence(c.summary)],
