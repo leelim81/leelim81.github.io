@@ -7,6 +7,7 @@ The design follows Ninety, the practice room in `../bcgx2`: the same paper, ink,
 ## What is in it
 
 - **Plan.** A countdown, five study sessions, and a checklist for the day.
+- **Cheat sheet.** Three pages to read once before the panel, drawn from the rest of the site: how to run the room, the cases, and the reader's own record. It prints to three A4 pages. Names of people show only when the reader's own Panel notes hold them.
 - **Playbook.** How to run the two hours: the arc, the opening, the whiteboard, and how to behave as the panel's future manager.
 - **Panel.** A private notebook for the people you will meet: a face, a name, a role, and a line on each. The reader types the notes, adds photos from their own device, or loads both from a panel file. All of it is kept in the browser. No person is named or pictured in the code, and no panel file belongs in this repository.
 - **Cases.** Four scenarios, each worked in full: questions, options, an architecture diagram that replays in draw order, numbers, trade-offs, the leadership layer, pushbacks, and a two-minute close. Each answer stays hidden until you have tried the case against a clock.

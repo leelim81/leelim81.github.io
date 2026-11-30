@@ -2,16 +2,16 @@
 import { add, clear, h, icon } from "./dom.js";
 import { bullets, jump, say, sec } from "./ui.js";
 
-const ARC = [
-  { l: "S", name: "Set the contract", from: 0, to: 5, todo: "Thank them. Give your 60-second introduction. Agree how to use the time, and invite interruptions.", see: "Someone who can run a room without taking it over." },
-  { l: "C", name: "Clarify, with DEPLOY", from: 5, to: 20, todo: "Play the prompt back. Ask one or two questions at a time, and write each answer on the board as an assumption.", see: "You find the real problem before you solve one." },
-  { l: "O", name: "Organize the problem", from: 20, to: 35, todo: "Split it into three or four parts on the board. Say which part you'll go deep on, and why.", see: "Structure that they can follow and interrupt." },
-  { l: "P", name: "Present options", from: 35, to: 55, todo: "Two or three ways to do it, with one line of trade-off for each. Recommend one. Ask who disagrees.", see: "Judgment, and room for theirs." },
-  { l: "E", name: "Execute the pilot", from: 55, to: 100, todo: "Draw the design in order, and do one number aloud. Then the pilot: SLICE, the four M weeks, metrics with bodyguards, and risks by DRIFTS. Expect the deep dives here.", see: "Depth, and how you lead a design discussion." },
-  { l: "D", name: "Drive expansion, and close", from: 100, to: 120, todo: "What happens after the pilot: scale-out, team, and governance. Close with Four P's and an Ask. Then put your questions to them.", see: "A leader who finishes on time, with a decision." },
+export const ARC = [
+  { l: "S", name: "Set the contract", from: 0, to: 5, brief: "Thank them. Your 60-second introduction. Agree how to use the time.", todo: "Thank them. Give your 60-second introduction. Agree how to use the time, and invite interruptions.", see: "Someone who can run a room without taking it over." },
+  { l: "C", name: "Clarify, with DEPLOY", from: 5, to: 20, brief: "Play the prompt back. One or two questions at a time. Write each answer up as an assumption.", todo: "Play the prompt back. Ask one or two questions at a time, and write each answer on the board as an assumption.", see: "You find the real problem before you solve one." },
+  { l: "O", name: "Organize the problem", from: 20, to: 35, brief: "Three or four parts on the board. Say which part you'll go deep on, and why.", todo: "Split it into three or four parts on the board. Say which part you'll go deep on, and why.", see: "Structure that they can follow and interrupt." },
+  { l: "P", name: "Present options", from: 35, to: 55, brief: "Two or three ways, with one line of trade-off each. Recommend one. Ask who disagrees.", todo: "Two or three ways to do it, with one line of trade-off for each. Recommend one. Ask who disagrees.", see: "Judgment, and room for theirs." },
+  { l: "E", name: "Execute the pilot", from: 55, to: 100, brief: "Draw in order, and do one number aloud. Then the pilot: SLICE, the four M weeks, metrics with bodyguards, and DRIFTS.", todo: "Draw the design in order, and do one number aloud. Then the pilot: SLICE, the four M weeks, metrics with bodyguards, and risks by DRIFTS. Expect the deep dives here.", see: "Depth, and how you lead a design discussion." },
+  { l: "D", name: "Drive expansion, and close", from: 100, to: 120, brief: "After the pilot: scale-out, team, and governance. Close with Four P's and an Ask. Then your questions.", todo: "What happens after the pilot: scale-out, team, and governance. Close with Four P's and an Ask. Then put your questions to them.", see: "A leader who finishes on time, with a decision." },
 ];
 
-const DEPLOY = [
+export const DEPLOY = [
   ["D", "Demand", "Who is asking, and why now? What happens if we do nothing?"],
   ["E", "Experience", "Who uses the output, and at what moment in their work? What do they do with it?"],
   ["P", "Plumbing", "What data exists, where, and how fresh? What is the latency budget? What can we build on?"],
@@ -20,7 +20,7 @@ const DEPLOY = [
   ["Y", "Yield to humans", "Where does a person decide? What happens when the system is unsure, or down?"],
 ];
 
-const TOOLS = [
+export const TOOLS = [
   ["SCOPED", "Set the contract. Clarify. Organize. Present options. Execute the pilot. Drive expansion, and close.", "The whole session."],
   ["DEPLOY", "Demand, Experience, Plumbing, Limits, Outcomes, Yield to humans.", "The clarifying questions."],
   ["SLICE", "Slice by intent. Ladder of autonomy. Instant human fallback. Contain the blast radius. Evals before the agent.", "Shaping a pilot, most of all for an agent."],
@@ -33,7 +33,7 @@ const TOOLS = [
   ["Three levels of agents", "Personal, team, and enterprise. Each needs heavier governance than the last.", "Deciding how much control a use needs."],
 ];
 
-const LENSES = [
+export const LENSES = [
   {
     name: "Platform and architecture",
     who: "Most likely the principal engineers.",
@@ -64,7 +64,7 @@ const LENSES = [
   },
 ];
 
-const STUCK = [
+export const STUCK = [
   ["You blank.", "\"Let me take ten seconds.\" Look at the board, and restart from the last thing you wrote."],
   ["You are corrected on a fact.", "\"Thank you. I had that wrong. So the design changes like this.\""],
   ["Two panelists disagree with each other.", "\"That is a real trade-off. Give me the strongest case for each in a sentence, and I'll say how I'd decide.\""],
@@ -75,7 +75,53 @@ const STUCK = [
   ["A panelist repeats a question, or offers a number.", "That is a hint. Take it. \"That helps. Let me adjust.\""],
 ];
 
-const ASK = [
+export const THREE = ["Clarify before you solve, and write the assumptions where everyone can see them.", "Give your view, then ask where it is wrong.", "Name your gaps before they do: payments, and scale."];
+
+export const CONTRACT = "Thank you for making the time. Before we start, can I check how you'd like to run the two hours? I'm happy to think aloud at the board, and I'd like you to stop me whenever you disagree. That is how I'd want us to work in any case.";
+
+export const INTRO =
+  "I lead the AI unit at my current firm. I started it three years ago with two mandates: change how the firm itself works with AI, and build for clients. I hired the team of 15, and we have more than 30 systems in real use. We were the first AI team in the firm's regional network to go through internal audit, and we passed. Before that I spent five years in a bank's data science team, where we took more than 50 models into production. I haven't worked in payments. So today I'll ask a lot of questions, and I'd like you to correct me early.";
+
+export const PLAYBACK = "Let me play that back, to check I have it. Is that the whole problem, or is there a larger one behind it?";
+
+export const ZONES = "the prompt on top, questions and assumptions on the left, the picture in the middle, numbers and a parking lot on the right, and the decision and the ask at the bottom.";
+
+export const BOARD = [
+  "Use big boxes and few words. Nine boxes at most. Number the main flow.",
+  "Name each box for the job it does: event stream, feature store, model endpoint. If you name a product, put it in brackets as an example, and ask for theirs.",
+  "Say the caption as you draw. Don't draw in silence for more than 20 seconds.",
+  "Hand the pen over once: \"Would you draw how this works today?\"",
+  "Use the parking lot. It shows that you heard a point, without losing your thread.",
+  "Stand to the side, and face the people.",
+  "If there is no whiteboard, use paper turned toward them. Bring your own markers.",
+];
+
+export const DO = [
+  "Give your view first, then invite challenge: \"Here is my take. Where is it wrong?\"",
+  "Take a correction in the open: \"Thank you. That changes my design.\"",
+  "Use names. Bring in the quiet person, and anyone on a video link.",
+  "Credit what exists: \"You've built this at a scale I haven't. What did you learn?\"",
+  "Decide. When two options are close, pick one, and say what would change your mind.",
+  "Keep time. Park a point, and come back to it.",
+];
+
+export const DONT = [
+  "Don't say \"when I take over\" or \"my team\". Say \"if I joined\" and \"this team\".",
+  "Don't promise anything: headcount, promotions, tools, or a new structure.",
+  "Don't criticize how things are done today, or the person who is leaving.",
+  "Don't bluff. A wrong answer said with confidence loses the principals.",
+  "Don't lecture on generative AI. Ask how they see it first.",
+  "Don't play to the most senior voice. Six people score you.",
+];
+
+export const GAPS = [
+  ["Payments", "I haven't worked in payments. I've learned the basics so that I can ask better questions, and I'll check my assumptions with you as I go."],
+  ["Scale", "The largest volume I've worked with is about 100 million a year. Yours is more than a thousand times that. Where scale changes the answer, I'll say what I'd expect, and ask you what happens in practice."],
+  ["Their stack", "I'll draw this with plain components, and name a product only as an example. Tell me what you run for each box, and I'll write your names in."],
+  ["Anything else", "I don't know. Here is my guess, so that you can correct it, and here is how I'd find out."],
+];
+
+export const ASK = [
   "What is the one thing this team does that you'd want protected, whoever takes the role?",
   "Where does the team lose the most time today?",
   "Which business unit is your best partner, and what makes that work?",
@@ -103,7 +149,7 @@ export function playbookView(root) {
         "div",
         { class: "next" },
         h("span", { class: "next-where" }, "If you remember three things"),
-        h("ol", { class: "rules" }, h("li", null, "Clarify before you solve, and write the assumptions where everyone can see them."), h("li", null, "Give your view, then ask where it is wrong."), h("li", null, "Name your gaps before they do: payments, and scale.")),
+        h("ol", { class: "rules" }, THREE.map((t) => h("li", null, t))),
       ),
     ),
     jump([
@@ -155,12 +201,9 @@ export function playbookView(root) {
       "open",
       "Set the contract",
       "The first five minutes",
-      say("Agree how to work", "Thank you for making the time. Before we start, can I check how you'd like to run the two hours? I'm happy to think aloud at the board, and I'd like you to stop me whenever you disagree. That is how I'd want us to work in any case."),
-      say(
-        "Your introduction, in 60 seconds",
-        "I lead the AI unit at my current firm. I started it three years ago with two mandates: change how the firm itself works with AI, and build for clients. I hired the team of 15, and we have more than 30 systems in real use. We were the first AI team in the firm's regional network to go through internal audit, and we passed. Before that I spent five years in a bank's data science team, where we took more than 50 models into production. I haven't worked in payments. So today I'll ask a lot of questions, and I'd like you to correct me early.",
-      ),
-      say("After they give the prompt", "Let me play that back, to check I have it. Is that the whole problem, or is there a larger one behind it?", true),
+      say("Agree how to work", CONTRACT),
+      say("Your introduction, in 60 seconds", INTRO),
+      say("After they give the prompt", PLAYBACK, true),
       h("p", { class: "body" }, "Name your employers in the room. They are left out here on purpose. Then learn the six names and use them, including for anyone who joins by video."),
     ),
 
@@ -182,22 +225,14 @@ export function playbookView(root) {
       "How to lay out the board",
       h(
         "div",
-        { class: "wb", role: "img", "aria-label": "A whiteboard in five zones: the prompt on top, questions and assumptions on the left, the picture in the middle, numbers and a parking lot on the right, and the decision and the ask at the bottom." },
+        { class: "wb", role: "img", "aria-label": "A whiteboard in five zones: " + ZONES },
         h("div", { class: "wb-top" }, "The prompt, in one line"),
         h("div", { class: "wb-left" }, h("b", null, "Questions and assumptions"), "Filled in the first 20 minutes"),
         h("div", { class: "wb-mid" }, h("b", null, "The picture"), "Boxes and numbered arrows, drawn in order"),
         h("div", { class: "wb-right" }, h("b", null, "Numbers"), "Worked aloud", h("b", { style: "margin-top: 8px" }, "Parking lot"), "Points to come back to"),
         h("div", { class: "wb-bot" }, h("b", null, "Decision and ask"), "Written last, read aloud at the close"),
       ),
-      bullets([
-        "Use big boxes and few words. Nine boxes at most. Number the main flow.",
-        "Name each box for the job it does: event stream, feature store, model endpoint. If you name a product, put it in brackets as an example, and ask for theirs.",
-        "Say the caption as you draw. Don't draw in silence for more than 20 seconds.",
-        "Hand the pen over once: \"Would you draw how this works today?\"",
-        "Use the parking lot. It shows that you heard a point, without losing your thread.",
-        "Stand to the side, and face the people.",
-        "If there is no whiteboard, use paper turned toward them. Bring your own markers.",
-      ]),
+      bullets(BOARD),
     ),
 
     sec(
@@ -224,27 +259,13 @@ export function playbookView(root) {
           "div",
           { class: "card is-pick" },
           h("p", { class: "card-title" }, "Do"),
-          bullets([
-            "Give your view first, then invite challenge: \"Here is my take. Where is it wrong?\"",
-            "Take a correction in the open: \"Thank you. That changes my design.\"",
-            "Use names. Bring in the quiet person, and anyone on a video link.",
-            "Credit what exists: \"You've built this at a scale I haven't. What did you learn?\"",
-            "Decide. When two options are close, pick one, and say what would change your mind.",
-            "Keep time. Park a point, and come back to it.",
-          ]),
+          bullets(DO),
         ),
         h(
           "div",
           { class: "card trap" },
           h("p", { class: "card-title" }, "Don't"),
-          bullets([
-            "Don't say \"when I take over\" or \"my team\". Say \"if I joined\" and \"this team\".",
-            "Don't promise anything: headcount, promotions, tools, or a new structure.",
-            "Don't criticize how things are done today, or the person who is leaving.",
-            "Don't bluff. A wrong answer said with confidence loses the principals.",
-            "Don't lecture on generative AI. Ask how they see it first.",
-            "Don't play to the most senior voice. Six people score you.",
-          ]),
+          bullets(DONT),
         ),
       ),
       h("div", { class: "note-box" }, h("p", { class: "h-note" }, "Assume someone in the room wanted this role"), h("p", null, "Be generous to every idea, and keep your ego out of it. If a principal out-argues you, say so, and adopt the better design. That is the strongest thing you can show.")),
@@ -254,10 +275,7 @@ export function playbookView(root) {
       "gaps",
       "Say it first",
       "Scripts for your gaps",
-      say("Payments", "I haven't worked in payments. I've learned the basics so that I can ask better questions, and I'll check my assumptions with you as I go."),
-      say("Scale", "The largest volume I've worked with is about 100 million a year. Yours is more than a thousand times that. Where scale changes the answer, I'll say what I'd expect, and ask you what happens in practice."),
-      say("Their stack", "I'll draw this with plain components, and name a product only as an example. Tell me what you run for each box, and I'll write your names in."),
-      say("Anything else", "I don't know. Here is my guess, so that you can correct it, and here is how I'd find out.", true),
+      GAPS.map(([label, text], i) => say(label, text, i === GAPS.length - 1)),
     ),
 
     sec(

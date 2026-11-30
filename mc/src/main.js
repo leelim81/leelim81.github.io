@@ -1,5 +1,6 @@
 // One Twenty: a practice room for a two-hour panel case.
 import { caseView, casesView } from "./cases.js";
+import { cheatView } from "./cheat.js";
 import { clear, h } from "./dom.js";
 import { drawListView, drawView, drillsView, mockView, numbersView, pushbackView, recallView, roundView } from "./drills.js";
 import { homeView } from "./home.js";
@@ -34,6 +35,7 @@ function route() {
   if ((m = hash.match(/^#\/case\/([\w-]+)$/))) cleanup = caseView(view, m[1]);
   else if (hash === "#/cases") cleanup = casesView(view);
   else if (hash === "#/playbook") cleanup = playbookView(view);
+  else if (hash === "#/cheat") cleanup = cheatView(view);
   else if (hash === "#/panel/recall") cleanup = panelRecallView(view);
   else if (hash === "#/panel") cleanup = panelView(view);
   else if ((m = hash.match(/^#\/mine\/([\w-]+)\/probes$/))) cleanup = mineProbesView(view, m[1]);
