@@ -161,6 +161,7 @@ export function homeView(root) {
             "section",
             null,
             h("p", { class: "h-note" }, "On the day"),
+            h("p", { class: "muted", style: "margin-bottom: 8px" }, h("a", { href: "#/cheat" }, "The cheat sheet"), " puts the essentials on three pages."),
             h(
               "ul",
               { class: "check-list" },
