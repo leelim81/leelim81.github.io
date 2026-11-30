@@ -150,7 +150,7 @@ export default {
       h: "In the room",
       points: [
         "Problems first, demos last. Each idea goes on one page: the problem, the owner, the number, the data, and the date.",
-        "Score the pages together with WEIGH: which number moves, effort and elapsed time, interdependencies, guardrails and risk, and horizon.",
+        "Place the pages on one grid together. Impact: prize, clock, reach, and horizon. Feasibility: owner, data, road, and time.",
         "Give each idea one of three answers before people leave. Never silence.",
         "When another unit's product fits, say so in the room. The bank should buy it, and you build only what is missing.",
       ],

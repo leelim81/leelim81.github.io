@@ -2,6 +2,8 @@
 //
 // spec = {
 //   id, title,
+//   tall,                                            true for a diagram that is always drawn in rows, such as a grid
+//   cols: [name, ...],                               for a grid: the name of each column, written under the bottom row
 //   layers: [{ label, nodes: [id, ...] }],          rows when the diagram is tall, columns when it is wide
 //   nodes:  { id: { t, s, k, at } },                 title, second line, kind (svc, ext, store, human), step it appears in
 //   edges:  [{ a, b, at, n, dash, via }],            from, to, step, flow number, dashed, lane side for long hops
@@ -106,6 +108,12 @@ function layout(spec, wide, extra = []) {
       y += hh + GY + (extra[i] || 0);
     });
     y = y - GY - (extra[spec.layers.length - 1] || 0) + 12;
+    // A grid names its columns under the bottom row, the way a chart names its x axis.
+    if (spec.cols) {
+      const last = spec.layers[spec.layers.length - 1].nodes;
+      last.forEach((id, k) => spec.cols[k] && labels.push({ x: nodes[id].x + nodes[id].w / 2, y: y + 1, text: spec.cols[k], mid: true }));
+      y += 13;
+    }
     for (const b of spec.base || []) {
       const lines = wrap(b.t, Math.floor((W - 20 - 16) / 4.8));
       const hh = 12 + lines.length * 12.5;
@@ -410,7 +418,7 @@ function draw(spec, wide, cur, picked, onPick) {
     heads.push(el("g", { class: cls }, el("polygon", { points: arrowHead(pts[end - 1], pts[end]) })));
   }
 
-  for (const lab of L.labels) svg.append(el("text", { x: lab.x, y: lab.y, class: "dg-lab" + (lab.end ? " is-end" : "") }, lab.text));
+  for (const lab of L.labels) svg.append(el("text", { x: lab.x, y: lab.y, class: "dg-lab" + (lab.end ? " is-end" : "") + (lab.mid ? " is-mid" : "") }, lab.text));
   for (const head of heads) svg.append(head);
 
   for (const n of Object.values(L.nodes)) {
@@ -469,7 +477,7 @@ export function diagram(spec, opts = {}) {
   const total = lastStep(spec);
   let cur = opts.build ? 1 : 0;
   let picked = null;
-  let wide = S().settings.tall === true ? false : S().settings.tall === false ? true : window.innerWidth >= 900;
+  let wide = spec.tall ? false : S().settings.tall === true ? false : S().settings.tall === false ? true : window.innerWidth >= 900;
 
   const stage = h("div", { class: "dg-stage" });
   const cap = h("div", { class: "dg-cap", "aria-live": "polite" });
@@ -507,7 +515,7 @@ export function diagram(spec, opts = {}) {
   function paint() {
     clear(bar);
     clear(cap);
-    const flip = h("button", { class: "btn btn-small", type: "button", onclick: () => ((wide = !wide), (S().settings.tall = !wide), save(), paint()) }, icon("swap"), wide ? "Tall view" : "Wide view");
+    const flip = spec.tall ? null : h("button", { class: "btn btn-small", type: "button", onclick: () => ((wide = !wide), (S().settings.tall = !wide), save(), paint()) }, icon("swap"), wide ? "Tall view" : "Wide view");
     if (cur === 0) {
       add(bar, h("button", { class: "btn btn-small btn-go", type: "button", onclick: () => ((cur = 1), paint()) }, icon("pen"), "Build it in draw order"), flip);
       const legend = hasAws ? "A name in brackets is an AWS example." : "";
