@@ -1,19 +1,19 @@
 /* One Twenty: the pieces that Ninety's design system did not need.
    Same paper, same ink, same yellow. Yellow still means "yours": what you drew, what you said, what is next. */
 
-/* ---- header: ten links and a settings button ------------------------------------------------ */
+/* ---- header: eleven links and a settings button --------------------------------------------- */
 .nav-many .nav-link { padding: 5px 8px; }
 .top-end .icon-btn { text-decoration: none; }
 .top-end .icon-btn:hover { background: var(--paper); color: var(--ink); }
 .top-end .icon-btn[aria-current="page"] { border-color: var(--marker-edge); background: var(--marker); color: var(--marker-ink); }
 @media (max-width: 1140px) {
   .top { flex-wrap: wrap; gap: 10px 16px; }
-  .nav-many { order: 3; width: 100%; display: grid; grid-template-columns: repeat(10, auto); justify-content: space-between; gap: 0; }
+  .nav-many { order: 3; width: 100%; display: grid; grid-template-columns: repeat(11, auto); justify-content: space-between; gap: 0; }
 }
 @media (max-width: 720px) {
   .top { padding: 14px 16px 10px; }
-  .nav-many { grid-template-columns: repeat(5, 1fr); gap: 2px 0; }
-  .nav-many .nav-link { text-align: center; padding: 7px 0; font-size: 14px; white-space: nowrap; }
+  .nav-many { grid-template-columns: repeat(6, auto); gap: 2px 0; }
+  .nav-many .nav-link { text-align: center; padding: 7px 1px; font-size: 13.5px; white-space: nowrap; }
   #view { padding: 4px 16px 48px; }
   .foot { padding-inline: 16px; }
 }
@@ -342,3 +342,62 @@ mark.gap { background: var(--marker); color: var(--marker-ink); padding: 2px 5px
 
 /* A product name beside a component name: lighter, so the component reads first. */
 .kc-aws { font-weight: 400; color: var(--muted); }
+
+/* ---- the cheat sheet: three pages, on screen and on paper ------------------------------------------ */
+.cheat-head { display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: flex-end; justify-content: space-between; }
+.cheat-when { margin-top: 12px; font: 600 15.5px/1.4 var(--sans); }
+.cheat-where { font-weight: 400; color: var(--muted); }
+.sheet { margin-top: 40px; scroll-margin-top: 66px; }
+.sheet-title { display: flex; align-items: center; gap: 12px; font: 400 29px/1.15 var(--serif); padding-bottom: 8px; border-bottom: 1.5px solid var(--ink); }
+.sheet-n { flex: none; font: 600 14px/1 var(--sans); padding: 5px 8px; background: var(--marker); color: var(--marker-ink); border-radius: 3px; }
+.cs-cols { margin-top: 18px; column-width: 330px; column-gap: 36px; }
+.cs-block { break-inside: avoid; margin: 0 0 24px; }
+.cs-h { font: 600 13px/1.3 var(--sans); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; padding-bottom: 5px; border-bottom: 1px solid var(--rule-strong); }
+.cs-case .cs-h { color: var(--ink); }
+.cs-say { margin: 8px 0; padding: 8px 12px; border-left: 4px solid var(--marker); background: var(--line); font-size: 15.5px; line-height: 1.45; }
+.cs-kv { margin: 0; }
+.cs-kv > div, .cs-ul > li { padding: 6px 0; border-bottom: 1px solid var(--rule); font-size: 15px; line-height: 1.43; }
+.cs-kv dt { display: inline; font-weight: 600; }
+.cs-kv dt::after { content: ": "; }
+.cs-kv dd { display: inline; margin: 0; }
+.cs-plain dt::after { content: " "; }
+.cs-ul { list-style: none; padding: 0; margin: 0; }
+.cs-ol { counter-reset: cs; }
+.cs-ol > li { counter-increment: cs; padding-left: 30px; position: relative; }
+.cs-ol > li::before { content: counter(cs); position: absolute; left: 0; top: 6px; width: 21px; text-align: right; font-weight: 600; color: var(--muted); }
+.cs-nums dt { background: var(--marker); color: var(--marker-ink); padding: 0 4px; border-radius: 2px; }
+.cs-nums dt::after { content: ""; }
+.cs-nums dd::before { content: " "; }
+.cs-when { color: var(--muted); }
+.cs-note { margin-top: 7px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+
+@media print {
+  @page { size: A4; margin: 8mm 9mm 8mm; }
+  :root, :root[data-theme="dark"] { --paper: #fff; --desk: #fff; --ink: #000; --muted: #3f423b; --faint: #6a6d64; --rule: #cfd1ca; --rule-strong: #8f9289; --line: #f4f4ef; --marker-edge: #000; color-scheme: light; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body { background: #fff; }
+  .top, .foot, .skip, .banner, .jump, .cheat-actions, .cheat .hero-sub, .cs-private, dialog { display: none !important; }
+  #view { padding: 0; margin: 0; max-width: none; }
+  .page.cheat { padding: 0; margin: 0; max-width: none; font-size: 8.2pt; line-height: 1.26; }
+  .cheat-head { display: block; }
+  .cheat-head > div:first-child { display: flex; align-items: baseline; justify-content: space-between; gap: 6mm; }
+  .cheat .display { font-size: 15pt; line-height: 1; letter-spacing: 0; white-space: nowrap; }
+  .cheat-when { margin: 0; font-size: 8.2pt; }
+  .sheet { margin: 0; break-before: page; }
+  .cheat-head + .jump + .sheet { break-before: auto; margin-top: 1.5mm; }
+  .sheet-title { gap: 2mm; font-size: 11.5pt; padding-bottom: 1mm; border-bottom-width: 0.8pt; }
+  .sheet-n { font-size: 7pt; padding: 0.7mm 1.2mm; }
+  .cs-cols { margin-top: 1.8mm; column-count: 3; column-width: auto; column-gap: 5mm; column-fill: auto; }
+  .cs-block { margin-bottom: 2.4mm; break-inside: auto; }
+  .cs-h { break-after: avoid; }
+  .cs-top { break-before: column; }
+  .cs-kv > div, .cs-ul > li, .cs-say, .cs-note { break-inside: avoid; }
+  .cs-say + .cs-kv, .cs-h + * { break-before: avoid; }
+  .cs-h { font-size: 6.8pt; margin-bottom: 0.2mm; padding-bottom: 0.5mm; border-bottom-width: 0.6pt; }
+  .cs-say { margin: 0.8mm 0; padding: 0.8mm 1.5mm; border-left-width: 2pt; font-size: inherit; line-height: inherit; }
+  .cs-kv > div, .cs-ul > li { padding: 0.45mm 0; border-bottom-width: 0.4pt; font-size: inherit; line-height: inherit; }
+  .cs-ol > li { padding-left: 4.6mm; }
+  .cs-ol > li::before { top: 0.45mm; width: 3.4mm; }
+  .cs-note { margin-top: 0.7mm; font-size: 7.4pt; line-height: 1.25; }
+  .cheat a { color: inherit; text-decoration: none; }
+}
