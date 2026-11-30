@@ -118,6 +118,12 @@ export const CARDS = [
   c("parts", "afd", "Which managed service should you not design on, and why?", "Amazon Fraud Detector. It closed to new customers on 7 November 2025.", "Say it only if a managed fraud service comes up."),
   c("parts", "wfagent", "A workflow with an agent inside: who owns what?", ["The workflow: state, deadlines, and what happens next.", "The agent: reading and judgment.", "The gateway: limits on every action."], "The model never sets an amount, a date, or a reason code."),
   c("parts", "deputy", "A person signs in to an agent. Whose identity do its tool calls carry?", "The agent's own, unless you pass the person's authority on.", "Pass it on purpose, down to the data. Then prove it: two people, the same question, different rows."),
+  c("parts", "ragindex", "Retrieval: the five steps that build the index.", ["Fetch, and keep the raw copy.", "Parse to clean text.", "Cut into passages, at headings, with tables whole.", "Embed each passage.", "Store the words, the vector, and the labels."], "Label every passage: its link, its dates, and current or superseded."),
+  c("parts", "ragquery", "Retrieval: the five steps that answer a question.", ["Rewrite it as one full question.", "Search twice: by keyword and by meaning, with the filters first.", "Rerank, and keep the best 8.", "Write from those passages only, with citations.", "Check the figures and the citations by code."], "No source, no answer."),
+  c("parts", "hybrid", "Why two searches, and how do you merge them?", "Keyword search finds exact terms. Vector search finds meaning. Merge by rank: each list adds 1 over 60 plus the rank.", "Third and fifth beats first on one list only: 0.031 against 0.016."),
+  c("parts", "rerank", "What does a reranker do that the first search can't?", "It reads the question and the passage together, and scores the pair.", "About 50 in, 8 out. A low top score is the first place to hand off."),
+  c("parts", "fresh", "Three worst cases for a stale answer, and what covers each.", ["A listed change: two hours. The hourly read of the updates page.", "An unlisted change to a page that an answer uses: six hours. The check at answer time.", "An unlisted change to a page that no answer uses: a week. The sweep."], "Freshness is a property of the index, not of the crawl schedule."),
+  c("parts", "wrong4", "Four kinds of wrong answer from a retrieval assistant.", ["The search missed the passage.", "The model misread it.", "The source doesn't say.", "The index was stale."], "Four different fixes: the search, the prompt, the sources, the fetcher."),
   c("parts", "undo", "Two questions that decide what an agent may do alone.", ["Can it be undone?", "Who loses if it is wrong?"], "Small and undoable: alone, inside limits. A refusal: always a person."),
 
   // ---- rules and residency ----
@@ -133,6 +139,8 @@ export const CARDS = [
   c("rules", "agents4", "Singapore's national framework for agents: its four parts.", ["Assess and bound the risks up front.", "Make people accountable.", "Add technical controls.", "Tell and train the end user."], "Launched on 22 January 2026. The fourth part is the one teams forget."),
   c("rules", "register", "The first thing to build for governance, and why.", "A register of every model and agent, with an owner and a tier.", "You can't govern what you can't list."),
   c("rules", "pack", "The one rule that joins governance to delivery.", "No complete evidence pack, no release.", "The pipeline writes the evidence, and the pipeline enforces the rule."),
+  c("rules", "terms", "Before you copy a public website into an index, what do you check?", "Its terms of use. Copying, caching, and links to inner pages can need the owner's permission.", "It is the third line of your intake card: data you can use. Ask in week one."),
+  c("rules", "gstrate", "Singapore GST: the rate, and why an invoice date alone doesn't settle it.", ["8% in 2023. 9% since 1 January 2024.", "Invoiced and paid in December 2023: 8%.", "Invoiced in December 2023, with payment and delivery in January 2024: 9%."], "Your example for why a rule must come from a dated source, not from a model's memory."),
 
   // ---- your numbers ----
   c("you", "team", "The team you built.", "15 people, all hired by you, with three managers reporting to you. You founded the unit in November 2023."),
