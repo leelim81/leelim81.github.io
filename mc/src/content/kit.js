@@ -126,6 +126,7 @@ export const STACK = [
   ["Real-time serving", "SageMaker AI real-time endpoints, or Amazon EKS", "KServe or Triton on Kubernetes"],
   ["Model monitoring", "Model Monitor and CloudWatch", "Evidently, Prometheus, and Grafana"],
   ["Model gateway", "Amazon Bedrock", "A company model gateway"],
+  ["Search and retrieval", "OpenSearch Service and Bedrock Knowledge Bases", "Elasticsearch, or a vector database, with your own pipeline"],
   ["Agent runtime and tool gateway", "Bedrock AgentCore", "An agent framework on Kubernetes, with a gateway"],
   ["Sign-on and identity", "IAM Identity Center and AgentCore Identity", "Your identity provider, with token exchange"],
   ["Keys and audit log", "KMS and CloudTrail", "A key vault, and central audit logs"],

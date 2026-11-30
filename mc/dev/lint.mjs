@@ -66,7 +66,7 @@ function strings(src) {
 }
 
 const FILLER = /\b(simply|just|easily|obviously|of course|please|at this time|it should be noted|let's|leverage[sd]?|seamless(ly)?|cutting-edge|robust|game-changing|tl;dr|click here)\b/i;
-const BRITISH = /\b(behaviour|colour|favour|honour|labour|neighbour|organis|authoris|prioritis|optimis|recognis|summaris|standardis|centralis|minimis|maximis|realis|specialis|utilis|analys(e|ed|ing)\b|modell(ed|ing)|labell(ed|ing)|travell(ed|ing)|cancell(ed|ing)|centre|programme|catalogue|defence|licence|judgement|learnt|whilst|amongst)/i;
+const BRITISH = /\b(behaviour|colour|favour|honour|labour|neighbour|organis|authoris|prioritis|optimis(e|ed|es|ing|ation)|recognis|summaris|standardis|centralis|minimis|maximis|realis(e|ed|es|ing|ation)|specialis(e|ed|es|ing|ation)|utilis|analys(e|ed|ing)\b|modell(ed|ing)|labell(ed|ing)|travell(ed|ing)|cancell(ed|ing)|centre|programme|catalogue|defence|licence|judgement|learnt|whilst|amongst)/i;
 // The characters are built from their codes, so that this file passes its own check.
 const DASH = new RegExp("[" + String.fromCharCode(8210, 8211, 8212, 8213) + "]");
 const MONEY = new RegExp("(?:US|S)?[$" + String.fromCharCode(8364, 163, 165) + "]\\s?\\d");
