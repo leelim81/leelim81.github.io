@@ -81,6 +81,8 @@ A box is named for the job it does. If you want to name a product, write it as t
 
 `k` is the kind of box: a service by default, `store` for data, `ext` for something outside your control, and `human` for a person. `at` is the step a box or an arrow appears in. `n` is the flow number. An arrow that skips a layer, or runs backwards, travels in a lane at the side. Set `via` to `"left"` or `"right"` to choose the side.
 
+A grid, such as a two-by-two, sets `tall: true`, so that it is drawn in rows at every width, and `cols` to name its columns under the bottom row, such as `cols: ["Low feasibility", "High feasibility"]`.
+
 ## Panel files
 
 A panel file fills the Panel page in one step, photos included. It is read in the browser and never uploaded. Keep it out of this repository, because it names real people.

@@ -185,7 +185,7 @@ export function caseView(root, id) {
       sec(
         "design",
         "Execute",
-        c.diagrams.length > 1 ? "The design, in two drawings" : "The design",
+        c.diagrams.length > 1 ? `The design, in ${["", "", "two", "three", "four"][c.diagrams.length]} drawings` : "The design",
         c.diagrams.map((d) => {
           const dg = diagram(d.spec, { notes: d.notes });
           return [
