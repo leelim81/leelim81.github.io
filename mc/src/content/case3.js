@@ -27,6 +27,7 @@ export default {
   assume: [
     "The users are about 300 internal account managers. Customers come later, behind a gate.",
     "Read-only. Drafts go to a person who edits and sends.",
+    "A recommendation is a step from our own playbooks, matched to the customer's numbers. The model words it, and it does not invent it.",
     "Curated data marts exist, with access rules at customer level.",
     "The company has an approved way to call large language models.",
     "The deadline is real, so the first release covers the top 20 questions for one region.",
@@ -39,14 +40,14 @@ export default {
   recommend: "B for the first release. Then earn more autonomy with evidence: widen the question set, then allow suggested actions, then consider the customer channel.",
   diagrams: [
     {
-      intro: "Nine boxes. Draw the loop first: a person who signs on, an agent, and a model. Then the tools behind one gateway, and the data they read. Finish with what makes it safe: guardrails, the person's identity carried down to the data, one customer for each session, evals, and the person who sends the answer.",
+      intro: "Nine boxes. Draw the loop first: a person who signs on, an agent, and a model behind guardrails. Then the tools behind one gateway, and the data they read. Then the way out: the draft and review box, and the dashed line back to the person who sends. Finish with what makes it safe: the person's identity carried down to the data, one customer for each session, and evals. A second drawing opens the draft and review box.",
       spec: {
         id: "insights-agent",
         title: "A constrained insights assistant, with the controls outside the model",
         layers: [
           { label: "People", nodes: ["user", "idp"] },
           { label: "Reason", nodes: ["agent"] },
-          { nodes: ["gr", "llm", "gw"] },
+          { nodes: ["draft", "llm", "gw"] },
           { label: "Tools", nodes: ["kb", "met"] },
           { label: "Governed data", nodes: ["data"] },
         ],
@@ -54,8 +55,8 @@ export default {
           user: { t: "Account manager", s: "picks the customer, asks, edits, sends", k: "human", at: 1 },
           idp: { t: "Sign-on and identity", s: "(IAM Identity Center, AgentCore Identity)", at: 1 },
           agent: { t: "Agent runtime", s: "(AgentCore Runtime)", at: 1 },
-          gr: { t: "Guardrails", s: "(Bedrock Guardrails)", at: 4 },
-          llm: { t: "Model", s: "(Amazon Bedrock)", at: 1 },
+          draft: { t: "Draft and review", s: "figures filled by code, a person sends", at: 4 },
+          llm: { t: "Model, behind guardrails", s: "(Amazon Bedrock, Bedrock Guardrails)", at: 1 },
           gw: { t: "Tool gateway", s: "(AgentCore Gateway)", at: 2 },
           kb: { t: "Knowledge search", s: "(Bedrock Knowledge Bases)", at: 2 },
           met: { t: "Metrics tool", s: "approved queries only", at: 2 },
@@ -71,20 +72,20 @@ export default {
           { a: "kb", b: "data", at: 3 },
           { a: "met", b: "data", at: 3, n: 6 },
           { a: "idp", b: "data", at: 3, dash: true, via: "right" },
-          { a: "gr", b: "llm", at: 4 },
-          { a: "agent", b: "user", at: 6, n: 7, dash: true },
+          { a: "agent", b: "draft", at: 4, n: 7 },
+          { a: "draft", b: "user", at: 6, n: 8, dash: true, via: "left" },
         ],
         base: [
           { t: "Identity and scope: the person signs on and picks one customer for the session. The gateway pins that customer on every tool call, and the data layer filters rows by the person's own identity.", at: 3 },
           { t: "Evals and audit: a golden question set on frozen data gates every release. Every prompt, tool call, draft, and final note is logged in a governed store.", at: 5 },
         ],
         steps: [
-          "Start with the loop. A person signs on, picks the customer, and asks. The agent runtime checks who they are and runs the session, and the agent calls a model.",
+          "Start with the loop. A person signs on, picks the customer, and asks. The agent runtime checks who they are and runs the session, and the agent calls a model. The model sits behind guardrails, which filter what goes in and what comes out: prompt attacks, personal data, and off-topic requests.",
           "Give the agent tools through one gateway: a search over documents, and a metrics tool for numbers. The model chooses a metric and its filters. It does not write free SQL, and it does not choose the customer: the gateway pins the one the person picked.",
           "Now the part that keeps customers apart. Draw the dashed line from sign-on down to the data. An agent calls its tools as itself unless you pass the person's authority on. So the metrics tool runs each query on the person's behalf, and the data layer filters the rows. One session holds one customer, so two banks can't mix. The search index is a copy, so it holds only material that every account manager may read. Say it aloud: entitlements live in the data, and the customer is a session setting, not a model choice.",
-          "Add guardrails on the way in and on the way out: prompt attacks, personal data, off-topic requests, and a grounding check on the answer. Figures get an exact check in code, because the model never types a number: the system fills each one from the tool result.",
+          "Now the way out. The model writes the note with a slot for each figure, and code fills each one from the tool result, so the model never types a number. A recommendation has to name the playbook passage it came from. Guardrails score the wording, and the draft is ready for review.",
           "Add evals and audit under everything. A golden set of questions, run on frozen data with a fixed date, decides whether a release ships.",
-          "Close with the person. The draft goes back to the account manager, beside the tool's own table of numbers. They edit, mark it final, and send. That is your ladder of autonomy: the agent drafts, and a person delivers.",
+          "Close with the person. The draft goes back to the account manager, beside the tool's own table of numbers. They edit, mark it final, and send. That is your ladder of autonomy: the agent drafts, and a person delivers. The second drawing opens this box.",
         ],
       },
       notes: {
@@ -101,12 +102,17 @@ export default {
           alt: "Your own containers on Kubernetes, if the platform team has a standard.",
           eq: "An agent framework running on Kubernetes.",
         },
-        gr: {
-          what: "Filters what goes in and what comes out: prompt attacks, personal data, denied topics, and answers that are not grounded in the retrieved data.",
-          why: "A control that sits outside the model, so it holds whichever model you use. The grounding check is a score against a threshold, not an exact check, so figures are checked in code.",
-          eq: "An input and output filter service.",
+        draft: {
+          what: "The way out. The model writes the note with a slot for each figure, and it names the playbook passage behind each recommendation. Code fills each figure from the tool result, flags any other number, and drops a recommendation with no passage behind it. Then the draft opens in a review screen, beside the tool's own table.",
+          why: "Two promises are kept here: the model never types a number, and nothing reaches a bank without a person. The second drawing shows this box from the inside.",
+          alt: "Send the model's answer straight to the customer. It is faster, and one wrong figure costs the trust.",
+          eq: "A template and validation step in your agent service, and an approval screen.",
         },
-        llm: { what: "The language model, called through one managed gateway.", why: "You can change the model without changing the application.", eq: "The company's model gateway, or another provider's API." },
+        llm: {
+          what: "The language model, called through one managed gateway, with guardrails on the way in and on the way out. On the way in, they filter prompt attacks and personal data. On the way out, they filter the finished draft: personal data, denied topics, and wording that is not grounded in the retrieved data.",
+          why: "You can change the model without changing the application, and the filters hold whichever model you use. The grounding check is a score against a threshold, not an exact check, so figures are checked in code.",
+          eq: "The company's model gateway with its input and output filters, or another provider's API.",
+        },
         gw: {
           what: "The single door to every tool. A policy engine allows or denies each tool call before it runs, and it pins the session's customer on every call. It knows which agent is calling, and on whose behalf.",
           why: "Deterministic rules outside the model. The agent cannot talk its way past them. A pasted customer email is untrusted text, and it can't change the customer, the tools, or the access.",
@@ -114,7 +120,7 @@ export default {
         },
         kb: {
           what: "Finds the right passages in product guides and playbooks. The index is a copy of those documents.",
-          why: "Explanations and recommendations should quote your own material. A copy enforces only what you build into it, so the first release indexes only material that every account manager may read. Customer documents wait until the search tool enforces access tags. A deleted document leaves the index on the next sync. As an AWS example, the Bedrock guide says a knowledge base filters on the identity that your application passes in, and that this filtering is not a security boundary.",
+          why: "Explanations and recommendations should quote your own material, and a recommendation in a draft names the passage it came from. A copy enforces only what you build into it, so the first release indexes only material that every account manager may read. Customer documents wait until the search tool enforces access tags. A deleted document leaves the index on the next sync. As an AWS example, the Bedrock guide says a knowledge base filters on the identity that your application passes in, and that this filtering is not a security boundary.",
           eq: "A search index with embeddings.",
         },
         met: {
@@ -127,6 +133,92 @@ export default {
           what: "Product guides and playbooks, curated tables of portfolio and fraud metrics for each customer, and approved benchmark tables.",
           why: "Row-level rules here decide which rows each person can see in the marts. A benchmark comes from a table that is already aggregated, with a minimum group size, never from other customers' rows. Treat every retrieved document as data, never as instructions.",
           eq: "Your warehouse or lakehouse tables with access policies, and a document store.",
+        },
+      },
+    },
+    {
+      intro: "The second drawing opens the draft and review box: how tool results become a note that a bank reads. Nine boxes. Draw the two paths into the draft builder first: words from the model, and figures straight from the tool results. Then the filter, the review screen, the person, and the customer. Finish with the log and the golden set, which keep the loop honest.",
+      spec: {
+        id: "insights-draft",
+        title: "The draft, and the person in the loop",
+        layers: [
+          { nodes: ["res"] },
+          { label: "Draft", nodes: ["llm", "build"] },
+          { label: "Review", nodes: ["user", "screen", "gr"] },
+          { label: "Send", nodes: ["cust", "log"] },
+          { label: "Learn", nodes: ["gold"] },
+        ],
+        nodes: {
+          res: { t: "Tool results", s: "figures and playbook passages", k: "store", at: 1 },
+          llm: { t: "Model", s: "words only, a slot for each figure", at: 2 },
+          build: { t: "Draft builder", s: "fills figures, checks sources", at: 3 },
+          gr: { t: "Guardrails", s: "(Bedrock Guardrails)", at: 4 },
+          screen: { t: "Review screen", s: "draft beside the tool's table", at: 5 },
+          user: { t: "Account manager", s: "edits, marks final, sends", k: "human", at: 5 },
+          cust: { t: "Bank customer", s: "reads only what a person sent", k: "ext", at: 5 },
+          log: { t: "Draft and final log", s: "side by side, access by role", k: "store", at: 6 },
+          gold: { t: "Golden set", s: "edits become eval cases", at: 6 },
+        },
+        edges: [
+          { a: "res", b: "llm", at: 2, n: 1 },
+          { a: "llm", b: "build", at: 3, n: 2 },
+          { a: "res", b: "build", at: 3, n: 3 },
+          { a: "build", b: "gr", at: 4, n: 4 },
+          { a: "gr", b: "screen", at: 5, n: 5 },
+          { a: "screen", b: "user", at: 5, n: 6 },
+          { a: "user", b: "cust", at: 5, n: 7 },
+          { a: "screen", b: "log", at: 6, n: 8 },
+          { a: "log", b: "gold", at: 6, n: 9, dash: true },
+        ],
+        base: [
+          { t: "No tool result, no figure. No playbook passage, no recommendation. The model supplies words only.", at: 3 },
+          { t: "A person who stops reading is not a control. Measure it: notes marked final, unchanged, within seconds, and figures that a person had to correct.", at: 6 },
+        ],
+        steps: [
+          "Start where the first drawing stops. The tools have answered: the metrics tool returned figures, each with its definition and its data date, and the knowledge search returned playbook passages. Say a bank asked why its card-not-present fraud rose, and what to do about it.",
+          "The model writes the words: what the figures show, and what the playbook says to do about it. It leaves a numbered slot where each figure goes, and it names the passage behind each recommendation. It types no number.",
+          "The draft builder is code, not a model. It fills each slot straight from the tool results, so a figure never passes through the model. It flags any other number, and it drops a recommendation that has no playbook passage behind it.",
+          "Guardrails filter the draft on the way out: personal data, denied topics, and a grounding score against the passages. A draft that fails is not shown.",
+          "The draft opens in a review screen, beside the tool's own table and the sources. The account manager edits it, marks it final, and sends it the way they do today. The agent has no tool that sends, so a person is the only way out to the bank.",
+          "The draft and the final are logged side by side. Each week, edits that changed the meaning become new golden cases, and notes that were marked final, unchanged, within seconds are sampled with the team lead.",
+        ],
+      },
+      notes: {
+        res: "What the first drawing produced for this question, held in the session: figures from the metrics tool, each with its definition, its source, and its data date, and passages from the playbooks, each with its document and section. Everything in the draft has to trace back to one of these. They belong to one customer: the one that the person picked.",
+        llm: {
+          what: "The same model as in the first drawing, on its last call. It reads the question and the tool results, and writes the note: what the figures show, and what the playbook recommends. It leaves a numbered slot where each figure goes, and it names the passage behind each recommendation.",
+          why: "Language is what the model is good at, so that is all it does here. A model that copies a figure can swap two digits. A model that leaves a slot can't.",
+          alt: "Let the model write the whole note, numbers included, and check it afterwards. Then the check has to catch every mistake.",
+          eq: "Any language model that returns structured output.",
+        },
+        build: {
+          what: "Code that turns the model's output into a draft. It fills each slot from the tool results, with the unit and the data date. It flags any other number in the text. It keeps a recommendation only if the passage it names was retrieved in this session. It adds the customer's name and the list of sources.",
+          why: "These are exact checks, so they run as code, not as a model. Two rules are enforced in this box: the model never types a number, and no playbook passage means no recommendation.",
+          alt: "A second model that reviews the first. It gives a score, and a score is not an exact check.",
+          eq: "A template and validation step in your own service.",
+        },
+        gr: {
+          what: "The filter on the way out. It checks the draft for personal data and denied topics, and it scores how well the wording is grounded in the passages.",
+          why: "It sits outside the model, so it holds whichever model you use. Its grounding check is a score against a threshold, which is why the figures were checked exactly, one step earlier. A draft that fails is not shown.",
+          eq: "An output filter service.",
+        },
+        screen: {
+          what: "Where the person meets the draft. It shows the draft beside the tool's own table of figures and the passages, with the customer's name on top. The person can edit it, mark it final, or discard it with a reason. A figure that the person changes is marked.",
+          why: "A real check has to be quick, or people stop doing it. With the evidence beside the draft, checking a note takes seconds. Marking it final is the approval, and it is recorded with the person's name.",
+          alt: "A draft with no evidence beside it. The person either trusts it blindly, or redoes the work.",
+          eq: "A page in the chat tool or the customer system that your account teams already use.",
+        },
+        user: "The account manager who asked. They own the note: they edit it, mark it final, and send it the way they do today, from their own mail or the customer system. So that channel's archive is the record of what the bank received, and our log holds the draft and the text that was marked final. The agent has no tool that sends anything outside the company.",
+        cust: "The bank customer who asked the question. In the first release they never talk to the agent, and they read only what an account manager sent. A customer channel comes later, behind its own gate: months of clean results, and a risk sign-off.",
+        log: {
+          what: "The draft, the final text, the tool calls behind them, and who marked it final, kept side by side in a governed store.",
+          why: "The difference between a draft and its final is the best signal you have. It shows what the agent gets wrong, and whether people are reading. It is a copy of customer data, so it takes the access rule of its source, and a retention period.",
+          eq: "An audit store with access by role.",
+        },
+        gold: {
+          what: "The test set that gates every release. Each week the product owner and the data scientist turn the edits that changed the meaning into new cases, on the frozen, masked copy of the data.",
+          why: "The people in the loop are also the best source of test cases. A mistake that a person caught once should never need catching again.",
+          eq: "Your evaluation set, under version control.",
         },
       },
     },
@@ -146,6 +238,15 @@ export default {
         "Every figure in an answer carries its definition, its source, and its data date.",
         "The model never types a number. The tool does the arithmetic, the model writes a slot, and the system fills each figure. Any other number in a draft is flagged.",
         "When the data isn't there, the assistant says so. It does not estimate.",
+      ],
+    },
+    {
+      h: "The draft, and the person in the loop",
+      points: [
+        "A recommendation is a playbook step, matched to this customer's numbers. No playbook passage, no recommendation.",
+        "The model writes words. Code fills the figures and checks the sources. Guardrails filter the draft.",
+        "The draft opens beside the tool's own table. The account manager edits, marks it final, and sends. The agent has no way to send.",
+        "Keep the loop alive: log the draft beside the final, turn edits into eval cases, and sample the notes that were approved in seconds.",
       ],
     },
     {
@@ -215,6 +316,7 @@ export default {
     gates: [
       "The golden set passes the agreed bar.",
       "Red-team tests show no leak across customers, including a person who covers two banks.",
+      "The pilot log shows that the draft rules held: every figure came from a tool result or was flagged, and every recommendation named a playbook passage.",
       "The same question from two people with different access returns different rows, and the log names the person on each query.",
       "The risk tier and the human review step are signed off.",
       "Prompts, tools, and model versions are under change control.",
@@ -225,6 +327,7 @@ export default {
     { q: "The other unit's demo already works. Why does yours need three months?", a: "Their demo proves that people want this, which helps us. A demo answers the questions it was shown. Production has to keep customers' data apart, get the numbers right every time, and leave a trail. I'd ask to build on their work, and I'd put a thin slice in front of real users in six weeks, not twelve." },
     { q: "Why not let bank customers use it directly? That's where the value is.", a: "I agree that is where it ends up. I'd earn it in steps: drafts for our people first, then suggested answers that they approve, then a customer channel for a narrow set of questions. Each step needs clean eval results and a risk sign-off. A wrong number that we send is fixable. A wrong number the system sends on its own is a different conversation with the bank." },
     { q: "Models make things up. How do you stop that?", a: "By not asking the model for facts, and by not letting it type a number. Numbers come from tested queries, and the tool does the arithmetic. The model writes the sentence with a slot for each figure, and the system fills the slot from the tool result. Any other number in the draft is flagged for the person. A grounding check scores the wording, and when the data is missing, the assistant says so." },
+    { q: "How do you know that a recommendation is any good?", a: "Three ways. It has to come from a playbook passage, or it isn't shown. The account manager owns it, and edits it before it goes anywhere. And the golden set has cases for it: for this result, this playbook step, scored with a rubric that the product owner agreed. After release I'd count which recommendations people keep, change, or delete. Who owns the playbooks today?" },
     { q: "We have our own model gateway. Does your design still hold?", a: "Yes, and we'd use yours. I drew a model behind a gateway, not a product. What I need from any gateway is the same: a choice of models, private networking, logging, and filters on input and output. Which of those does yours cover today?" },
     { q: "Using a model to judge a model is circular.", a: "For numbers I don't use a judge at all. Code checks them exactly. A model judges only the writing, against a rubric, and I'd calibrate it on a sample that people have scored. If the judge and the people disagree too often, I fix the rubric before I trust the judge." },
     { q: "What if a document contains hidden instructions?", a: "Everything the agent retrieves is treated as data. It can't change which tools the agent may call, because a policy outside the model decides that. I'd add injection cases to the red-team set. And in this release the agent has no tool that sends anything outside the company." },
@@ -237,5 +340,5 @@ export default {
     { q: "Your person in the loop will stop reading after two weeks.", a: "That is a real risk, so I'd measure it. Every note is edited and marked final in the assistant's screen, and the final text is logged beside the draft. Notes marked final, unchanged, within seconds are the signal, and I'd sample those each week with the team lead. The tool's own table sits beside the draft, so a real check takes seconds." },
   ],
   summary:
-    "The business unit wants an agent that answers bank customers' questions from our data, in three months. I'd ship a constrained assistant for our own account managers first. A person picks the customer and asks in plain language. The agent picks from approved metrics, and a tested query runs under that person's own access rights, for that one customer. The model explains the result and drafts a note, and the system fills in every figure from the tool result. The account manager edits and sends. Guardrails filter what goes in and out, a policy outside the model decides every tool call, and everything is logged. Before we build, we write a golden set of about 150 real questions with the business unit. It runs on frozen data, and it gates every release. I'd build on the other unit's platform, not compete with it. In twelve weeks: two to scope, four for a thin slice, four in a pilot with 20 users, and two for the gate. Success is time saved per question, with numeric accuracy as the bodyguard. The customer-facing channel comes later, once the evidence is clean and risk has signed off. My first ask is a product owner from the business unit who owns the question list.",
+    "The business unit wants an agent that answers bank customers' questions from our data, in three months. I'd ship a constrained assistant for our own account managers first. A person picks the customer and asks in plain language. The agent picks from approved metrics, and a tested query runs under that person's own access rights, for that one customer. The model explains the result and drafts a note, with a recommendation from our playbooks, and code fills in every figure from the tool result. The account manager edits, marks it final, and sends. Guardrails filter what goes in and out, a policy outside the model decides every tool call, and everything is logged. Before we build, we write a golden set of about 150 real questions with the business unit. It runs on frozen data, and it gates every release. I'd build on the other unit's platform, not compete with it. In twelve weeks: two to scope, four for a thin slice, four in a pilot with 20 users, and two for the gate. Success is time saved per question, with numeric accuracy as the bodyguard. The customer-facing channel comes later, once the evidence is clean and risk has signed off. My first ask is a product owner from the business unit who owns the question list.",
 };
