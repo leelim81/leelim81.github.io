@@ -32,6 +32,7 @@ export function themeButton() {
 
 const LINKS = [
   ["#/", "Plan"],
+  ["#/cheat", "Cheat sheet"],
   ["#/playbook", "Playbook"],
   ["#/panel", "Panel"],
   ["#/cases", "Cases"],
