@@ -42,7 +42,7 @@ export const CASE_PICKS = {
 };
 
 // For the other cases: how many sentences of the key line to show.
-export const OTHER_LINES = { "agent-payments": 1, "offers-lift": 1, "co-build": 2, governance: 2, "disputes-agent": 1, "tax-assistant": 1 };
+export const OTHER_LINES = { "agent-payments": 1, "offers-lift": 1, "co-build": 2, governance: 2, "disputes-agent": 1, "tax-assistant": 1, "bank-extract": 1, "health-score": 1 };
 
 // Lines that carry weight. Each one is said somewhere in a case.
 export const LINES = [
@@ -101,4 +101,5 @@ export const QA_CUES = [
   ["win-work", "Who owns generative AI", "I wouldn't fight over who owns it. This is the team that takes any AI safely into production on governed data."],
   ["why-role", "Why this role", "The data, the team, and the moment: classic machine learning and agents are meeting in fraud, in scams, and in payments made by software."],
   ["research", "Research", "A budget and a gate: two people for six weeks, a written question, a date, and a decision. Adopt, extend, or stop."],
+  ["future", "Where AI is going", "Three layers: classic models decide, generative models read and write, and agents act. The scarce skill is showing that a system is right."],
 ];

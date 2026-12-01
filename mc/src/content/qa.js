@@ -129,6 +129,12 @@ export const QA_GROUPS = [
         a: "By giving it a budget and a gate, so it doesn't depend on spare time. I'd set aside a small, fixed share of the team: for example, two people for six weeks on a question that matters in two years. Each spike has a written question, a date, and a decision at the end: adopt, extend, or stop. Stopping is a fine result if we write down what we learned. I'd link research to delivery, so that a spike on a new embedding is tested on a model we already run. I'd also keep the habits that cost little: a weekly hour where anyone shares, a reading group, and work with a local university, which I've done on several projects at my current firm. What I wouldn't do is let research become a place to hide from shipping.",
         why: "A leader who funds curiosity with discipline. Your future manager values research, so show you would protect it.",
       },
+      {
+        id: "future",
+        q: "Where do you see machine learning and generative AI going?",
+        a: "I don't see one replacing the other. I see three layers settling. Classic machine learning keeps the decisions that are numeric, fast, and audited: a score in milliseconds, with reason codes. Generative models take the language around those decisions: reading a messy page, explaining a score, drafting the reply. And agents turn a model into an actor, which moves the hard problem from accuracy to control: who it acts for, what it may do, and a record of what it did. So the scarce skill changes. Training a model gets easier every year. Showing that a system is right, and keeping it right, gets more valuable. That is where I'd invest this team: evaluation, governed data, and one paved road that carries both kinds of model. In payments, I expect the two to meet first in scams, and in payments made by software. Where do you see it going for this team?",
+        why: "A view with a shape, tied to what this team builds. It was reported as asked in a real interview. End by asking for their view.",
+      },
     ],
   },
 ];
