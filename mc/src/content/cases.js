@@ -13,8 +13,9 @@ import c10 from "./case10.js";
 import c11 from "./case11.js";
 import c12 from "./case12.js";
 import c13 from "./case13.js";
+import c14 from "./case14.js";
 
-export const CASES = [c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13];
+export const CASES = [c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, c12, c13, c14];
 export const caseById = (id) => CASES.find((c) => c.id === id);
 
 // A count in words, for the headings that say how many cases there are.

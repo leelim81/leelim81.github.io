@@ -42,7 +42,7 @@ export const CASE_PICKS = {
 };
 
 // For the other cases: how many sentences of the key line to show.
-export const OTHER_LINES = { "agent-payments": 1, "offers-lift": 1, "co-build": 2, governance: 2, "disputes-agent": 1, "tax-assistant": 1, "bank-extract": 1, "health-score": 1, "staff-plan": 1 };
+export const OTHER_LINES = { "agent-payments": 1, "offers-lift": 1, "co-build": 2, governance: 2, "disputes-agent": 1, "tax-assistant": 1, "bank-extract": 1, "health-score": 1, "staff-plan": 1, "mule-graph": 1 };
 
 // Lines that carry weight. Each one is said somewhere in a case.
 export const LINES = [
@@ -55,14 +55,13 @@ export const LINES = [
   "A person who stops reading is not a control.",
   "You can't govern what you can't list.",
   "No complete evidence pack, no release.",
-  "Redemption is not lift.",
   "No source, no answer.",
 ];
 
 // Facts to have right, as the recall cards word them: [label, card id, show the card's note too].
 export const FACTS = [
-  ["Who approves a card payment", "pay-decides", true],
-  ["The four parties", "pay-parties", true],
+  ["Who approves a card payment", "pay-decides"],
+  ["The four parties", "pay-parties"],
   ["Three steps", "pay-steps"],
   ["Fraud and a scam", "pay-scam"],
   ["An authorization, end to end", "pay-ms", true],
