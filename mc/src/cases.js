@@ -204,7 +204,16 @@ export function caseView(root, id) {
         c.talk.map((t) => [h("h3", { class: "sub-title" }, t.h), bullets(t.points)]),
       ),
 
-      sec("numbers", "Execute", "Numbers to do aloud", h("p", { class: "body" }, "Do the arithmetic on the board. The method matters more than the figure, and every input is an assumption you can ask them to correct."), table(["What", "Figure", "How you get it"], c.numbers.map((n) => [n.k, n.v, n.how]))),
+      sec(
+        "numbers",
+        "Execute",
+        "Numbers to do aloud",
+        h("p", { class: "body" }, "Do the arithmetic on the board. The method matters more than the figure, and every input is an assumption you can ask them to correct."),
+        // A case may carry tables of its own, such as an estimate. They come before the figures.
+        (c.tables || []).map((t) => [h("h3", { class: "sub-title" }, t.title), t.intro ? h("p", { class: "body" }, t.intro) : null, table(t.head, t.rows)]),
+        c.tables ? h("h3", { class: "sub-title" }, "The figures to keep in your head") : null,
+        table(["What", "Figure", "How you get it"], c.numbers.map((n) => [n.k, n.v, n.how])),
+      ),
 
       sec(
         "calls",
