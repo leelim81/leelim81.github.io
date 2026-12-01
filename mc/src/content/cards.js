@@ -87,6 +87,10 @@ export const CARDS = [
   c("model", "assign", "Why read an experiment by assignment, and not by who redeemed?", "Customers who redeem chose themselves. The assignment was random.", "It still works when nobody tells you who saw the offer."),
   c("model", "uplift", "What does an uplift model predict, and what does it train on?", "The chance of buying with the offer, minus the chance without it. It trains on a random slice only.", "The cost follows who buys. The gain follows who changes."),
   c("model", "ruleof3", "No failures in n trials. What is the highest failure rate that still fits?", "About 3 over n.", "No wrong action in 3,000 cases shows a rate under about 0.1%."),
+  c("model", "graphleak", "Why can't you test a graph model on a random split?", "A test account's neighbors sit in training, and they carry its label.", "Split by time, and count each label only from the day it was confirmed."),
+  c("model", "graphfeat", "Five kinds of graph feature for a mule account.", ["Neighbors: senders, and new senders.", "Speed: how long money stays.", "Exposure: hops to a confirmed mule.", "Shared things: a device or a phone.", "Community: its size, and how closed it is."], "Features first. A graph neural network in shadow has to beat them at the same alert budget."),
+  c("model", "graphhub", "What is a hub in a transaction graph, and what do you do with it?", "An account that pays, or is paid by, thousands of others: a biller, a payroll run, a marketplace. Remove it before you count anything.", "One hub with a million neighbors puts everyone two hops from everyone."),
+  c("model", "graphnew", "Which kind of graph model can score a brand-new account?", "An inductive one. It scores an account it has never seen, from that account's neighborhood.", "Embeddings that are learned once for a fixed set of accounts make a new account wait for a retrain."),
 
   // ---- Spark ----
   c("spark", "shuffle", "What is a shuffle, and why does it hurt?", "Rows with the same key are moved between machines so they can meet, for a join or a group by.", "It uses the network and the disk. It is the main cost of a big job."),
