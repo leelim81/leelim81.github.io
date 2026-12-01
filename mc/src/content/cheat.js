@@ -42,7 +42,7 @@ export const CASE_PICKS = {
 };
 
 // For the other cases: how many sentences of the key line to show.
-export const OTHER_LINES = { "agent-payments": 1, "offers-lift": 1, "co-build": 2, governance: 2, "disputes-agent": 1, "tax-assistant": 1, "bank-extract": 1, "health-score": 1 };
+export const OTHER_LINES = { "agent-payments": 1, "offers-lift": 1, "co-build": 2, governance: 2, "disputes-agent": 1, "tax-assistant": 1, "bank-extract": 1, "health-score": 1, "staff-plan": 1 };
 
 // Lines that carry weight. Each one is said somewhere in a case.
 export const LINES = [
