@@ -3,7 +3,7 @@
 // and the lines about you from the playbook and Q&A. Names of people come from your Panel notes,
 // which stay in this browser.
 import { CARDS } from "./content/cards.js";
-import { CASES } from "./content/cases.js";
+import { CASES, countWord } from "./content/cases.js";
 import { AUDIT, CASE_PICKS, FACTS, FRAMES, LINES, MOVES, NUMBERS, OTHER_LINES, QA_CUES } from "./content/cheat.js";
 import { MINE, RULES } from "./content/mine.js";
 import { DAY } from "./content/plan.js";
@@ -131,7 +131,7 @@ export function cheatView(root) {
       2,
       "The cases",
       planned.map(planCase),
-      block("Six other kinds of case", kv(others.map(otherCase))),
+      block(`${countWord(others.length)} other kinds of case`, kv(others.map(otherCase))),
       block("Lines that carry weight", ul(LINES)),
       block("Facts to have right", kv(FACTS.map(([label, id, withNote]) => [label, flat(card(id).a) + (withNote && card(id).note ? " " + card(id).note : "")]))),
     ),
