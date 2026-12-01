@@ -54,6 +54,8 @@ export const CARDS = [
   c("pay", "agent4", "A bank's four answers to an agent payment.", ["Approve.", "Approve with a narrower limit.", "Ask the customer to confirm.", "Decline."], "Four answers, not two."),
   c("pay", "agentwrong", "Three kinds of wrong agent purchase.", ["Not the customer at all.", "Outside what was authorized.", "Inside it, and unwanted."], "Three different labels. Only the first trains the fraud score."),
   c("pay", "authitems", "What does a standard authorization carry about a purchase?", "The amount and the merchant, not the items.", "So the merchant checks the cart, and you check the money."),
+  c("pay", "agentintent", "Who writes the intent record for an agent purchase?", "The customer, by confirming with a passkey. Never the agent.", "An agent that could write its own intent could authorize itself. The network keeps the record, signed."),
+  c("pay", "agentreads", "What do the intent checks read on every agent payment?", ["The agent's standing, from the registry.", "The intent record: amount, merchant, and time window.", "The limits, with a running total that reserves the amount in one step."], "Then a score in shadow. Then the bank decides."),
   c("pay", "trust5", "The five parts of the published trust frame for agent payments.", ["Identity.", "Intent.", "Controls.", "Trusted execution.", "Intelligence."], "The risk layer is the fifth, and it reads the other four."),
 
   // ---- models at scale ----
