@@ -14,7 +14,7 @@ export default {
   insight: {
     title: "The line that shows you have shipped extraction, not only tried it",
     text: "On a statement, accuracy is counted per document, not per field. If each of 200 amounts is right 99.5% of the time, the whole statement is right about one time in three. So code reads the numbers, and the statement's own totals check them. The language model takes what is new or messy.",
-    proof: "The arithmetic, from the numbers below: 0.995 to the power of 200 is about 0.37. Your own evidence: the fund case is document extraction with generative AI. Say what was extracted, and how you knew it was right.",
+    proof: "The arithmetic, from the numbers below: 0.995 to the power of 200 is about 0.37. Your own evidence: the fund case is document processing with a language model. Say what was extracted, and how you knew it was right.",
   },
   clarify: [
     { q: "Is there an interface or a file feed, or only pages? And has the customer agreed?", why: "The best extraction is none. Pages are the fallback, and the consent decides what we may read and keep." },
@@ -76,7 +76,7 @@ export default {
           "A known layout goes to its template: code that copies the values out. This is the fast path. It takes about 20 milliseconds a page, and it is exact on numbers.",
           "A new or broken layout goes to a language model. It points to the table and names its columns, and code copies the rows. It reads the address and the account type itself. This is the slow path: about 3 seconds a page.",
           "Both paths meet at the same checks. The count and the sum must match the statement's own totals. A record that passes is stored, with the source of every value.",
-          "A record that fails goes to a person. Their fix, and the template that the model drafted, go back into the fast path. So each new layout is slow once.",
+          "A record that fails goes to a person, and so does each template that the model drafts. The fix and the approved template go back into the fast path. So each new layout is slow once.",
         ],
       },
       notes: {
@@ -105,7 +105,7 @@ export default {
           alt: "Trusting a confidence score from the extractor. It is at its highest when a model is confidently wrong.",
           eq: "Reconciliation rules in any data pipeline.",
         },
-        review: "A small team that sees every record that fails a check, with the page beside it. They fix the record, and they approve or correct the template that the model drafted for a new layout. Their corrections join the golden set. Watch the size of this queue: it is the cost of the slow path, counted in people.",
+        review: "A small team that sees every record that fails a check, with the page beside it, and every template that the model drafts for a new layout. They fix the record, and they approve or correct the template. Their corrections join the golden set. Watch the size of this queue: it is the cost of the slow path, counted in people.",
         store: "One record for each account: its type, its transactions, and the owner's address. Every value carries the page it came from, the path that read it, and the time. So a dispute about one amount leads to one place on one page, and a template change can be replayed against the pages it read.",
       },
     },
@@ -134,7 +134,7 @@ export default {
         "A layout check routes each page: a known layout to its template, and a new or broken one to the model.",
         "Both paths fill the same form, and both meet the same checks.",
         "A record that passes is stored with the source of every value. A record that fails goes to a person.",
-        "The reviewer's fix, and the template that the model drafted, go back into the fast path.",
+        "The reviewer's fix goes back into the fast path. So does the template that the model drafted, once the reviewer approves it.",
       ],
     },
     {
