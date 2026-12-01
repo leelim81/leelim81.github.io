@@ -79,7 +79,7 @@ A diagram is data. `src/diagram.js` lays it out tall for a phone or wide for a l
 
 A box is named for the job it does. If you want to name a product, write it as the second line in brackets, such as `s: "(Kinesis Data Streams)"`. The page then explains that a name in brackets is an example.
 
-`k` is the kind of box: a service by default, `store` for data, `ext` for something outside your control, and `human` for a person. `at` is the step a box or an arrow appears in. `n` is the flow number. An arrow that skips a layer, or runs backwards, travels in a lane at the side. Set `via` to `"left"` or `"right"` to choose the side.
+`k` is the kind of box: a service by default, `store` for data, `ext` for something outside your control, and `human` for a person. `at` is the step a box or an arrow appears in. `n` is the flow number. An arrow that skips a layer, or runs backwards, travels in a lane at the side. Set `via` to `"left"` or `"right"` to choose the side. When two arrows share a lane, the one that is listed first takes the outer track, so list the longer arrow first and the two never cross.
 
 A grid, such as a two-by-two, sets `tall: true`, so that it is drawn in rows at every width, and `cols` to name its columns under the bottom row, such as `cols: ["Low feasibility", "High feasibility"]`.
 
