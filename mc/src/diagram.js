@@ -176,7 +176,7 @@ function layout(spec, wide, extra = []) {
     y += hh + 6;
   }
   H = y + 2;
-  return { W, H, nodes, layers, labels, bases, layerOf, wide, gap: GX, lane: { left: (k) => 22 + 10 * k, right: (k) => padT + maxCol + 8 + 10 * k } };
+  return { W, H, nodes, layers, labels, bases, layerOf, wide, gap: GX, lane: { left: (k) => 22 + 10 * k, right: (k) => padT + maxCol + 8 + 10 * (side.right.length - 1 - k) } };
 }
 
 // Everything below works along a main axis (the direction of flow) and a cross axis.
