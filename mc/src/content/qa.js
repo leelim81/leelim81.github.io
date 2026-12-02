@@ -34,6 +34,12 @@ export const QA_GROUPS = [
         a: "I write the evaluation before the system. With the business owner, we build a golden set: real questions with known answers. Where an answer depends on live data, the set runs on a frozen copy, so a failure means the system changed. Anything that can be checked exactly is checked in code, such as a number, a date, or a citation. For the quality of the writing, I use a model as judge with a rubric I write myself, and I calibrate it against human scores on a sample. If the judge and the people disagree, I fix the rubric first. Then come the adversarial cases: prompt injection, leaks between users, and requests that are out of scope. Every change to a prompt, a tool, or a model reruns the set, and a release needs a pass and a sign-off from the users who tested it. That discipline is why my team was the first AI team in my firm's regional network to go through internal audit, and we passed.",
         why: "A method with a gate, and proof that it held up under audit.",
       },
+      {
+        id: "responsible",
+        q: "How do you approach responsible AI?",
+        a: "As a release procedure, not a policy. Principles don't stop a bad release, and gates do. In my unit, every use gets a risk tier and a data classification at intake. The tier sets how much control it needs, so a low-risk tool stays fast. The evaluation is written before the build: a golden set, rubrics, and checks for bias, fairness, and prompt injection. A release needs sign-off by the users who tested, and least-privilege access for users and agents. Most of our systems keep a person in the loop. I wrote that procedure, and we were the first AI team in my firm's regional network to go through internal audit, and we passed. My reference is Singapore's FEAT principles. Payments raise the bar. A decline lands on a person, so I'd check errors by segment and keep the reasons. And your scores go to banks that stay accountable, so the evidence is part of the product. How does your governance review work today, and where does it slow the team down?",
+        why: "A mechanism with proof, an honest reference, and what changes in payments. It ends on their process, not on yours.",
+      },
     ],
   },
   {
