@@ -35,13 +35,14 @@ export default {
     "A golden set comes first: 300 customers' pages, labeled by two people.",
   ],
   options: [
-    { name: "A. Templates and small models", text: "Selectors and patterns for each layout, a small classifier for the account type, and a sequence model for the address. Fast, cheap, and exact on a layout it knows. It breaks when the bank changes a page, and every new bank is new work." },
+    { name: "A. Templates and small models", text: "Selectors and patterns for each layout it knows, and a trained tagger where no template fits. A small classifier names the account type, and a sequence model splits the address. Fast, cheap, and exact on a layout it knows. It breaks when the bank changes a page, and every new bank is new work: templates to write, and pages to label." },
     { name: "B. A language model reads every page", text: "Give the model the page and a form to fill. It copes with a layout it has never seen. It takes seconds a page, it costs money on every call, and it can drop a row or change a digit with full confidence." },
     { name: "C. Templates first, and the model for what is new", text: "Known layouts go through code. On a new or broken layout, the model points to the table and code copies the rows, and the record must pass the same checks. The model's answer becomes the next template, once a person approves it.", pick: true },
   ],
   recommend: "C. The common case is exact and takes milliseconds, because it is code. The model covers what the templates can't, and every record passes the same checks, whichever path produced it. Each layout that the model sees becomes a template, so the slow path shrinks.",
   diagrams: [
     {
+      heading: "Drawing 1: the two paths",
       intro: "Seven boxes, and two paths that meet at the same checks. Draw the fast path first: pages, layout check, template, checks, store. Then add the slow path beside it, and the person who catches what fails.",
       spec: {
         id: "bank-extract",
@@ -88,9 +89,9 @@ export default {
           eq: "A small page classifier, trained on the page's tags and labels.",
         },
         tpl: {
-          what: "Code that knows one layout. Selectors find the account list, the transaction table, and the address block. Patterns read the dates and the amounts. Two small models finish the job: a classifier maps the bank's product name to an account type, and a sequence model splits the address into its parts.",
+          what: "Code that knows one layout. Selectors find the account list, the transaction table, and the address block. Patterns read the dates and the amounts. Two small models finish the job. A text classifier maps the bank's product name to an account type: character n-grams and logistic regression. A sequence model splits the address into its parts: a conditional random field. The second drawing opens both.",
           why: "It is exact on numbers, because it copies characters and never writes them. It takes about 20 milliseconds a page, it costs almost nothing, and it gives the same output every time. This is the traditional path, and it is the right one for a layout you have seen.",
-          alt: "One general model trained for every bank. It needs far more labeled pages than a new bank gives you.",
+          alt: "One trained tagger for every bank, in place of the templates. The second drawing shows it. It needs far more labeled pages than a new bank gives you.",
           eq: "A wrapper for each site, with a rules engine.",
         },
         llm: {
@@ -109,20 +110,117 @@ export default {
         store: "One record for each account: its type, its transactions, and the owner's address. Every value carries the page it came from, the path that read it, and the time. So a dispute about one amount leads to one place on one page, and a template change can be replayed against the pages it read.",
       },
     },
+    {
+      heading: "Drawing 2: the classic path",
+      intro: "This drawing answers the first half of the question: traditional machine learning alone, with no language model. Nine boxes, and four small models with one job each. In a ten-minute case, say it in a few sentences, and draw it only if they ask. In your pick, a template does the tagger's job on a layout you know, and the language model does it on a new one. The other three jobs stay with small models.",
+      spec: {
+        id: "bank-classic",
+        title: "Traditional machine learning: tag the pieces, and let code copy the numbers",
+        layers: [
+          { label: "Page", nodes: ["page", "read", "cls"] },
+          { label: "Tag", nodes: ["tag"] },
+          { label: "Finish", nodes: ["rows", "acct", "addr"] },
+          { label: "Check", nodes: ["check"] },
+          { label: "Learn", nodes: ["labels"] },
+        ],
+        nodes: {
+          page: { t: "Bank page", s: "markup, or a statement file", k: "ext", at: 1 },
+          read: { t: "Page reader", s: "pieces of text, with position", at: 1 },
+          cls: { t: "Page classifier", s: "logistic regression", at: 2 },
+          tag: { t: "Field tagger", s: "boosted trees, or a conditional random field", at: 3 },
+          rows: { t: "Row builder", s: "code, not a model", at: 4 },
+          acct: { t: "Account type classifier", s: "n-grams, logistic regression", at: 5 },
+          addr: { t: "Address parser", s: "conditional random field", at: 5 },
+          check: { t: "Record checks", s: "totals, counts, formats", at: 5 },
+          labels: { t: "Labeled pages", s: "marked by people, field by field", k: "store", at: 6 },
+        },
+        edges: [
+          { a: "page", b: "read", at: 1, n: 1 },
+          { a: "read", b: "cls", at: 2, n: 2 },
+          { a: "cls", b: "tag", at: 3, n: 3 },
+          { a: "tag", b: "rows", at: 4, n: 4 },
+          { a: "tag", b: "acct", at: 5, n: 5 },
+          { a: "tag", b: "addr", at: 5, n: 6 },
+          { a: "rows", b: "check", at: 5, n: 7 },
+          { a: "acct", b: "check", at: 5 },
+          { a: "addr", b: "check", at: 5 },
+          { a: "check", b: "labels", at: 6, n: 8, dash: true },
+          { a: "labels", b: "tag", at: 6, n: 9, dash: true, via: "right" },
+        ],
+        base: [
+          { t: "Numbers: a model may say where an amount is. Code copies it, and the statement's own totals check it.", at: 4 },
+          { t: "The price is labels: plan on hundreds of marked pages for each family of layouts, kept apart from the golden set.", at: 6 },
+        ],
+        steps: [
+          "Start with one page. A reader splits it into pieces of text, and keeps two things for each piece: the markup around it, and where it sits. For a statement file, a document reader does this job, and returns the words with their positions.",
+          "A page classifier says which page this is: the account list, the transactions, or the profile. The tagger then knows which fields to look for.",
+          "Now the core. A tagger labels every piece: date, description, amount, account name, address, or other. It decides from the shape of the text, its markup or position, and the label beside it. Reading has become classification, one piece at a time.",
+          "Code builds the rows from the tags: one date, one description, and one amount for each transaction. Code copies the amounts and counts the rows. Write the bar underneath: no model writes a number.",
+          "Two small models finish the other fields. A text classifier maps the product name to an account type. A sequence model splits the address into its parts. Then every record meets the same checks as in the first drawing.",
+          "Now the price. Every model here learns from labeled pages. A record that fails is fixed by a person, the fix becomes a label, and the models train again. So a new layout waits for labels and a retrain. That wait is what the language model removes.",
+        ],
+      },
+      notes: {
+        page: "One page from the bank: the account list, a page of transactions, or the profile. It arrives as markup from a signed-in session, or as a statement file. The consent says which pages may be read, as in the first drawing.",
+        read: {
+          what: "Turns a page into pieces of text, and keeps two things for each piece: what it is wrapped in, and where it sits. For a web page, that is a parser on the rendered markup. For a statement file, a document reader returns the words with their positions, and the tables (Amazon Textract).",
+          why: "Every model after this one works on pieces, not on a page. A scan is the hard case: the reader is then a trained model itself, and it can misread a character, so the checks matter more.",
+          eq: "An HTML parser, and a character recognition engine for scans.",
+        },
+        cls: {
+          what: "Says which page this is: the account list, the transactions, or the profile. The tagger then knows which fields to look for.",
+          why: "It is the simplest model here: logistic regression on the page's structure, which means its tag paths, its headings, and its web address. A low score also marks a page as unlike anything in the training set, which is the job of the layout check in the first drawing.",
+          alt: "No classifier, and one tagger for every kind of page. It then looks for transactions on a profile page.",
+          eq: "A nearest match on a fingerprint of the page's tag paths, as in the first drawing.",
+        },
+        tag: {
+          what: "Labels every piece of text on the page: date, description, amount, account name, address, or other. Each piece is described by features: the shape of its text (date-like, amount-like), its markup or its position, its column, and the label beside it.",
+          why: "This is how traditional machine learning extracts: it turns reading into classification. Gradient-boosted trees label one piece at a time, from its features. A conditional random field (CRF) also scores each tag against the tags next to it, so a row comes out as date, description, amount. Either one runs in milliseconds, and neither can write a character that is not on the page.",
+          alt: "One tagger trained for every bank from day one. It needs labeled pages from many banks before it beats a template.",
+          eq: "A layout-aware encoder such as LayoutLM, fine-tuned on labeled pages. It is the same tagger with learned features: it reads each word together with its position on the page.",
+        },
+        rows: {
+          what: "Code, not a model. It groups the tagged pieces into transactions: one date, one description, and one amount for each row. Patterns parse the dates and the amounts, and the code counts the rows.",
+          why: "The count and the amounts must be exact. A model may say where an amount is, and code copies it, character for character. On a web page the table is in the markup, so this step is a parser.",
+          alt: "Asking a model for the number of transactions. Counting is a job for code.",
+          eq: "A table parser.",
+        },
+        acct: {
+          what: "Maps the bank's product name to one of about ten account types. The name is cut into character n-grams, which are short runs of letters, and logistic regression picks the type.",
+          why: "It is a short text and a closed list, so a small model is enough. Runs of letters cope with abbreviations and brand names that a word list misses. It returns a probability, so a low score goes to a person. It trains on a labeled list of product names, and a language model can label the first ones.",
+          alt: "A lookup table alone. It misses the product that the bank launched last week.",
+          eq: "Any small text classifier, such as boosted trees on the same n-grams.",
+        },
+        addr: {
+          what: "Splits an address into its parts: unit, house number, street, building, city, and postal code. A conditional random field (CRF) tags each word, and it scores each tag together with the tag before it.",
+          why: "Position and neighbors decide what a word is: the same number can be a unit, a house number, or part of a postal code. The model learns that order from labeled addresses. A postal code check then catches most of what it gets wrong.",
+          alt: "A pattern for each address format. It breaks on the formats that nobody wrote down.",
+          eq: "libpostal and usaddress are open-source address parsers built on this model.",
+        },
+        check: "The same checks as in the first drawing: the count and the sum against the statement's own totals, the balances, the list of account types, and the postal code. A tagger's score is not evidence, and arithmetic is.",
+        labels: {
+          what: "The training set: pages on which a person has marked every field. All four models learn from it. It is kept apart from the golden set, which only scores.",
+          why: "This is the price of the classic path. Plan on hundreds of labeled pages for each family of layouts, and a retrain when a layout changes. A record that fails the checks is fixed by a person. Most fixes become labels here, and a held-out share joins the golden set, never both. So a new layout is slow for days, where the language model makes it slow once.",
+          alt: "Training on the golden set. Then nothing honest is left to score with.",
+          eq: "A labeling tool, and a training set with versions.",
+        },
+      },
+    },
   ],
   talk: [
     {
       h: "Three fields, three problems",
       points: [
-        "Account type is a short list. Each bank's product name maps to one of about ten types. A small classifier does that, and a language model can label the first examples.",
+        "Account type is a short list. Each bank's product name maps to one of about ten types. A small text classifier does that, with character n-grams and logistic regression, and a language model can label the first examples.",
         "Transactions are a table. The count and every amount must be exact, so code copies them, and the statement's own totals check them.",
-        "An address is messy text. A sequence model splits it into parts, a language model copes better with odd formats, and a postal code check catches most of the rest.",
+        "An address is messy text. A sequence model splits it into parts: a conditional random field. A language model copes better with odd formats, and a postal code check catches most of the rest.",
       ],
     },
     {
       h: "Traditional, or a language model",
       points: [
-        "Traditional: selectors, patterns, and small models for each layout. About 20 milliseconds a page, almost free, and the same answer every time. It breaks when the page changes.",
+        "Traditional machine learning turns reading into tagging. Split the page into pieces of text, and train a model to label each piece: date, description, amount, account name, address, or other. Gradient-boosted trees do that, or a conditional random field. Code then builds the rows and copies the numbers.",
+        "On a layout you know, a template does the tagger's job with no training: selectors and patterns. About 20 milliseconds a page, almost free, and the same answer every time. Both break when the page changes: a template needs a rewrite, and a tagger needs new labels.",
         "Language model: it reads a layout it has never seen. It takes seconds a page, it costs money on every call, and it can drop a row or change a digit.",
         "So use code for what you have seen, and the model for what you haven't.",
         "And let the model point, not copy. It finds the table and names the columns, and code copies the rows. Its answer becomes the next template, so each new layout is slow once.",
@@ -209,7 +307,8 @@ export default {
   },
   pushbacks: [
     { q: "Language models are good enough now. Why not let one read everything?", a: "For reading, often yes. For a statement, the bar is every amount right, and that is a different number. At 99.5% an amount, one statement in three is fully right. A model also costs seconds and money on every page, and 95 pages in 100 look like pages we have seen. So I'd use it where it wins: new layouts, messy addresses, and writing templates. What accuracy do you see on amounts today?" },
-    { q: "Your traditional path is regular expressions. Where is the machine learning?", a: "In three places. A classifier maps each bank's product names to an account type. A sequence model splits an address into its parts. And the layout check is a classifier on the structure of the page. The table itself needs no learning: it needs a parser and a check. I'd spend the modeling effort where the input is language, and not where it is arithmetic." },
+    { q: "Your traditional path is regular expressions. Where is the machine learning?", a: "In three places. A text classifier maps each bank's product names to an account type: character n-grams and logistic regression. A conditional random field splits an address into its parts. And the layout check is a nearest-neighbor match on the structure of the page. The table itself needs no learning: it needs a parser and a check. I'd spend the modeling effort where the input is language, and not where it is arithmetic." },
+    { q: "No language model. How does traditional machine learning read a layout that has no template?", a: "By tagging. I'd split the page into pieces of text and train a model to label each piece: date, description, amount, account name, address, or other. Gradient-boosted trees do that from the shape of the text, its markup, and the label beside it. A conditional random field adds the tags of the neighbors. Code then builds the rows and copies the amounts. The price is labels: hundreds of pages for each family of layouts, and a retrain when a page changes." },
     { q: "How do you measure accuracy in production, with no ground truth?", a: "Three ways. The statement checks itself: counts, sums, and balances either agree or they don't. A golden set of 300 customers, labeled twice, runs on every change. And each week a person reads a sample of served records, by layout and by field. I'd report the pass rate of the checks every day, because it moves first." },
     { q: "The bank changes its website tomorrow. What happens?", a: "The layout check stops recognizing the page, so the page goes to the model. The share of pages on the slow path jumps, and that is the alarm. Every record still passes the same checks, so nothing wrong is served: the customer waits a few seconds longer. The model drafts a template for the new layout, a reviewer approves it, and the fast path is back. I'd aim for the same day, and I'd rehearse it before launch." },
     { q: "A language model is too slow for a customer who is waiting.", a: "If it writes every row, yes: about 26 seconds for a page of transactions. So I don't ask it to. On a new layout, the model points: where the table is, and which column is the amount. That answer is short, about 3 seconds, and code copies the rows. The model writes rows itself only when there is no table to point at, and then the history arrives in the background." },
