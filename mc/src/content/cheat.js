@@ -82,7 +82,7 @@ export const NUMBERS = [
 ];
 export const AUDIT = "The first AI team in the firm's regional network to go through internal audit. It passed.";
 
-// One cue for each question in Q&A: [question id, short label, cue].
+// Cues for the Q&A questions that the cheat sheet carries: [question id, short label, cue].
 export const QA_CUES = [
   ["prod-model", "A model in production", "The bank: more than ten legacy systems, one pipeline, more than 50 models. Today I'd treat the feature layer as a shared product from day one."],
   ["skew", "Good offline, bad live", "Three causes, in order: skew, leakage through time, and drift. Then release in steps: shadow, a small share, and a rollback tied to an alarm."],
