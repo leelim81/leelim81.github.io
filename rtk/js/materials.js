@@ -1,0 +1,161 @@
+// Environment assets (CC0 Poly Haven textures/HDRIs, Kenney painted skies) and the shader
+// patches that use them. Everything degrades to the procedural look if loading fails.
+import * as THREE from 'three';
+import { Assets } from './assets.js';
+
+const A = (p) => new URL('../assets/' + p, import.meta.url).href;
+export const Env = { ready: false, tex: {}, hdr: {}, sky: {}, arch: {}, trees: {} };
+
+const SETS = {
+  grass: ['forrest_ground_01', ['diff', 'nor_gl', 'arm']],
+  dirt: ['dirt_floor', ['diff', 'nor_gl', 'arm']],
+  mud: ['brown_mud_02', ['diff', 'nor_gl']],
+  wall: ['clay_block_wall', ['diff', 'nor_gl']],
+  roof: ['roof_09', ['diff', 'nor_gl']],
+  wood: ['weathered_planks', ['diff', 'nor_gl']],
+  plaster: ['white_plaster_02', ['diff']],
+};
+
+export async function loadEnvironment(renderer, onProgress = () => {}) {
+  const jobs = [];
+  let n = 0;
+  const total = Object.values(SETS).reduce((a, s) => a + s[1].length, 0) + 5;
+  const step = (x) => { onProgress(++n / total); return x; };
+  for (const [key, [dir, maps]] of Object.entries(SETS)) {
+    Env.tex[key] = {};
+    for (const m of maps) {
+      jobs.push(Assets.texture(A(`textures/${dir}/${m}.jpg`), { srgb: m === 'diff' }).then(step).then((t) => {
+        if (!t) return;
+        t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        Env.tex[key][m === 'nor_gl' ? 'nor' : m] = t;
+      }));
+    }
+  }
+  for (const [k, f] of [['day', 'day.jpg'], ['morning', 'morning.jpg']]) {
+    jobs.push(Assets.texture(A('sky/' + f)).then(step).then((t) => { if (t) { t.mapping = THREE.EquirectangularReflectionMapping; Env.sky[k] = t; } }));
+  }
+  for (const [k, f] of [['day', 'day_1k.hdr'], ['golden', 'golden_1k.hdr'], ['overcast', 'overcast_1k.hdr']]) {
+    jobs.push(Assets.envFromHdr(renderer, A('hdri/' + f)).then(step).then((e) => { if (e) Env.hdr[k] = e; }));
+  }
+  // Han architecture from 0 A.D. (CC BY-SA 3.0, Wildfire Games) for siege backdrops
+  for (const k of ['han_wall_gate_struct', 'han_wall_long', 'han_wall_tower', 'han_fortress', 'han_great_tower']) {
+    jobs.push(Assets.gltf(A(`models/zeroad/${k}.glb`)).then((g) => {
+      if (!g) return;
+      g.scene.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+      Env.arch[k.replace('han_', '')] = g.scene;
+    }));
+  }
+  // Quaternius Ultimate Nature trees (CC0) for battlefield edges
+  for (const k of ['PineTree_1', 'PineTree_3', 'CommonTree_1', 'CommonTree_3', 'Willow_1']) {
+    jobs.push(Assets.gltf(A(`models/nature/${k}.glb`)).then((g) => { if (g) Env.trees[k] = g.scene; }));
+  }
+  await Promise.all(jobs);
+  Env.ready = !!(Env.tex.grass?.diff && Env.hdr.day);
+  return Env.ready;
+}
+
+// Common GLSL: world position varying + cheap value noise.
+const NOISE = `
+  float eh(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+  float en(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(eh(i),eh(i+vec2(1,0)),f.x), mix(eh(i+vec2(0,1)),eh(i+vec2(1,1)),f.x), f.y); }
+  float ef(vec2 p){ float s=0.0,a=0.5; for(int i=0;i<4;i++){ s+=a*en(p); p*=2.1; a*=0.5;} return s; }`;
+
+function worldVarying(sh) {
+  sh.vertexShader = sh.vertexShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vWP; varying vec3 vWN;')
+    .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>
+      vWP = (modelMatrix * vec4(transformed, 1.0)).xyz;
+      vWN = normalize(mat3(modelMatrix) * objectNormal);`);
+}
+
+// Battlefield ground: grass with dirt/mud patches and a winding path, all in world space.
+// wear (optional): { tex, hx, hz }, a painted map of the ground's centre (half-size hx by hz) whose colour is laid
+// over the ground by its alpha, and under which grass gives way to bare earth (see field.js)
+export function groundMaterial(wear = null) {
+  const G = Env.tex.grass, D = Env.tex.dirt, M = Env.tex.mud;
+  const mat = new THREE.MeshStandardMaterial({ map: G.diff, normalMap: G.nor, roughness: 1, metalness: 0, normalScale: new THREE.Vector2(0.9, 0.9) });
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, { tDirt: { value: D.diff }, tDirtN: { value: D.nor }, tMud: { value: M.diff }, tMudN: { value: M.nor }, tGrassN: { value: G.nor } });
+    if (wear) Object.assign(sh.uniforms, { tWear: { value: wear.tex }, uWearHalf: { value: new THREE.Vector2(wear.hx, wear.hz) } });
+    worldVarying(sh);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+        uniform sampler2D tDirt, tDirtN, tMud, tMudN, tGrassN; varying vec3 vWP; varying vec3 vWN;
+        ${wear ? 'uniform sampler2D tWear; uniform vec2 uWearHalf;' : ''}
+        ${NOISE}
+        float groundMask(out float mud){
+          float n = ef(vWP.xz * 0.03);
+          float path = 1.0 - smoothstep(2.0, 5.5, abs(vWP.z - sin(vWP.x * 0.03) * 6.0));
+          float dirt = max(smoothstep(0.56, 0.7, n), path * 0.95);
+          mud = smoothstep(0.62, 0.75, ef(vWP.xz * 0.05 + 11.0)) * (1.0 - path);
+          return dirt;
+        }`)
+      .replace('#include <map_fragment>', `
+        vec2 guv = vWP.xz / 2.0;
+        float mudK; float dirtK = groundMask(mudK);
+        ${wear ? `vec2 wuv = vec2(vWP.x / (2.0 * uWearHalf.x) + 0.5, 0.5 - vWP.z / (2.0 * uWearHalf.y));
+        vec4 wearC = texture2D(tWear, wuv) * step(abs(vWP.x), uWearHalf.x) * step(abs(vWP.z), uWearHalf.y);
+        dirtK = max(dirtK, wearC.a * 0.92);` : ''}
+        vec4 gC = texture2D(map, guv * 1.0);
+        vec4 gC2 = texture2D(map, guv * 0.27 + 0.37);
+        gC.rgb = mix(gC.rgb, gC2.rgb, 0.35);
+        float lush = smoothstep(0.35, 0.65, ef(vWP.xz * 0.018 + 3.0));
+        gC.rgb *= mix(vec3(0.78, 0.9, 0.55), vec3(0.62, 0.86, 0.46), lush);
+        vec3 dC = texture2D(tDirt, vWP.xz / 2.07).rgb * vec3(0.92, 0.86, 0.76);
+        vec3 mC = texture2D(tMud, vWP.xz / 1.3).rgb;
+        vec3 col = mix(gC.rgb, dC, dirtK);
+        col = mix(col, mC, mudK * 0.85);
+        col *= 0.88 + 0.24 * ef(vWP.xz * 0.11);
+        ${wear ? 'col = mix(col, wearC.rgb, wearC.a * 0.7);' : ''}
+        diffuseColor.rgb *= col;`)
+      .replace('#include <normal_fragment_maps>', `
+        vec3 nG = texture2D(tGrassN, guv).xyz;
+        vec3 nD = texture2D(tDirtN, vWP.xz / 2.07).xyz;
+        vec3 nM = texture2D(tMudN, vWP.xz / 1.3).xyz;
+        vec3 mapN = mix(mix(nG, nD, dirtK), nM, mudK * 0.85) * 2.0 - 1.0;
+        mapN.xy *= normalScale;
+        mat3 tbnW = getTangentFrame(-vViewPosition, normal, guv);
+        normal = normalize(tbnW * mapN);`);
+  };
+  mat.customProgramCacheKey = () => (wear ? 'ground-pbr-wear' : 'ground-pbr');
+  return mat;
+}
+
+// World-space ("box") texture projection for merged architecture without good UVs.
+export function triplanar(mat, set, scale = 1, tint = null) {
+  if (!set?.diff) return mat;
+  const m = mat.clone();
+  m.map = set.diff;
+  m.normalMap = set.nor || null;
+  if (tint) m.color.set(tint); else m.color.set(0xffffff);
+  m.onBeforeCompile = (sh) => {
+    sh.uniforms.uTriScale = { value: scale };
+    worldVarying(sh);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', `#include <common>
+        uniform float uTriScale; varying vec3 vWP; varying vec3 vWN;
+        vec2 triUV(){ vec3 n = abs(vWN); return (n.y > 0.6 ? vWP.xz : (n.x > n.z ? vWP.zy : vWP.xy)) * uTriScale; }`)
+      .replace('#include <map_fragment>', `diffuseColor *= texture2D(map, triUV());`)
+      .replace('#include <normal_fragment_maps>', m.normalMap ? `
+        vec3 mapN = texture2D(normalMap, triUV()).xyz * 2.0 - 1.0;
+        mapN.xy *= normalScale * 0.6;
+        mat3 tbnW = getTangentFrame(-vViewPosition, normal, triUV());
+        normal = normalize(tbnW * mapN);` : '');
+  };
+  m.customProgramCacheKey = () => 'tri' + (m.normalMap ? 'n' : '') + scale;
+  return m;
+}
+
+// Painted equirect sky (Kenney) on a back-facing sphere, rotated so its sun lines up with the light.
+export function paintedSky(tex, sunDir) {
+  const geo = new THREE.SphereGeometry(1400, 48, 24);
+  const mat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.renderOrder = -1;
+  // The painted sun sits at u≈0.913, ~50° up; SphereGeometry puts u=0 at -X and u=0.25 at +Z.
+  const phi = 0.913 * Math.PI * 2;
+  const skyAz = Math.atan2(Math.sin(phi), -Math.cos(phi));
+  const lightAz = Math.atan2(sunDir[2], sunDir[0]);
+  mesh.rotation.y = skyAz - lightAz;
+  return mesh;
+}

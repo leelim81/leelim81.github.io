@@ -1,0 +1,1752 @@
+import { Engine } from './engine.js';
+import { Audio } from './audio.js';
+import { game, Game, CITY, GEN, ITEM, fac, DAY_SEC, ADJ, DIFFICULTY, WALL_DEF, DRILL } from './game.js';
+import { C, useScenario, useConquest } from './content.js';
+import { indexContent } from './game.js';
+import { EventSystem, encounterCtx, battleEndCtx } from './events.js';
+import { Tutorial } from './tutorial.js';
+import { SCENARIOS as REG } from '../content/index.js';
+import { deedsOf } from './profile.js';
+import { speakerOf, chapterCard, choiceCard, teaserCard, showLantern, annalsScreen } from './storyui.js';
+const HULAO = REG.wei_01_hulao;
+const PUYANG = REG.wei_02_puyang;
+import { TROOPS, advantageText, LINES } from './troops.js';
+import { FORMATIONS, FORM_IDS, formAdvantage, scoutAccuracy, scoutReport, historyDepth } from './formations.js';
+import { portrait, prewarm } from './portraits.js';
+import { affairLine, inviteLine } from './affairs.js';
+import { repTitle, captiveLine, warnLine, oddsWord, lordLine, desertLine, betrayLine, battleMood, intercedeLine, afterPleaLine, counselLine } from './court.js';
+import { natureOf, closeTo, bondWord } from './persona.js';
+import { el, esc, sleep, pick, clamp, countTo, leave, SVG } from './util.js';
+import { toX, toZ } from './geo.js';
+import { placeFor } from './backdrop.js';
+import { roleOf, roleId, REWARD_GOLD, BANQUET_GOLD, TRADE, FOOD_PER_FARM, GOLD_PER_MARKET, UPKEEP, FIELD_UPKEEP } from './economy.js';
+
+const $ = (sel, root = document) => root.querySelector(sel);
+const ICON = {
+  pause: '<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',
+  play: '<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>',
+  menu: '<svg viewBox="0 0 24 24"><path d="M3 6h18v2H3zM3 11h18v2H3zM3 16h18v2H3z"/></svg>',
+  people: '<svg viewBox="0 0 24 24"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm7 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c0-3.3 3.1-6 7-6s7 2.7 7 6v1H2zm15-6c2.8.3 5 2.4 5 5v2h-4v-1c0-2.4-.4-4.3-1-6z"/></svg>',
+  home: '<svg viewBox="0 0 24 24"><path d="M12 3l10 9h-3v9h-5v-6h-4v6H5v-9H2z"/></svg>',
+  full: '<svg viewBox="0 0 24 24"><path d="M3 3h7v2H5v5H3zm11 0h7v7h-2V5h-5zM3 14h2v5h5v2H3zm16 0h2v7h-7v-2h5z"/></svg>',
+  tag: '<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3L22 9.2l-5.2 4.9 1.4 7L12 17.8 5.8 21.1l1.4-7L2 9.2l7.1-.9z"/></svg>',
+};
+export const SCENARIOS = REG;
+const CHAPTERS = [
+  { id: 'wei', name: 'Path of Wei', zh: '魏', color: '#2f6fd6', chapters: [
+    { title: 'The Coalition at Hulao Gate', zh: '虎牢關', year: 190, scenario: HULAO },
+    { title: 'Flames of Puyang', zh: '濮陽之戰', year: 194, scenario: PUYANG, after: 'wei_01_hulao' },
+    { title: 'Night Raid at Wancheng', zh: '宛城之戰', year: 197 },
+    { title: 'Siege of Xiapi', zh: '下邳之戰', year: 198 },
+    { title: 'Battle of Guandu', zh: '官渡之戰', year: 200 },
+    { title: 'Battle of Chibi', zh: '赤壁之戰', year: 208 },
+    { title: 'Battle of Hefei', zh: '合肥之戰', year: 215 },
+    { title: 'Battle of Fan Castle', zh: '樊城之戰', year: 219 },
+  ] },
+  { id: 'shu', name: 'Path of Shu', zh: '蜀', color: '#2fa84f', chapters: [
+    { title: 'Yellow Turban Rebellion', zh: '黃巾之亂', year: 184 }, { title: 'Battle of Changban', zh: '長坂之戰', year: 208 }, { title: 'Battle of Dingjun Mountain', zh: '定軍山', year: 219 },
+  ] },
+  { id: 'wu', name: 'Path of Wu', zh: '吳', color: '#d33a2c', chapters: [
+    { title: 'Conquest of Jiangdong', zh: '平定江東', year: 195 }, { title: 'Battle of Chibi', zh: '赤壁之戰', year: 208 }, { title: 'Battle of Yiling', zh: '夷陵之戰', year: 222 },
+  ] },
+];
+function progress() {
+  try { return JSON.parse(localStorage.getItem('rtk.progress') || '{}'); } catch (e) { return {}; }
+}
+function markCleared(id) {
+  try { const p = progress(); p[id] = 'cleared'; localStorage.setItem('rtk.progress', JSON.stringify(p)); } catch (e) { /* ignore */ }
+}
+const DIFF = DIFFICULTY;
+function applyDifficulty(d) {
+  const k = DIFF[d] || DIFF.normal;
+  game.difficulty = k;
+}
+const TIMES_BY_SEASON = { Spring: ['day', 'dawn', 'day'], Summer: ['day', 'day', 'dusk'], Autumn: ['dusk', 'day', 'dawn'], Winter: ['storm', 'day', 'dawn'] };
+
+const bonusTxt = (it) => (it.bonus < 1 ? `+${Math.round(it.bonus * 100)}% ${it.stat.toUpperCase()}` : `+${it.bonus} ${it.stat.toUpperCase()}`);
+
+export class App {
+  constructor({ ui, map, battle }) {
+    this.ui = ui;
+    this.map = map;
+    this.battle = battle;
+    this.layer = el('div', 'layer');
+    this.layer.style.cssText = 'position:absolute;inset:0;pointer-events:none;';
+    ui.appendChild(this.layer);
+    this.toasts = el('div', 'toast-area');
+    ui.appendChild(this.toasts);
+    this.speed = 1;
+    this.paused = true;
+    this.modalDepth = 0;
+    this.sel = null;
+    this.marchSel = new Set();
+    this.mode = 'title';
+    this.difficulty = 'normal';
+    this.tutorialOn = true;
+    this.events = new EventSystem(this);
+    this.tutorial = new Tutorial(this);
+    map.onPick = (o) => this.onPick(o);
+    battle.signal = (name) => this.tutorial.signal(name);
+    battle.lookup = (id) => GEN[id];
+    battle.lookupState = (id) => game.st(id);
+    game.hooks.aiEncounter = (e) => {
+      const t = this.events.trigger('ai_battle', encounterCtx(e));
+      if (t.override) e.override = t.override;
+      if (t.matched) this.queue(t.present);
+    };
+    game.on('battle', (res) => {
+      const t = this.events.trigger('battle_end', battleEndCtx(res));
+      if (t.matched) this.queue(t.present);
+    });
+    game.on('burn', (c) => this.map.setBurning(c, true));
+    game.on('flag', () => this.map.refreshLocks()); // story flags can open locked roads
+    game.on('roster', () => { this.refreshSheet(); this.updateHud(true); });
+    game.on('log', (m, cls, f) => this.feed(m, f));
+    game.on('city', (c, old, nw) => {
+      map.refreshOwners();
+      map.captureFx(c);
+      if (nw === game.s.player) { Audio.sfx('capture'); this.toast(`<b>${esc(CITY[c].name)}</b> is now yours!`); }
+      else if (old === game.s.player) { Audio.sfx('defeat'); this.toast(`<b>${esc(CITY[c].name)}</b> has fallen to ${esc(fac(nw).name)}!`); }
+      if (game.s.burning?.[c] && nw === game.s.player) { delete game.s.burning[c]; this.map.setBurning(c, false); }
+      this.refreshSheet();
+      const t = this.events.trigger('capture', { city: c, from: old, to: nw });
+      if (t.matched) this.queue(t.present);
+    });
+    game.on('fall', (f) => {
+      if (f !== game.s.player) this.toast(`The house of <b>${esc(fac(f).name)}</b> has fallen!`);
+      Audio.sfx('gong');
+    });
+    game.on('army', () => this.map.updateRoutes());
+    game.on('drama', (d) => this.queue(() => this.drama(d)));
+    game.on('encounter', (e) => this.queue(() => this.handleEncounter(e)));
+    game.on('week', () => {
+      const d = game.date();
+      Audio.sfx(d.week === 1 ? 'week' : 'weekTap');
+      this.toast(`<span class="zh" style="font-size:20px">${d.season === 'Spring' ? '春' : d.season === 'Summer' ? '夏' : d.season === 'Autumn' ? '秋' : '冬'}</span> Week ${game.s.week} · <b>${game.s.orders}</b> orders for domestic affairs`);
+      this.updateHud(true);
+      if (this.mode === 'map') this.applySeason();
+      const t = this.events.trigger('week', {});
+      if (t.matched) this.queue(t.present);
+      game.checkObjectives?.();
+      if (this.mode === 'map' && !this.tutorial.cur) this.tutorial.signal('week');
+    });
+    game.on('econ', (ec) => {
+      const p = game.s.player;
+      this.feed(`Taxes +${ec.gold} gold. Harvest ${ec.food}, the soldiers ate ${ec.upkeep}: food ${ec.net >= 0 ? '+' : '−'}${Math.abs(ec.net)}.`, p);
+      if (ec.hungry) { Audio.sfx('cancel'); this.toast('<b style="color:#ff8a6a">The granaries are empty!</b> No replacements arrive and soldiers are deserting. Buy grain, build farms or take farmland.', 6000); }
+      else if (ec.net < 0 && game.s.food + ec.net * 2 < 0) this.toast(`<b style="color:#ffc46a">Food is running low</b>: about ${Math.max(1, Math.ceil(game.s.food / -ec.net))} week${game.s.food / -ec.net > 1 ? 's' : ''} left. Armies on the march eat twice as much.`, 5000);
+      this.updateHud(true);
+    });
+    game.on('over', (k) => this.queue(() => this.ending(k)));
+    game.on('lantern', () => showLantern(this));
+    game.on('court', (kind, id) => {
+      const t = this.events.trigger('court', { att: id, def: id, fate: kind });
+      if (t.matched) this.queue(t.present);
+    });
+    this.tasks = [];
+    this.running = false;
+    this.routeT = 0;
+    Engine.onFrame((dt, rawDt) => this.frame(rawDt));
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && game.s && !game.s.over && (this.mode === 'map' || this.mode === 'battle')) game.save();
+    });
+  }
+
+  // ---------- task queue (modal flows run one at a time) ----------
+  queue(fn) {
+    this.tasks.push(fn);
+    this.pump();
+  }
+  async pump() {
+    if (this.running) return;
+    this.running = true;
+    while (this.tasks.length) {
+      const fn = this.tasks.shift();
+      try { await fn(); } catch (e) { console.error(e); }
+    }
+    this.running = false;
+  }
+
+  frame(rawDt) {
+    game.paused = this.paused || this.running || this.mode !== 'map' || this.modalDepth > 0 || !!this.marching;
+    game.speed = this.speed;
+    if (this.mode === 'map' && !game.paused && game.s && !game.pending && !game.s.over) {
+      game.tick((rawDt * this.speed) / DAY_SEC);
+      this.updateHud();
+      this.routeT -= rawDt;
+      if (this.routeT <= 0) { this.routeT = 1.5; this.map.updateRoutes(); }
+    }
+    if (this.mode === 'map' && this.sheetArmy) this.updateArmySheet();
+  }
+
+  // ---------- generic widgets ----------
+  toast(html, ms = 3200) {
+    const t = el('div', 'toast', html);
+    this.toasts.appendChild(t);
+    setTimeout(() => { t.style.transition = 'opacity .5s'; t.style.opacity = 0; }, ms);
+    setTimeout(() => t.remove(), ms + 600);
+    while (this.toasts.children.length > 3) this.toasts.firstChild.remove();
+  }
+  feed(msg, f) {
+    if (!this.feedEl) return;
+    const it = el('div', 'it', esc(msg));
+    it.style.setProperty('--fc', fac(f).color);
+    this.feedEl.appendChild(it);
+    while (this.feedEl.children.length > 5) this.feedEl.firstChild.remove();
+    setTimeout(() => it.classList.add('old'), 9000);
+    setTimeout(() => it.remove(), 9800);
+  }
+  modal(html, cls = '', opts = {}) {
+    const wrap = el('div', 'modal-wrap');
+    const m = el('div', 'panel modal ' + cls, html);
+    wrap.appendChild(m);
+    this.layer.appendChild(wrap);
+    this.modalDepth++;
+    Audio.sfx('open');
+    if (opts.dismiss) wrap.addEventListener('click', (e) => { if (e.target === wrap) { Audio.sfx('close'); close(); } });
+    // the panel plays its exit before it goes; the game state moves on at once
+    const close = () => { if (!wrap.parentNode || wrap.classList.contains('leaving')) return; wrap.classList.add('leaving'); setTimeout(() => wrap.remove(), 210); this.modalDepth--; opts.onClose?.(); };
+    m.close = close;
+    return m;
+  }
+  ask(title, body, buttons) {
+    return new Promise((res) => {
+      const m = this.modal(`<h2>${title}</h2><div class="body">${body}</div><div class="row">${buttons.map((b, i) => `<button class="btn ${b.cls || ''}" data-i="${i}">${b.label}</button>`).join('')}</div>`);
+      m.querySelectorAll('.row .btn').forEach((b) => b.addEventListener('click', () => { Audio.sfx('click'); m.close(); res(buttons[+b.dataset.i].v); }));
+    });
+  }
+
+  // ---------- title ----------
+  title() {
+    this.mode = 'title';
+    this.clearLayer();
+    this.map.cinematic = true;
+    this.map.setLabelsVisible(false);
+    Engine.setScene(this.map);
+    Audio.music('title');
+    Audio.ambience('map');
+    const has = Game.hasSave();
+    const t = el('div', 'title', `
+      <div class="logo"><div class="zh">三國天下</div><div class="en">RTK FORCE</div><div class="sub">Chronicle · Chapter 1 · The Coalition at Hulao Gate</div></div>
+      <div class="menu">
+        <button class="btn primary" data-a="new"><span class="zh">戰</span>Chronicle</button>
+        ${has ? '<button class="btn" data-a="cont"><span class="zh">續</span>Continue</button>' : ''}
+        <button class="btn ghost" data-a="set"><span class="zh">設</span>Settings</button>
+        <button class="btn ghost" data-a="credits"><span class="zh">謝</span>Credits</button>
+      </div>
+      <div class="foot">Vertical slice · Best in landscape · Tap and drag to command</div>`);
+    t.style.pointerEvents = 'none';
+    t.querySelectorAll('.btn').forEach((b) => b.addEventListener('click', () => {
+      Audio.sfx('confirm');
+      const a = b.dataset.a;
+      if (a === 'new') this.chapterSelect();
+      if (a === 'cont') this.loadMenu();
+      if (a === 'set') this.settings();
+      if (a === 'credits') this.credits();
+    }));
+    this.layer.appendChild(t);
+  }
+  clearLayer() {
+    this.layer.innerHTML = '';
+    this.modalDepth = 0;
+    this.hud = null;
+    this.feedEl = null;
+    this.sheet = null;
+    this.sheetArmy = null;
+    this.tutorial?.hide();
+    // a march order left half-given must not freeze the clock after quitting to the title
+    this.marching = null;
+    this.marchBanner = null;
+    this.marchSel?.clear();
+    this.map?.setDest?.(null);
+    this.map?.clearPath?.();
+  }
+
+  chapterSelect() {
+    this.clearLayer();
+    const ch = CHAPTERS;
+    // A chapter opens when the one it follows is cleared (PROGRESSION §1.3). ?open in the address opens all, for testing.
+    const all = /[?&]open\b/.test(globalThis.location?.search || '');
+    const done = progress();
+    const state = (c) => (!c.scenario ? 'locked' : !c.after || all || done[c.after] ? 'open' : 'sealed');
+    const note = (c) => (state(c) === 'open' ? (done[c.scenario.id] ? ' · Cleared' : '') : state(c) === 'sealed' ? ` · Clear ${esc(ch.flatMap((p) => p.chapters).find((x) => x.scenario?.id === c.after)?.title || 'the chapter before')} first` : ' · Coming later');
+    const m = el('div', 'chsel', `<h1><span class="zh">群雄割據</span>Chronicle</h1>
+      <div class="paths">${ch.map((p) => `<div class="path"><div class="ph"><span class="seal" style="--fc:${p.color}">${p.zh}</span>${esc(p.name)}</div>
+        <div class="chs scroll">${p.chapters.map((c, i) => `<button class="chc ${state(c)}" data-p="${p.id}" data-i="${i}" ${state(c) === 'open' ? '' : 'disabled'}>
+          <span class="n">${i + 1}</span><span class="zh">${esc(c.zh)}</span><b>${esc(c.title)}</b><small>${c.year} AD${note(c)}</small></button>`).join('')}</div></div>`).join('')}</div>
+      <div class="row"><button class="btn ghost back">Back</button><button class="btn annals-btn"><span class="zh">史</span>The Annals</button></div>`);
+    this.layer.appendChild(m);
+    m.querySelector('.back').addEventListener('click', () => { Audio.sfx('cancel'); this.title(); });
+    m.querySelector('.annals-btn').addEventListener('click', () => { Audio.sfx('open'); annalsScreen(this, ch, () => this.chapterSelect()); });
+    m.querySelectorAll('.chc.open').forEach((b) => b.addEventListener('click', () => {
+      Audio.sfx('confirm');
+      const c = ch.find((p) => p.id === b.dataset.p).chapters[+b.dataset.i];
+      this.chapterIntro(c.scenario);
+    }));
+  }
+
+  chapterIntro(sc) {
+    this.clearLayer();
+    const box = el('div', 'chintro', `<div class="panel modal" style="width:min(620px,100%)">
+      <h2><span class="zh">${esc(sc.zh)}</span>${esc(sc.title)}</h2>
+      <p>${esc(sc.blurb)}</p>
+      <p style="color:var(--gold2)"><b>Objective:</b> ${esc(sc.objectives.text)}</p>
+      <div class="set-row">Difficulty<div class="seg diff">${['easy', 'normal', 'hard'].map((d) => `<button data-d="${d}" class="${d === this.difficulty ? 'on' : ''}">${d}</button>`).join('')}</div></div>
+      <div class="set-row">Tutorial<div class="seg tutopt"><button data-t="1" class="${this.tutorialOn ? 'on' : ''}">On</button><button data-t="0" class="${this.tutorialOn ? '' : 'on'}">Off</button></div></div>
+      <div class="row"><button class="btn ghost back">Back</button><button class="btn primary go"><span class="zh">出陣</span>Begin</button></div></div>`);
+    box.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:auto;padding:16px;background:rgba(0,0,0,.45)';
+    Audio.music('intro');
+    this.layer.appendChild(box);
+    box.querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', () => { this.difficulty = b.dataset.d; box.querySelectorAll('[data-d]').forEach((x) => x.classList.toggle('on', x === b)); Audio.sfx('click'); }));
+    box.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => { this.tutorialOn = b.dataset.t === '1'; box.querySelectorAll('[data-t]').forEach((x) => x.classList.toggle('on', x === b)); Audio.sfx('click'); }));
+    box.querySelector('.back').addEventListener('click', () => { Audio.sfx('cancel'); this.chapterSelect(); });
+    box.querySelector('.go').addEventListener('click', () => { Audio.sfx('confirm'); this.startChapter(sc); });
+  }
+
+  async startChapter(sc) {
+    useScenario(sc);
+    indexContent();
+    game.newGame(sc.player);
+    game.s.difficulty = this.difficulty;
+    game.s.tutorial = this.tutorialOn;
+    game.s.orders = 3;
+    applyDifficulty(this.difficulty);
+    game.s.objective = sc.objectives.text;
+    this.map.loadContent();
+    this.map.refreshOwners();
+    this.map.clearTokens();
+    prewarm(game.gensOf(sc.player).map((id) => GEN[id]));
+    this.enterMap();
+    this.paused = true;
+    this.map.flyToCity(sc.camera?.city || C.FACTIONS[sc.player].capital, sc.camera?.distance || 60, 1.6);
+    await sleep(500);
+    this.storyClacked = false;
+    this.queue(async () => {
+      await chapterCard(this, sc);
+      await this.events.trigger('start').present();
+      this.paused = false;
+      game.save('auto');
+    });
+  }
+
+  loadMenu() {
+    const saves = Game.listSaves();
+    const name = (s) => (s.scenario ? (SCENARIOS[s.scenario]?.title || s.scenario) : 'Conquest');
+    const m = this.modal(`<h2><span class="zh">續</span>Continue</h2>
+      <div class="citypick scroll">${saves.map((s) => `<button data-s="${s.slot}"><b>${s.slot === 'auto' ? 'Autosave' : 'Slot ' + s.slot}: ${esc(name(s))}</b><small>Week ${s.week} · ${s.year} AD${s.savedAt ? ' · ' + esc(new Date(s.savedAt).toLocaleString()) : ''}${s.over ? ' · ' + s.over : ''}</small></button>`).join('') || '<p>No saved games.</p>'}</div>
+      <div class="row"><button class="btn ghost">Back</button></div>`, '', { dismiss: true });
+    m.querySelectorAll('[data-s]').forEach((b) => b.addEventListener('click', () => { m.close(); this.loadSlot(b.dataset.s); }));
+    m.querySelector('.row .btn').addEventListener('click', () => m.close());
+  }
+
+  loadSlot(slot) {
+    const raw = Game.readSave(slot);
+    if (!raw) return;
+    let s;
+    try { s = JSON.parse(raw); } catch (e) { this.toast('Save could not be loaded.'); return; }
+    if (s.scenario && SCENARIOS[s.scenario]) useScenario(SCENARIOS[s.scenario]); else useConquest();
+    indexContent();
+    try { game.load(s); } catch (e) { console.error(e); this.toast('Save could not be loaded.'); return; }
+    applyDifficulty(s.difficulty || 'normal');
+    this.tutorialOn = !!s.tutorial;
+    this.map.loadContent();
+    this.map.refreshOwners();
+    this.map.clearTokens();
+    for (const c of Object.keys(s.burning || {})) this.map.setBurning(c, true);
+    prewarm(game.gensOf(game.s.player).map((id) => GEN[id]));
+    this.enterMap();
+    const cap = C.FACTIONS[game.s.player].capital;
+    const c = game.s.cities[cap]?.owner === game.s.player ? cap : game.citiesOf(game.s.player)[0];
+    if (c) this.map.flyToCity(c, 60, 1.2);
+    this.paused = false;
+  }
+
+  saveMenu() {
+    const saves = Object.fromEntries(Game.listSaves().map((s) => [s.slot, s]));
+    const m = this.modal(`<h2><span class="zh">存</span>Save Game</h2>
+      <div class="citypick">${['1', '2', '3'].map((k) => `<button data-s="${k}"><b>Slot ${k}</b><small>${saves[k] ? `Week ${saves[k].week} · ${esc(new Date(saves[k].savedAt || Date.now()).toLocaleString())}` : 'Empty'}</small></button>`).join('')}</div>
+      <div class="row"><button class="btn ghost">Cancel</button></div>`, '', { dismiss: true });
+    m.querySelectorAll('[data-s]').forEach((b) => b.addEventListener('click', () => {
+      m.close();
+      this.toast(game.save(b.dataset.s) ? `Saved to slot ${b.dataset.s}.` : 'Could not save.');
+      Audio.sfx('confirm');
+    }));
+    m.querySelector('.row .btn').addEventListener('click', () => m.close());
+  }
+
+  narrate(lines) {
+    return new Promise((res) => {
+      const n = el('div', 'narr', `<div class="line"></div><button class="btn ghost skip">Skip ›</button>`);
+      this.layer.appendChild(n);
+      let i = 0, done = false, timer = null;
+      const line = n.querySelector('.line');
+      const finish = () => { if (done) return; done = true; clearTimeout(timer); n.remove(); res(); };
+      const next = () => {
+        if (i >= lines.length) return finish();
+        line.style.animation = 'none';
+        void line.offsetWidth;
+        line.style.animation = '';
+        line.textContent = lines[i++];
+        if (i === 1 && !this.storyClacked && C.scenario) { this.storyClacked = true; Audio.sfx('woodblock'); } // the Storyteller's first word of a chapter
+        else Audio.sfx(i === 1 ? 'gong' : 'drum', { vol: 0.5 });
+        timer = setTimeout(next, 4200);
+      };
+      n.addEventListener('click', (e) => { if (e.target.classList.contains('skip')) return; clearTimeout(timer); next(); });
+      n.querySelector('.skip').addEventListener('click', finish);
+      next();
+    });
+  }
+
+  // Visual-novel style dialogue: lines = [[speakerId | 'narrator', text, { side, mood }?], ...]
+  // A speaker is an officer (GEN) or one of the scenario's npcs; anyone else reads as narration.
+  // side: 'left' | 'right' (default: the player's side and its allies on the left). mood: calm, angry, grief, wry.
+  // opts.night: the dark-blue tint of a Night Talk.
+  choice(a) { return choiceCard(this, a); }
+  cleared(id) { return !!progress()[id]; }
+  dialogue(lines, place, opts = {}) {
+    return new Promise((res) => {
+      if (place && this.mode === 'map' && CITY[place]) this.map.flyToCity(place, 40, 1.0);
+      const p = game.s?.player;
+      const d = el('div', 'dlg' + (opts.night ? ' night' : ''), `<div class="dlg-por l"></div><div class="dlg-por r"></div>
+        <div class="dlg-box panel"><div class="dlg-name"></div><div class="dlg-text"></div><div class="dlg-next">▼</div></div>
+        ${opts.night ? '<div class="dlg-night zh">夜話</div>' : ''}
+        <button class="btn ghost dlg-skip">Skip ›</button>`);
+      this.layer.appendChild(d);
+      this.modalDepth++;
+      const L = d.querySelector('.dlg-por.l'), R = d.querySelector('.dlg-por.r');
+      const nameEl = d.querySelector('.dlg-name'), textEl = d.querySelector('.dlg-text'), box = d.querySelector('.dlg-box');
+      let i = -1, typing = null, full = '', done = false;
+      const finish = () => { if (done) return; done = true; clearInterval(typing); d.remove(); this.modalDepth--; res(); };
+      const show = () => {
+        i++;
+        if (i >= lines.length) return finish();
+        const [who, text, lo = {}] = lines[i];
+        const g = speakerOf(who);
+        const narrator = !g;
+        d.classList.toggle('narrator', narrator);
+        for (const m of ['calm', 'angry', 'grief', 'wry']) box.classList.toggle('mood-' + m, lo.mood === m);
+        if (!narrator) {
+          const st = game.s?.gens?.[who];
+          const fid = st?.faction || g.faction;
+          const f = fac(fid);
+          const allied = fid === p || !fid || C.relations[p]?.[fid] === 'ally'; // the player's side, allies and the unaffiliated stand left
+          const left = lo.side ? lo.side === 'left' : allied;
+          const slot = left ? L : R, other = left ? R : L;
+          slot.style.backgroundImage = `url(${portrait(g, f)})`;
+          slot.style.setProperty('--fc', f.color);
+          slot.classList.add('on');
+          slot.classList.remove('dim');
+          for (const m of ['angry', 'grief', 'wry']) slot.classList.toggle('mood-' + m, lo.mood === m);
+          if (other.classList.contains('on')) other.classList.add('dim');
+          box.style.setProperty('--fc', f.color);
+          nameEl.innerHTML = `<span class="zh">${esc(g.zh || '')}</span> ${esc(g.name)}`;
+          nameEl.style.display = '';
+          box.classList.toggle('right', !left);
+        } else {
+          nameEl.style.display = 'none';
+          box.classList.remove('right');
+          box.style.removeProperty('--fc');
+        }
+        full = text;
+        let k = 0;
+        textEl.textContent = '';
+        clearInterval(typing);
+        const step = lo.mood === 'grief' ? 1 : 2;
+        typing = setInterval(() => {
+          k += step;
+          textEl.textContent = full.slice(0, k);
+          if (k >= full.length) { clearInterval(typing); typing = null; }
+        }, lo.mood === 'grief' ? 26 : 16);
+        Audio.sfx('click', { vol: 0.4 });
+      };
+      d.addEventListener('click', (e) => {
+        if (e.target.classList.contains('dlg-skip')) return;
+        if (typing) { clearInterval(typing); typing = null; textEl.textContent = full; return; }
+        show();
+      });
+      d.querySelector('.dlg-skip').addEventListener('click', finish);
+      show();
+    });
+  }
+
+  async credits() {
+    let list = [];
+    try { list = await (await fetch('assets/credits.json')).json(); } catch (e) { /* no asset credits yet */ }
+    const rows = list.map((c) => `<div class="cr"><b>${esc(c.name)}</b> · ${esc(c.author || '')} · <i>${esc(c.license)}</i>${c.source ? ` · <span class="src">${esc(c.source)}</span>` : ''}${c.attribution ? `<br><small>${esc(c.attribution)}</small>` : ''}</div>`).join('');
+    const m = this.modal(`<h2><span class="zh">謝</span>Credits</h2>
+      <div class="scroll credits" style="max-height:60vh">
+        <p><b>RTK Force</b> is a fan-made, Dragon Force style tribute to Romance of the Three Kingdoms. Code, procedural models, portraits, effects and synthesized audio made for this project.</p>
+        <p>Built with <b>three.js</b> (MIT). Fonts: Cinzel, Barlow Condensed, Ma Shan Zheng (SIL Open Font License, Google Fonts).</p>
+        ${rows ? `<h3>Third-party assets</h3>${rows}` : ''}
+      </div>
+      <div class="row"><button class="btn primary">Close</button></div>`, '', { dismiss: true });
+    m.querySelector('.row .btn').addEventListener('click', () => m.close());
+  }
+
+  // ---------- map HUD ----------
+  // The campaign map takes on the colour of the season: fresh spring, golden summer, russet autumn, cold winter.
+  applySeason(snap = false) {
+    const T = { Spring: [0.99, 1.03, 0.97], Summer: [1.04, 1.02, 0.94], Autumn: [1.1, 0.97, 0.84], Winter: [0.9, 0.97, 1.09] }[game.date().season] || [1, 1, 1];
+    Engine.tintTarget.setRGB(T[0], T[1], T[2]);
+    if (snap) Engine.tint.copy(Engine.tintTarget);
+  }
+  enterMap() {
+    this.mode = 'map';
+    this.clearLayer();
+    this.map.cinematic = false;
+    this.map.setLabelsVisible(true);
+    Engine.setScene(this.map);
+    Audio.music('map');
+    Audio.ambience('map');
+    this.applySeason(true);
+    const F = C.FACTIONS[game.s.player];
+    const h = el('div', 'mhud', `
+      <div class="mh-top">
+        <div class="mh-fac"><span class="seal" style="--fc:${F.color}">${F.zh}</span><div class="nm">${esc(GEN[F.ruler].name)}<small class="sub"></small></div></div>
+        <button class="mh-res" data-a="res" title="Treasury and granaries">
+          <span class="rs g"><b class="zh">金</b><em></em><i></i></span><span class="rs f"><b class="zh">糧</b><em></em><i></i></span>
+        </button>
+        <div class="mh-date"><span class="d"></span><small class="w"></small><div class="daybar"><i></i></div></div>
+        <div class="mh-ctl">
+          <button class="ic" data-s="0">${ICON.pause}</button>
+          <button class="ic" data-s="1">${ICON.play}</button>
+          <button class="ic" data-s="2">×2</button>
+          <button class="ic" data-a="menu">${ICON.menu}</button>
+        </div>
+      </div>
+      <div class="mh-right">
+        <button class="ic aff cap" data-a="affairs" title="Domestic affairs"><span class="zh" style="font-size:20px">政</span><b class="badge"></b><small>Affairs</small></button>
+        <button class="ic cap" data-a="roster" title="Your officers">${ICON.people}<small>Officers</small></button>
+        <button class="ic cap" data-a="home" title="Fly to your capital">${ICON.home}<small>Capital</small></button>
+      </div>
+      <div class="mh-obj"><b class="zh">目標</b><span class="t"></span><small class="wk"></small></div>
+      <div class="feed"></div>`);
+    this.layer.appendChild(h);
+    this.hud = h;
+    this.feedEl = h.querySelector('.feed');
+    h.querySelectorAll('[data-s]').forEach((b) => b.addEventListener('click', () => {
+      const v = +b.dataset.s;
+      Audio.sfx('click');
+      if (v === 0) this.paused = true;
+      else { this.paused = false; this.speed = v; }
+      this.updateHud(true);
+    }));
+    h.querySelector('[data-a=menu]').addEventListener('click', () => this.gameMenu());
+    h.querySelector('[data-a=roster]').addEventListener('click', () => this.roster());
+    h.querySelector('[data-a=affairs]').addEventListener('click', () => { if (!this.running) this.queue(() => this.domestic()); });
+    h.querySelector('[data-a=res]').addEventListener('click', () => { if (!this.running) this.queue(() => this.domestic()); });
+    h.querySelector('[data-a=home]').addEventListener('click', () => {
+      const cap = C.FACTIONS[game.s.player].capital;
+      const c = game.s.cities[cap].owner === game.s.player ? cap : game.citiesOf(game.s.player)[0];
+      if (c) { this.map.flyToCity(c, 50); this.onPick({ kind: 'city', id: c }); }
+    });
+    this.paused = false;
+    this.updateHud(true);
+    this.map.updateRoutes();
+    showLantern(this);
+  }
+
+  updateHud(force) {
+    if (!this.hud) return;
+    const d = game.date();
+    const key = `${d.year}${d.season}${d.week}${d.day}${this.paused}${this.speed}${game.s.orders}|${game.s.gold}|${game.s.food}`;
+    this.hud.querySelector('.daybar i').style.transform = `scaleX(${(game.s.day % 7) / 7})`;
+    if (key === this.hudKey && !force) return;
+    this.hudKey = key;
+    this.hud.querySelector('.d').textContent = `${d.season} ${d.year}`;
+    const ob = this.hud.querySelector('.mh-obj');
+    ob.style.display = game.s.objective ? '' : 'none';
+    ob.querySelector('.t').textContent = game.s.objective || '';
+    const dl = C.scenario?.objectives?.lose?.find((o) => o.type === 'deadline');
+    ob.querySelector('.wk').textContent = dl ? `Week ${game.s.week} of ${dl.week}` : '';
+    ob.classList.toggle('late', !!dl && dl.week - game.s.week <= 4);
+    this.hud.querySelector('.w').textContent = `Week ${d.week} · Day ${d.day}`;
+    const nc = game.citiesOf(game.s.player).length, ng = game.gensOf(game.s.player).length;
+    this.hud.querySelector('.sub').textContent = `${nc} cities · ${ng} officers`;
+    const ec = game.economy(), res = this.hud.querySelector('.mh-res');
+    const sg = (n) => (n >= 0 ? '+' : '−') + Math.abs(Math.round(n));
+    countTo(res.querySelector('.g em'), game.s.gold);
+    res.querySelector('.g i').textContent = sg(ec.gold);
+    countTo(res.querySelector('.f em'), game.s.food);
+    res.querySelector('.f i').textContent = sg(ec.net);
+    res.querySelector('.f').classList.toggle('neg', ec.net < 0);
+    res.querySelector('.f').classList.toggle('low', game.s.hungry > 0 || (ec.net < 0 && game.s.food + ec.net * 2 < 0));
+    const badge = this.hud.querySelector('.aff .badge');
+    badge.textContent = game.s.orders || '';
+    this.hud.querySelector('.aff').classList.toggle('pulse', game.s.orders > 0);
+    this.hud.querySelectorAll('[data-s]').forEach((b) => {
+      const v = +b.dataset.s;
+      b.classList.toggle('on', v === 0 ? this.paused : !this.paused && this.speed === v);
+    });
+  }
+
+  gameMenu() {
+    Audio.sfx('open');
+    const m = this.modal(`<h2><span class="zh">軍議</span>Council</h2>
+      <div class="row" style="flex-direction:column;align-items:stretch">
+        <button class="btn" data-a="roster">Officers</button>
+        <button class="btn" data-a="save">Save Game</button>
+        <button class="btn" data-a="obj">Objectives</button>
+        <button class="btn" data-a="set">Settings</button>
+        <button class="btn" data-a="full">Toggle Fullscreen</button>
+        <button class="btn ghost" data-a="quit">Quit to Title</button>
+        <button class="btn primary" data-a="close">Resume</button>
+      </div>`, '', { dismiss: true });
+    m.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', async () => {
+      Audio.sfx('click');
+      const a = b.dataset.a;
+      m.close();
+      if (a === 'roster') this.roster();
+      if (a === 'save') this.saveMenu();
+      if (a === 'set') this.settings();
+      if (a === 'obj') this.ask('<span class="zh">目標</span>Objectives', `<p>${esc(game.s.objective || '')}</p>${(C.scenario?.objectives?.lose || []).map((o) => `<p style="color:var(--muted);font-size:15px">Defeat if: ${esc(o.type === 'deadline' ? `week ${o.week} ends` : o.type === 'lose_city' ? `${CITY[o.city].name} falls` : o.type === 'captured' ? `${GEN[o.officer].name} is captured` : o.type)}</p>`).join('')}`, [{ label: 'Close', v: 1, cls: 'primary' }]);
+      if (a === 'full') toggleFullscreen();
+      if (a === 'quit') { game.save('auto'); this.map.clearTokens(); this.map.select(null); this.title(); }
+    }));
+  }
+
+  // ---------- picking ----------
+  onPick(o) {
+    if (this.mode !== 'map' || this.running) return;
+    if (!o) { this.closeSheet(); return; }
+    Audio.sfx('select');
+    if (this.marching && o.kind === 'city') return this.chooseDest(o.id);
+    this.map.select(o);
+    if (o.kind === 'city') {
+      this.citySheet(o.id);
+      const short = window.innerHeight < 520;
+      this.map.flyToCity(o.id, clamp(this.map.cam.d, 30, 70), 0.7, short ? 0.42 : 0.25);
+    }
+    else this.armySheet(o.id);
+  }
+  tapAt(x, y) {
+    if (this.mode !== 'map') return;
+    const o = this.map.pickAt(x, y);
+    if (o) this.onPick(o);
+    else if (!this.marching) this.closeSheet();
+  }
+
+  closeSheet() {
+    leave(this.sheet);
+    this.sheet = null;
+    this.sheetArmy = null;
+    this.map.select(null);
+    this.endMarchMode();
+  }
+
+  citySheet(id) {
+    // The same city's sheet is redrawn in place: it does not slide in again and keeps its scroll.
+    // Another sheet (a different city, an army) slides out as this one slides in.
+    const prev = this.sheet;
+    const same = !!prev?.isConnected && !this.sheetArmy && prev.dataset.city === id;
+    const keep = same ? prev.querySelector('.olist')?.scrollTop || 0 : 0;
+    if (!same) leave(prev);
+    this.sheetArmy = null;
+    this.sheetCity = id;
+    const c = CITY[id], cs = game.s.cities[id], F = fac(cs.owner);
+    const mine = cs.owner === game.s.player;
+    const gens = game.gensIn(id);
+    const isCap = C.FACTIONS[cs.owner]?.capital === id;
+    const y = game.cityYield(id), R = y.role;
+    const pips = (n, max) => `<span class="pips">${'<i class="on"></i>'.repeat(n)}${'<i></i>'.repeat(Math.max(0, max - n))}</span>`;
+    const cinfo = `<div class="cinfo${y.cut ? ' cut' : ''}">
+        <span class="role" title="${esc(R.desc)}"><b class="zh">${R.zh}</b>${esc(R.name)}</span>
+        <span class="yd"><b class="zh">金</b>${y.cut ? '0' : '+' + y.gold}<small>Markets ${pips(cs.market, 5)}</small></span>
+        <span class="yd"><b class="zh">糧</b>${y.cut ? '0' : '+' + y.food}<small>Farms ${pips(cs.farm, 5)}</small></span>
+        <span class="yd"><b class="zh">兵</b>${y.cut ? '0' : '+' + Math.round(y.recruit * 100)}%<small>Troops back / week</small></span>
+        ${y.cut ? '<span class="tag bad"><b class="zh">孤</b> Cut off: no supply, garrison dwindles 10% a week</span>' : `<small class="rd">${esc(R.desc)}${mine ? '' : cs.owner && !game.friendly(cs.owner, game.s.player) ? ' Take it and this is yours each week.' : ''}</small>`}
+      </div>`;
+    const sh = el('div', 'panel sheet', `
+      <div class="hd"><span class="seal" style="--fc:${F.color}">${cs.owner ? F.zh : '空'}</span>
+        <div class="tt"><div class="a"><span class="zh">${esc(c.zh)}</span>${esc(c.name)} ${isCap ? '<span class="tag even">Capital</span>' : ''}${c.kind === 'gate' ? '<span class="tag">Fortress</span>' : ''}</div>
+        <div class="b">${cs.owner ? esc(F.title || F.name) : 'Unclaimed'} · Walls <span class="fort">${'★'.repeat(cs.fort)}${'☆'.repeat(5 - cs.fort)}</span> · Roads to ${ADJ[id].map((n) => esc(CITY[n].name)).join(', ')}</div></div>
+        <button class="x" aria-label="Close">${SVG.x}</button></div>
+      ${cinfo}
+      <div class="olist scroll"></div>
+      <div class="acts"></div>`);
+    sh.querySelector('.x').addEventListener('click', () => { Audio.sfx('close'); this.closeSheet(); });
+    const list = sh.querySelector('.olist');
+    this.marchSel = new Set([...this.marchSel].filter((g) => gens.includes(g)));
+    if (!gens.length) list.innerHTML = `<div class="note">${cs.owner ? 'No officers garrisoned. The city lies open!' : 'An empty city. Any army can claim it.'}</div>`;
+    for (const g of gens) list.appendChild(this.ocard(g, () => {
+      if (!mine) return this.officer(g);
+      if (this.marchSel.has(g)) this.marchSel.delete(g); else this.marchSel.add(g);
+      Audio.sfx('click');
+      this.citySheet(id);
+    }, this.marchSel.has(g)));
+    const acts = sh.querySelector('.acts');
+    if (mine && gens.length) {
+      const n = this.marchSel.size;
+      acts.innerHTML = `<span class="note" style="margin-right:auto">${n ? `${n} selected` : 'Tap officers to select them'}</span>
+        <button class="btn" data-a="all">Select all</button>
+        <button class="btn" data-a="info" ${n === 1 ? '' : 'disabled'}>Details</button>
+        <button class="btn primary" data-a="march" ${n ? '' : 'disabled'}><span class="zh">出陣</span>March</button>`;
+      acts.querySelector('[data-a=all]').addEventListener('click', () => { gens.forEach((g) => this.marchSel.add(g)); this.citySheet(id); });
+      acts.querySelector('[data-a=info]').addEventListener('click', () => this.officer([...this.marchSel][0]));
+      acts.querySelector('[data-a=march]').addEventListener('click', () => this.startMarchMode(id));
+    } else if (!mine) {
+      const adjMine = ADJ[id].filter((n) => game.s.cities[n].owner === game.s.player && game.gensIn(n).length && game.roadOpen(n, id, game.s.player));
+      const barred = ADJ[id].filter((n) => !game.roadOpen(n, id, game.s.player));
+      if (game.friendly(cs.owner, game.s.player)) acts.innerHTML = `<span class="note">Allied camp of the Coalition. Your officers cannot garrison here.</span>`;
+      else if (adjMine.length) acts.innerHTML = `<span class="note">Attack from ${adjMine.map((n) => esc(CITY[n].name)).join(' or ')}: open that city, select officers, then March here.</span>`;
+      if (barred.length && !game.friendly(cs.owner, game.s.player)) acts.innerHTML += `<span class="note" style="color:#ffc46a">The road${barred.length > 1 ? 's' : ''} from ${barred.map((n) => esc(CITY[n].name)).join(' and ')} ${barred.length > 1 ? 'are' : 'is'} barred for now.</span>`;
+            if (game.s.burning?.[id]) acts.innerHTML += `<span class="note" style="color:#ff8a5a">Luoyang is burning.</span>`;
+    }
+    sh.dataset.city = id;
+    if (same) { sh.classList.add('still'); prev.replaceWith(sh); list.scrollTop = keep; }
+    else this.layer.appendChild(sh);
+    this.tutorial.signal('sheet:' + id);
+    this.sheet = sh;
+  }
+  refreshSheet() {
+    if (this.sheet && this.sheetCity && !this.sheetArmy && !this.marching) this.citySheet(this.sheetCity);
+  }
+
+  ocard(id, onClick, on = false) {
+    const g = GEN[id], st = game.st(id);
+    const mx = game.maxTroops(id);
+    const F = fac(st.faction || st.captor);
+    const c = el('button', 'ocard' + (on ? ' on' : ''), `
+      <span class="ty zh">${TROOPS[st.type].zh[0]}</span><span class="lv">Lv${st.lv}</span>
+      ${st.status === 'captive' ? '<span class="st">Captive</span>' : ''}
+      <span class="nm">${esc(g.name)}</span><span class="tc">${Math.round(st.troops)}</span><span class="tb"><i style="width:${(st.troops / mx) * 100}%"></i></span>`);
+    c.style.backgroundImage = `url(${portrait(g)})`;
+    c.style.setProperty('--fc', F.color);
+    c.addEventListener('click', onClick);
+    return c;
+  }
+
+  armySheet(aid) {
+    leave(this.sheet);
+    this.sheet = null;
+    const a = game.s.armies.find((x) => x.id === aid);
+    if (!a) return;
+    const g = GEN[a.gen], F = fac(a.fac);
+    const mine = a.fac === game.s.player;
+    const sh = el('div', 'panel sheet', `
+      <div class="hd"><span class="seal" style="--fc:${F.color}">${F.zh}</span>
+        <div class="tt"><div class="a">${esc(g.name)} <small class="tag">${TROOPS[game.st(a.gen).type].name}</small></div><div class="b eta"></div></div>
+        <button class="x" aria-label="Close">${SVG.x}</button></div>
+      <div class="olist"></div>
+      <div class="acts">${mine ? '<button class="btn" data-a="recall">Recall</button>' : ''}<button class="btn" data-a="info">Details</button></div>`);
+    sh.querySelector('.olist').appendChild(this.ocard(a.gen, () => this.officer(a.gen)));
+    sh.querySelector('.x').addEventListener('click', () => { Audio.sfx('close'); this.closeSheet(); });
+    sh.querySelector('[data-a=info]').addEventListener('click', () => this.officer(a.gen));
+    sh.querySelector('[data-a=recall]')?.addEventListener('click', () => { game.recall(a.id); Audio.sfx('cancel'); this.toast(`${esc(g.name)} turns back.`); });
+    this.layer.appendChild(sh);
+    this.sheet = sh;
+    this.sheetArmy = aid;
+    this.updateArmySheet();
+  }
+  updateArmySheet() {
+    const a = game.s.armies.find((x) => x.id === this.sheetArmy);
+    if (!a || !this.sheet) { if (this.sheetArmy) this.closeSheet(); return; }
+    const eta = this.etaDays(a);
+    const tgtOwner = game.s.cities[a.dest].owner;
+    const verb = tgtOwner === a.fac ? 'Marching to' : 'Attacking';
+    this.sheet.querySelector('.eta').textContent = `${verb} ${CITY[a.dest].name} · next stop ${CITY[a.path[a.i + 1]].name} · ~${Math.ceil(eta)} days`;
+  }
+  etaDays(a) {
+    let d = (1 - a.t) * this.roadLen(a.path[a.i], a.path[a.i + 1]);
+    for (let i = a.i + 1; i < a.path.length - 1; i++) d += this.roadLen(a.path[i], a.path[i + 1]);
+    return d / game.speedOf(a);
+  }
+  roadLen(x, y) {
+    return Math.hypot(toX(CITY[x].lon) - toX(CITY[y].lon), toZ(CITY[x].lat) - toZ(CITY[y].lat)) * 1.08;
+  }
+
+  // ---------- marching ----------
+  startMarchMode(from) {
+    this.marching = { from, gens: [...this.marchSel] };
+    leave(this.sheet);
+    this.sheet = null;
+    const dests = Object.keys(game.s.cities).filter((c) => c !== from && game.path(from, c));
+    this.map.setDest(ADJ[from]);
+    const b = el('div', 'panel banner', `<span class="zh" style="font-size:22px">出陣</span> Choose a destination <button class="btn ghost" style="min-height:40px;padding:6px 14px">Cancel</button>`);
+    b.querySelector('button').addEventListener('click', () => { Audio.sfx('cancel'); this.endMarchMode(); this.citySheet(from); this.map.select({ kind: 'city', id: from }); });
+    this.layer.appendChild(b);
+    this.marchBanner = b;
+    void dests;
+    this.map.flyTo(this.map.cam.tx, this.map.cam.tz, Math.max(this.map.cam.d, 75), 0.8);
+    this.tutorial.signal('marchmode');
+  }
+  endMarchMode() {
+    this.marching = null;
+    leave(this.marchBanner);
+    this.marchBanner = null;
+    this.map.setDest(null);
+    this.map.clearPath();
+  }
+  async chooseDest(dest) {
+    const M = this.marching;
+    if (!M || dest === M.from) return;
+    const owner = game.s.cities[dest].owner;
+    if (owner && owner !== game.s.player && game.friendly(owner, game.s.player)) { this.toast(`${esc(CITY[dest].name)} is an allied camp.`); return; }
+    const path = game.path(M.from, dest);
+    if (!path) { this.toast('No road leads there.'); return; }
+    this.map.showPath(path);
+    const firstHostile = path.slice(1).find((c) => game.s.cities[c].owner !== game.s.player);
+    const tgt = CITY[dest], cs = game.s.cities[dest];
+    const defs = game.gensIn(dest);
+    let dist = 0;
+    for (let i = 0; i < path.length - 1; i++) dist += this.roadLen(path[i], path[i + 1]);
+    const days = Math.ceil(dist / 6.5);
+    const hostile = cs.owner !== game.s.player;
+    const body = `<p><b>${M.gens.map((g) => esc(GEN[g].name)).join(', ')}</b> will march ${path.length - 1} road${path.length > 2 ? 's' : ''} (~${days} days) to <b>${esc(tgt.name)}</b>.</p>
+      ${firstHostile && firstHostile !== dest ? `<p style="color:var(--bad)">The route passes ${esc(CITY[firstHostile].name)} (${esc(fac(game.s.cities[firstHostile].owner).name)}); the army will besiege it first.</p>` : ''}
+      ${hostile ? `<p>${cs.owner ? `Held by <b style="color:${fac(cs.owner).color2}">${esc(fac(cs.owner).name)}</b>` : 'Unclaimed'} · ${defs.length} defender${defs.length === 1 ? '' : 's'} · walls ${'★'.repeat(cs.fort)}</p>` : ''}`;
+    const ok = await this.ask(`<span class="zh">${esc(tgt.zh)}</span>${hostile ? 'Attack' : 'March to'} ${esc(tgt.name)}?`, body, [{ label: 'Cancel', v: false, cls: 'ghost' }, { label: hostile ? '<span class="zh">攻</span>Attack' : 'March', v: true, cls: 'primary' }]);
+    this.map.clearPath();
+    if (!ok) return;
+    let n = 0;
+    for (const g of M.gens) if (game.march(g, dest)) n++;
+    this.marchSel.clear();
+    this.endMarchMode();
+    this.closeSheet();
+    if (n) {
+      Audio.sfx('march');
+      Audio.sfx('horn', { vol: 0.5 });
+      this.toast(`${n} officer${n > 1 ? 's' : ''} set out for <b>${esc(tgt.name)}</b>.`);
+      this.paused = false;
+      this.updateHud(true);
+      this.tutorial.signal('marched');
+      const t = this.events.trigger('march', { player: true, path, dest, gens: M.gens });
+      if (t.matched) this.queue(t.present);
+    }
+  }
+
+  // ---------- officer details ----------
+  officer(id) {
+    const g = GEN[id], st = game.st(id);
+    const gs = game.stats(id);
+    const mine = st.faction === game.s.player && st.status === 'active';
+    const bar = (k, v, max = 100) => `<span class="k">${k}</span><span class="sbar"><i style="width:${clamp(v / max, 0, 1) * 100}%"></i></span><span class="v">${Math.round(v)}</span>`;
+    const need = 80 + st.lv * 30;
+    const items = (st.items || []).map((i) => `<span class="tag even">${esc(ITEM[i].name)}</span>`).join(' ');
+    // who they are, who they are tied to, and what they remember of the player
+    const N = natureOf(g), pl = game.s.player;
+    const ties = closeTo(id).filter((x) => game.s.gens[x] && game.s.gens[x].status !== 'dead').slice(0, 3).map((x) => `${esc(GEN[x].name)} (${bondWord(id, x)})`);
+    const deeds = deedsOf(id).slice(0, 4);
+    const mem = [st.blood && GEN[st.blood] ? `Swore to avenge ${esc(GEN[st.blood].name)} on you` : '', st.owes === pl && !mine ? 'Owes you a debt' : '', st.betrayed === pl ? 'Broke an oath to you' : '', !mine && st.spared ? `Released by you ${st.spared}×` : ''].filter(Boolean);
+    const m = this.modal(`
+      <h2><span class="zh">${esc(g.zh)}</span>${esc(g.name)}</h2>
+      <div class="odetail">
+        <div class="por" style="background-image:url(${portrait(g)})"></div>
+        <div>
+          <div class="stats">
+            ${bar('WAR', gs.war)}${bar('LEAD', gs.lead)}${bar('INT', gs.int)}
+            ${bar('HP', st.hp, gs.maxhp)}${bar('TROOPS', st.troops, game.maxTroops(id))}${bar('EXP', st.xp, need)}
+          </div>
+          <p style="margin:8px 0 0;font-size:15px">Lv <b>${st.lv}</b> · ${esc(fac(st.faction || st.captor).name)} · Medals ${st.medals || 0}${st.status === 'active' && st.faction === game.s.player ? ` · Loyalty ${Math.round(st.loyalty)}` : ''}${st.drilled ? ' · <b style="color:var(--gold2)">練 Drilled</b>' : ''}</p>
+          <p style="margin:4px 0;font-size:15px">Musou: <b class="zh" style="font-size:20px">${esc(g.special?.zh || '')}</b> ${esc(g.special?.name || '')}</p>
+          <p class="court-nature" title="${esc(N.note)}"><b class="zh">${N.zh}</b> ${esc(N.name)}<small>${esc(N.note)}${ties.length ? ` Ties: ${ties.join(', ')}.` : ''}${mem.length ? ` <em class="omem">${mem.join(' · ')}.</em>` : ''}</small></p>
+          ${items ? `<p style="margin:4px 0">${items}</p>` : ''}
+          <div class="tsel">${g.troops.map((t) => `<button data-t="${t}" class="${st.type === t ? 'on' : ''}" ${mine ? '' : 'disabled'}><span class="zh">${TROOPS[t].zh}</span> ${TROOPS[t].name}</button>`).join('')}</div>
+          <p style="margin:6px 0 0;color:var(--muted);font-size:14px">${esc(TROOPS[st.type].desc)}</p>
+        </div>
+      </div>
+      <p style="font-style:italic;color:var(--gold2)">“${esc(g.quote || '')}”</p>
+      ${deeds.length ? `<div class="odeeds"><b class="zh">功</b> Deeds<ul>${deeds.map((x) => `<li>${esc(x)}</li>`).join('')}</ul></div>` : ''}
+      <div class="row"><button class="btn primary" data-a="ok">Close</button></div>`, '', { dismiss: true });
+    m.querySelector('[data-a=ok]').addEventListener('click', () => { Audio.sfx('close'); m.close(); });
+    m.querySelectorAll('.tsel button').forEach((b) => b.addEventListener('click', () => {
+      if (!mine) return;
+      game.setType(id, b.dataset.t);
+      Audio.sfx('confirm');
+      m.close();
+      this.officer(id);
+      this.refreshSheet();
+    }));
+  }
+
+  roster() {
+    const p = game.s.player;
+    const gens = game.gensOf(p).sort((a, b) => game.st(b).lv - game.st(a).lv);
+    const caps = game.captivesOf(p);
+    const m = this.modal(`<h2><span class="zh">將軍</span>Officers <small style="color:var(--muted);font-size:14px">${gens.length}</small></h2>
+      <div class="scroll" style="flex:1;min-height:0"><div class="grid g1"></div>${caps.length ? '<div class="sub">Captives</div><div class="grid g2"></div>' : ''}</div>
+      <div class="row"><button class="btn primary">Close</button></div>`, 'roster', { dismiss: true });
+    const g1 = m.querySelector('.g1');
+    for (const id of gens) {
+      const card = this.ocard(id, () => this.officer(id));
+      const st = game.st(id);
+      const where = st.city ? CITY[st.city].name : 'marching';
+      card.querySelector('.nm').innerHTML = `${esc(GEN[id].name)}<br><small style="font-weight:400;color:#ccc">${esc(where)}</small>`;
+      card.querySelector('.nm').style.bottom = '16px';
+      g1.appendChild(card);
+    }
+    const g2 = m.querySelector('.g2');
+    for (const id of caps) g2.appendChild(this.ocard(id, () => this.officer(id)));
+    m.querySelector('.row .btn').addEventListener('click', () => m.close());
+  }
+
+  // ---------- domestic phase ----------
+  domestic() {
+    return new Promise((res) => {
+      if (game.s.over) return res();
+      this.closeSheet();
+      this.tutorial.signal('affairs');
+      Audio.music('domestic');
+      const p = game.s.player;
+      const d = game.date();
+      const m = this.modal(`<h2><span class="zh">內政</span>Domestic Affairs</h2>
+        <p style="margin:0;color:var(--muted)">${d.season} ${d.year}, week ${d.week} · <span class="orders"></span></p>
+        <div class="repbar"></div>
+        <div class="ledger"></div>
+        <div class="opts">
+          <button class="opt" data-a="build"><span class="zh">築</span><b>Build</b><small>Farms, markets, walls · gold</small></button>
+          <button class="opt" data-a="levy"><span class="zh">徵</span><b>Levy</b><small>Raise half the missing men now · gold</small></button>
+          <button class="opt" data-a="search"><span class="zh">探</span><b>Search</b><small>Talent, treasure, volunteers</small></button>
+          <button class="opt" data-a="reward" data-g="${REWARD_GOLD}"><span class="zh">賞</span><b>Reward</b><small>Medal: loyalty, wider command · ${REWARD_GOLD} gold</small></button>
+          <button class="opt" data-a="train"><span class="zh">練</span><b>Train</b><small>XP · +12% attack next battle</small></button>
+          <button class="opt" data-a="feast" data-g="${BANQUET_GOLD}"><span class="zh">宴</span><b>Banquet</b><small>All officers' loyalty up · ${BANQUET_GOLD} gold</small></button>
+          <button class="opt" data-a="prison"><span class="zh">俘</span><b>Captives</b><small class="pc"></small></button>
+          <button class="opt" data-a="treasure"><span class="zh">寶</span><b>Treasury</b><small class="tc"></small></button>
+        </div>
+        <div class="log"></div>
+        <div class="row"><button class="btn primary done"><span class="zh">畢</span>End Affairs</button></div>`, 'dom');
+      const log = m.querySelector('.log');
+      const shown = {};
+      const say = (r) => {
+        const dv = el('div', '', esc(r.msg));
+        if (r.ok === false) dv.style.color = 'var(--bad)';
+        log.prepend(dv);
+        Audio.sfx(r.ok === false ? 'cancel' : 'coin');
+        refresh();
+      };
+      const refresh = () => {
+        m.querySelector('.orders').innerHTML = `<b style="color:var(--gold2)">${game.s.orders}</b> order${game.s.orders === 1 ? '' : 's'} remaining`;
+        m.querySelector('.repbar').innerHTML = this.repHtml();
+        const none = game.s.orders <= 0;
+        m.querySelectorAll('.opt').forEach((b) => { if (!['treasure', 'prison'].includes(b.dataset.a)) b.disabled = none || game.s.gold < +(b.dataset.g || 0); });
+        const ec = game.economy(), sg = (n) => (n >= 0 ? '+' : '−') + Math.abs(Math.round(n));
+        // gold and food count from what the ledger showed to the new totals, as on the map's bar
+        const was = { g: shown.g ?? Math.round(game.s.gold), f: shown.f ?? Math.round(game.s.food) };
+        m.querySelector('.ledger').innerHTML = `
+          <span class="lg"><b class="zh">金</b><em class="lg-g">${was.g}</em> gold <i>${sg(ec.gold)} a week</i></span>
+          <span class="lg${ec.net < 0 ? ' neg' : ''}"><b class="zh">糧</b><em class="lg-f">${was.f}</em> food <i>${sg(ec.net)} a week</i><small>harvest ${ec.food} · ${ec.home} men in cities eat ${Math.round(ec.home * UPKEEP)} · ${ec.field} on the march eat ${Math.round(ec.field * UPKEEP * FIELD_UPKEEP)}</small></span>
+          <span class="trade"><button class="btn sm" data-t="buy" ${game.s.gold < -TRADE.buy.gold ? 'disabled' : ''}>Buy ${TRADE.buy.food} food · ${-TRADE.buy.gold} gold</button><button class="btn sm" data-t="sell" ${game.s.food < -TRADE.sell.food ? 'disabled' : ''}>Sell ${-TRADE.sell.food} food · +${TRADE.sell.gold} gold</button></span>`;
+        countTo(m.querySelector('.lg-g'), game.s.gold); countTo(m.querySelector('.lg-f'), game.s.food);
+        shown.g = Math.round(game.s.gold); shown.f = Math.round(game.s.food);
+        m.querySelectorAll('.ledger [data-t]').forEach((b) => b.addEventListener('click', () => { if (!busy) say(game.actTrade(b.dataset.t)); }));
+        m.querySelector('.pc').textContent = `${game.captivesOf(p).length} held`;
+        m.querySelector('.tc').textContent = `${game.s.treasury.length} items · free`;
+        m.querySelector('[data-a=prison]').disabled = !game.captivesOf(p).length; // release and execution need no order
+        m.querySelector('[data-a=treasure]').disabled = !game.s.treasury.length;
+      };
+      let busy = false; // one affair at a time: a second tap or a key press while a scene is playing is ignored
+      refresh();
+      m.querySelectorAll('.opt').forEach((b) => b.addEventListener('click', async () => {
+        if (busy) return;
+        busy = true;
+        b.blur();
+        try {
+        Audio.sfx('click');
+        const a = b.dataset.a;
+        const fx = async (r) => { if (r.ok !== false) await this.affairFx(a, r); say(r); };
+        if (a === 'build') {
+          const c = await this.pickCity('Build in which city?');
+          const kind = c && await this.pickBuild(c);
+          if (kind) { const r = game.actBuild(c, kind); if (r.ok !== false) await this.affairFx(kind === 'fort' ? 'fort' : 'build', r); say(r); }
+        }
+        if (a === 'levy') {
+          const c = await this.pickCity('Levy troops in which city?', (x) => {
+            const i = game.conscriptInfo(x);
+            return { off: !i.need || i.cut, text: i.cut ? 'Cut off: no recruits' : i.need ? `Raise ${i.need} men · ${i.cost} gold` : 'Ranks are full' };
+          });
+          if (c) { const r = game.actConscript(c); if (r.ok !== false) await this.affairFx('levy', r); say(r); }
+        }
+        if (a === 'search') {
+          const c = await this.pickCity('Search which city?');
+          if (c) {
+            const r = game.actSearch(c);
+            if (r.ok === false) { say(r); return; }
+            await this.affairFx('search', { ...r, city: c });
+            say(r);
+            const ev = this.events.trigger('search', { city: c });
+            if (ev.matched) await ev.present();
+            if (r.found && !(game.st(r.found)?.status === 'active' && game.st(r.found)?.faction === p)) { // a story scene may already have recruited them
+              const g = GEN[r.found];
+              await this.dialogue([[r.found, affairLine('found', g, { rep: game.s.rep })]]);
+              const yes = await this.ask(`<span class="zh">${esc(g.zh)}</span>${esc(g.name)}`, `<div class="odetail"><div class="por" style="background-image:url(${portrait(g)})"></div><div><p>${esc(g.quote || '')}</p><p>Lv ${game.st(r.found).lv} · WAR ${g.war} · LEAD ${g.lead} · INT ${g.int}</p></div></div>`, [{ label: 'Let them go', v: false, cls: 'ghost' }, { label: 'Invite to serve', v: true, cls: 'primary' }]);
+              if (yes) {
+                const lordId = C.FACTIONS[p]?.ruler;
+                const rr = game.recruitFound(r.found, c);
+                await this.dialogue([[lordId, inviteLine(game.s.rep)], [r.found, affairLine(rr.ok ? 'foundJoin' : 'foundRefuse', g, { rep: game.s.rep, why: rr.why })]]);
+                say(rr);
+              }
+            }
+          }
+        }
+        if (a === 'reward') { const g = await this.pickGen('Reward which officer?', game.gensOf(p)); if (g) await fx(game.actReward(g)); }
+        if (a === 'train') { const g = await this.pickGen('Train which officer?', game.gensOf(p)); if (g) await fx(game.actTrain(g)); }
+        if (a === 'feast') await fx(game.actBanquet());
+        if (a === 'prison') {
+          const g = await this.pickGen('Which captive?', game.captivesOf(p));
+          if (g) await this.court(g, say);
+        }
+        if (a === 'treasure') {
+          const it = await this.pickItem();
+          if (it) { const g = await this.pickGen(`Bestow ${ITEM[it].name} on…`, game.gensOf(p)); if (g) await fx(game.equip(it, g)); }
+        }
+        } finally { busy = false; }
+      }));
+      m.querySelector('.done').addEventListener('click', () => {
+        if (busy) return;
+        Audio.sfx('confirm');
+        m.close();
+        Audio.music('map');
+        this.refreshSheet();
+        this.updateHud(true);
+        res();
+      });
+    });
+  }
+
+  // ---------- domestic ceremonies: every affair plays a short animated scene ----------
+  // o: { kind, zh, title, sub, visual, stats:[{label,from,to,max,fmt}], quote:{id,text}, note, sfx:[[name,ms,opts]], delay }
+  ceremony(o) {
+    return new Promise((res) => {
+      const d0 = o.delay ?? 0.9;
+      const pct = (v, m) => `${clamp((v / (m || 100)) * 100, 0, 100)}%`;
+      const fmt = (s, v) => (s.fmt ? s.fmt(v) : String(Math.round(v)));
+      const stats = (o.stats || []).map((st, i) => {
+        const dv = st.to - st.from;
+        return `<div class="cs" style="--d:${d0 + i * 0.22}s"><span class="cs-l">${st.label}</span>
+          <span class="cs-bar"><i style="--a:${pct(st.from, st.max)};--b:${pct(st.to, st.max)}"></i></span>
+          <span class="cs-v" data-i="${i}">${fmt(st, st.from)}</span><em class="${dv > 0 ? 'up' : dv < 0 ? 'dn' : ''}">${dv ? (dv > 0 ? '+' : '') + fmt({ fmt: st.dfmt }, dv) : ''}</em></div>`;
+      }).join('');
+      const q = o.quote && GEN[o.quote.id];
+      const d = el('div', `cer cer-${o.kind}`, `<div class="cer-rays"></div>
+        <div class="cer-card panel">
+          <div class="cer-stamp zh">${o.zh}</div>
+          <h3 class="cer-title">${o.title}</h3>
+          ${o.sub ? `<p class="cer-sub">${o.sub}</p>` : ''}
+          <div class="cer-stage">${o.visual || ''}</div>
+          ${stats ? `<div class="cer-stats">${stats}</div>` : ''}
+          ${o.note ? `<p class="cer-note" style="--d:${d0 + (o.stats?.length || 0) * 0.22}s">${o.note}</p>` : ''}
+          ${q ? `<div class="cer-quote" style="--d:${d0 + 0.4 + (o.stats?.length || 0) * 0.22}s"><div class="cq-por" style="background-image:url(${portrait(q, fac(game.st(o.quote.id)?.faction || q.faction))})"></div><p>“${esc(o.quote.text)}”<small>${esc(q.name)}</small></p></div>` : ''}
+          <div class="cer-tap">Tap to continue</div>
+        </div>`);
+      this.layer.appendChild(d);
+      this.modalDepth++;
+      const t0 = performance.now();
+      (o.stats || []).forEach((st, i) => {
+        const v = d.querySelector(`.cs-v[data-i="${i}"]`);
+        const start = t0 + (d0 + i * 0.22) * 1000;
+        const step = (now) => {
+          if (!d.isConnected) return;
+          const k = clamp((now - start) / 700, 0, 1);
+          v.textContent = fmt(st, st.from + (st.to - st.from) * (1 - (1 - k) * (1 - k)));
+          if (k < 1) requestAnimationFrame(step);
+          else if (st.to !== st.from) { v.classList.add('pop'); if (st.to > st.from) Audio.sfx('select', { vol: 0.5 }); }
+        };
+        requestAnimationFrame(step);
+      });
+      const timers = [['stamp', 330], ...(o.sfx || [])].map(([n, ms, op]) => setTimeout(() => d.isConnected && Audio.sfx(n, op), ms));
+      let ready = false, closing = false;
+      setTimeout(() => { ready = true; d.classList.add('ready'); }, 900);
+      d.addEventListener('click', () => {
+        if (closing) return;
+        if (!ready) { d.classList.add('skip'); ready = true; d.classList.add('ready'); return; }
+        closing = true;
+        timers.forEach(clearTimeout);
+        d.classList.add('out');
+        setTimeout(() => { d.remove(); this.modalDepth--; res(); }, 220);
+      });
+    });
+  }
+  affairFx(kind, r) {
+    const p = game.s.player;
+    // a drilling spearman (faces right): body and spear animate separately
+    const soldier = `<svg class="dr" viewBox="0 0 46 60" aria-hidden="true"><g class="dr-b"><path d="M18 40 12 57M22 40l6 17" stroke="#2b1d12" stroke-width="4.5" stroke-linecap="round" fill="none"/><rect x="12" y="20" width="15" height="23" rx="4.5" fill="var(--fc)"/><rect x="12" y="31" width="15" height="4" fill="#1c120a" opacity=".55"/><circle cx="20" cy="13" r="6.5" fill="#e6c49a"/><path d="M12 13a8 8 0 0 1 16 0z" fill="#6a6f7b"/><path d="M20 5V0" stroke="#d33a2c" stroke-width="3" stroke-linecap="round"/></g><g class="dr-s"><path d="M2 28h36" stroke="#9a7848" stroke-width="2.4" stroke-linecap="round"/><path d="M45 28l-9-3.6v7.2z" fill="#e3e7ee"/><path d="M17 23l6 5" stroke="var(--fc)" stroke-width="4.5" stroke-linecap="round"/></g></svg>`;
+    const por = (id, cls = '') => `<div class="cv-por ${cls}" style="background-image:url(${portrait(GEN[id], fac(game.st(id)?.faction || GEN[id].faction))})"></div>`;
+    if (kind === 'fort') {
+      const tiers = [0, 1, 2, 3, 4].map((i) => `<div class="wt ${i < r.from ? 'on' : i === r.from ? 'new' : ''}"></div>`).join('');
+      const stars = [0, 1, 2, 3, 4].map((i) => `<b class="${i < r.from ? 'on' : i === r.from ? 'new' : ''}">★</b>`).join('');
+      return this.ceremony({
+        kind, zh: '築', title: `${esc(CITY[r.city].name)}'s walls rise`, sub: 'Work crews labour day and night.',
+        visual: `<div class="cv-wall"><div class="wall-tiers">${tiers}</div><div class="wall-dust"></div><i class="wall-spark" style="--x:24%;--y:${r.from * 22 + 16}px;--d:.48s"></i><i class="wall-spark" style="--x:68%;--y:${r.from * 22 + 16}px;--d:.7s"></i><i class="wall-spark" style="--x:44%;--y:${r.from * 22 + 16}px;--d:.9s"></i></div><div class="cv-stars">${stars}</div>`,
+        stats: [{ label: 'Siege defence', from: r.from * WALL_DEF * 100, to: r.to * WALL_DEF * 100, max: 5 * WALL_DEF * 100, fmt: (v) => `+${Math.round(v)}%`, dfmt: (v) => `${Math.round(v)}%` }],
+        note: `Paid ${r.cost} gold.${r.healed?.length ? ` The garrison's wounded are tended: ${r.healed.map((id) => esc(GEN[id].name)).join(', ')} at full strength.` : ''}`,
+        sfx: [['hammer', 480], ['hammer', 700, { rate: 1.1 }], ['hammer', 900, { rate: 0.92 }], ['quake', 1000, { vol: 0.4 }], ['capture', 1250, { vol: 0.6 }]], delay: 1.1,
+      });
+    }
+    if (kind === 'build') {
+      const farm = r.kind === 'farm';
+      const pips = [0, 1, 2, 3, 4].map((i) => `<i class="${i < r.from ? 'on' : i === r.from ? 'new' : ''}"></i>`).join('');
+      return this.ceremony({
+        kind: 'build', zh: farm ? '農' : '商', title: farm ? `New fields at ${esc(CITY[r.city].name)}` : `New stalls at ${esc(CITY[r.city].name)}`,
+        sub: farm ? 'Ditches are dug and the wasteland is put under the plough.' : 'Merchants raise their awnings along the high street.',
+        visual: `<div class="cv-build ${farm ? 'farm' : 'mkt'}"><div class="bd-rows">${pips}</div><b class="zh">${farm ? '農' : '商'}</b></div>`,
+        stats: [farm ? { label: 'Food a week', from: r.before.food, to: r.after.food, max: 60, fmt: (v) => `+${Math.round(v)}` } : { label: 'Gold a week', from: r.before.gold, to: r.after.gold, max: 45, fmt: (v) => `+${Math.round(v)}` }],
+        note: `Paid ${r.cost} gold.`,
+        sfx: farm ? [['hammer', 420, { rate: 0.8 }], ['step', 640], ['hammer', 860, { rate: 0.85 }], ['coin', 1250, { vol: 0.5 }]] : [['wood', 420], ['paper', 640], ['coin', 900], ['coin', 1150, { rate: 1.15 }]], delay: 1.0,
+      });
+    }
+    if (kind === 'levy') {
+      return this.ceremony({
+        kind: 'levy', zh: '徵', title: `${r.men} men answer the levy`, sub: `The drums beat in ${esc(CITY[r.city].name)}'s market square.`,
+        visual: `<div class="cv-levy"><div class="sv-flags">${'<i></i>'.repeat(Math.min(7, 3 + r.vol.length * 2))}</div></div>`,
+        stats: r.vol.map((v) => ({ label: esc(GEN[v.id].name), from: v.from, to: v.to, max: v.cap })),
+        note: `Paid ${r.cost} gold.`,
+        sfx: [['drum', 250, { vol: 0.5 }], ['horn', 600, { vol: 0.45 }], ['march', 900, { vol: 0.9 }], ['coin', 1300, { vol: 0.5 }]], delay: 1.0,
+      });
+    }
+    if (kind === 'search') {
+      const c = esc(CITY[r.city].name);
+      let res, title, quote = null, stats = [], note = '', sfx = [['paper', 200], ['step', 420, { vol: 1.1 }], ['step', 640, { vol: 0.9, rate: 1.1 }], ['paper', 800, { rate: 1.2 }], ['step', 1060, { vol: 1.1 }]];
+      if (r.found) { const g = GEN[r.found]; res = `<div class="sv-res flip">${por(r.found)}<b><span class="zh">${esc(g.zh)}</span> ${esc(g.name)}</b><small>WAR ${g.war} · LEAD ${g.lead} · INT ${g.int}</small></div>`; title = 'A hidden talent!'; sfx.push(['heaven', 1450, { vol: 0.6 }]); }
+      else if (r.item) { const it = ITEM[r.item]; res = `<div class="sv-res item"><div class="sv-item zh n${[...(it.zh || '寶')].length}">${esc(it.zh || '寶')}</div><b>${esc(it.name)}</b><small>${bonusTxt(it)} · ${esc(it.desc)}</small></div>`; title = 'Treasure uncovered!'; sfx.push(['coin', 1450], ['levelup', 1600, { vol: 0.5 }]); }
+      else if (r.vol) {
+        res = `<div class="sv-res vol"><div class="sv-flags">${'<i></i>'.repeat(Math.min(7, 3 + r.vol.length * 2))}</div><b>Volunteers flock to your banner!</b></div>`; title = 'The people answer your call';
+        stats = r.vol.map((v) => ({ label: esc(GEN[v.id].name), from: v.from, to: v.to, max: v.cap }));
+        sfx.push(['horn', 1400, { vol: 0.5 }], ['march', 1700, { vol: 0.9 }], ['cheer', 2300, { vol: 0.5 }]);
+      } else if (r.rumour) { res = `<div class="sv-res dim"><div class="sv-q">?</div><b>Only a rumour…</b><small>${esc(GEN[r.rumour].name)} is said to wander near ${esc(CITY[game.st(r.rumour).city]?.name || 'the frontier')}.</small></div>`; title = 'Nothing found'; sfx.push(['miss', 1500]); }
+      else { res = `<div class="sv-res dim"><div class="sv-q">…</div><b>Dust and empty roads.</b></div>`; title = 'Nothing found'; sfx.push(['miss', 1500]); }
+      return this.ceremony({ kind, zh: '探', title, sub: `Your agents comb ${c}.`, visual: `<div class="cv-search"><div class="sv-map"><span>${c}</span><i class="sv-lens"></i></div><i class="sv-ping"></i>${res}</div>`, stats, note, quote, sfx, delay: 1.7 });
+    }
+    if (kind === 'reward') {
+      const g = GEN[r.id];
+      const env = r.envious ? ` <span class="cer-envy">${esc(GEN[r.envious].name)} mutters: “${esc(affairLine('envy', GEN[r.envious]))}” (loyalty −3)</span>` : '';
+      return this.ceremony({
+        kind, zh: '賞', title: `${esc(g.name)} is honoured`, sub: `Medal of honour #${r.medals}`,
+        visual: `<div class="cv-honour">${por(r.id, 'big')}<i class="cv-burst"></i><div class="cv-medal"><span class="zh">勳</span></div><div class="cv-glints"><i></i><i></i><i></i><i></i></div></div>`,
+        stats: [{ label: 'Loyalty', from: r.from.loyalty, to: r.to.loyalty }, { label: 'Command', from: r.from.cap, to: r.to.cap, max: 100 }, { label: 'Troops', from: r.from.troops, to: r.to.troops, max: r.to.cap }],
+        note: `Paid ${REWARD_GOLD} gold.${r.to.cap > r.from.cap ? ` ${r.to.cap - r.from.cap} more men join a wider command.` : ''}${env}`,
+        quote: { id: r.id, text: affairLine('reward', g, { st: game.st(r.id) }) },
+        sfx: [['gong', 150, { vol: 0.4 }], ['coin', 820], ['levelup', 900, { vol: 0.6 }], ['cheer', 1100, { vol: 0.55 }]],
+      });
+    }
+    if (kind === 'train') {
+      const g = GEN[r.id], up = r.lv > r.lv0;
+      const xpTo = up ? r.xp / r.need : r.xp / r.need0;
+      const row = soldier.repeat(3);
+      return this.ceremony({
+        kind, zh: '練', title: up ? `${esc(g.name)} reaches level ${r.lv}!` : `${esc(g.name)} drills the troops`, sub: up ? 'The drill yard rings with one voice.' : 'Sweat in the yard saves blood on the field.',
+        visual: `<div class="cv-train ${up ? 'up' : ''}" style="--fc:${fac(p).color}">${por(r.id, 'big')}
+          <div class="cv-yard"><div class="yd-row back">${row}</div><div class="yd-row">${row}</div>
+            <i class="yd-dust d1"></i><i class="yd-dust d2"></i><b class="yd-ha h1 zh">哈!</b><b class="yd-ha h2 zh">哈!</b></div>
+          ${up ? `<div class="cv-lvup">LEVEL UP<b>Lv ${r.lv0} → ${r.lv}</b></div>` : ''}</div>`,
+        stats: [
+          { label: up ? `XP (Lv ${r.lv})` : 'XP', from: up ? 0 : (r.xp0 / r.need0) * 100, to: xpTo * 100, fmt: (v) => `${Math.round(v)}%` },
+          ...(up ? [{ label: 'Max HP', from: r.hp0, to: r.hp, max: r.hp * 1.1 }, { label: 'Command', from: r.cap0, to: r.cap, max: 100 }] : []),
+        ],
+        note: `<b class="cer-buff">練 Drilled</b> +${Math.round((DRILL - 1) * 100)}% troop attack in their next battle.`,
+        quote: { id: r.id, text: affairLine(up ? 'levelup' : 'train', g) },
+        // drum, drum, "Ha!" twice over: the times match the cerDrill keyframes in style.css
+        sfx: [['drum', 300, { vol: 0.5, rate: 1.3, dur: 0.22 }], ['drum', 520, { vol: 0.5, rate: 1.3, dur: 0.22 }], ['drill', 740],
+          ['drum', 1100, { vol: 0.55, rate: 1.3, dur: 0.22 }], ['drum', 1320, { vol: 0.55, rate: 1.3, dur: 0.22 }], ['drill', 1540, { vol: 1.15 }],
+          ...(up ? [['levelup', 2000], ['cheer', 2150, { vol: 0.5 }]] : [['drum', 1960, { vol: 0.6, dur: 0.9 }]])],
+        delay: 1.9,
+      });
+    }
+    if (kind === 'feast') {
+      const list = r.list.slice(0, 6);
+      const avg = (k) => (r.list.length ? r.list.reduce((a, x) => a + x[k], 0) / r.list.length : 0);
+      const toaster = pick(r.list)?.id;
+      return this.ceremony({
+        kind, zh: '宴', title: 'A great banquet', sub: 'Wine flows, and the hall rings with laughter.',
+        visual: `<div class="cv-hall"><i class="lantern l1"></i><i class="lantern l2"></i><div class="cv-feast">${list.map((x, i) => `<div class="cf" style="--i:${i}">${por(x.id)}<i class="cup"></i><em>+${x.to - x.from}</em></div>`).join('')}</div></div>`,
+        stats: [{ label: 'Avg. loyalty', from: avg('from'), to: avg('to') }],
+        note: `Paid ${BANQUET_GOLD} gold. All officers rest and recover their wounds. The least loyal are moved most (+10).`,
+        quote: toaster ? { id: toaster, text: affairLine('banquet', GEN[toaster], { rep: game.s.rep }) } : null,
+        sfx: [['drum', 200, { vol: 0.5 }], ['clink', 1000], ['clink', 1130, { rate: 1.08 }], ['cheer', 1200, { vol: 0.6 }], ['clink', 1420, { rate: 0.95 }], ['clink', 1900, { rate: 1.12, vol: 0.7 }]],
+      });
+    }
+    if (kind === 'treasure') {
+      const g = GEN[r.id], it = ITEM[r.item];
+      return this.ceremony({
+        kind, zh: '寶', title: `${esc(g.name)} receives the ${esc(it.name)}`, sub: esc(it.desc),
+        visual: `<div class="cv-bestow">${por(r.id, 'big')}<div class="cv-gift n${[...(it.zh || '寶')].length}"><span class="zh">${esc(it.zh || '寶')}</span></div><div class="cv-badge n${[...(it.zh || '寶')].length}"><span class="zh">${esc(it.zh || '寶')}</span></div><div class="cv-glints"><i></i><i></i><i></i><i></i></div></div>`,
+        note: `<b class="cer-buff">${bonusTxt(it)}</b>`,
+        quote: { id: r.id, text: affairLine('bestow', g) },
+        sfx: [['whoosh', 200, { vol: 0.7 }], ['heaven', 650, { vol: 0.6 }], ['levelup', 1150, { vol: 0.5 }]],
+      });
+    }
+    return Promise.resolve();
+  }
+
+  // ---------- the court: persuade, release or execute a captive ----------
+  repHtml() {
+    const r = game.s.rep, t = repTitle(r);
+    const bar = (v, c) => `<i style="--v:${Math.min(100, v)}%;--c:${c}"></i>`;
+    return `<span class="rp"><b class="zh">仁</b>Virtue ${bar(r.virtue, '#7fc77a')}<em>${r.virtue}</em></span>
+      <span class="rp"><b class="zh">威</b>Dread ${bar(r.dread, '#d8473a')}<em>${r.dread}</em></span>
+      <span class="rt" title="${esc(t.note)}"><span class="zh">${t.zh}</span> ${esc(t.en)}<small>${esc(t.note)}</small></span>`;
+  }
+  async court(id, say) {
+    const p = game.s.player, rep = game.s.rep, g = GEN[id], st = game.st(id);
+    const lordId = C.FACTIONS[p]?.ruler;
+    const info = game.persuadeInfo(id), c = info.c, N = natureOf(g);
+    const odds = info.lordOfOld ? 'A lord who will never kneel' : oddsWord(info.p);
+    const oc = info.lordOfOld || info.p < 0.25 ? 'bad' : info.p >= 0.7 ? 'good' : '';
+    // what stands for and against, strongest first
+    const notes = info.lordOfOld ? [] : info.why.filter((w) => w.text).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 3);
+    if (c.caught >= 2) notes.push({ d: 0, text: `Taken ${c.caught} times, released ${c.spared}.` });
+    if (rep.dread >= 40 && !info.lordOfOld) notes.push({ d: 0, text: 'Your dread makes captives quick to swear… and quick to lie.' });
+    // what the captive says on being brought in: fixed while this card is open, new each visit
+    const mood = captiveLine('mood', c);
+    const noOrders = game.s.orders <= 0;
+    const v = await this.ask(`<span class="zh">${esc(g.zh || '')}</span>${esc(g.name)}`,
+      `<div class="odetail"><div class="por" style="background-image:url(${portrait(g, fac(st.faction || g.faction))})"></div><div>
+        <p class="court-mood">“${esc(mood)}”</p>
+        <p class="court-nature" title="${esc(N.note)}"><b class="zh">${N.zh}</b> ${esc(N.name)}<small>${esc(N.note)}</small></p>
+        <p>Lv ${st.lv} · WAR ${g.war} · LEAD ${g.lead} · INT ${g.int}</p>
+        <p class="court-odds ${oc}"><b>${odds}</b><small>Your charisma ${info.cha} · loyalty to ${esc(c.n.old)} ${Math.round(st.loyalty)}</small></p>
+        ${notes.map((n) => `<p class="court-note ${n.d > 0 ? 'for' : n.d < 0 ? 'against' : ''}">${esc(n.text)}</p>`).join('')}
+      </div></div>
+      <p class="court-hint"><b>Persuade</b> uses an order · <b>Release</b>: 仁 Virtue up · <b>Execute</b>: 威 Dread up, 仁 Virtue down. How each is taken depends on who they are.</p>`,
+      [{ label: 'Back', v: 0, cls: 'ghost' }, { label: '<span class="zh">斬</span>Execute', v: 3, cls: 'danger' }, { label: '<span class="zh">放</span>Release', v: 2 }, ...(noOrders ? [] : [{ label: '<span class="zh">說</span>Persuade', v: 1, cls: 'primary' }])]);
+    if (v === 3) return this.courtExecute(id, say, lordId);
+    if (v === 2) return this.courtRelease(id, say, lordId);
+    if (v !== 1) return;
+    if (!game.canAct()) return say({ ok: false, msg: 'No orders left this week.' });
+    const r = game.persuade(id);
+    const lines = [[lordId, lordLine('ask', c)]];
+    if (!r.agree) {
+      lines.push([id, captiveLine('refuse', c)]);
+      await this.dialogue(lines);
+      if (!r.lordOfOld) game.applyRefuse(id);
+      const top = info.why.filter((w) => w.d < 0 && w.text).sort((a, b) => a.d - b.d)[0];
+      return say({ ok: false, msg: r.lordOfOld ? `${g.name} is a lord and will never kneel.` : `${g.name} refuses to serve you.${top ? ` ${top.text}` : ''}` });
+    }
+    lines.push([id, captiveLine(r.feigned ? 'feign' : 'join', c)]);
+    if (r.warn) lines.push([r.advisor, warnLine(g.name)]);
+    await this.dialogue(lines);
+    if (r.warn) {
+      const w = await this.ask(`Trust ${esc(g.name)}?`, `<p>${esc(GEN[r.advisor].name)} suspects a false oath. Advisors are not always right.</p>`,
+        [{ label: '<span class="zh">斬</span>Execute', v: 3, cls: 'danger' }, { label: '<span class="zh">放</span>Release', v: 2 }, { label: '<span class="zh">信</span>Accept the oath', v: 1, cls: 'primary' }]);
+      if (w === 3) return this.courtExecute(id, say, lordId);
+      if (w === 2) return this.courtRelease(id, say, lordId);
+    }
+    const friend = c.friend;
+    await this.dialogue([[lordId, lordLine(r.yields ? 'yield' : 'accept', c)], ...(friend && !r.feigned ? [[friend, pick(['I knew you would see it. Welcome.', 'At last we ride on the same side again.', 'I told my lord you were worth the wait.'])]] : [])]);
+    game.applyJoin(id, r.feigned, r.yields ? 'yield' : null);
+    say({ ok: true, msg: `${g.name} swears loyalty to you!` });
+  }
+  async courtExecute(id, say, lordId) {
+    const g = GEN[id];
+    const sc = game.executeScene(id), c = sc.c;
+    const signed = (n) => (n > 0 ? `+${n}` : `−${-n}`);
+    const pre = [];
+    const counsel = sc.advisor && sc.advisor !== sc.pleader ? counselLine(GEN[sc.advisor], 'execute', c) : null;
+    if (counsel && !sc.pleader) pre.push([sc.advisor, counsel]);
+    pre.push([lordId, lordLine('execute', c)]);
+    await this.dialogue(pre);
+    // someone dear to the captive steps between the block and the axe
+    let denied = null;
+    if (sc.pleader) {
+      await this.dialogue([[sc.pleader, intercedeLine(GEN[sc.pleader], c)]]);
+      const w = await this.ask(`${esc(GEN[sc.pleader].name)} pleads for ${esc(g.name)}`,
+        `<p>${esc(GEN[sc.pleader].name)} is ${esc(g.name)}'s ${esc(c.n.fw)}. Refuse, and that loyalty will not survive the stroke.</p>`,
+        [{ label: '<span class="zh">斬</span>Refuse', v: 0, cls: 'danger' }, { label: '<span class="zh">恕</span>Heed the plea', v: 1, cls: 'primary' }]);
+      if (w === 1) {
+        game.heedPlea(id, sc.pleader);
+        await this.dialogue([[lordId, lordLine('heed', c)], [sc.pleader, afterPleaLine(true)]]);
+        return say({ ok: true, msg: `${g.name} is spared. ${GEN[sc.pleader].name} stands surety, and is more loyal for it. 仁 Virtue +2.` });
+      }
+      denied = sc.pleader;
+      await this.dialogue([[lordId, lordLine('deny', c)]]);
+    }
+    // the captive breaks and begs
+    let begged = false;
+    if (sc.begs) {
+      await this.dialogue([[id, captiveLine('plea', c)]]);
+      const w = await this.ask(`${esc(g.name)} begs for life`,
+        `<p>An oath sworn under the axe: it may be kept, or it may be worth nothing. Striking down one who begs costs more 仁 Virtue.</p>`,
+        [{ label: '<span class="zh">斬</span>Strike', v: 0, cls: 'danger' }, { label: '<span class="zh">牢</span>Back to the cells', v: 2 }, { label: '<span class="zh">降</span>Accept the oath', v: 1, cls: 'primary' }]);
+      if (w === 1) {
+        await this.dialogue([[lordId, lordLine('acceptPlea', c)]]);
+        game.acceptPlea(id);
+        return say({ ok: true, msg: `${g.name} swears loyalty with the axe still raised. 威 Dread +3.` });
+      }
+      if (w === 2) return say({ ok: true, msg: `${g.name} is dragged back to the cells, alive.` });
+      begged = true;
+      await this.dialogue([[lordId, lordLine('denyPlea', c)]]);
+    }
+    const last = captiveLine('last', c);
+    const r = game.actExecute(id, { begged, denied });
+    await this.dialogue([[id, last]]);
+    const dark = el('div', 'blackout');
+    this.layer.appendChild(dark); // blocks input while the screen goes dark for the stroke
+    this.modalDepth++;
+    Audio.sfx('blade');
+    requestAnimationFrame(() => dark.classList.add('on'));
+    await sleep(950);
+    Audio.sfx('gong', { vol: 0.6 });
+    dark.classList.remove('on');
+    await sleep(500);
+    dark.remove();
+    this.modalDepth--;
+    const tale = c.traitor ? `${g.name} is executed. The camp calls it justice.` : c.tyrant ? `${g.name} is executed. In the markets, people weep and laugh at once.` : `${g.name} is executed. Word of it spreads across the land…`;
+    const lines = [['narrator', tale]];
+    for (const x of r.reactions) lines.push([x.id, x.id === denied ? afterPleaLine(false) : x.line]);
+    if (r.mourners.length) lines.push(['narrator', `${r.mourners.slice(0, 3).map((x) => GEN[x].name).join(' and ')} ${r.mourners.length > 1 ? 'swear' : 'swears'} to answer this in blood.`]);
+    await this.dialogue(lines);
+    const upset = r.reactions.filter((x) => x.d < 0).map((x) => GEN[x.id].name);
+    say({ ok: true, msg: `${g.name} was executed. 威 Dread ${signed(r.rep.dread)}${r.rep.virtue ? ` · 仁 Virtue ${signed(r.rep.virtue)}` : ''}${upset.length ? ` · ${upset.join(', ')} lost faith in you` : ''}.` });
+  }
+  async courtRelease(id, say, lordId) {
+    const g = GEN[id];
+    const c = game.courtCtx(id);
+    const adv = game.advisorFor(id);
+    const counsel = adv ? counselLine(GEN[adv], 'release', c) : null;
+    const r = game.actRelease(id);
+    if (r.yields) {
+      // spared a third time, the captive will not go
+      await this.dialogue([[lordId, lordLine('release', c)], [id, captiveLine('yield', c)], [lordId, lordLine('yield', c)]]);
+      game.applyJoin(id, false, 'yield');
+      return say({ ok: true, msg: `${g.name} will not leave: spared three times, they swear to serve you. 仁 Virtue +4.` });
+    }
+    await this.dialogue([...(counsel ? [[adv, counsel]] : []), [lordId, lordLine('release', c)], [id, captiveLine('thanks', c)]]);
+    say(r);
+  }
+  // a false oath comes due, or a captive-turned-officer walks away
+  async drama(d) {
+    const g = GEN[d.id], lordId = C.FACTIONS[game.s.player]?.ruler;
+    if (d.kind === 'betray') {
+      Audio.sfx('sting');
+      const home = d.home ? fac(d.home).name : null;
+      await this.dialogue([
+        ['narrator', `Alarming news! ${g.name} has fled in the night${d.took ? `, taking ${d.took} of your soldiers` : ''}${home ? ` back to ${home}` : ''}!`],
+        [d.id, betrayLine(g)],
+        [lordId, lordLine('betrayed', { n: {}, face: 'plain' })],
+      ]);
+      this.feed(`${g.name}'s oath was a lie. They betrayed you!`, game.s.player);
+    } else if (d.kind === 'desert') {
+      const dead = d.dead && GEN[d.dead] ? GEN[d.dead].name : '';
+      await this.dialogue([['narrator', d.why === 'blood' ? `${g.name} has left your service. The death of ${dead} could not be forgiven.` : `${g.name} has lost faith in you and left your service.`], [d.id, desertLine(g, d.why, { dead })]]);
+    }
+    this.refreshSheet();
+  }
+
+  // info(c) may return { off, text } to grey a city out or replace its second line
+  pickCity(title, info) {
+    return new Promise((res) => {
+      const own = game.citiesOf(game.s.player);
+      const row = (c) => {
+        const cs = game.s.cities[c], R = roleOf(CITY[c]), i = info?.(c);
+        return `<button data-c="${c}" ${i?.off ? 'disabled' : ''}><b><span class="zh">${R.zh}</span> ${esc(CITY[c].name)}</b><small>${i?.text ? esc(i.text) : `${esc(R.name)} · Walls ${'★'.repeat(cs.fort)} · ${game.gensIn(c).length} officers`}</small></button>`;
+      };
+      const m = this.modal(`<h2>${title}</h2><div class="citypick scroll">${own.map(row).join('')}</div><div class="row"><button class="btn ghost">Cancel</button></div>`);
+      m.querySelectorAll('[data-c]').forEach((b) => b.addEventListener('click', () => { m.close(); res(b.dataset.c); }));
+      m.querySelector('.row .btn').addEventListener('click', () => { m.close(); res(null); });
+    });
+  }
+  // What to build in a city: walls, farms or markets, each with its price and what it gives.
+  pickBuild(c) {
+    return new Promise((res) => {
+      const cs = game.s.cities[c], R = roleOf(CITY[c]), cut = !!game.s.cut?.[c];
+      const pips = (n, max) => `<span class="pips">${'<i class="on"></i>'.repeat(n)}${'<i class="next"></i>'.repeat(n < max ? 1 : 0)}${'<i></i>'.repeat(Math.max(0, max - n - 1))}</span>`;
+      const card = (kind, zh, name, gain) => {
+        const b = game.buildInfo(c, kind), off = b.full || game.s.gold < b.cost;
+        return `<button class="bcard" data-k="${kind}" ${off ? 'disabled' : ''}><span class="zh">${zh}</span><b>${name}</b>${pips(b.lv, b.max)}
+          <small>${b.full ? 'As far as this place can grow' : gain}</small><em>${b.full ? 'Full' : `${b.cost} gold`}</em></button>`;
+      };
+      const m = this.modal(`<h2><span class="zh">築</span>Build at ${esc(CITY[c].name)}</h2>
+        <p class="bnote"><b class="zh">${R.zh}</b> ${esc(R.name)}. ${esc(R.desc)} You have <b style="color:var(--gold2)">${Math.round(game.s.gold)}</b> gold.${cut ? ' <span style="color:var(--bad)">This city is cut off: it yields nothing until the road home is open.</span>' : ''}</p>
+        <div class="bcards">
+          ${card('farm', '農', 'Farms', `+${FOOD_PER_FARM} food a week`)}
+          ${card('market', '商', 'Markets', `+${GOLD_PER_MARKET} gold a week`)}
+          ${card('fort', '城', 'Walls', `+${Math.round(WALL_DEF * 100)}% siege defence, heals the garrison`)}
+        </div><div class="row"><button class="btn ghost">Cancel</button></div>`, 'bld');
+      m.querySelectorAll('[data-k]').forEach((b) => b.addEventListener('click', () => { m.close(); res(b.dataset.k); }));
+      m.querySelector('.row .btn').addEventListener('click', () => { m.close(); res(null); });
+    });
+  }
+  pickGen(title, list, vsType) {
+    return new Promise((res) => {
+      const m = this.modal(`<h2>${title}</h2><div class="pickgrid scroll"></div><div class="row"><button class="btn ghost">Cancel</button></div>`);
+      const grid = m.querySelector('.pickgrid');
+      for (const id of list) {
+        const card = this.ocard(id, () => { m.close(); res(id); });
+        if (vsType) {
+          const adv = advantageText(game.st(id).type, vsType);
+          card.insertAdjacentHTML('beforeend', `<span class="tag ${adv.c}" style="display:block;margin-top:4px;text-align:center">${TROOPS[game.st(id).type].name} vs ${TROOPS[vsType].name}: ${adv.t}</span>`);
+        }
+        grid.appendChild(card);
+      }
+      m.querySelector('.row .btn').addEventListener('click', () => { m.close(); res(null); });
+    });
+  }
+  pickItem() {
+    return new Promise((res) => {
+      const m = this.modal(`<h2><span class="zh">寶</span>Treasury</h2><div class="citypick scroll">${game.s.treasury.map((i) => `<button data-i="${i}"><b>${esc(ITEM[i].name)}</b><small>+${ITEM[i].bonus} ${ITEM[i].stat.toUpperCase()} · ${esc(ITEM[i].desc)}</small></button>`).join('')}</div><div class="row"><button class="btn ghost">Cancel</button></div>`);
+      m.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => { m.close(); res(b.dataset.i); }));
+      m.querySelector('.row .btn').addEventListener('click', () => { m.close(); res(null); });
+    });
+  }
+
+  // ---------- encounters & battles ----------
+  async handleEncounter(e) {
+    const p = game.s.player;
+    this.closeSheet();
+    const playerAtt = e.attFac === p;
+    const where = e.kind === 'siege' ? CITY[e.city] : CITY[e.road[0]];
+    if (e.kind === 'siege') this.map.flyToCity(e.city, 40, 0.9);
+    else {
+      const a = game.armyOf(e.att);
+      if (a) { const v = this.map.armyWorldPos(a, new (this.map.camera.position.constructor)()); this.map.flyTo(v.x, v.z + 8, 40, 0.9); }
+    }
+    Audio.sfx('horn');
+    // player defending a city may pick the defender
+    if (!playerAtt && e.kind === 'siege') {
+      const defs = game.gensIn(e.city);
+      if (defs.length > 1) {
+        const pickd = await this.pickGen(`${esc(GEN[e.att].name)} besieges ${esc(CITY[e.city].name)}! Who will defend?`, defs, game.st(e.att).type);
+        if (pickd) e.def = pickd;
+      }
+    } else {
+      // officers marching together: choose who rides out against this foe
+      const mine = playerAtt ? e.att : e.def, foe = playerAtt ? e.def : e.att;
+      const group = game.companions(mine);
+      if (group.length > 1) {
+        const foeTxt = foe ? `${esc(GEN[foe].name)}'s ${TROOPS[game.st(foe).type].name}` : 'the enemy';
+        const pickd = await this.pickGen(`Your army group meets ${foeTxt}. Who rides out first?`, group, foe ? game.st(foe).type : null);
+        if (pickd && pickd !== mine) {
+          if (playerAtt) { e.att = pickd; e.armyA = game.armyOf(pickd)?.id; } else { e.def = pickd; e.armyB = game.armyOf(pickd)?.id; }
+          if (playerAtt && e.kind === 'siege') e.def = game.bestDefender(e.city, e.att);
+        }
+      }
+    }
+    // scripted story beats (dialogue, duels, special rules)
+    const ev = this.events.trigger('battle_start', encounterCtx(e));
+    await ev.present();
+    const ov = ev.override || {};
+    // a story beat can name who holds the gate (the fire trap puts Lu Bu himself in the way), if he is there
+    if (ov.def && playerAtt && e.kind === 'siege' && ov.def !== e.def) {
+      const ds = game.st(ov.def);
+      if (ds?.status === 'active' && ds.faction === e.defFac && ds.city === e.city && !game.armyOf(ov.def)) { e.def = ov.def; e.armyB = null; }
+    }
+    const [A, D] = game.battleSides(e);
+    let L = playerAtt ? A : D;
+    const R = playerAtt ? D : A;
+    const champ = ov.left || ov.tag?.[0];
+    if (champ && GEN[champ]) L = { ...L, gen: GEN[champ], state: game.st(champ), hp: game.stats(champ).maxhp, fac: L.fac };
+    const adv = advantageText(L.type, R.type);
+    // the armies each side brings: the commander's own men (one body or two divisions) and the officers at hand
+    const myId = playerAtt ? e.att : e.def, foeId = playerAtt ? e.def : e.att;
+    if (!ov.duel) game.aiArray(foeId);
+    let myCorps = ov.duel ? [] : game.battleCorps(myId, e);
+    const foeCorps = ov.duel ? [] : game.battleCorps(foeId, e);
+    const men = (list) => list.reduce((n, c) => n + c.troops, 0);
+    const obRow = (c, mine) => {
+      const T = TROOPS[c.type], ln = LINES[c.line];
+      return `<div class="ob"><span class="zh">${T.zh[0]}</span><b>${c.troops}</b><span class="obn">${T.name}${c.gen ? ` <small>${esc(c.gen.name)}</small>` : ''}<i>Speed ${T.speed} · Atk ${T.atk} · Def ${T.def}${T.ranged ? ` · Range ${T.range}` : ''}</i></span>${mine ? `<button class="obl" data-line="${c.key}" title="Where this army forms up">${ln.zh} ${ln.name}</button>` : `<span class="obl ro">${ln.zh} ${ln.name}</span>`}</div>`;
+    };
+    const oob = () => {
+      const alt = game.altType(myId), st = game.st(myId);
+      const can = alt && st.troops >= 20 && (st.split || myCorps.length < 3);
+      const split = can ? `<button class="obs" data-split>${st.split ? 'Rejoin as one army' : `Divide: half as ${TROOPS[alt].zh[0]} ${TROOPS[alt].name}`}</button>` : '';
+      return `<div class="ob-side">${myCorps.map((c) => obRow(c, true)).join('')}${split}</div><div class="ob-side foe">${foeCorps.map((c) => obRow(c, false)).join('')}</div>`;
+    };
+    // formations: the enemy commits first; a clever officer can read it
+    let myForm = game.formOf(L.gen.id);
+    R.form = game.aiFormFor(R.gen.id, L.gen.id);
+    // scouting: a report that is right with a probability set by both officers' INT, plus their recorded habits
+    const acc = scoutAccuracy(L.gen.int, R.gen.int);
+    const seen = scoutReport(R.form, acc);
+    const depth = historyDepth(L.gen.int);
+    const hist = game.formHistory(R.gen.id, depth);
+    const histTxt = depth === 0 ? `${esc(L.gen.name)} (INT ${L.gen.int}) cannot read their past battles.`
+      : hist.length ? `Their last ${hist.length} formation${hist.length > 1 ? 's' : ''}: ${hist.map((f) => `<b>${FORMATIONS[f].zh}</b>`).join(' → ')} <small>(INT ${L.gen.int} recalls up to ${depth})</small>`
+      : `No record of their formations yet <small>(INT ${L.gen.int} recalls up to ${depth})</small>`;
+    const formRow = () => `<div class="forms">${FORM_IDS.map((id) => { const F = FORMATIONS[id]; return `<button class="fm ${id === myForm ? 'on' : ''}" data-f="${id}" title="${esc(F.desc)}"><span class="zh">${F.zh}</span>${F.name}</button>`; }).join('')}</div>
+      <p class="fmnote">${esc(FORMATIONS[myForm].desc)}<br>Scouts report: <b>${FORMATIONS[seen].zh} ${FORMATIONS[seen].name}</b> <span class="tag ${acc >= 0.7 ? 'good' : acc <= 0.45 ? 'bad' : 'even'}">${Math.round(acc * 100)}% reliable</span> · vs yours: <span class="tag ${formAdvantage(myForm, seen).c}">${formAdvantage(myForm, seen).t}</span><br>${histTxt}<br><small>Arrowhead beats Square, Square beats Crane Wing, Crane Wing beats Arrowhead. Fish Scale is neutral.</small></p>`;
+    const title = ov.titleZh || (e.kind === 'siege' ? `${where.zh}之戰` : '遭遇戰');
+    const sub = ov.title || (e.kind === 'siege' ? `${playerAtt ? 'Siege of' : 'Defence of'} ${where.name}` : 'Field Battle');
+    const force = (s) => { const list = s === L ? myCorps : foeCorps; return `Lv${s.state.lv} · ${ov.duel ? 'Single combat' : list.length > 1 ? `${men(list)} men in ${list.length} armies` : `${Math.round(s.troops)} ${TROOPS[list[0]?.type || s.type].name}`}`; };
+    const side = (s, names) => `<div class="sd" style="--fc:${s.fac.color}"><div class="por" style="background-image:url(${portrait(s.gen, s.fac)})"></div>
+      <div class="nm"><span class="zh">${esc(names ? names.map((n) => GEN[n].zh).join('·') : s.gen.zh)}</span>${esc(names ? names.map((n) => GEN[n].name).join(', ') : s.gen.name)}</div>
+      <div class="info"${s === L ? ' data-men' : ''}>${force(s)}</div><div class="info">HP ${Math.round(s.hp)} · WAR ${s.gen.war}</div></div>`;
+    const choice = await new Promise((res) => {
+      const m = this.modal(`<div class="title2"><span class="zh">${esc(title)}</span>${esc(sub)}</div>
+        <div class="sides">${side(L, ov.tag)}<div class="mid">VS</div>${side(R)}</div>
+        ${ov.duel ? '' : [[L, 'Your men are starving: they start with less heart for the fight.'], [R, e.kind === 'siege' && R.gen.id === e.def ? `${esc(where.name)} is cut off from supply: its garrison starts with less heart for the fight.` : 'Their men are starving.']].filter(([sd]) => game.starving(sd.gen.id, e)).map(([sd, t]) => `<p class="hunger ${sd === L ? 'bad' : 'good'}"><b class="zh">飢</b> ${t}</p>`).join('')}
+        ${ov.duel ? '' : `<div class="oob">${oob()}</div><p class="obnote">Each army takes its own orders in battle. Tap <b>前 Front / 中 Middle / 後 Rear</b> to place yours: a line never passes the line ahead of it, so shields in front screen bowmen behind.</p>`}
+        ${ov.duel ? '' : `<div class="fmwrap">${formRow()}</div>`}
+        <p style="text-align:center;margin:10px 0 0">${ov.duel ? (ov.tag ? 'A tag duel: switch heroes between rounds. Drive him back!' : 'A duel of champions. Strike beats Break, Break beats Guard, Guard beats Strike.') : `Your ${TROOPS[L.type].name} vs their ${TROOPS[R.type].name}: <span class="tag ${adv.c}">${adv.t}</span>${e.kind === 'siege' ? ` · Walls ${'★'.repeat(game.s.cities[e.city].fort)}` : ''}`}</p>
+        <div class="row" style="justify-content:center">
+          ${playerAtt ? '<button class="btn ghost" data-v="retreat">Retreat</button>' : ''}
+          ${ov.duel ? '' : '<button class="btn" data-v="auto">Auto-resolve</button>'}
+          <button class="btn primary" data-v="fight"><span class="zh">戰</span>${ov.duel ? 'Duel!' : 'Fight!'}</button>
+        </div>`, 'vs');
+      m.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => { Audio.sfx('confirm'); m.close(); res(b.dataset.v); }));
+      const ob = m.querySelector('.oob');
+      ob?.addEventListener('click', (ev) => {
+        const st = game.st(myId);
+        const b = ev.target.closest('[data-line]');
+        if (b) {
+          const c = myCorps.find((x) => String(x.key) === b.dataset.line);
+          if (!c) return;
+          (st.lines ||= {})[c.key] = (c.line + 1) % LINES.length;
+        } else if (ev.target.closest('[data-split]')) st.split = st.split ? null : game.altType(myId);
+        else return;
+        Audio.sfx('select');
+        myCorps = game.battleCorps(myId, e);
+        ob.innerHTML = oob();
+        const info = m.querySelector('[data-men]');
+        if (info) info.innerHTML = force(L);
+      });
+      const fw = m.querySelector('.fmwrap');
+      fw?.addEventListener('click', (ev) => {
+        const b = ev.target.closest('[data-f]');
+        if (!b) return;
+        myForm = b.dataset.f;
+        Audio.sfx('select');
+        fw.innerHTML = formRow();
+      });
+    });
+    L.form = myForm;
+    R.scouted = seen;
+    if (!ov.duel && choice !== 'retreat') { game.recordForm(L.gen.id, L.form); game.recordForm(R.gen.id, R.form); }
+    if (!ov.duel && game.st(L.gen.id)) game.st(L.gen.id).form = myForm;
+    if (playerAtt) { e.formA = L.form; e.formD = R.form; } else { e.formA = R.form; e.formD = L.form; }
+    if (choice === 'retreat') {
+      const a = game.armyOf(e.att);
+      game.pending = null;
+      if (a) {
+        if (e.kind === 'siege') { a.path = [e.city, a.path[a.i]]; a.i = 0; a.t = 0.05; a.dest = a.path[1]; }
+        else {
+          game.recall(a.id);
+          // slip away: without this the two armies are still in contact and the same encounter reopens at once
+          for (const id of [e.armyA, e.armyB]) { const x = game.s.armies.find((y) => y.id === id); if (x) x.evade = game.s.day + 1.5; }
+        }
+      }
+      this.toast(`${esc(GEN[e.att].name)} withdraws.`);
+      return;
+    }
+    let result;
+    if (choice === 'fight') result = await this.runBattle(e, playerAtt, L, R, ov, myCorps, foeCorps);
+    else result = game.autoResolve(e);
+    // scripted fates only apply when the player wins; a beaten champion simply falls back
+    const playerWon = (result.winner === 0) === playerAtt;
+    if (ov.fate && playerWon) result.fate = ov.fate;
+    else if (ov.duel && !playerWon) result.fate = 'fled';
+    // an escape won is not a city won: the column gets out with what it has left, and the gate stays theirs
+    if (ov.endure && playerWon) result = { ...result, winner: playerAtt ? 1 : 0, fate: 'fled', withdraw: true, escaped: true };
+    game.pending = null;
+    const res = game.applyResult(e, result);
+    if (result.escaped) res.escaped = true;
+    this.map.refreshOwners();
+    await this.showResults(res, playerAtt);
+    this.tutorial.signal('afterBattle');
+    if (res.nextDefender && !game.s.over) {
+      const attMine = res.W === e.att && playerAtt;
+      if (attMine) {
+        const go = await this.ask('The siege continues', `<p><b>${esc(GEN[res.nextDefender].name)}</b> rides out to defend ${esc(CITY[e.city].name)}. ${esc(GEN[res.W].name)} has ${Math.round(game.st(res.W).troops)} troops and ${Math.round(game.st(res.W).hp)} HP left.</p>`, [{ label: 'Retreat', v: false, cls: 'ghost' }, { label: 'Press on', v: true, cls: 'primary' }]);
+        if (go) game.continueSiege(res);
+        else {
+          const a = game.armyOf(res.W);
+          if (a) { a.path = [e.city, a.path[a.i]]; a.i = 0; a.t = 0.05; a.dest = a.path[1]; }
+        }
+      } else game.continueSiege(res);
+    }
+    this.updateHud(true);
+  }
+
+  async runBattle(e, playerAtt, L, R, ov = {}, myCorps = null, foeCorps = null) {
+    await this.fade(true);
+    this.mode = 'battle';
+    this.map.setLabelsVisible(false);
+    this.layer.style.display = 'none';
+    this.toasts.style.display = 'none';
+    this.tutorial.hide();
+    const season = game.date().season;
+    const time = ov.time || pick(TIMES_BY_SEASON[season] || ['day']);
+    const siegeSide = e.kind === 'siege' ? (playerAtt ? 1 : 0) : null;
+    // the season shows on the field: storms bring rain (snow in winter), spring petals, autumn leaves, embers over a burning city
+    const roll = Math.random();
+    const weather = ov.weather ?? (e.city && game.s.burning?.[e.city] ? 'embers'
+      : time === 'storm' ? (season === 'Winter' ? 'snow' : 'rain')
+      : season === 'Winter' ? (roll < 0.5 ? 'snow' : null)
+      : season === 'Spring' ? (roll < 0.45 ? 'petals' : null)
+      : season === 'Autumn' ? (roll < 0.5 ? 'leaves' : null) : null);
+    const k = game.difficulty?.enemyTroops ?? 1;
+    const enemyTroops = Math.min(TROOPS[R.type]?.maxCount || 100, Math.round(R.troops * (R.fac.id === game.s.player ? 1 : k)));
+    // difficulty scales every enemy army's fielded numbers (`real` keeps the campaign count to convert back)
+    const several = !ov.duel && myCorps?.length && foeCorps?.length;
+    const fielded = several ? foeCorps.map((c) => ({ ...c, real: c.troops, troops: Math.min(TROOPS[c.type]?.maxCount || 100, Math.round(c.troops * (R.fac.id === game.s.player ? 1 : k))) })) : null;
+    Engine.setScene(this.battle);
+    Engine.tintTarget.setRGB(1, 1, 1);
+    Engine.tint.setRGB(1, 1, 1);
+    const p = this.battle.start({
+      sides: [
+        { gen: L.gen, fac: L.fac, troops: ov.duel ? 0 : L.troops, type: L.type, hp: L.hp, state: L.state, ai: false, hungry: game.starving(L.gen.id, e), tag: ov.tag, form: L.form, drill: L.state?.drilled ? DRILL : 1, corps: several ? myCorps : undefined },
+        { gen: R.gen, fac: R.fac, troops: ov.duel ? 0 : enemyTroops, type: R.type, hp: R.hp, state: R.state, ai: true, power: R.fac.id === game.s.player ? 1 : game.difficulty?.enemyPower ?? 1, hungry: game.starving(R.gen.id, e), form: R.form, scouted: R.scouted, drill: R.state?.drilled ? DRILL : 1, corps: several ? fielded.map(({ real, ...c }) => c) : undefined },
+      ],
+      time,
+      weather,
+      place: ov.place ?? (e.road ? placeFor(...e.road.map((id) => CITY[id] && roleId(CITY[id]))) : null),
+      siege: siegeSide !== null ? { side: siegeSide, fac: siegeSide === 1 ? R.fac : L.fac, kind: CITY[e.city]?.kind, fort: game.s.cities[e.city]?.fort || 0, wallDef: WALL_DEF } : null,
+      allowRetreat: !ov.duel && !ov.endure, // there is no withdrawing from inside a burning city
+      duelOnly: !!ov.duel,
+      endure: ov.endure ? { side: 0, secs: ov.endure } : null,
+      retreatAt: ov.retreatAt ? { side: 1, frac: ov.retreatAt } : null,
+      title: ov.titleZh ? { zh: ov.titleZh, en: ov.title } : null,
+      music: ov.music,
+      tutorial: this.tutorialOn && game.s.tutorial,
+      aiSkill: game.difficulty?.ai ?? 1,
+      repMood: R.fac.id !== game.s.player && game.s.rep ? battleMood(game.s.rep, game.st(R.gen.id), game.s.player) : null,
+      dread: R.fac.id !== game.s.player ? game.s.rep?.dread || 0 : 0,
+    });
+    await this.fade(false);
+    const r = await p;
+    this.tutorial.hide(); // a battle hint must not follow us back to the map
+    // difficulty scales the enemy's fielded numbers only: convert survivors back to campaign troops
+    if (several && r.sides?.[1]?.corps) {
+      let own = 0;
+      for (const c of r.sides[1].corps) {
+        const f = fielded.find((x) => x.key === c.key);
+        if (f && f.troops > 0) c.troops = Math.min(f.real, Math.round(c.troops * f.real / f.troops));
+        if (!c.gen) own += c.troops;
+      }
+      r.sides[1].troops = Math.min(R.troops, own);
+    } else if (!ov.duel && enemyTroops > 0 && enemyTroops !== R.troops && r.sides?.[1]) r.sides[1].troops = Math.min(R.troops, Math.round(r.sides[1].troops * R.troops / enemyTroops));
+    await this.fade(true);
+    Engine.setScene(this.map);
+    this.applySeason(true);
+    this.mode = 'map';
+    this.map.setLabelsVisible(true);
+    this.layer.style.display = '';
+    this.toasts.style.display = '';
+    Audio.music('map');
+    Audio.ambience('map');
+    await this.fade(false);
+    // map back to attacker/defender order
+    let sides = playerAtt ? r.sides : [r.sides[1], r.sides[0]];
+    const winner = playerAtt ? r.winner : 1 - r.winner;
+    if (ov.duel) {
+      // a champion duel leaves the marching armies intact
+      const [A0, D0] = game.battleSides(e);
+      const substitute = !!(ov.left || ov.tag);
+      sides = sides.map((sd, i) => {
+        const orig = i === 0 ? A0 : D0;
+        const fought = !(substitute && ((i === 0) === playerAtt));
+        return { ...sd, troops: orig.troops, hp: fought ? sd.hp : orig.hp };
+      });
+    }
+    return { winner, sides, timeout: r.timeout, withdraw: r.withdraw || r.retreated, defeated: r.defeated, escaped: r.escaped && r.winner === 0 };
+  }
+
+  showResults(res, playerAtt) {
+    return new Promise((done) => {
+      const p = game.s.player;
+      const won = res.escaped || game.st(res.W).faction === p || (res.fate === 'captured' && game.st(res.L).captor === p) || GEN[res.W] && (playerAtt ? res.W === res.e.att : res.W === res.e.def);
+      const lines = res.lines.map((l, i) => `<div class="${l.c === 'lvup' ? 'lvup' : ''}" style="--i:${i};${l.c === 'good' ? 'color:var(--good)' : l.c === 'bad' ? 'color:var(--bad)' : ''}">${esc(l.t)}</div>`).join('');
+      // both commanders side by side: who won, what they have left, how many they cut down
+      const card = (id, i) => {
+        const g = GEN[id], st = game.st(id), sd = res.r?.sides?.[i] || {}, w = id === res.W;
+        if (!g) return '';
+        const fate = !w && res.fate ? (res.escaped ? 'Escaped' : { slain: 'Slain', defiant: 'Died fighting', captured: 'Captured', surrendered: 'Surrendered', fled: 'Fled' }[res.fate]) || '' : '';
+        const out = !w && res.escaped; // the officer who broke out of an escape lost the field, not himself
+        return `<div class="rs-side ${w || out ? 'w' : 'l'}"><div class="rs-por" style="background-image:url(${portrait(g, fac(i === 0 ? res.e.attFac : res.e.defFac))})"><span class="zh">${out ? '脫' : w ? '勝' : '敗'}</span></div>
+          <b>${esc(g.name)}</b><small>${sd.troops ?? Math.round(st?.troops || 0)} troops left${sd.kos ? ` · ${sd.kos} KO` : ''}</small>${fate ? `<em>${fate}</em>` : ''}</div>`;
+      };
+      const vs = res.e ? `<div class="rs-vs">${card(res.e.att, 0)}<i>VS</i>${card(res.e.def, 1)}</div>` : '';
+      const m = this.modal(`<div class="big ${won ? 'win' : 'lose'}">${res.escaped ? '脫' : won ? '勝' : '敗'}</div>
+        <h2 style="justify-content:center">${res.escaped ? 'Escaped' : won ? 'Victory' : 'Defeat'}</h2>
+        ${vs}
+        <div class="lines">${lines}</div>
+        <div class="row" style="justify-content:center"><button class="btn primary">Continue</button></div>`, 'results');
+      Audio.sfx(won ? 'victory' : 'defeat'); // skipped by the audio engine if the battle scene has just played it
+      setTimeout(() => m.isConnected && Audio.sfx('stamp'), 250);
+      // each LEVEL UP line chimes as it slides in (the rows are staggered 0.55 s + 0.16 s apart in style.css)
+      res.lines.forEach((l, i) => { if (l.c === 'lvup') setTimeout(() => m.isConnected && Audio.sfx('levelUp'), 600 + i * 160); });
+      m.querySelector('.btn').addEventListener('click', () => { Audio.sfx('click'); m.close(); done(); });
+    });
+  }
+
+  fade(on) {
+    return new Promise((res) => {
+      let f = document.getElementById('fader');
+      if (!f) {
+        f = el('div', '');
+        f.id = 'fader';
+        f.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .45s;z-index:40';
+        document.body.appendChild(f);
+      }
+      requestAnimationFrame(() => { f.style.opacity = on ? 1 : 0; });
+      setTimeout(res, 480);
+    });
+  }
+
+  // ---------- ending ----------
+  async ending(kind) {
+    this.mode = 'ending';
+    this.paused = true;
+    this.tutorial.hide();
+    const p = game.s.player;
+    const sc = C.scenario;
+    Game.deleteSave('auto');
+    if (kind === 'victory' && sc) markCleared(sc.id);
+    // the sting, then the main theme under the ending card for as long as it stays up
+    Audio.music(kind === 'victory' ? 'victory' : 'defeat', 'title');
+    const st = game.s.stats;
+    const text = kind === 'victory'
+      ? (sc ? C.STORY.victory : (C.STORY.factions?.[p]?.victory || 'All under heaven is united.'))
+      : (game.s.overText || C.STORY.defeat);
+    // Scenario ending: big glyphs + camera target come from data (sc.ending) or the first capture objective.
+    const winCity = sc?.objectives?.win?.find((o) => o.type === 'capture')?.city;
+    const big = sc?.ending?.[kind]?.zh || (kind === 'victory' ? (sc ? (CITY[winCity]?.zh || '勝利') : '天下統一') : '敗走');
+    const e = el('div', 'ending', `<div class="zh">${big}</div>
+      ${sc ? `<p style="font-size:15px;letter-spacing:.2em;color:var(--gold2)">${kind === 'victory' ? 'CHAPTER COMPLETE' : 'CHAPTER FAILED'} · ${esc(sc.title.toUpperCase())}</p>` : ''}
+      <p>${esc(text)}</p>
+      <div class="end-stats"><span><b>${game.s.week}</b>weeks</span><span><b>${st.battles}</b>battles</span><span><b>${st.wins}</b>won</span><span><b>${st.captured}</b>captured</span></div>
+      <div class="row">${kind !== 'victory' && sc ? '<button class="btn" data-a="retry">Try Again</button>' : ''}${kind === 'victory' && sc?.story?.teaser ? '<button class="btn primary" data-a="next">Continue</button>' : '<button class="btn primary" data-a="title">Return to Title</button>'}</div>`);
+    this.layer.appendChild(e);
+    const city = sc ? (sc.ending?.[kind]?.city || (kind === 'victory' ? winCity : sc.camera?.city)) : C.FACTIONS[p].capital;
+    if (city && CITY[city]) this.map.flyToCity(city, 90, 3);
+    const a = await new Promise((r) => e.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', () => r(b.dataset.a))));
+    Audio.sfx('confirm');
+    this.map.clearTokens();
+    if (a === 'retry' && sc) this.chapterIntro(sc);
+    else if (a === 'next') {
+      // the Storyteller's teaser, then the next chapter's couplet, then the Chronicle where it now waits
+      const list = CHAPTERS.find((x) => x.id === sc.path)?.chapters || [];
+      const k = list.findIndex((c) => c.scenario?.id === sc.id);
+      const next = list.slice(k + 1).find((c) => c.scenario)?.scenario || null;
+      e.remove();
+      await teaserCard(this, sc, next);
+      this.title();
+      this.chapterSelect();
+    } else this.title();
+  }
+
+  // ---------- settings ----------
+  settings() {
+    const q = Engine.qualityName;
+    const m = this.modal(`<h2><span class="zh">設定</span>Settings</h2>
+      <div class="set-row">Graphics<div class="seg">${['low', 'medium', 'high'].map((k) => `<button data-q="${k}" class="${q === k ? 'on' : ''}">${k}</button>`).join('')}</div></div>
+      <div class="set-row">Music<input class="vol" type="range" min="0" max="1" step="0.05" value="${Audio.musicVolume ?? 0.7}" data-v="music" aria-label="Music volume"></div>
+      <div class="set-row">Effects<input class="vol" type="range" min="0" max="1" step="0.05" value="${Audio.sfxVolume ?? 0.8}" data-v="sfx" aria-label="Effects volume"></div>
+      <div class="set-row">Sound<div class="seg"><button data-m="0" class="${Audio.muted ? '' : 'on'}">On</button><button data-m="1" class="${Audio.muted ? 'on' : ''}">Off</button></div></div>
+      <p style="font-size:14px;color:var(--muted)">Graphics changes to terrain detail and forests apply fully after reloading.</p>
+      <div class="row"><button class="btn primary">Done</button></div>`, '', { dismiss: true });
+    m.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => {
+      Engine.setQuality(b.dataset.q);
+      m.querySelectorAll('[data-q]').forEach((x) => x.classList.toggle('on', x === b));
+      Audio.sfx('click');
+    }));
+    // the gold fill of a volume slider follows its thumb (--p in .vol, css)
+    const fill = (r) => r.style.setProperty('--p', `${Math.round(+r.value * 100)}%`);
+    m.querySelectorAll('input.vol').forEach(fill);
+    m.querySelector('[data-v=music]').addEventListener('input', (e) => { fill(e.target); Audio.setMusicVolume(+e.target.value); });
+    m.querySelector('[data-v=sfx]').addEventListener('input', (e) => { fill(e.target); Audio.setSfxVolume(+e.target.value); Audio.sfx('click'); });
+    m.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => {
+      Audio.setMuted(b.dataset.m === '1');
+      m.querySelectorAll('[data-m]').forEach((x) => x.classList.toggle('on', x === b));
+    }));
+    m.querySelector('.row .btn').addEventListener('click', () => { Audio.sfx('close'); m.close(); });
+  }
+}
+
+export function toggleFullscreen() {
+  const d = document;
+  if (!d.fullscreenElement && !d.webkitFullscreenElement) {
+    const r = d.documentElement;
+    (r.requestFullscreen || r.webkitRequestFullscreen)?.call(r)?.catch?.(() => {});
+    try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch (e) { /* unsupported */ }
+  } else (d.exitFullscreen || d.webkitExitFullscreen)?.call(d);
+}

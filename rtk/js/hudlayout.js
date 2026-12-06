@@ -1,0 +1,289 @@
+// Battle HUD layout: where every control at the bottom of the battle screen goes, for any screen size.
+// A pure function of the screen size, the safe-area insets and which controls exist, so it can be checked in
+// Node at every common phone size (tools/ui-check.mjs) and then applied to the live HUD on build and resize.
+//
+// It tries a short list of arrangements in order of preference and takes the first in which no two controls
+// touch, every control is inside the safe area and below the top bar, and every button is at least 44 px.
+// Boxes are { x, y, w, h } in CSS pixels from the top left of the screen.
+
+export const MIN_TAP = 44;
+const GAP = 8; // the least space between two controls
+
+export const overlaps = (a, b, pad = 0) => a.x < b.x + b.w + pad && b.x < a.x + a.w + pad && a.y < b.y + b.h + pad && b.y < a.y + a.h + pad;
+const box = (x, y, w, h) => ({ x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) });
+const bound = (list) => {
+  const x = Math.min(...list.map((b) => b.x)), y = Math.min(...list.map((b) => b.y));
+  return box(x, y, Math.max(...list.map((b) => b.x + b.w)) - x, Math.max(...list.map((b) => b.y + b.h)) - y);
+};
+
+/**
+ * @param {object} o
+ * @param {number} o.W screen width
+ * @param {number} o.H screen height
+ * @param {{t:number,r:number,b:number,l:number}} [o.safe] safe-area insets
+ * @param {number} [o.topBar] bottom edge of the portraits bar, measured on the page (estimated if not given)
+ * @param {number} [o.nOrd] order buttons (5)
+ * @param {number} [o.nUtil] Duel, speed and Withdraw: 3, or 2 when withdrawal is not allowed
+ * @param {number} [o.nCorps] armies on the player's side; above 1 adds a badge for each and one for All
+ * @param {boolean} [o.spectate] a battle the player watches: no orders, Musou, Duel or Withdraw
+ */
+export function layoutBattleHUD(o) {
+  const W = o.W, H = o.H, s = { t: 0, r: 0, b: 0, l: 0, ...(o.safe || {}) };
+  const small = W <= 700 || H <= 430;
+  const portrait = H > W;
+  const L = 10 + s.l, R = W - 12 - s.r, B = H - 10 - s.b;
+  const T = Math.max(o.topBar ?? 0, s.t + (small ? 74 : 90)) + 6;
+  const nOrd = o.nOrd ?? 5, nUtil = o.spectate ? 1 : (o.nUtil ?? 3);
+  const nChip = !o.spectate && (o.nCorps ?? 1) > 1 ? o.nCorps + 1 : 0;
+  const ow = small ? 62 : 74, oh = small ? 58 : 70, mus = small ? 88 : 104, uw = small ? 76 : 88;
+  const uColH = nUtil * MIN_TAP + (nUtil - 1) * 6;
+  const recW = 148;
+
+  const tries = [];
+  const utilArr = o.spectate ? ['row'] : portrait ? ['column', 'row', 'stack'] : ['row', 'column', 'stack'];
+  const colsList = o.spectate ? [0] : [...new Set([nOrd, 3, 2].filter((c) => c <= nOrd))];
+  const chipArr = nChip ? (portrait ? ['beside', 'above', 'above2'] : ['above', 'above2', 'beside']) : ['none'];
+  for (const scale of [1, 0.85, 0.72])
+    for (const ua of utilArr) for (const cols of colsList) for (const ca of chipArr) tries.push({ ua, cols, ca, scale });
+
+  let firstFail = null;
+  for (const t of tries) {
+    const r = attempt(t);
+    if (r.ok) return r.lay;
+    firstFail ||= r.lay;
+  }
+  // nothing fits with the minimap (a very short screen with notches both sides): leave the minimap out and
+  // keep the auto camera button, which is how a player gets the camera back
+  for (const t of tries) {
+    const r = attempt({ ...t, noMap: true });
+    if (r.ok) return r.lay;
+  }
+  firstFail.fallback = true;
+  return firstFail;
+
+  function attempt({ ua, cols, ca, scale, noMap }) {
+    const lay = { W, H, small, portrait, spectate: !!o.spectate, safe: s, top: T, ord: [], chips: [], util: [], musou: null, map: null, recentre: null, hint: null };
+    const S = (v) => Math.max(MIN_TAP, Math.round(v * scale));
+    const OW = Math.round(ow * (scale < 1 ? Math.max(scale, 0.86) : 1)), OH = Math.max(MIN_TAP, Math.round(oh * (scale < 1 ? Math.max(scale, 0.86) : 1)));
+    // ---- right: Musou in the corner, the utility buttons beside it or stacked above it ----
+    let rightTop = B, rightLeft = R;
+    if (!o.spectate) {
+      const m = S(mus);
+      lay.musou = box(R - m, B - m, m, m);
+      rightTop = lay.musou.y; rightLeft = lay.musou.x;
+    }
+    if (o.spectate) {
+      lay.util.push(box(R - uw, B - MIN_TAP, uw, MIN_TAP));
+      rightTop = lay.util[0].y; rightLeft = lay.util[0].x;
+    } else if (ua === 'row') {
+      const x = lay.musou.x - 12 - uw;
+      for (let i = 0; i < nUtil; i++) lay.util.push(box(x, B - uColH + i * (MIN_TAP + 6), uw, MIN_TAP));
+      rightTop = Math.min(rightTop, B - uColH); rightLeft = x;
+    } else if (ua === 'stack') {
+      const y = lay.musou.y - GAP - MIN_TAP, w = Math.min(uw, 76);
+      for (let i = 0; i < nUtil; i++) lay.util.push(box(R - (nUtil - i) * w - (nUtil - 1 - i) * 6, y, w, MIN_TAP));
+      rightTop = y; rightLeft = Math.min(lay.musou.x, lay.util[0].x);
+    } else {
+      const top = lay.musou.y - GAP - uColH;
+      for (let i = 0; i < nUtil; i++) lay.util.push(box(R - uw, top + i * (MIN_TAP + 6), uw, MIN_TAP));
+      rightTop = top;
+    }
+    // ---- left: the order buttons in a grid of `cols`, the army badges above or beside it, the hint over all ----
+    let leftTop = B, leftRight = L;
+    if (cols) {
+      const rows = Math.ceil(nOrd / cols);
+      const top = B - rows * OH - (rows - 1) * GAP;
+      for (let i = 0; i < nOrd; i++) lay.ord.push(box(L + (i % cols) * (OW + GAP), top + Math.floor(i / cols) * (OH + GAP), OW, OH));
+      const g = bound(lay.ord);
+      leftTop = g.y; leftRight = g.x + g.w;
+      if (nChip) {
+        const cw = small ? 76 : 84, aw = 58, ch = MIN_TAP, cg = 6;
+        if (ca === 'beside') {
+          const bw = small ? 88 : 96, x = g.x + g.w + GAP;
+          for (let i = 0; i < nChip; i++) lay.chips.push(box(x, B - (i + 1) * ch - i * 5, bw, ch));
+        } else {
+          const perRow = ca === 'above2' ? Math.ceil(nChip / 2) : nChip;
+          const nRows = Math.ceil(nChip / perRow);
+          let x = L;
+          for (let i = 0; i < nChip; i++) {
+            const r = Math.floor(i / perRow), c = i % perRow;
+            if (c === 0) x = L;
+            const w = i === 0 ? aw : cw;
+            lay.chips.push(box(x, g.y - cg - (nRows - r) * ch - (nRows - 1 - r) * cg, w, ch));
+            x += w + cg;
+          }
+        }
+        const cb = bound(lay.chips);
+        leftTop = Math.min(leftTop, cb.y); leftRight = Math.max(leftRight, cb.x + cb.w);
+      }
+      // the order hint: one or two lines, over the badges when they sit above, else over the orders
+      const above = lay.chips.length && ca !== 'beside' ? bound(lay.chips) : g;
+      const hw = Math.min(300, Math.max(g.w, 150)), hh = hw < 260 ? 40 : 24;
+      lay.hint = box(L, above.y - 6 - hh, hw, hh);
+      leftTop = Math.min(leftTop, lay.hint.y);
+      leftRight = Math.max(leftRight, lay.hint.x + lay.hint.w);
+    }
+    // ---- the minimap: in the gap along the bottom, else over the right or the left group, else top right ----
+    const mw = Math.round((small ? (portrait && W <= 560 ? 118 : 132) : 150) * scale);
+    const mh = Math.round(mw * 0.56);
+    const fixed = [...lay.ord, ...lay.chips, ...lay.util, ...(lay.musou ? [lay.musou] : []), ...(lay.hint ? [lay.hint] : [])];
+    const fits = (b, others) => b.x >= L - 0.5 && b.y >= T && b.x + b.w <= R + 0.5 && b.y + b.h <= B + 0.5 && others.every((q) => !overlaps(b, q, GAP - 0.5));
+    const gapL = (cols ? Math.max(...lay.ord.map((q) => q.x + q.w), ...lay.chips.filter((q) => q.y + q.h > B - mh).map((q) => q.x + q.w)) : L - 16) + 16;
+    const mapC = [
+      o.spectate ? box(L, B - mh, mw, mh) : null,
+      box(gapL, B - mh, mw, mh),
+      box((gapL + rightLeft - 16 - mw) / 2, B - mh, mw, mh),
+      box(R - mw, rightTop - GAP - mh, mw, mh),
+      box(L, leftTop - GAP - mh, mw, mh),
+      box(R - mw, T + GAP, mw, mh),
+    ].filter(Boolean);
+    lay.map = noMap ? null : mapC.find((b) => fits(b, fixed)) || null;
+    if (noMap) {
+      lay.noMap = true;
+      const rh = MIN_TAP;
+      lay.recentre = [
+        box(L, leftTop - GAP - rh, recW, rh),
+        box(R - recW, rightTop - GAP - rh, recW, rh),
+        box(R - recW, T + GAP, recW, rh),
+        box(L, T + GAP, recW, rh),
+      ].find((b) => fits(b, fixed)) || null;
+    } else if (lay.map) {
+      const m = lay.map, rh = MIN_TAP;
+      const recC = [
+        box(m.x, m.y - GAP - rh, recW, rh),
+        box(m.x + m.w - recW, m.y - GAP - rh, recW, rh),
+        box(m.x + m.w + GAP, m.y + m.h - rh, recW, rh),
+        box(m.x - GAP - recW, m.y + m.h - rh, recW, rh),
+        box(m.x, m.y + m.h + GAP, recW, rh),
+      ];
+      lay.recentre = recC.find((b) => fits(b, [...fixed, m])) || null;
+    }
+    // ---- the plan card: down the right in landscape, across the bottom in portrait, clear of the orders ----
+    const pw = small ? 248 : 262;
+    const left = lay.ord.length ? bound([...lay.ord, ...lay.chips]) : null;
+    if (portrait && W <= 560) {
+      const bot = (left ? left.y : B) - GAP;
+      lay.planCard = { x: L, w: R - L, y: T + GAP, bottom: bot };
+    } else {
+      // beside the orders if 200 px or more is free there, else above them
+      const free = left ? R - (left.x + left.w + GAP) : pw;
+      if (free >= Math.min(pw, 200)) { const w = Math.min(pw, free); lay.planCard = { x: R - w, w, y: T + GAP, bottom: B }; }
+      else lay.planCard = { x: R - pw, w: pw, y: T + GAP, bottom: left.y - GAP };
+    }
+    lay.rotateHint = box(W / 2 - Math.min(150, (W - 20) / 2), T + 40, Math.min(300, W - 20), 26);
+    lay.arrangement = { util: ua, cols, chips: ca, scale };
+    lay.ok = !!((lay.map || noMap) && lay.recentre && checkLayout(lay).length === 0);
+    return { ok: lay.ok, lay };
+  }
+}
+
+/** Every interactive control in a layout, with a name for messages. */
+export function controls(lay) {
+  const out = [];
+  lay.ord.forEach((b, i) => out.push({ name: `order ${i + 1}`, b, tap: true }));
+  lay.chips.forEach((b, i) => out.push({ name: i ? `army badge ${i}` : 'All badge', b, tap: true }));
+  lay.util.forEach((b, i) => out.push({ name: ['duel', 'speed', 'withdraw'][i] || `util ${i}`, b, tap: true }));
+  if (lay.musou) out.push({ name: 'musou', b: lay.musou, tap: true });
+  if (lay.map) out.push({ name: 'minimap', b: lay.map, tap: false });
+  if (lay.recentre) out.push({ name: 'auto camera', b: lay.recentre, tap: true });
+  if (lay.hint) out.push({ name: 'order hint', b: lay.hint, tap: false });
+  return out;
+}
+
+/** Problems with a layout: overlaps, controls off the screen or under the top bar, small buttons. */
+export function checkLayout(lay) {
+  const errs = [];
+  const { W, H, safe: s, top } = lay;
+  const all = controls(lay);
+  if (!lay.map && !lay.noMap) errs.push('no room for the minimap');
+  if (!lay.recentre) errs.push('no room for the auto camera button');
+  for (const c of all) {
+    const b = c.b;
+    if (b.x < s.l || b.y < top || b.x + b.w > W - s.r || b.y + b.h > H - s.b) errs.push(`${c.name} is outside the safe screen area`);
+    if (c.tap && (b.w < MIN_TAP || b.h < MIN_TAP)) errs.push(`${c.name} is ${b.w}x${b.h}, under ${MIN_TAP} px`);
+  }
+  for (let i = 0; i < all.length; i++)
+    for (let j = i + 1; j < all.length; j++)
+      if (overlaps(all[i].b, all[j].b, 3)) errs.push(`${all[i].name} touches ${all[j].name}`);
+  const pc = lay.planCard;
+  if (pc) {
+    const card = box(pc.x, pc.y, pc.w, pc.bottom - pc.y);
+    if (card.h < 120) errs.push('the plan card has under 120 px');
+    for (const c of all.filter((q) => /^order \d/.test(q.name) || q.name.includes('badge')))
+      if (overlaps(card, c.b)) errs.push(`the plan card covers ${c.name}`);
+  }
+  return errs;
+}
+
+/** Applies a layout to the live HUD. Reads the safe-area insets and the top bar from the page. */
+export function applyBattleHUD(h, opts) {
+  const vw = h.clientWidth || window.innerWidth, vh = h.clientHeight || window.innerHeight;
+  if (!vw || !vh) return null;
+  let probe = h.querySelector('.bh-safe');
+  if (!probe) {
+    probe = document.createElement('div');
+    probe.className = 'bh-safe';
+    probe.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:var(--sat) var(--sar) var(--sab) var(--sal);';
+    h.appendChild(probe);
+  }
+  const cs = typeof getComputedStyle === 'function' ? getComputedStyle(probe) : {};
+  const px = (v) => parseFloat(v) || 0;
+  const safe = { t: px(cs.paddingTop), r: px(cs.paddingRight), b: px(cs.paddingBottom), l: px(cs.paddingLeft) };
+  const top = h.querySelector('.bh-top')?.getBoundingClientRect?.();
+  const host = h.getBoundingClientRect?.();
+  const topBar = top && host && top.height ? top.bottom - host.top : undefined;
+  const lay = layoutBattleHUD({ W: vw, H: vh, safe, topBar: Number.isFinite(topBar) && topBar > 0 && topBar < vh / 2 ? topBar : undefined, ...opts });
+  const put = (n, b, rel) => {
+    if (!n || !b) return;
+    const st = n.style;
+    st.left = `${b.x - (rel?.x || 0)}px`; st.top = `${b.y - (rel?.y || 0)}px`;
+    st.width = `${b.w}px`; st.height = `${b.h}px`;
+    st.right = 'auto'; st.bottom = 'auto';
+  };
+  const ordWrap = h.querySelector('.bh-orders');
+  if (ordWrap && lay.ord.length) {
+    const g = bound(lay.ord);
+    put(ordWrap, g);
+    ordWrap.style.display = 'block';
+    h.querySelectorAll('.ord').forEach((n, i) => { put(n, lay.ord[i], g); n.style.position = 'absolute'; });
+    const corps = h.querySelector('.bh-corps');
+    if (corps && lay.chips.length) {
+      const cb = bound(lay.chips);
+      put(corps, cb, g);
+      corps.style.display = 'block';
+      corps.querySelectorAll('.cchip').forEach((n, i) => { put(n, lay.chips[i], cb); n.style.position = 'absolute'; n.style.minWidth = '0'; });
+    }
+    const hint = h.querySelector('.ord-hint');
+    if (hint && lay.hint) {
+      const st = hint.style;
+      st.left = `${lay.hint.x - g.x}px`; st.top = 'auto'; st.right = 'auto';
+      st.bottom = `${g.y + g.h - (lay.hint.y + lay.hint.h)}px`;
+      st.maxWidth = `${lay.hint.w}px`; st.whiteSpace = 'normal'; st.width = 'max-content';
+    }
+  }
+  // the utility buttons are placed one by one, so their row spans the screen and lets taps through
+  const util = h.querySelector('.bh-util');
+  if (util) util.style.cssText = 'position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;display:block;';
+  const ubs = [...h.querySelectorAll('.bh-util .ub')].filter((n) => !(lay.spectate && !n.classList.contains('spd')));
+  ubs.forEach((n, i) => { put(n, lay.util[i]); n.style.position = 'absolute'; n.style.minWidth = '0'; });
+  put(h.querySelector('.bh-musou'), lay.musou);
+  const mapEl = h.querySelector('.bh-map');
+  put(mapEl, lay.map);
+  if (mapEl) mapEl.style.visibility = lay.map ? '' : 'hidden';
+  const rec = h.querySelector('.bh-recentre');
+  put(rec, lay.recentre);
+  if (rec) rec.style.justifyContent = 'center';
+  const card = h.querySelector('.plan-card');
+  if (card && lay.planCard) {
+    const pc = lay.planCard, st = card.style;
+    st.left = `${pc.x}px`; st.width = `${pc.w}px`; st.right = 'auto';
+    st.top = 'auto'; st.bottom = `${vh - pc.bottom}px`;
+    st.maxHeight = `${pc.bottom - pc.y}px`;
+    if (!lay.portrait || vw > 560) { st.top = `${pc.y}px`; st.bottom = 'auto'; }
+  }
+  const rot = h.querySelector('.rotate-hint');
+  if (rot) { rot.style.top = `${lay.rotateHint.y}px`; rot.style.bottom = 'auto'; }
+  h.classList.add('laid');
+  h.classList.toggle('hud-fallback', !!lay.fallback);
+  return lay;
+}
