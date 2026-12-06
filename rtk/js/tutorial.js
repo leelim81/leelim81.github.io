@@ -4,6 +4,7 @@
 import { game } from './game.js';
 import { C } from './content.js';
 import { el, safeInsets } from './util.js';
+import { uiScale } from './uiscale.js';
 
 export class Tutorial {
   constructor(app) {
@@ -76,7 +77,7 @@ export class Tutorial {
       const W = window.innerWidth, H = window.innerHeight;
       // keep clear of the notch and the home bar, not only the window's edge
       const S = safeInsets(), L = 12 + S.l, R = W - 12 - S.r, T = 12 + S.t, B = H - 12 - S.b;
-      const bw = Math.min(320, R - L), bh = b.offsetHeight || 110;
+      const k = uiScale(), bw = Math.min(320 * k, R - L), bh = b.offsetHeight || 110 * k;
       let x = L + (R - L) / 2 - bw / 2, y = Math.max(T, H * 0.18), dir = 'none';
       if (r) {
         const cx = r.left + r.width / 2;
