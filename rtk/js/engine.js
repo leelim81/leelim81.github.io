@@ -195,7 +195,37 @@ export const Engine = {
     return () => this.listeners.delete(fn);
   },
 
+  // Get a scene ready to be seen while the screen is still black. Every shader it uses is compiled (off the main
+  // thread where the browser can), then it is drawn once so the shadow maps, the post passes and its textures are
+  // uploaded. On a phone that work used to land in the first frames of the fade-in: the intro camera jumped and the
+  // first seconds stuttered. Frames are held meanwhile, and the clock restarts so the first one seen is a short one.
+  holding: false,
+  warmMs: 0,
+  async warm(s, maxMs = 2500) {
+    if (!this.renderer || !s?.scene || !s.camera) return;
+    const t0 = performance.now();
+    this.holding = true;
+    try {
+      s.update?.(0, 0); // the intro's first pose: the camera, the crowds and the officers where they will be seen
+      const r = this.renderer;
+      if (r.compileAsync) {
+        let timer = 0;
+        await Promise.race([r.compileAsync(s.scene, s.camera), new Promise((res) => { timer = setTimeout(res, maxMs); })]);
+        clearTimeout(timer);
+      } else r.compile?.(s.scene, s.camera);
+      if (this.renderPass) { this.renderPass.scene = s.scene; this.renderPass.camera = s.camera; }
+      this.composer.render(0);
+    } catch (e) {
+      console.warn('warm-up', e);
+    } finally {
+      this.holding = false;
+      this.clock.getDelta();
+      this.warmMs = performance.now() - t0;
+    }
+  },
+
   frame() {
+    if (this.holding) { this.clock.getDelta(); return; }
     const rawDt = Math.min(this.clock.getDelta(), 0.1);
     const dt = rawDt * this.timeScale;
     this.time += rawDt;

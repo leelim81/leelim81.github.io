@@ -1592,6 +1592,7 @@ export class App {
       repMood: R.fac.id !== game.s.player && game.s.rep ? battleMood(game.s.rep, game.st(R.gen.id), game.s.player) : null,
       dread: R.fac.id !== game.s.player ? game.s.rep?.dread || 0 : 0,
     });
+    await Engine.warm(this.battle); // shaders and uploads while the screen is still black, not in the first seen frames
     await this.fade(false);
     const r = await p;
     this.tutorial.hide(); // a battle hint must not follow us back to the map
