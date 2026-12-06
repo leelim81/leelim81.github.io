@@ -12,6 +12,7 @@ import { roleOf } from './economy.js';
 import { makeNoise2D, fbm, ridged, distToPolyline, distToSegment, pointInPoly, clamp, lerp, smoothstep, el, esc, mulberry32, hexToRgb, SVG } from './util.js';
 import { portrait } from './portraits.js';
 import { FX } from './fx.js';
+import { CityBuildings, roadCurve } from './citybuild.js';
 
 const COAST_LINE = COAST.slice(0, -3);
 const N1 = makeNoise2D(101), N2 = makeNoise2D(202), N3 = makeNoise2D(303), N4 = makeNoise2D(404);
@@ -365,20 +366,12 @@ export class MapScene {
     for (const [a, b, opt] of C.ROADS) {
       const A = CITY[a], B = CITY[b];
       const ax = toX(A.lon), az = toZ(A.lat), bx = toX(B.lon), bz = toZ(B.lat);
-      const len = Math.hypot(bx - ax, bz - az);
-      const nx = -(bz - az) / len, nz = (bx - ax) / len;
-      const off1 = (rnd() - 0.5) * len * 0.16, off2 = (rnd() - 0.5) * len * 0.12;
-      const curve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(ax, 0, az),
-        new THREE.Vector3(lerp(ax, bx, 0.33) + nx * off1, 0, lerp(az, bz, 0.33) + nz * off1),
-        new THREE.Vector3(lerp(ax, bx, 0.66) + nx * off2, 0, lerp(az, bz, 0.66) + nz * off2),
-        new THREE.Vector3(bx, 0, bz),
-      ]);
+      const curve = roadCurve(ax, az, bx, bz, rnd);
       const pts = curve.getSpacedPoints(Math.max(8, Math.ceil(curve.getLength() / 0.6))).map((p) => { p.y = Math.max(0.2, this.hAt(p.x, p.z)); return p; });
       const cum = [0];
       for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1]));
       const k = roadKey(a, b);
-      this.roads[k] = { a: a < b ? a : b, pts: a < b ? pts : [...pts].reverse(), cum: null };
+      this.roads[k] = { a: a < b ? a : b, b: a < b ? b : a, pts: a < b ? pts : [...pts].reverse(), cum: null };
       const r = this.roads[k];
       r.cum = [0];
       for (let i = 1; i < r.pts.length; i++) r.cum.push(r.cum[i - 1] + r.pts[i].distanceTo(r.pts[i - 1]));
@@ -535,6 +528,7 @@ export class MapScene {
     this.buildRoads();
     this.buildForests();
     this.buildCities();
+    this.buildTownWorks();
     this.buildLabels();
     const reg = C.scenario?.region;
     if (reg) {
@@ -547,6 +541,29 @@ export class MapScene {
       this.bounds = { x0: -125, x1: 125, z0: -125, z1: 120, dmax: 190 };
     }
     this.paintTerritory();
+  }
+
+  // Farms, markets and watchtowers round each castle for what has been built there (js/citybuild.js).
+  buildTownWorks() {
+    if (!this._riverLines) {
+      this._riverLines = RIVERS.map((rv) => {
+        const curve = new THREE.CatmullRomCurve3(rv.pts.map(([lon, lat]) => new THREE.Vector3(toX(lon), 0, toZ(lat))));
+        return { pts: curve.getSpacedPoints(Math.ceil(curve.getLength() / 0.6)).map((p) => [p.x, p.z]), hw: rv.w * 1.15 / 2 + 0.15 };
+      });
+      for (const lk of LAKES) {
+        const x = toX(lk.lon), z = toZ(lk.lat), pts = [];
+        for (let i = 0; i <= 24; i++) { const a = (i / 24) * Math.PI * 2; pts.push([x + Math.cos(a) * lk.r * 10, z + Math.sin(a) * lk.rz * 11.5]); }
+        this._riverLines.push({ pts, hw: 0.3 });
+      }
+    }
+    this.townWorks = new CityBuildings(this.content, this.cities, {
+      ks: C.scenario?.castleScale ?? 1,
+      hAt: (x, z) => this.hAt(x, z),
+      roads: Object.values(this.roads).map((r) => ({ a: r.a, b: r.b, pts: r.pts })),
+      rivers: this._riverLines,
+      color: (owner) => (owner ? fac(owner).color : '#9a8f7e'),
+    });
+    this.townWorks.sync(game.s, Engine.time || 0, null);
   }
 
   setBurning(id, on) {
@@ -871,6 +888,11 @@ export class MapScene {
       const ct = this.cities[id];
       if (!ct) continue;
       if (Math.random() < 0.5) this.fx.fireBurst(ct.x + (Math.random() - 0.5) * 4, ct.z + (Math.random() - 0.5) * 4, 0.22);
+    }
+    if (this.townWorks) {
+      const now = Engine.time || 0;
+      this.townWorks.sync(game.s, now, this.fx);
+      this.townWorks.animate(now);
     }
     this.fx?.update(dt);
     if (this.clouds) {
