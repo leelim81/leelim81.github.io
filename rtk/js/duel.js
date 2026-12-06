@@ -44,9 +44,10 @@ export const WEATHER = 0.45, WEATHER_PIERCE = 0.72;
 // Winning exchanges in a row build a combo: a longer string of blows that hits harder in all. The extra
 // damage is the same as it always was (a quarter more per win in the string); the string shows it.
 export const comboMult = (n) => 1 + 0.25 * Math.max(0, n - 1);
-// Blows in the string: one for the first win, one more for each win after it, and the greatest fighters
-// (WAR 90 and over) add a blow once a combo is going. Never more than four.
-export const comboHits = (n, war) => Math.max(1, Math.min(4, n + (war >= 90 && n >= 2 ? 1 : 0)));
+// Blows in the string: every win lands at least two (a cut, then the blow that counts), one more for each win
+// in a row after the first, and the greatest fighters (WAR 90 and over) add a blow once a combo is going.
+// Never more than four. The damage is the same however many blows carry it (splitHits).
+export const comboHits = (n, war) => Math.max(2, Math.min(4, n + 1 + (war >= 90 && n >= 2 ? 1 : 0)));
 // Split a total into n blows: the last carries the weight, the ones before it are quick cuts.
 export function splitHits(total, n) {
   if (n <= 1) return [total];
@@ -175,6 +176,67 @@ export function swingClip(weaponKind, move, mem, rnd = Math.random) {
   if (mem) mem[key] = c;
   return c;
 }
+
+// ---------- riding techniques: how blows land between two riders ----------
+// Mounted officers fought in passes: they closed at the gallop, struck at reach, cut as they went by and
+// struck again once past. The moves here are the classic ones of the cavalry spear and halberd:
+//   連刺  chain thrust: quick thrusts at full reach as the horses close
+//   直刺  thrust: one straight thrust from the gallop
+//   衝鋒  couched lance: the shaft held tight and the horse's speed driven through the point
+//   劈    downward chop: the blade brought down from above as the horses meet
+//   橫掃  passing sweep: the blade swung flat across the foe as the horses pass
+//   勾    hook and pull: the side blade of a halberd (戟) hooked behind the foe and dragged, to unseat them
+//   槍尾  butt strike: the butt of the shaft driven back into the foe just after passing
+//   回馬槍 returning-horse spear: the rider, already past, turns in the saddle and thrusts back at the foe
+// d: how far ahead the foe is (metres along the field) when the blow lands; below zero they are already behind.
+// swing: the kind of swing (techClip). fx and sfx: the look and the sound of the blow.
+export const RIDE_TECH = {
+  chain: { zh: '連刺', en: 'Chain thrust', d: 4.6, swing: 'stab', fx: 'thrust', sfx: 'dThrust' },
+  thrust: { zh: '直刺', en: 'Thrust', d: 3.2, swing: 'stab', fx: 'thrust', sfx: 'dThrust' },
+  lance: { zh: '衝鋒', en: 'Couched lance', d: 2.3, swing: 'stab', fx: 'thrust', sfx: 'dPierce' },
+  chop: { zh: '劈', en: 'Downward chop', d: 1.5, swing: 'chop', fx: 'chop', sfx: 'dChop' },
+  sweep: { zh: '橫掃', en: 'Passing sweep', d: 0.1, swing: 'sweep', fx: 'sweep', sfx: 'dSweep' },
+  hook: { zh: '勾', en: 'Hook and pull', d: -0.9, swing: 'sweep', fx: 'hook', sfx: 'dHook' },
+  butt: { zh: '槍尾', en: 'Butt strike', d: -1.5, swing: 'stab', fx: 'butt', sfx: 'dButt' },
+  back: { zh: '回馬槍', en: 'Returning-horse spear', d: -2.7, swing: 'stab', fx: 'back', sfx: 'dPierce' },
+};
+// Strings of riding blows, in the order they land (the foe ahead first, then beside, then behind). A string
+// of n blows is the last n of its list, so its heavy blow is always the last one.
+export const RIDES = {
+  returning: ['chain', 'chain', 'thrust', 'sweep', 'back'], // 回馬槍: thrusts, a cut in passing, the thrust back
+  lance: ['chain', 'chain', 'chain', 'thrust', 'lance'], // thrusts at reach, then the couched lance
+  sweep: ['chain', 'thrust', 'chop', 'chop', 'sweep'], // the long blade: chops as they meet, the sweep as they pass
+  hook: ['chain', 'thrust', 'sweep', 'hook', 'back'], // the halberd: cut, hook and drag, then the thrust back
+  flurry: ['chain', 'chain', 'chain', 'chain', 'thrust'], // a storm of thrusts before the horses meet
+  smash: ['chain', 'chain', 'chain', 'thrust', 'chop'], // thrusts, then one great blow from above
+  counter: ['chop', 'sweep', 'hook', 'butt', 'back'], // after a parry: everything from the passing on
+};
+// The strings each weapon rides with (the signature moves choose their own: SIG_RIDE).
+const RIDE_BY = { spear: ['returning', 'lance'], halberd: ['hook', 'returning', 'sweep'], glaive: ['sweep', 'returning', 'smash'], pole: ['returning', 'sweep'], one: ['returning', 'sweep', 'smash'], twin: ['sweep', 'returning'], fan: ['returning', 'sweep'] };
+export const SIG_RIDE = { heaven: 'hook', crescent: 'sweep', dragon: 'returning', charge: 'lance', flurry: 'flurry', roar: 'smash', quake: 'smash', volley: 'returning', feint: 'returning' };
+// The string for a rider with weaponKind to land n blows with: a counter (after a parry) uses the moves from the
+// passing on; otherwise a string that suits the weapon, not the same one twice running (mem: the officer's model).
+export function rideString(weaponKind, n, { kind = 'win', name = null, mem = null, rnd = Math.random } = {}) {
+  let key = name;
+  if (!key && kind === 'counter') key = 'counter';
+  if (!key) {
+    const pool = RIDE_BY[weaponKind] || RIDE_BY[fam(weaponKind)] || RIDE_BY.one;
+    key = pool[Math.floor(rnd() * pool.length)];
+    if (pool.length > 1 && mem && key === mem._dlRide) key = pool[(pool.indexOf(key) + 1) % pool.length];
+    if (mem) mem._dlRide = key;
+  }
+  const list = RIDES[key] || RIDES.returning;
+  const m = Math.max(1, Math.min(n, list.length));
+  return list.slice(list.length - m);
+}
+// The clip for a kind of swing with a weapon: a thrust, a flat sweep, a chop from above, or a spinning blow.
+const TECH_CLIP = {
+  pole: { stab: 'Melee_2H_Attack_Stab', sweep: 'Melee_2H_Attack_Slice', chop: 'Melee_2H_Attack_Chop', spin: 'Melee_2H_Attack_Spin' },
+  one: { stab: 'Melee_1H_Attack_Stab', sweep: 'Melee_1H_Attack_Slice_Horizontal', chop: 'Melee_1H_Attack_Chop', spin: 'Melee_2H_Attack_Spin' },
+  twin: { stab: 'Melee_1H_Attack_Stab', sweep: 'Melee_Dualwield_Attack_Slice', chop: 'Melee_Dualwield_Attack_Chop', spin: 'Melee_2H_Attack_Spin' },
+  fan: { stab: 'Ranged_Magic_Shoot', sweep: 'Melee_1H_Attack_Slice_Diagonal', chop: 'Melee_1H_Attack_Chop', spin: 'Ranged_Magic_Spellcasting' },
+};
+export const techClip = (weaponKind, swing) => (TECH_CLIP[fam(weaponKind)] || TECH_CLIP.one)[swing] || TECH_CLIP.one.stab;
 
 // ---------- choreographies: how an exchange plays out on foot ----------
 // Each outcome has a few ways to play out; the duel never picks the same one twice in a row for an outcome.

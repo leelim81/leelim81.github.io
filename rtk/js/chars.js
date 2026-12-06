@@ -565,6 +565,13 @@ export class CharRig {
     this.lastAtk = st.atk ?? -1;
     if (this.mounted && !st.dead) this.playHorse(m > 0.5 && !st.back ? 'Gallop' : m > 0.06 ? 'Walk' : 'Idle', st.back ? -1 : m > 0.5 ? 0.8 + m * 0.4 : 1);
     this.mixer.update(dt);
+    // a turn of the upper body (duels: a rider follows the foe past him and thrusts back over his shoulder),
+    // spread over spine and chest on top of whatever the clip poses; st.twist is the angle in radians
+    const tw = st.twist || 0;
+    if (tw && this.bones.spine && this.bones.chest) {
+      this.bones.spine.quaternion.multiply(_twQ.setFromAxisAngle(_twAx, tw * 0.45));
+      this.bones.chest.quaternion.multiply(_twQ.setFromAxisAngle(_twAx, tw * 0.55));
+    }
     if (this.hmixer) {
       this.hmixer.update(dt);
       // keep the rider in the saddle as the horse's back moves
@@ -580,6 +587,8 @@ export class CharRig {
     if (st.dead && !this.mounted) this.root.position.y = -Math.max(0, (st.deadT || 0) - 5) * 0.3;
   }
 }
+
+const _twQ = new THREE.Quaternion(), _twAx = new THREE.Vector3(0, 1, 0);
 
 // ======================= crowd: vertex animation textures =======================
 const TROOP_SPEC = {

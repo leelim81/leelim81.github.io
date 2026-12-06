@@ -873,6 +873,56 @@ const SFX = {
   },
   // the winner closing the distance: a short rush of air
   duelDash(t, o) { whoosh(t, o.dest, 700 * o.rate, 3600 * o.rate, 0.26, 0.42 * o.vol, { pan: o.pan, peak: 0.7, q: 1.2 }); },
+  // ---- the blows of a duel on horseback (js/duel.js RIDE_TECH). Each is recorded weapon and armour sounds
+  // layered at the moment of impact (the swing's rush of air is played by the duel as the swing starts), with a
+  // mid-range knock so it still lands on a phone speaker. Nothing here swells or rings on: a blow is short. ----
+  // a thrust that finds its mark: the point punching into armour, a bright tick of steel
+  dThrust(t, o) {
+    if (!smp('duelHit', t, { rate: 1.15 * o.rate, vol: 0.8 * o.vol, pan: o.pan, dest: o.dest, wet: 0.1 })) play('hit', t, { ...o, rate: o.rate * 1.2 });
+    smp('clash', t, { only: ['1', '2', '3'], rate: 1.55 * o.rate, vol: 0.2 * o.vol, pan: o.pan, dest: o.dest, dur: 0.12 });
+    thock(t, o.dest, { freq: 760 * o.rate, vol: 0.34 * o.vol, decay: 0.045, q: 1.4, pan: o.pan });
+  },
+  // a cut in passing: the blade tearing across, steel on lamellar
+  dSweep(t, o) {
+    smp('slash', t, { rate: 1.05 * o.rate, vol: 0.45 * o.vol, pan: o.pan, dest: o.dest, dur: 0.22 });
+    if (!smp('hit', t, { rate: 0.95 * o.rate, vol: 0.85 * o.vol, pan: o.pan, dest: o.dest })) play('hit', t, o);
+    smp('clash', t + 0.01, { rate: 1.1 * o.rate, vol: 0.3 * o.vol, pan: o.pan, dest: o.dest, dur: 0.18 });
+    thock(t, o.dest, { freq: 620 * o.rate, vol: 0.3 * o.vol, decay: 0.06, pan: o.pan });
+  },
+  // a blow from above: a heavy chop and a drum under it
+  dChop(t, o) {
+    if (!smp('chop', t, { vol: 0.9 * o.vol, rate: 0.95 * o.rate, pan: o.pan, dest: o.dest })) play('hit', t, o);
+    smp('duelHit', t, { rate: 0.85 * o.rate, vol: 0.65 * o.vol, pan: o.pan, dest: o.dest });
+    drum(t, o.dest, { freq: 92, decay: 0.24, vol: 0.45 * o.vol, wet: 0.12, pan: o.pan });
+    thock(t, o.dest, { freq: 520 * o.rate, vol: 0.32 * o.vol, decay: 0.06, pan: o.pan });
+  },
+  // the halberd's hook catching and dragging: a grinding scrape, then the jolt
+  dHook(t, o) {
+    smp('clash', t, { rate: 0.72 * o.rate, vol: 0.55 * o.vol, pan: o.pan, dest: o.dest, dur: 0.32, rel: 0.08 });
+    if (!smp('hit', t + 0.06, { rate: 0.85 * o.rate, vol: 0.7 * o.vol, pan: o.pan, dest: o.dest })) play('hit', t + 0.06, o);
+    whoosh(t, o.dest, 2600 * o.rate, 700 * o.rate, 0.2, 0.18 * o.vol, { pan: o.pan, peak: 0.3, q: 2 });
+  },
+  // the butt of the shaft driven back: a blunt wooden knock
+  dButt(t, o) {
+    if (!smp('wood', t, { rate: 0.75 * o.rate, vol: 0.8 * o.vol, pan: o.pan, dest: o.dest })) thock(t, o.dest, { freq: 420, vol: 0.4 * o.vol, decay: 0.07, pan: o.pan });
+    smp('hit', t, { rate: 0.8 * o.rate, vol: 0.7 * o.vol, pan: o.pan, dest: o.dest });
+    thock(t, o.dest, { freq: 400 * o.rate, vol: 0.3 * o.vol, decay: 0.06, pan: o.pan });
+  },
+  // the heavy thrust that ends a string (the couched lance, the thrust back over the shoulder): it goes in deep
+  dPierce(t, o) {
+    if (!smp('duelHit', t, { rate: 0.82 * o.rate, vol: 1.0 * o.vol, pan: o.pan, dest: o.dest, wet: 0.15 })) play('hit', t, { ...o, rate: o.rate * 0.85 });
+    smp('hit', t + 0.012, { rate: 0.72 * o.rate, vol: 0.8 * o.vol, pan: o.pan, dest: o.dest });
+    smp('clash', t, { only: ['4', '5', '6'], rate: 0.95 * o.rate, vol: 0.3 * o.vol, pan: o.pan, dest: o.dest, dur: 0.25 });
+    thock(t, o.dest, { freq: 640 * o.rate, vol: 0.42 * o.vol, decay: 0.07, pan: o.pan });
+    drum(t, o.dest, { freq: 74, decay: 0.38, vol: 0.55 * o.vol, wet: 0.15, pan: o.pan });
+  },
+  // a signature move begins: the weapon whips round with a ring of steel, and one taiko beat
+  dDraw(t, o) {
+    whoosh(t, o.dest, 700 * o.rate, 3000 * o.rate, 0.28, 0.32 * o.vol, { pan: o.pan, peak: 0.6, q: 1.3 });
+    if (!smp('clash', t + 0.12, { only: ['7', '8'], rate: 1.3 * o.rate, vol: 0.45 * o.vol, pan: o.pan, dest: o.dest, dur: 0.55, rel: 0.12 })) play('clash', t + 0.12, { ...o, rate: o.rate * 1.3, vol: o.vol * 0.6 });
+    drum(t + 0.12, o.dest, { freq: 66, decay: 0.6, vol: 0.75 * o.vol, skin: 0.6, wet: 0.25, pan: o.pan });
+    thock(t + 0.12, o.dest, { freq: 480, vol: 0.35 * o.vol, decay: 0.08, pan: o.pan });
+  },
   // ---- court & domestic affairs ----
   hammer(t, o) { // mallet on stone: a recorded rock strike under a bright chisel knock
     const sum = gain(1);
