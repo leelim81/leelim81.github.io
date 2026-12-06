@@ -13,6 +13,7 @@ import { makeNoise2D, fbm, ridged, distToPolyline, distToSegment, pointInPoly, c
 import { portrait } from './portraits.js';
 import { FX } from './fx.js';
 import { CityBuildings, roadCurve } from './citybuild.js';
+import { Env, triplanar } from './materials.js';
 
 const COAST_LINE = COAST.slice(0, -3);
 const N1 = makeNoise2D(101), N2 = makeNoise2D(202), N3 = makeNoise2D(303), N4 = makeNoise2D(404);
@@ -176,6 +177,8 @@ export class MapScene {
     const hs = new Float32Array(pos.count);
     const all = [...FULL.CITIES, ...Object.values(SCENARIOS).flatMap((sc) => sc.cities)];
     const flat = all.map((c) => ({ x: toX(c.lon), z: toZ(c.lat), h: Math.max(0.35, heightAt(c.lon, c.lat)) }));
+    this._flat = flat;
+    this._terr = { hs: null, seg, W, H };
     const info = [];
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i), z = pos.getZ(i);
@@ -190,6 +193,7 @@ export class MapScene {
       info.push(li);
       pos.setY(i, h);
     }
+    this._terr.hs = hs;
     geo.computeVertexNormals();
     const nrm = geo.attributes.normal;
     for (let i = 0; i < pos.count; i++) {
@@ -265,6 +269,28 @@ export class MapScene {
 
   hAt(x, z) {
     return heightAt(toLon(x), toLat(z));
+  }
+
+  // The height of the terrain mesh as drawn, triangle by triangle (what a building must stand on, not sink into).
+  terrainAt(x, z) {
+    const T = this._terr;
+    if (!T?.hs) return this.groundAt(x, z);
+    const n = T.seg, cw = T.W / n, ch = T.H / n;
+    const gx = clamp((x + T.W / 2) / cw, 0, n - 1e-6), gz = clamp((z + T.H / 2) / ch, 0, n - 1e-6);
+    const ix = Math.floor(gx), iz = Math.floor(gz), fx = gx - ix, fz = gz - iz;
+    const at = (cx, cz) => T.hs[cz * (n + 1) + cx];
+    const a = at(ix, iz), b = at(ix, iz + 1), c = at(ix + 1, iz + 1), d = at(ix + 1, iz);
+    return fx + fz <= 1 ? a + (d - a) * fx + (b - a) * fz : c + (b - c) * (1 - fx) + (d - c) * (1 - fz);
+  }
+
+  // The terrain's own height: the hills, flattened round every city the way buildTerrain flattens them.
+  groundAt(x, z) {
+    let h = this.hAt(x, z);
+    for (const f of this._flat || []) {
+      const dd = Math.hypot(x - f.x, z - f.z);
+      if (dd < 7) h = lerp(f.h, h, smoothstep(4.2, 7, dd));
+    }
+    return h;
   }
 
   buildWater() {
@@ -367,7 +393,8 @@ export class MapScene {
       const A = CITY[a], B = CITY[b];
       const ax = toX(A.lon), az = toZ(A.lat), bx = toX(B.lon), bz = toZ(B.lat);
       const curve = roadCurve(ax, az, bx, bz, rnd);
-      const pts = curve.getSpacedPoints(Math.max(8, Math.ceil(curve.getLength() / 0.6))).map((p) => { p.y = Math.max(0.2, this.hAt(p.x, p.z)); return p; });
+      // on the ground as drawn, so a road stays on top of the flattened land round a city
+      const pts = curve.getSpacedPoints(Math.max(8, Math.ceil(curve.getLength() / 0.6))).map((p) => { p.y = Math.max(0.2, this.terrainAt(p.x, p.z)); return p; });
       const cum = [0];
       for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1]));
       const k = roadKey(a, b);
@@ -502,7 +529,7 @@ export class MapScene {
       m4.compose(new THREE.Vector3(x, h + 0.16, z), new THREE.Quaternion(), new THREE.Vector3(ks, 1, ks));
       this.ringMesh.setMatrixAt(ci, m4);
       this.ringMesh.setColorAt(ci, new THREE.Color(0x888888));
-      this.cities[c.id] = { c, flags, ringIdx: ci, x, z, h };
+      this.cities[c.id] = { c, flags, ringIdx: ci, x, z, h, rot, sc, size: c.size, kind: c.kind };
     });
     const M = CASTLE_MATS();
     for (const k of Object.keys(parts)) {
@@ -543,7 +570,7 @@ export class MapScene {
     this.paintTerritory();
   }
 
-  // Farms, markets and watchtowers round each castle for what has been built there (js/citybuild.js).
+  // Bastions, shophouses and fields round each castle for what has been built there (js/citybuild.js).
   buildTownWorks() {
     if (!this._riverLines) {
       this._riverLines = RIVERS.map((rv) => {
@@ -559,9 +586,13 @@ export class MapScene {
     this.townWorks = new CityBuildings(this.content, this.cities, {
       ks: C.scenario?.castleScale ?? 1,
       hAt: (x, z) => this.hAt(x, z),
+      ground: (x, z) => this.terrainAt(x, z),
       roads: Object.values(this.roads).map((r) => ({ a: r.a, b: r.b, pts: r.pts })),
       rivers: this._riverLines,
-      color: (owner) => (owner ? fac(owner).color : '#9a8f7e'),
+      mats: CASTLE_MATS(),
+      houseRoof: Env.tex.roof?.diff ? triplanar(new THREE.MeshStandardMaterial({ roughness: 0.6, side: THREE.DoubleSide }), Env.tex.roof, 1.4, '#b29c88') : null,
+      soilMat: Env.tex.dirt?.diff ? triplanar(new THREE.MeshStandardMaterial({ roughness: 1 }), Env.tex.dirt, 1.6, '#8a7458') : null,
+      shadows: Engine.q.shadows,
     });
     this.townWorks.sync(game.s, Engine.time || 0, null);
   }
