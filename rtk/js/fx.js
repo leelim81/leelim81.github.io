@@ -167,26 +167,31 @@ export class FX {
     this.items = [];
     this.add = new Particles(scene, 6000, true);
     this.smoke = new Particles(scene, 2500, false);
+    // effects on the real clock: they play out at full speed while the game clock is slowed or stopped (the
+    // charge-up of a duel's signature move runs during its freeze, and is gone before anyone moves again)
+    this.addR = new Particles(scene, 900, true);
   }
-  update(dt) {
+  update(dt, rawDt = dt) {
     this.add.update(dt);
     this.smoke.update(dt);
+    this.addR.update(rawDt);
     let w = 0;
     for (const it of this.items) {
-      it.t += dt;
+      const d = it.real ? rawDt : dt;
+      it.t += d;
       if (it.t >= it.life) {
         this.scene.remove(it.obj);
         it.obj.traverse?.((o) => { if (o.geometry && !o.userData.keepGeo) o.geometry.dispose(); if (o.material && !o.userData.keepMat) o.material.dispose?.(); });
         continue;
       }
-      it.fn(it.t / it.life, it.obj, dt, it.t);
+      it.fn(it.t / it.life, it.obj, d, it.t);
       this.items[w++] = it;
     }
     this.items.length = w;
   }
-  spawn(obj, life, fn) {
+  spawn(obj, life, fn, real = false) {
     this.scene.add(obj);
-    this.items.push({ obj, life, t: 0, fn });
+    this.items.push({ obj, life, t: 0, fn, real });
     return obj;
   }
   clear() {
@@ -194,6 +199,35 @@ export class FX {
     this.items.length = 0;
     this.add.p.length = 0;
     this.smoke.p.length = 0;
+    this.addR.p.length = 0;
+  }
+  // A champion gathering themselves (real clock, `dur` seconds): motes of light rise round them and are drawn
+  // in, and a ring pulses under their feet. It goes wherever they go: pos() gives their feet and chest heights
+  // as {x, z, y}. Nothing of it is left at the spot when they ride off.
+  aura(pos, color = 0xffd77a, dur = 1.0) {
+    const c = new THREE.Color(color);
+    const geo = new THREE.PlaneGeometry(2, 2);
+    const m = new THREE.MeshBasicMaterial({ map: getRingTex(), color: c.clone().multiplyScalar(2.2), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+    const ring = new THREE.Mesh(geo, m);
+    ring.rotation.x = -Math.PI / 2;
+    ring.renderOrder = 11;
+    const P = pos();
+    ring.position.set(P.x, 0.14, P.z);
+    let acc = 0;
+    return this.spawn(ring, dur, (k, o, dt, t) => {
+      const p = pos();
+      o.position.set(p.x, 0.14, p.z);
+      // the ring tightens on them as the power gathers, pulsing, and fades out over the last third
+      const r = 2.6 - 1.4 * Math.min(1, k * 1.6) + 0.15 * Math.sin(t * 22);
+      o.scale.setScalar(r);
+      m.opacity = Math.min(1, k * 6) * (k > 0.66 ? (1 - k) / 0.34 : 1) * 0.9;
+      // motes: a few every frame while it lasts, fewer near the end
+      acc += dt * (k < 0.75 ? 70 : 20);
+      for (; acc >= 1; acc--) {
+        const a = Math.random() * Math.PI * 2, rr = 0.9 + Math.random() * 1.4, h = Math.random() * 1.6;
+        this.addR.emit({ x: p.x + Math.cos(a) * rr, y: p.y - 0.8 + h, z: p.z + Math.sin(a) * rr, vx: -Math.cos(a) * rr * 2.4, vy: 2.2 + Math.random() * 2, vz: -Math.sin(a) * rr * 2.4, drag: 2.5, life: 0.32 + Math.random() * 0.12, size: 0.5, size1: 0.08, r: c.r * 3, g: c.g * 3, b: c.b * 3 });
+      }
+    }, true);
   }
 
   sparks(x, y, z, n = 8, col = [1, 0.8, 0.4], spd = 6) {
@@ -404,9 +438,10 @@ export class FX {
         const geo = new THREE.BufferGeometry();
         geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0.34, 0, -0.16, -0.2, 0, 0.2, -0.14, 0]), 3));
         const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.5).multiplyScalar(1.5), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+        const gx = grp.position.x, gy = grp.position.y, gz = grp.position.z;
         for (let i = 0; i < 16; i++) {
           const a = (i / 15 - 0.5) * arc, s = new THREE.Mesh(geo, m);
-          s.position.set(x + dir * Math.cos(a) * r * 0.9, y + Math.sin(a) * r * 0.9, z + (Math.random() - 0.5) * 0.5);
+          s.position.set(gx + dir * Math.cos(a) * r * 0.9, gy + Math.sin(a) * r * 0.9, gz + (Math.random() - 0.5) * 0.5);
           s.scale.setScalar(0.35 + Math.random() * 0.6);
           s.rotation.z = Math.random() * 6.28;
           s.userData = { vx: d * (4 + Math.random() * 9), vy: Math.sin(a) * 5 + 1 + Math.random() * 3, vz: (Math.random() - 0.5) * 5, sp: (Math.random() - 0.5) * 22, keepGeo: i > 0, keepMat: i > 0 };

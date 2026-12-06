@@ -106,9 +106,10 @@ export class HeroAura {
 
   setColor(c) { this.u.uColor.value.set(c); }
 
-  // big: mounted officers get a wider, taller aura
-  update(t, x, y, z, intensity, big = false) {
+  // big: mounted officers get a wider, taller aura; shells false hides the flame column (a duel close-up has its own effects)
+  update(t, x, y, z, intensity, big = false, shells = true) {
     this.u.uTime.value = t;
+    this.outer.visible = this.inner.visible = shells;
     this.u.uI.value += (intensity - this.u.uI.value) * 0.08;
     this.group.position.set(x, y, z);
     const s = big ? 1.5 : 1;
