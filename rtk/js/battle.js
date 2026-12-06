@@ -25,6 +25,7 @@ import { applyBattleHUD } from './hudlayout.js';
 const DEPLOY_X = 46; // the front line of each side forms up this far from the centre line
 const BATTLE_TIME = 180;
 const FIELD_CAP = 150; // most soldiers one side puts on the field; bigger hosts are scaled down (each man stands for several)
+const BOX_PAD = 12; // how far past its box (made once a frame) a man may be by the time someone searches it: a thrown man in a slow frame
 const AGGRO = 16; // how close a foe must come before men on the march break ranks and go for him
 // A side fields up to three armies. Each is one troop type under its own orders and forms up in a line:
 // front, middle or rear. On the march a line never passes the line ahead of it, so shields screen archers.
@@ -177,6 +178,7 @@ export class BattleScene {
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(40, 1, 0.5, 3000);
     this.grid = new Grid();
+    this.scanned = 0; // enemy men looked at by searches for a foe (tools/battle-start-check.mjs counts them a frame)
     this.noise = makeNoise2D(5);
     this.build();
   }
@@ -229,6 +231,7 @@ export class BattleScene {
     this.buildScenery();
     this.fx = new FX(s);
     this.fx.field = this.field;
+    this.buildFxKeep();
     this.proj = new Projectiles(s, 500);
     // general aura rings
     this.auraTex = (() => {
@@ -244,6 +247,27 @@ export class BattleScene {
       g.fillRect(0, 0, 128, 128);
       return new THREE.CanvasTexture(c);
     })();
+  }
+
+  // Every effect makes a fresh material and disposes it when it fades. With nothing else holding its shader, the
+  // renderer deletes it, so the next blow of that kind compiled it again: a hitch on a phone each time. A hidden
+  // copy of each kind stays in the scene for good: Engine.warm compiles them before a battle shows, and they keep
+  // those shaders alive for every effect after. (They are never drawn and never disposed.)
+  buildFxKeep() {
+    const keep = this.fxKeep = new THREE.Group();
+    keep.name = 'fxKeep';
+    keep.visible = false;
+    this.scene.add(keep);
+    const fx = this.fx, n0 = fx.items.length;
+    fx.slash(0, -50, 0, 0);
+    fx.ring(0, 0, 0.5, 1);
+    fx.pillar(0, 0);
+    fx.streak(0, -50, 0, 1, -50, 1);
+    fx.arrowTrail(0, 0, 2, 2);
+    fx.guardArc(0, -50, 0, 1).shatter();
+    for (const it of fx.items.splice(n0)) { this.scene.remove(it.obj); keep.add(it.obj); }
+    // the lightning bolt's segments (made here: fx.lightning also scorches the ground and throws sparks)
+    keep.add(new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1, 4), new THREE.MeshBasicMaterial({ color: 0xaad4ff, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })));
   }
 
   buildScenery() {
@@ -891,6 +915,7 @@ export class BattleScene {
     b.classList.toggle('shout', /!/.test(txt) && txt.length < 34);
     b.classList.remove('show');
     void b.offsetWidth;
+    b._w = b.offsetWidth; b._h = b.offsetHeight; b._wh = window.innerWidth + 'x' + window.innerHeight; // its size for this line
     b.classList.add('show');
     b._on = true;
     b._until = now + 2.2 + txt.length * 0.035;
@@ -1361,15 +1386,22 @@ export class BattleScene {
       if (L.v.sel !== sel) { L.v.sel = sel; L.el.classList.toggle('sel', sel); }
     }
     const now = performance.now() / 1000;
-    let msgBottom = null; // measured only while somebody is speaking: reading it lays the whole page out
+    // Measured only while somebody is speaking, and then a few times a second: reading a size in the middle of
+    // the frame's style writes makes the browser lay the whole page out again, every frame both officers talk.
+    let msgBottom = null;
+    const wh = w + 'x' + h;
     this.armies.forEach((a, i) => {
       const b = this.bubbles?.[i];
       if (!b) return;
       if (!b._until || now > b._until || a.G.dead || this.mode === 'musou') { if (b._on) { b._on = false; b.classList.remove('show'); } return; }
       b._on = true;
-      if (msgBottom === null) msgBottom = this.hudEls.msgs.getBoundingClientRect().bottom;
+      if (msgBottom === null) {
+        if (!this._msgB || now - this._msgB.t > 0.25 || this._msgB.wh !== wh) this._msgB = { t: now, wh, y: this.hudEls.msgs.getBoundingClientRect().bottom };
+        msgBottom = this._msgB.y;
+      }
       v.set(a.G.x, a.G.gm.height * 1.2 + 1.2, a.G.z).project(this.camera);
-      const bw = b.offsetWidth || 120, bh = b.offsetHeight || 30;
+      if (b._wh !== wh || !b._w) { b._w = b.offsetWidth; b._h = b.offsetHeight; b._wh = wh; } // set by showBubble with each new line
+      const bw = b._w || 120, bh = b._h || 30;
       const rx = (v.x * 0.5 + 0.5) * w;
       const x = clamp(rx, bw / 2 + 6, w - bw / 2 - 6);
       const y = Math.max((-v.y * 0.5 + 0.5) * h - (this.mode === 'duel' ? 4 : 24), msgBottom + 8 + bh);
@@ -1481,7 +1513,16 @@ export class BattleScene {
     const g = this.grid;
     g.clear();
     for (const a of this.armies) {
-      for (const u of a.units) if (!u.dead) g.add(u);
+      // the box round the side's living men, for nearestEnemy (empty, x0 > x1, when none are left)
+      const b = a.box || (a.box = {});
+      b.x0 = b.z0 = 1e9; b.x1 = b.z1 = -1e9;
+      for (const u of a.units) if (!u.dead) {
+        g.add(u);
+        if (u.x < b.x0) b.x0 = u.x;
+        if (u.x > b.x1) b.x1 = u.x;
+        if (u.z < b.z0) b.z0 = u.z;
+        if (u.z > b.z1) b.z1 = u.z;
+      }
       if (!a.G.dead) g.add(a.G);
     }
     for (const a of this.armies) { for (const c of a.corps) this.measure(c); this.measureSide(a); }
@@ -1833,10 +1874,18 @@ export class BattleScene {
 
   nearestEnemy(u, enemy, maxR = 999, menOnly = false) {
     let best = null, bd = maxR * maxR;
-    for (const e of enemy.units) {
-      if (e.dead) continue;
-      const d = (e.x - u.x) ** 2 + (e.z - u.z) ** 2;
-      if (d < bd) { bd = d; best = e; }
+    // No man of the enemy can be in reach when even their box (made at the top of the frame, padded for what
+    // they move in one) is out of it: skip the search. The answer is the same; the cost is not. Every man looks
+    // for a foe in the BATTLE START frame, two hundred searches through a hundred men each, a hitch on a phone.
+    const b = enemy.box;
+    const dx = b ? Math.max(b.x0 - u.x, 0, u.x - b.x1) : 0, dz = b ? Math.max(b.z0 - u.z, 0, u.z - b.z1) : 0;
+    if (!b || dx * dx + dz * dz <= (maxR + BOX_PAD) ** 2) {
+      this.scanned += enemy.units.length;
+      for (const e of enemy.units) {
+        if (e.dead) continue;
+        const d = (e.x - u.x) ** 2 + (e.z - u.z) ** 2;
+        if (d < bd) { bd = d; best = e; }
+      }
     }
     if (!enemy.G.dead && !menOnly) {
       const d = (enemy.G.x - u.x) ** 2 + (enemy.G.z - u.z) ** 2;
