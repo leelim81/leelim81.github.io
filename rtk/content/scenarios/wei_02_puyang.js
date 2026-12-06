@@ -264,7 +264,7 @@ export default {
           ['narrator', 'Fire leaps up from every lane at once. The gate swings shut behind the last horseman.'],
         ] },
         { do: 'burn', city: 'puyang' },
-        { do: 'battle', def: 'lubu', time: 'night', endure: 75, titleZh: '濮陽大火', title: 'Escape from Puyang' },
+        { do: 'battle', def: 'lubu', time: 'night', endure: 75, hunt: true, titleZh: '濮陽大火', title: 'Escape from Puyang' },
         { do: 'toast', text: 'Escape from Puyang: there is no withdrawing. Hold out until the clock runs out and the column breaks free.' },
       ],
     },

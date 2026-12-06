@@ -1583,6 +1583,7 @@ export class App {
       allowRetreat: !ov.duel && !ov.endure, // there is no withdrawing from inside a burning city
       duelOnly: !!ov.duel,
       endure: ov.endure ? { side: 0, secs: ov.endure } : null,
+      hunt: ov.hunt ? { side: 1 } : null, // a story battle where the whole enemy hunts your officer (as Lu Bu's men hunt Cao Cao through burning Puyang)
       retreatAt: ov.retreatAt ? { side: 1, frac: ov.retreatAt } : null,
       title: ov.titleZh ? { zh: ov.titleZh, en: ov.title } : null,
       music: ov.music,

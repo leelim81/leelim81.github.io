@@ -83,6 +83,15 @@ const GUARD = 0.45; // ...and while his own men still stand around him most of t
 const RING_GAP = 0.18; // clear ground between an officer and the men closing with him
 const RING_ELBOW = 0.08; // room each man in the ring needs either side of him
 const RING_NEAR = 7; // how close a man comes before he looks for a place in the ring
+// How many of an army's men may go for the other side's officer at once, as a share of its men in the fight.
+// While his own men still stand, an officer is one target among many: the men nearest him close in (enough to
+// fill the ring round him and a circle behind it) and the rest fight his men. A Charge sends a bigger party at
+// him, and a badly wounded officer draws more. No army ever sends most of its men at him unless the battle
+// earns it (see allOutOn): a story battle that asks for it, an officer with no army left, or a peerless one.
+const ON_GEN = 0.3, ON_GEN_CHARGE = 0.35, ON_GEN_HURT = 0.1, ON_GEN_MIN = 3;
+const FOE_SHARED = 14; // how much further off an enemy army seems when another of ours is already fighting it
+// Officers who can beat an army on their own: the enemy throws everything at them, because nothing less stops them.
+export const PEERLESS = new Set(['lubu']);
 const GEN_FLANK_DMG = [1, 1.12, 1.3]; // a blow on an officer from his side or from behind (he faces whoever he is fighting)
 const RING_DMG = 1.1; // a blow from a man with a place in the ring, against the same blow in a loose scrum
 const WHIRL_DMG = 0.4, TRAMPLE_DMG = 0.4; // an officer's break-out against his ordinary sweep: it throws men about more than it kills
@@ -1476,6 +1485,13 @@ export class BattleScene {
       if (!a.G.dead) g.add(a.G);
     }
     for (const a of this.armies) { for (const c of a.corps) this.measure(c); this.measureSide(a); }
+    // how many of each army's men are in the fight, and how many of them are going for the enemy officer
+    for (const a of this.armies) for (const c of a.corps) {
+      let n = 0, on = 0;
+      const EG = a.enemy.G;
+      if (!c.rout) for (const u of c.units) if (!u.dead && !u.air) { n++; if (u.target === EG || u.wait === EG) on++; }
+      c.inFight = n; c.onGen = on;
+    }
     if (dt <= 0) return;
     for (const a of this.armies) for (const c of a.corps) c.foe = this.pickFoe(c);
     for (const a of this.armies) {
@@ -1583,7 +1599,10 @@ export class BattleScene {
     return best;
   }
 
-  // The enemy army this one is fighting: the nearest one still standing (it does not swap on a whim).
+  // The enemy army this one is fighting: the nearest one still standing (it does not swap on a whim). Armies of
+  // one side spread over the other's: an army that another of ours is already fighting counts as further off,
+  // so a second army goes for one that nobody is fighting yet if it is not much further, rather than all of
+  // them falling on one while the rest stand about.
   pickFoe(c) {
     const E = c.army.enemy;
     let best = null, bd = 1e9;
@@ -1592,6 +1611,7 @@ export class BattleScene {
       let d = Math.hypot(o.cx - c.cx, (o.cz - c.cz) * 1.3);
       if (o === c.foe) d -= 8;
       if (o.rout > 0) d += 12;
+      else for (const m of c.army.corps) if (m !== c && m.foe === o && m.alive >= 8 && !(m.rout > 0) && m.alive >= o.alive * 0.6) d += FOE_SHARED;
       if (d < bd) { bd = d; best = o; }
     }
     return best || E.hq;
@@ -1825,20 +1845,39 @@ export class BattleScene {
     return best;
   }
 
-  chooseTarget(u, c) {
+  chooseTarget(u, c, menOnly = false) {
     const e = c.army.enemy;
     const o = c.order;
     if (o === 'charge') {
-      // smash into whatever is in the way, then drive on for the officer
-      const near = this.nearestEnemy(u, e, 9);
+      // smash into whatever is in the way, then drive on for the officer (or, when his share of the army is
+      // already on him, into his men)
+      const near = this.nearestEnemy(u, e, 9, menOnly);
       if (near) return near;
-      return e.G.dead ? this.nearestEnemy(u, e) : e.G;
+      return e.G.dead || menOnly ? this.nearestEnemy(u, e, 999, true) || (menOnly ? null : this.nearestEnemy(u, e)) : e.G;
     }
     // on the march the ranks hold until a foe is close (bowmen: in bowshot)
-    if (o === 'advance') return this.nearestEnemy(u, e, u.range > 5 ? u.range : AGGRO);
-    if (o === 'flank') return this.nearestEnemy(u, e);
-    if (o === 'hold') return this.nearestEnemy(u, e, u.range > 5 ? u.range : 8);
-    return this.nearestEnemy(u, e, u.range > 5 ? u.range * 0.8 : 3);
+    if (o === 'advance') return this.nearestEnemy(u, e, u.range > 5 ? u.range : AGGRO, menOnly);
+    if (o === 'flank') return this.nearestEnemy(u, e, 999, menOnly);
+    if (o === 'hold') return this.nearestEnemy(u, e, u.range > 5 ? u.range : 8, menOnly);
+    return this.nearestEnemy(u, e, u.range > 5 ? u.range * 0.8 : 3, menOnly);
+  }
+
+  // Why every man of the side facing army T may go for T's officer at once, or null when the battle has not
+  // earned that (then each army sends only its share at him: see ON_GEN).
+  allOutOn(T) {
+    if (T.G.dead) return null;
+    if (this.cfg?.hunt?.side === T.enemy.side) return 'story';
+    if (T.sd.peerless ?? PEERLESS.has(T.gen.id)) return 'peerless';
+    if (T.alive <= 0) return 'no army'; // (men running from the field are still there to be cut down)
+    return null;
+  }
+
+  // How many men of army c may be going for the enemy officer at once (Infinity when the battle has earned it).
+  genRoom(c) {
+    const T = c.army.enemy;
+    if (this.allOutOn(T)) return Infinity;
+    const share = (c.order === 'charge' ? ON_GEN_CHARGE : ON_GEN) + (T.G.hp < T.G.maxhp * 0.35 ? ON_GEN_HURT : 0);
+    return Math.max(ON_GEN_MIN, Math.round(share * c.inFight));
   }
 
   // ----- the press round an officer -----
@@ -2043,10 +2082,22 @@ export class BattleScene {
     // wings on the move ignore everything that is not right on top of them
     const wide = !routing && c.order === 'flank' && (u.fl === 1 || u.fl === 2);
     const pin = !routing && c.wingsOut && !u.fl; // the centre fixes the enemy until the wings are round
+    const was = u.target || u.wait; // already on the enemy officer: he keeps his place in the count
     if (routing || (u.target && (u.target.dead || u.retarget <= 0))) u.target = null;
     if (!routing && !u.target && u.retarget <= 0) {
       u.retarget = 0.35 + Math.random() * 0.35;
-      u.target = wide ? this.nearestEnemy(u, c.army.enemy, 3.2) : pin ? this.nearestEnemy(u, c.army.enemy, u.range > 5 ? u.range : 8) : this.chooseTarget(u, c);
+      const e = c.army.enemy;
+      const pick = (men) => (wide ? this.nearestEnemy(u, e, 3.2, men) : pin ? this.nearestEnemy(u, e, u.range > 5 ? u.range : 8, men) : this.chooseTarget(u, c, men));
+      let t = pick(false);
+      // the officer has as many of this army on him as he is going to get: fight his men instead. (A man already
+      // on him keeps at it, unless the army has more on him than it should, as when his men rally from a rout:
+      // then those not yet in the ring round him turn back to his men.)
+      if (t?.isGen) {
+        const room = this.genRoom(c);
+        if (was !== t) { if ((c.onGen || 0) < room) c.onGen = (c.onGen || 0) + 1; else t = pick(true); }
+        else if ((c.onGen || 0) > room && !u.post) { c.onGen--; t = pick(true) || null; }
+      }
+      u.target = t;
       if (u.target?.isGen && !c.T.ranged) this.pressOfficer(u, c); else u.wait = null;
     }
     if (u.post && (routing || u.target !== u.post.G)) this.dropPost(u);
