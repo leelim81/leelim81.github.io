@@ -1,0 +1,376 @@
+[
+ {
+  "kind": "model",
+  "name": "KayKit Adventurers 2.0 (Knight, Barbarian, Rogue, Rogue Hooded, Mage, Ranger, Druid)",
+  "author": "Kay Lousberg",
+  "license": "CC0 1.0",
+  "source": "https://kaylousberg.com — mirror github.com/GeorgeQLe/assets-kaykit-3d-characters",
+  "files": [
+   "assets/models/kaykit/characters/"
+  ],
+  "attribution": "Kay Lousberg, www.kaylousberg.com (credit optional)"
+ },
+ {
+  "kind": "model",
+  "name": "KayKit Mystery Monthly characters (Ninja, Black Knight)",
+  "author": "Kay Lousberg",
+  "license": "CC0 1.0",
+  "source": "https://kaylousberg.com — mirror github.com/GeorgeQLe/assets-kaykit-3d-characters",
+  "files": [
+   "assets/models/kaykit/characters/Ninja.glb",
+   "assets/models/kaykit/characters/BlackKnight.glb"
+  ]
+ },
+ {
+  "kind": "model",
+  "name": "KayKit Character Animations 1.1 (Rig_Medium clip library, trimmed)",
+  "author": "Kay Lousberg",
+  "license": "CC0 1.0",
+  "source": "https://kaylousberg.com — mirror github.com/GeorgeQLe/assets-kaykit-3d-characters",
+  "files": [
+   "assets/models/kaykit/anims/"
+  ]
+ },
+ {
+  "kind": "model",
+  "name": "KayKit Fantasy Weapons Bits 1.0 (spears, halberd, swords, shields, bow)",
+  "author": "Kay Lousberg",
+  "license": "CC0 1.0",
+  "source": "https://kaylousberg.com — mirror github.com/GeorgeQLe/assets-kaykit-3d-props",
+  "files": [
+   "assets/models/kaykit/weapons/"
+  ]
+ },
+ {
+  "kind": "model",
+  "name": "Horse (Farm Animals Pack)",
+  "author": "Quaternius",
+  "license": "CC0 1.0",
+  "source": "https://opengameart.org/content/lowpoly-animated-farm-animal-pack",
+  "files": [
+   "assets/models/horse/horse.glb"
+  ]
+ },
+ {
+  "kind": "model",
+  "name": "Ultimate Nature Pack trees (Pine, Common, Willow)",
+  "author": "Quaternius",
+  "license": "CC0 1.0",
+  "source": "https://opengameart.org/content/low-poly-nature-pack-1",
+  "files": [
+   "assets/models/nature/"
+  ]
+ },
+ {
+  "kind": "model",
+  "name": "Han Chinese architecture (gate, walls, towers, fortress) and texture",
+  "author": "Wildfire Games (0 A.D.)",
+  "license": "CC BY-SA 3.0",
+  "source": "https://play0ad.com — https://www.wildfiregames.com/",
+  "files": [
+   "assets/models/zeroad/"
+  ],
+  "attribution": "Copyright (C) Wildfire Games, from 0 A.D., licensed CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/). Converted from DAE to GLB for this project; the converted files remain CC BY-SA 3.0."
+ },
+ {
+  "kind": "texture",
+  "name": "Forest Ground 01",
+  "author": "Rob Tuytel",
+  "license": "CC0 1.0",
+  "source": "https://polyhaven.com/a/forrest_ground_01",
+  "files": [
+   "assets/textures/forrest_ground_01/"
+  ]
+ },
+ {
+  "kind": "texture",
+  "name": "Dirt Floor",
+  "author": "eye-candy.xyz",
+  "license": "CC0 1.0",
+  "source": "https://polyhaven.com/a/dirt_floor",
+  "files": [
+   "assets/textures/dirt_floor/"
+  ]
+ },
+ {
+  "kind": "texture",
+  "name": "Brown Mud 02",
+  "author": "Rob Tuytel",
+  "license": "CC0 1.0",
+  "source": "https://polyhaven.com/a/brown_mud_02",
+  "files": [
+   "assets/textures/brown_mud_02/"
+  ]
+ },
+ {
+  "kind": "texture",
+  "name": "Clay Block Wall",
+  "author": "Amal Kumar",
+  "license": "CC0 1.0",
+  "source": "https://polyhaven.com/a/clay_block_wall",
+  "files": [
+   "assets/textures/clay_block_wall/"
+  ]
+ },
+ {
+  "kind": "texture",
+  "name": "Roof 09 (recoloured grey-blue)",
+  "author": "Rob Tuytel",
+  "license": "CC0 1.0",
+  "source": "https://polyhaven.com/a/roof_09",
+  "files": [
+   "assets/textures/roof_09/"
+  ]
+ },
+ {
+  "kind": "texture",
+  "name": "Weathered Planks (red-lacquer tint)",
+  "author": "Dario Barresi, Dimitrios Savva",
+  "license": "CC0 1.0",
+  "source": "https://polyhaven.com/a/weathered_planks",
+  "files": [
+   "assets/textures/weathered_planks/"
+  ]
+ },
+ {
+  "kind": "texture",
+  "name": "White Plaster 02",
+  "author": "Rob Tuytel",
+  "license": "CC0 1.0",
+  "source": "https://polyhaven.com/a/white_plaster_02",
+  "files": [
+   "assets/textures/white_plaster_02/"
+  ]
+ },
+ {
+  "kind": "hdri",
+  "name": "Kloofendal 48d Partly Cloudy (Pure Sky)",
+  "author": "Greg Zaal, Jarod Guest",
+  "license": "CC0 1.0",
+  "source": "https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky",
+  "files": [
+   "assets/hdri/day_1k.hdr"
+  ]
+ },
+ {
+  "kind": "hdri",
+  "name": "Kloppenheim 06 (Pure Sky)",
+  "author": "Greg Zaal, Jarod Guest",
+  "license": "CC0 1.0",
+  "source": "https://polyhaven.com/a/kloppenheim_06_puresky",
+  "files": [
+   "assets/hdri/golden_1k.hdr"
+  ]
+ },
+ {
+  "kind": "hdri",
+  "name": "Kloofendal Overcast (Pure Sky)",
+  "author": "Greg Zaal",
+  "license": "CC0 1.0",
+  "source": "https://polyhaven.com/a/kloofendal_overcast_puresky",
+  "files": [
+   "assets/hdri/overcast_1k.hdr"
+  ]
+ },
+ {
+  "kind": "sky",
+  "name": "Skyboxes (day, morning)",
+  "author": "Kenney",
+  "license": "CC0 1.0",
+  "source": "https://kenney.nl/assets/skyboxes",
+  "files": [
+   "assets/sky/"
+  ]
+ },
+ {
+  "kind": "music",
+  "name": "Views From Atop the Jade Kings Throne (title theme)",
+  "author": "HitCtrl",
+  "license": "CC BY 3.0",
+  "source": "https://opengameart.org/content/views-from-atop-the-jade-kings-throne",
+  "files": [
+   "assets/audio/music/title.mp3"
+  ],
+  "attribution": "\"Views From Atop the Jade Kings Throne\" by HitCtrl (www.hitctrlmusic.com), CC BY 3.0. Trimmed to a 125 s loop and loudness-normalised."
+ },
+ {
+  "kind": "music",
+  "name": "RPG - Misty Mountains (campaign map)",
+  "author": "HitCtrl",
+  "license": "CC BY 3.0",
+  "source": "https://opengameart.org/content/rpg-misty-mountains",
+  "files": [
+   "assets/audio/music/map.mp3"
+  ],
+  "attribution": "\"RPG - Misty Mountains\" by HitCtrl (www.hitctrlmusic.com), CC BY 3.0. Trimmed to its 128 s loop and normalised."
+ },
+ {
+  "kind": "music",
+  "name": "Blackmoor Ninjas, no-vocals version (field battle)",
+  "author": "Matthew Pablo",
+  "license": "CC BY 3.0",
+  "source": "https://opengameart.org/content/blackmoor-ninjas-battle-theme",
+  "files": [
+   "assets/audio/music/battle.mp3"
+  ],
+  "attribution": "\"Blackmoor Ninjas\" by Matthew Pablo (http://www.matthewpablo.com), CC BY 3.0. Trimmed and normalised."
+ },
+ {
+  "kind": "music",
+  "name": "Samurai Nights (siege battle)",
+  "author": "Majadroid (Maik Hoffmann)",
+  "license": "CC BY 4.0",
+  "source": "https://opengameart.org/content/samurai-nights",
+  "files": [
+   "assets/audio/music/siege.mp3"
+  ],
+  "attribution": "\"Samurai Nights\" by Majadroid (http://www.majadroid.com), CC BY 4.0. Normalised."
+ },
+ {
+  "kind": "music",
+  "name": "Tiny Swords Duel (duels)",
+  "author": "Alexandr Zhelanov",
+  "license": "CC BY 4.0",
+  "source": "https://opengameart.org/content/tiny-swords-duel",
+  "files": [
+   "assets/audio/music/duel.mp3"
+  ],
+  "attribution": "\"Tiny Swords Duel\" by Alexandr Zhelanov (https://www.youtube.com/c/AlexandrZhelanovsMusic), CC BY 4.0. Trimmed and normalised."
+ },
+ {
+  "kind": "music",
+  "name": "Cinematic Oriental Trailer II (chapter intro)",
+  "author": "Gregor Quendel",
+  "license": "CC BY 4.0",
+  "source": "https://opengameart.org/content/free-cinematic-trailer-music",
+  "files": [
+   "assets/audio/music/intro.mp3"
+  ],
+  "attribution": "\"Cinematic Oriental Trailer - II\" by Gregor Quendel (https://www.gregorquendel.com), CC BY 4.0. Normalised."
+ },
+ {
+  "kind": "music",
+  "name": "Liyan (domestic / affairs)",
+  "author": "elerya",
+  "license": "CC BY 3.0",
+  "source": "https://opengameart.org/content/liyan",
+  "files": [
+   "assets/audio/music/domestic.mp3"
+  ],
+  "attribution": "\"Liyan\" by elerya, CC BY 3.0. Normalised."
+ },
+ {
+  "kind": "music",
+  "name": "10 Fanfares (Chinese-inspired) — fanfare 4 (victory)",
+  "author": "Spring Spring",
+  "license": "CC0 1.0",
+  "source": "https://opengameart.org/content/10-fanfares",
+  "files": [
+   "assets/audio/music/victory.mp3"
+  ]
+ },
+ {
+  "kind": "music",
+  "name": "Death of a Ninja (defeat)",
+  "author": "Joth",
+  "license": "CC0 1.0",
+  "source": "https://opengameart.org/content/death-of-a-ninja-game-over",
+  "files": [
+   "assets/audio/music/defeat.mp3"
+  ]
+ },
+ {
+  "kind": "music",
+  "name": "Battle Theme B for RPG (battle climax / musou)",
+  "author": "cynicmusic",
+  "license": "CC0 1.0",
+  "source": "https://opengameart.org/content/battle-theme-b-for-rpg",
+  "files": [
+   "assets/audio/music/climax.mp3"
+  ],
+  "attribution": "cynicmusic (credit optional, CC0)"
+ },
+ {
+  "kind": "sfx",
+  "name": "Interface Sounds, Impact Sounds, RPG Audio (UI clicks, armour/body/wood/rock/glass impacts, footsteps, coins, book pages, knife)",
+  "author": "Kenney",
+  "license": "CC0 1.0",
+  "source": "https://kenney.nl/assets/interface-sounds ; https://kenney.nl/assets/impact-sounds ; https://kenney.nl/assets/rpg-audio",
+  "files": [
+   "assets/audio/sfx/{click,select,confirm,cancel,open,close,hit,duelHit,arrowhit,coin,hammer,wood,step,paper,stamp,chop,glass}/"
+  ]
+ },
+ {
+  "kind": "sfx",
+  "name": "Medieval Sound Effects: Weapon Impacts & Weapon Textures (blade and haft clashes, recurve bow)",
+  "author": "Still North Media",
+  "license": "CC0 1.0",
+  "source": "https://opengameart.org/content/medieval-sound-effects-weapon-impacts ; https://opengameart.org/content/medieval-sound-effects-weapon-textures",
+  "files": [
+   "assets/audio/sfx/{clash,duelGuard,arrow}/"
+  ]
+ },
+ {
+  "kind": "sfx",
+  "name": "VCSL (gong, bass drum)",
+  "author": "Versilian Studios",
+  "license": "CC0 1.0",
+  "source": "https://github.com/sgossner/VCSL",
+  "files": [
+   "assets/audio/sfx/gong/",
+   "assets/audio/sfx/drum/"
+  ]
+ },
+ {
+  "kind": "sfx",
+  "name": "VSCO 2 Community Edition (French horn sustain, used as war horn)",
+  "author": "Versilian Studios",
+  "license": "CC0 1.0",
+  "source": "https://github.com/sgossner/VSCO-2-CE",
+  "files": [
+   "assets/audio/sfx/horn/"
+  ]
+ },
+ {
+  "kind": "sfx",
+  "name": "Horse neigh and snorts, thunder, fireballs, wooshes (CC0 files from the mod-sounds collection)",
+  "author": "foxen10, madklown, 0_ciz (horse); bajko, Josh74000MC (thunder); Julien Matthey (fire); denao270, mrickey13, BranndyBottle, JuanD20 (woosh) — collected by AntumMT",
+  "license": "CC0 1.0",
+  "source": "https://github.com/AntumMT/mod-sounds (sources.md lists each file's origin)",
+  "files": [
+   "assets/audio/sfx/{horse,thunder,fire,slash}/"
+  ]
+ },
+ {
+  "kind": "sfx",
+  "name": "Male Grunt/Yelling Sounds (officer cries, soldier deaths)",
+  "author": "haeldb",
+  "license": "CC0 1.0",
+  "source": "https://opengameart.org/content/male-gruntyelling-sounds",
+  "files": [
+   "assets/audio/sfx/cry/",
+   "assets/audio/sfx/die/"
+  ]
+ },
+ {
+  "kind": "sfx",
+  "name": "Druid Spell Impacts — Earth and Wind (musou quake/wind)",
+  "author": "lentikula (via the CC0 '150 game effect sounds' compilation)",
+  "license": "CC0 1.0",
+  "source": "https://opengameart.org/node/195932",
+  "files": [
+   "assets/audio/sfx/quake/",
+   "assets/audio/sfx/wind/"
+  ]
+ },
+ {
+  "kind": "code",
+  "name": "three.js r170 (incl. GLTFLoader, RGBELoader, SkeletonUtils, meshopt decoder)",
+  "author": "three.js authors",
+  "license": "MIT",
+  "source": "https://threejs.org",
+  "files": [
+   "vendor/three/"
+  ]
+ }
+]

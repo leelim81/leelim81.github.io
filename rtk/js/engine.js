@@ -1,0 +1,328 @@
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+// Clamps runaway HDR values before bloom. Stacked additive effects can overflow the half-float buffer
+// to Inf; the bloom blur then turns Inf into NaN and smears it across the screen as black blocks.
+const SanitizeShader = {
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+    float fix(float x) { return (isnan(x) || !(x > 0.0)) ? 0.0 : (isinf(x) || x > 48.0) ? 48.0 : x; }
+    void main() { vec4 c = texture2D(tDiffuse, vUv); gl_FragColor = vec4(fix(c.r), fix(c.g), fix(c.b), clamp(isnan(c.a) ? 1.0 : c.a, 0.0, 1.0)); }`,
+};
+
+const GradeShader = {
+  uniforms: {
+    tDiffuse: { value: null },
+    uTime: { value: 0 },
+    uVignette: { value: 0.32 },
+    uLetterbox: { value: 0 },
+    uFlash: { value: 0 },
+    uFlashColor: { value: new THREE.Color(1, 1, 1) },
+    uSat: { value: 1.08 },
+    uContrast: { value: 1 },
+    uDesat: { value: 0 },
+    uAspect: { value: 1 },
+    uTint: { value: new THREE.Color(1, 1, 1) },
+  },
+  vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+  fragmentShader: `
+    uniform sampler2D tDiffuse; uniform float uTime, uVignette, uLetterbox, uFlash, uSat, uDesat, uAspect, uContrast; uniform vec3 uFlashColor, uTint;
+    varying vec2 vUv;
+    float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
+    void main(){
+      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      float l = dot(c, vec3(0.299,0.587,0.114));
+      c = mix(vec3(l), c, uSat) * uTint;
+      c = max(vec3(0.0), (c - 0.5) * uContrast + 0.5);
+      c = mix(c, vec3(l) * vec3(1.05,0.98,0.9), uDesat);
+      // split tone: warm highlights, cool shadows
+      c += (vec3(0.03,0.012,-0.02) * smoothstep(0.45,1.0,l)) + (vec3(-0.012,0.0,0.022) * (1.0 - smoothstep(0.0,0.4,l)));
+      vec2 d = (vUv - 0.5) * vec2(uAspect, 1.0);
+      float v = smoothstep(0.95, 0.2, length(d) * 1.05);
+      c *= mix(1.0 - uVignette, 1.0, v);
+      c += (hash(vUv * 731.0 + uTime) - 0.5) * 0.018;
+      c = mix(c, uFlashColor, uFlash);
+      float lb = uLetterbox * 0.12;
+      if (vUv.y < lb || vUv.y > 1.0 - lb) c = vec3(0.0);
+      gl_FragColor = vec4(c, 1.0);
+    }`,
+};
+
+export const QUALITY = {
+  high: { pr: 2, samples: 4, bloom: true, shadows: true, shadowSize: 2048, terrain: 300, trees: 5000 },
+  medium: { pr: 1.5, samples: 2, bloom: true, shadows: true, shadowSize: 1024, terrain: 220, trees: 3000 },
+  low: { pr: 1, samples: 0, bloom: false, shadows: false, shadowSize: 512, terrain: 150, trees: 1500 },
+};
+
+function detectQuality() {
+  try {
+    const q = localStorage.getItem('rtk.quality');
+    if (q && QUALITY[q]) return q;
+  } catch (e) { /* storage unavailable */ }
+  const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.platform));
+  return mobile ? 'medium' : 'high';
+}
+
+// The player's reduced-motion setting, read live (it can change while the game is open).
+const RM = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+export const REDUCED_MOTION = () => !!(RM && RM.matches);
+
+export const Engine = {
+  renderer: null,
+  composer: null,
+  current: null,
+  clock: new THREE.Clock(),
+  time: 0,
+  timeScale: 1,
+  qualityName: 'high',
+  q: QUALITY.high,
+  envMap: null,
+  listeners: new Set(),
+  shake: 0,
+  tint: new THREE.Color(1, 1, 1),
+  tintTarget: new THREE.Color(1, 1, 1),
+
+  init(canvas) {
+    this.canvas = canvas;
+    this.qualityName = detectQuality();
+    this.q = QUALITY[this.qualityName];
+    const r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
+    r.toneMapping = THREE.ACESFilmicToneMapping;
+    r.toneMappingExposure = 1.0;
+    r.outputColorSpace = THREE.SRGBColorSpace;
+    r.shadowMap.enabled = this.q.shadows;
+    r.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer = r;
+    this.buildComposer();
+    this.envMap = this.makeEnvMap();
+    window.addEventListener('resize', () => this.resize());
+    window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 200));
+    this.resize();
+    const loop = () => {
+      requestAnimationFrame(loop);
+      this.frame();
+    };
+    requestAnimationFrame(loop);
+  },
+
+  buildComposer() {
+    const r = this.renderer;
+    const w = window.innerWidth, h = window.innerHeight;
+    const pr = Math.min(window.devicePixelRatio || 1, this.q.pr);
+    r.setPixelRatio(pr);
+    r.setSize(w, h, false);
+    const rt = new THREE.WebGLRenderTarget(w * pr, h * pr, { type: THREE.HalfFloatType, samples: this.q.samples });
+    const comp = new EffectComposer(r, rt);
+    comp.setPixelRatio(pr);
+    comp.setSize(w, h);
+    this.renderPass = new RenderPass(this.current?.scene || new THREE.Scene(), this.current?.camera || new THREE.PerspectiveCamera());
+    comp.addPass(this.renderPass);
+    comp.addPass(new ShaderPass(SanitizeShader));
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(w / 2, h / 2), 0.55, 0.55, 0.92);
+    this.bloom.enabled = this.q.bloom;
+    comp.addPass(this.bloom);
+    comp.addPass(new OutputPass());
+    this.grade = new ShaderPass(GradeShader);
+    comp.addPass(this.grade);
+    this.composer = comp;
+  },
+
+  setQuality(name) {
+    if (!QUALITY[name]) return;
+    this.qualityName = name;
+    this.q = QUALITY[name];
+    try { localStorage.setItem('rtk.quality', name); } catch (e) { /* ignore */ }
+    this.renderer.shadowMap.enabled = this.q.shadows;
+    this.composer.dispose?.();
+    this.buildComposer();
+    this.resize();
+  },
+
+  makeEnvMap() {
+    const pm = new THREE.PMREMGenerator(this.renderer);
+    const s = new THREE.Scene();
+    const geo = new THREE.SphereGeometry(50, 32, 16);
+    const mat = new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      uniforms: {},
+      vertexShader: 'varying vec3 vP; void main(){ vP=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}',
+      fragmentShader: `varying vec3 vP; void main(){
+        float y=vP.y;
+        vec3 sky=mix(vec3(0.85,0.78,0.65), vec3(0.32,0.48,0.75), smoothstep(0.0,0.6,y));
+        vec3 gnd=mix(vec3(0.25,0.22,0.17), vec3(0.45,0.4,0.32), smoothstep(-0.6,0.0,y));
+        vec3 c = y>0.0 ? sky : gnd;
+        float sun = pow(max(dot(vP, normalize(vec3(0.5,0.6,0.3))),0.0), 64.0);
+        c += vec3(4.0,3.4,2.6)*sun;
+        gl_FragColor=vec4(c,1.0);}`,
+    });
+    s.add(new THREE.Mesh(geo, mat));
+    const rt = pm.fromScene(s, 0.04);
+    pm.dispose();
+    return rt.texture;
+  },
+
+  resize() {
+    const w = window.innerWidth, h = window.innerHeight;
+    this.renderer.setSize(w, h, false);
+    this.composer.setSize(w, h);
+    this.bloom.resolution.set(w / 2, h / 2);
+    this.grade.uniforms.uAspect.value = w / h;
+    if (this.current?.camera) {
+      this.current.camera.aspect = w / h;
+      this.current.camera.updateProjectionMatrix();
+    }
+    this.current?.onResize?.(w, h);
+  },
+
+  setScene(s) {
+    if (this.current && this.current !== s) this.current.exit?.();
+    this.current = s;
+    if (s) {
+      this.renderPass.scene = s.scene;
+      this.renderPass.camera = s.camera;
+      s.camera.aspect = window.innerWidth / window.innerHeight;
+      s.camera.updateProjectionMatrix();
+    }
+  },
+
+  onFrame(fn) {
+    this.listeners.add(fn);
+    return () => this.listeners.delete(fn);
+  },
+
+  frame() {
+    const rawDt = Math.min(this.clock.getDelta(), 0.1);
+    const dt = rawDt * this.timeScale;
+    this.time += rawDt;
+    this.grade.uniforms.uTime.value = this.time % 100;
+    // seasonal colour grade (set by the campaign map; battles reset it to neutral)
+    this.tint.lerp(this.tintTarget, Math.min(1, rawDt * 1.5));
+    this.grade.uniforms.uTint.value.copy(this.tint);
+    if (this.current) {
+      this.current.update?.(dt, rawDt);
+      const cam = this.current.camera;
+      // Camera shake: smooth noise (a few incommensurate sines) instead of a new random jolt every frame, which on
+      // a 120 Hz phone read as blur. Squaring the decaying level gives a hard hit and a soft tail; a little roll
+      // makes big blows feel heavy. Reduced-motion settings keep a third of it.
+      let ox = 0, oy = 0, roll = 0;
+      if (this.shake > 0.001) {
+        const k = this.shake * Math.min(1, this.shake * 2.2 + 0.35) * (REDUCED_MOTION() ? 0.35 : 1), t = this.time * 21;
+        ox = k * 0.5 * (Math.sin(t * 1.0 + 0.3) * 0.6 + Math.sin(t * 2.31 + 1.7) * 0.4);
+        oy = k * 0.5 * (Math.sin(t * 1.37 + 2.1) * 0.6 + Math.sin(t * 2.79 + 0.4) * 0.4);
+        roll = k * 0.02 * Math.sin(t * 0.83 + 0.9);
+        cam.position.x += ox;
+        cam.position.y += oy;
+        cam.rotateZ(roll);
+        this.shake *= Math.pow(0.02, rawDt);
+      }
+      if (this.flashK > 0.001) {
+        this.flashK *= Math.pow(this.flashDecay, rawDt);
+        this.grade.uniforms.uFlash.value = Math.max(this.grade.uniforms.uFlash.value, this.flashK);
+        if (this.flashK <= 0.001) { this.flashK = 0; this.grade.uniforms.uFlash.value = 0; }
+      }
+      for (const fn of this.listeners) fn(dt, rawDt);
+      // zoom punch: the lens narrows for an instant on a big impact and eases back
+      let fov0 = 0;
+      if (this.punchK > 0.001 && cam.isPerspectiveCamera) {
+        fov0 = cam.fov;
+        cam.fov = fov0 * (1 - this.punchK * (REDUCED_MOTION() ? 0.3 : 1));
+        cam.updateProjectionMatrix();
+        this.punchK *= Math.pow(0.004, rawDt);
+      }
+      this.composer.render(rawDt);
+      if (fov0) { cam.fov = fov0; cam.updateProjectionMatrix(); }
+      cam.rotateZ(-roll);
+      cam.position.x -= ox;
+      cam.position.y -= oy;
+    }
+  },
+
+  addShake(v) {
+    this.shake = Math.max(this.shake, v);
+  },
+  // A zoom punch on an impact: k is the share the field of view narrows by (0.04 is a solid hit).
+  punchK: 0,
+  punch(k = 0.04) { this.punchK = Math.max(this.punchK, k); },
+  // A short full-screen wash of colour that fades by itself (k 0..1, decay per second as a factor).
+  flashK: 0,
+  flashDecay: 0.002,
+  flash(color, k = 0.2, decay = 0.002) {
+    this.grade.uniforms.uFlashColor.value.set(color);
+    this.flashK = Math.max(this.flashK, k);
+    this.flashDecay = decay;
+  },
+  // A tap of the phone's vibration motor for the biggest moments (Android; iPhones ignore it).
+  haptic(pattern) {
+    try { if (!REDUCED_MOTION() && navigator.vibrate) navigator.vibrate(pattern); } catch (e) { /* ignore */ }
+  },
+};
+
+// Unified touch/mouse gestures: tap, drag (one finger), pinch (two fingers), wheel.
+export class Gestures {
+  constructor(target, handlers) {
+    this.t = target;
+    this.h = handlers;
+    this.pts = new Map();
+    this.moved = 0;
+    this.lastPinch = 0;
+    this.enabled = true;
+    target.addEventListener('pointerdown', (e) => this.down(e));
+    target.addEventListener('pointermove', (e) => this.move(e));
+    target.addEventListener('pointerup', (e) => this.up(e));
+    target.addEventListener('pointercancel', (e) => this.up(e, true));
+    target.addEventListener('wheel', (e) => {
+      if (!this.enabled) return;
+      e.preventDefault();
+      this.h.pinch?.(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY);
+    }, { passive: false });
+    target.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+  down(e) {
+    if (!this.enabled) return;
+    this.t.setPointerCapture?.(e.pointerId);
+    this.pts.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY });
+    if (this.pts.size === 1) {
+      this.moved = 0;
+      this.downTime = performance.now();
+      this.h.down?.(e.clientX, e.clientY);
+    }
+    if (this.pts.size === 2) this.lastPinch = this.pinchDist();
+  }
+  pinchDist() {
+    const [a, b] = [...this.pts.values()];
+    return Math.hypot(a.x - b.x, a.y - b.y);
+  }
+  move(e) {
+    const p = this.pts.get(e.pointerId);
+    if (!p || !this.enabled) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    p.x = e.clientX;
+    p.y = e.clientY;
+    if (this.pts.size === 1) {
+      this.moved += Math.abs(dx) + Math.abs(dy);
+      if (this.moved > 8) this.h.drag?.(dx, dy, e.clientX, e.clientY);
+    } else if (this.pts.size === 2) {
+      this.moved += 100;
+      const d = this.pinchDist();
+      const [a, b] = [...this.pts.values()];
+      if (this.lastPinch > 0) this.h.pinch?.(d / this.lastPinch, (a.x + b.x) / 2, (a.y + b.y) / 2);
+      this.h.drag?.(dx / 2, dy / 2, (a.x + b.x) / 2, (a.y + b.y) / 2);
+      this.lastPinch = d;
+    }
+  }
+  up(e, cancel) {
+    const p = this.pts.get(e.pointerId);
+    if (!p) return;
+    this.pts.delete(e.pointerId);
+    if (this.pts.size === 0) {
+      if (!cancel && this.moved <= 8 && performance.now() - this.downTime < 600) this.h.tap?.(e.clientX, e.clientY);
+      this.h.up?.();
+    }
+    if (this.pts.size < 2) this.lastPinch = 0;
+  }
+}

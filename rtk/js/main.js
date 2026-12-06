@@ -1,0 +1,118 @@
+import { Engine, Gestures } from './engine.js';
+import { MapScene } from './mapscene.js';
+import { BattleScene } from './battle.js';
+import { Audio } from './audio.js';
+import { App } from './app.js';
+import { loadLibrary, CharRig } from './chars.js';
+import { loadEnvironment, Env, triplanar } from './materials.js';
+import { setCastleTextures } from './models.js';
+import { setRigFactory } from './models.js';
+import { game, indexContent } from './game.js';
+import { useScenario } from './content.js';
+import { DEFAULT_SCENARIO } from '../content/index.js';
+import { sleep } from './util.js';
+import { installTips } from './tips.js';
+import { GLYPHS } from './glyphs.js';
+
+const bootEl = document.getElementById('boot');
+const bar = bootEl.querySelector('.boot-bar i');
+const msg = bootEl.querySelector('.boot-msg');
+const progress = (p, m) => {
+  bar.style.width = `${Math.round(p * 100)}%`;
+  bootEl.dataset.t = Date.now(); // the watchdog in index.html offers a retry if this stops moving
+  if (m) msg.textContent = m;
+};
+// The boot's words stay hidden until their fonts are in, so the logo never swaps from a fallback font
+// (index.html shows them anyway after a few seconds if a font cannot load).
+const fontsIn = () => bootEl.classList.add('fonts');
+const FONT_FACES = ['64px "Ma Shan Zheng"', '900 22px Cinzel', '700 15px Cinzel', '500 16px "Barlow Condensed"', '700 16px "Barlow Condensed"'];
+function loadFonts() {
+  const fonts = document.fonts;
+  if (!fonts?.load) { fontsIn(); return Promise.resolve(); }
+  const boot = Promise.all(FONT_FACES.map((f) => fonts.load(f, f.includes('Ma Shan') ? '三國天下魏蜀吳虎牢關' : 'RTK FORCE Tap to begin'))).catch(() => {});
+  return Promise.race([boot, sleep(3000)]).then(fontsIn);
+}
+// After the boot, fetch the brush-font glyphs for every Chinese character the game can show, in the
+// background, so a name or a seal never appears in a fallback font first.
+function warmGlyphs() {
+  const go = () => { try { document.fonts?.load?.('32px "Ma Shan Zheng"', GLYPHS).catch(() => {}); } catch (e) { /* no font loading */ } };
+  if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 1500);
+}
+
+function hasWebGL() {
+  try {
+    const c = document.createElement('canvas');
+    return !!(c.getContext('webgl2') || c.getContext('webgl'));
+  } catch (e) {
+    return false;
+  }
+}
+
+async function main() {
+  if (!hasWebGL()) {
+    fontsIn();
+    msg.textContent = 'This device does not support WebGL.';
+    return;
+  }
+  progress(0.02, 'Grinding ink…');
+  await loadFonts();
+  useScenario(DEFAULT_SCENARIO);
+  indexContent();
+  game.newGame(DEFAULT_SCENARIO.player);
+  const canvas = document.getElementById('gl');
+  const ui = document.getElementById('ui');
+  Engine.init(canvas);
+  progress(0.04, 'Painting the sky…');
+  if (await loadEnvironment(Engine.renderer, (p) => progress(0.04 + p * 0.08))) {
+    Engine.envMap = Env.hdr.golden || Env.hdr.day;
+    setCastleTextures((b) => ({
+      stone: triplanar(b.stone, Env.tex.wall, 0.9, '#c9b8a0'),
+      top: triplanar(b.top, Env.tex.wall, 0.9, '#d8cbb4'),
+      roof: triplanar(b.roof, Env.tex.roof, 1.4, '#9aa6b8'),
+      wood: triplanar(b.wood, Env.tex.wood, 1.2, '#ffffff'),
+      plaster: triplanar(b.plaster, Env.tex.plaster, 1.0, '#f2ead8'),
+    }));
+  }
+  const map = new MapScene(ui);
+  await map.build((p, m) => progress(0.12 + p * 0.63, m));
+  progress(0.78, 'Mustering officers…');
+  const ok = await loadLibrary((p) => progress(0.78 + p * 0.18));
+  if (ok) setRigFactory((gen, fac, opts) => new CharRig(gen, fac, opts));
+  progress(0.97, 'Sharpening blades…');
+  await sleep(0);
+  const battle = new BattleScene(ui);
+  Engine.setScene(map);
+  map.cinematic = true;
+  map.setLabelsVisible(false);
+  const app = new App({ ui, map, battle });
+  installTips(ui);
+  window.__rtk = { app, map, battle, Engine, game };
+  new Gestures(canvas, {
+    tap: (x, y) => { if (Engine.current === map) app.tapAt(x, y); else if (Engine.current === battle) battle.onTap(x, y); },
+    drag: (dx, dy) => { Engine.current?.onDrag?.(dx, dy); if (Engine.current === map) app.tutorial.signal('pan'); },
+    pinch: (s) => { Engine.current?.onPinch?.(s); if (Engine.current === map) app.tutorial.signal('pan'); },
+  });
+  progress(1, '');
+  bootEl.classList.add('ready');
+  warmGlyphs();
+  msg.innerHTML = '<span class="tap">Tap to begin</span>';
+  await new Promise((res) => bootEl.addEventListener('pointerup', res, { once: true }));
+  Audio.init();
+  // Recorded score (CC0 / CC-BY, see assets/credits.json); the synth score stays as fallback.
+  Audio.useMusic({
+    title: 'title.mp3', map: 'map.mp3', domestic: 'domestic.mp3', intro: 'intro.mp3',
+    battle: 'battle.mp3', siege: 'siege.mp3', duel: 'duel.mp3', climax: 'climax.mp3', victory: 'victory.mp3', defeat: 'defeat.mp3',
+  }, new URL('../assets/audio/music/', import.meta.url).href);
+  // Recorded CC0 one-shots (assets/audio/sfx/index.json lists the variations per sound name).
+  Audio.loadSfxIndex(new URL('../assets/audio/sfx/', import.meta.url).href);
+  bootEl.classList.add('done');
+  setTimeout(() => bootEl.remove(), 900);
+  app.title();
+}
+
+main().catch((e) => {
+  console.error(e);
+  fontsIn();
+  if (window.__bootFail) window.__bootFail('Something went wrong while loading: ' + e.message);
+  else msg.textContent = 'Something went wrong while loading: ' + e.message;
+});

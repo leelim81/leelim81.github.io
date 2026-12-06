@@ -1,0 +1,1385 @@
+import { C } from './content.js';
+import { addAnnal } from './profile.js';
+import { REP0, persuadeOdds, reaction, charisma, begs, keepsDebt, releaseRep, executeRep } from './court.js';
+import { nature, bond, bondWord, closeTo, face, isTyrant, RUN } from './persona.js';
+import { TROOPS, mult, genStats, maxTroops, power, defaultLine } from './troops.js';
+import { toX, toZ } from './geo.js';
+import { formMult, defaultForm, aiForm, historyDepth, habit } from './formations.js';
+import { rand, chance, pick, clamp } from './util.js';
+import { roleOf, roleId, cityStart, devCap, foodOf, goldOf, recruitOf, plunder, buildCost, UPKEEP, FIELD_UPKEEP, HUNGER_DESERT, CUT_DESERT, CONSCRIPT_GOLD, LEVY_SHARE, REWARD_GOLD, BANQUET_GOLD, TRADE, START_RES, HUNGER_POWER } from './economy.js';
+
+export const DAY_SEC = 2.0;
+// Difficulty: enemyTroops scales enemy soldiers in hand-fought battles, enemyPower scales every blow the enemy
+// lands in a hand-fought battle and the enemy side in auto-resolve, ai scales enemy aggression (and shortens its
+// opening grace period, and sharpens its battle AI), enemyRecruit scales how fast enemy officers refill their
+// ranks each week. Set via game.difficulty. Tuned with tools/campaign-battles.cjs and tools/sim-chapter.mjs.
+export const DIFFICULTY = {
+  easy: { enemyTroops: 0.8, enemyPower: 0.85, ai: 0.8, enemyRecruit: 0.8 },
+  normal: { enemyTroops: 1, enemyPower: 1, ai: 1, enemyRecruit: 1 },
+  hard: { enemyTroops: 1.15, enemyPower: 1.2, ai: 1.3, enemyRecruit: 1.3 },
+};
+export const WEEK_DAYS = 7;
+export const CITY = {};
+export const GEN = {};
+export const ITEM = {};
+export const ADJ = {};
+export const ROAD_LEN = {};
+// Roads that stay closed until a story flag is set: scenario road entry ['a', 'b', { lock: 'flag' }].
+export const ROAD_LOCK = {};
+const rk = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
+const clear = (o) => { for (const k of Object.keys(o)) delete o[k]; };
+// Rebuild lookup tables from the active content (call after useScenario/useConquest).
+export function indexContent() {
+  for (const o of [CITY, GEN, ITEM, ADJ, ROAD_LEN, ROAD_LOCK]) clear(o);
+  for (const c of C.CITIES) { CITY[c.id] = c; ADJ[c.id] = []; }
+  for (const g of C.GENERALS) GEN[g.id] = g;
+  for (const i of C.ITEMS) ITEM[i.id] = i;
+  for (const [a, b, opt] of C.ROADS) {
+    ADJ[a].push(b);
+    ADJ[b].push(a);
+    if (opt?.lock) ROAD_LOCK[rk(a, b)] = opt.lock;
+    const A = CITY[a], B = CITY[b];
+    ROAD_LEN[rk(a, b)] = Math.hypot(toX(A.lon) - toX(B.lon), toZ(A.lat) - toZ(B.lat)) * 1.08;
+  }
+}
+indexContent();
+export const roadLen = (a, b) => ROAD_LEN[rk(a, b)] || 20;
+export const roadKey = rk;
+export const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
+export const NEUTRAL_FAC = { id: 'none', name: 'Independent', zh: '野', color: '#7d6b52', color2: '#e0cfa8', major: false };
+export const fac = (id) => C.FACTIONS[id] || NEUTRAL_FAC;
+// siege defence per wall star, and the troop attack bonus from a week of drilling
+export const WALL_DEF = 0.06, DRILL = 1.12;
+const SUPPORT_W = 0.6; // in an auto-resolved battle, the weight of a supporting officer's men against the commander's own
+// Auto-resolve is fitted to the real-time battle (tools/campaign-battles.cjs --out, December 2026 review): in a
+// fight the officer's own prowess counts for about a third of what `power` gives it, the troop-type edge about
+// half, and each wall star about 4%. With these weights auto-resolve called 79% of 720 replayed chapter battles
+// the way the fight went, against 69% before.
+const AUTO_OFFICER = 0.35, AUTO_TYPE = 0.3, AUTO_WALL = 0.04;
+const GRUDGE_POWER = 1.08;
+const NO_ORDERS = () => ({ ok: false, msg: 'No orders left this week.' });
+const NO_GOLD = (n) => ({ ok: false, msg: `Not enough gold: that costs ${n}.` });
+const SAVE_PREFIX = 'rtk.save.';
+
+export function gearBonus(st) {
+  const b = { war: 0, lead: 0, int: 0, hp: 0, speed: 0 };
+  for (const id of st.items || []) {
+    const it = ITEM[id];
+    if (it) b[it.stat] = (b[it.stat] || 0) + it.bonus;
+  }
+  return b;
+}
+
+class Game {
+  constructor() {
+    this.s = null;
+    this.handlers = {};
+    this.blocking = false;
+    this.hooks = {};
+  }
+  on(ev, fn) { (this.handlers[ev] ||= []).push(fn); }
+  emit(ev, ...a) { for (const fn of this.handlers[ev] || []) fn(...a); }
+
+  // ---------- setup ----------
+  newGame(player) {
+    const sc = C.scenario;
+    const s = { v: 5, scenario: sc?.id || null, player, gold: sc?.resources?.gold ?? START_RES.gold, food: sc?.resources?.food ?? START_RES.food, cut: {}, day: 0, week: 1, year: C.START_YEAR, cities: {}, gens: {}, armies: [], nextId: 1, treasury: [...(sc?.treasury || [])], over: null, overText: '', orders: 0, domesticWeek: 0, stats: { battles: 0, wins: 0, captured: 0 }, rep: { ...REP0 }, flags: {}, fired: {}, rel: {}, burning: {}, formHist: {}, choices: {}, bonds: {}, odds: {}, lantern: null, talkWeek: -99 };
+    for (const c of C.CITIES) s.cities[c.id] = { owner: c.owner, fort: c.fort ?? (c.size === 3 ? 2 : 1), ...cityStart(c) };
+    for (const g of C.GENERALS) {
+      const st = { faction: g.faction, city: g.city, status: g.status || (g.faction ? 'active' : 'hidden'), lv: g.lv, xp: 0, medals: 0, items: [...(g.items || [])], type: g.troops[0], troops: 0, hp: 0, captor: null, army: null, loyalty: g.faction ? 75 + Math.floor(Math.random() * 20) : 50 };
+      st.bonus = gearBonus(st);
+      st.troops = maxTroops(g, st);
+      st.hp = genStats(g, st).maxhp;
+      s.gens[g.id] = st;
+    }
+    s.facs = {};
+    for (const f of Object.values(C.FACTIONS)) s.facs[f.id] = { alive: true };
+    this.s = s;
+    RUN.bonds = s.bonds;
+    this.blocking = false;
+    this.pending = null;
+    this.supply(true);
+    return s;
+  }
+
+  load(json) {
+    const s = typeof json === 'string' ? JSON.parse(json) : json;
+    for (const id of Object.keys(s.gens)) if (!GEN[id]) delete s.gens[id];
+    for (const g of C.GENERALS) if (!s.gens[g.id]) {
+      s.gens[g.id] = { faction: null, city: g.city, status: 'hidden', lv: g.lv, xp: 0, medals: 0, items: [], type: g.troops[0], troops: 10, hp: 300, loyalty: 50 };
+    }
+    for (const st of Object.values(s.gens)) st.bonus = gearBonus(st);
+    s.flags ||= {}; s.fired ||= {}; s.rel ||= {}; s.burning ||= {}; s.formHist ||= {}; s.rep ||= { ...REP0 };
+    // save version 5: story choices, run bonds, persuasion odds and the Night Talk lantern (docs/STORY_ENGINE.md)
+    s.choices ||= {}; s.bonds ||= {}; s.odds ||= {}; s.lantern ??= null; s.talkWeek ??= -99;
+    RUN.bonds = s.bonds;
+    // saves from before cities had roles and the realm had gold and food
+    const sc = C.scenario;
+    s.gold ??= sc?.resources?.gold ?? START_RES.gold;
+    s.food ??= sc?.resources?.food ?? START_RES.food;
+    s.cut ||= {};
+    for (const c of C.CITIES) {
+      const cs = s.cities[c.id] ||= { owner: c.owner, fort: c.fort ?? (c.size === 3 ? 2 : 1) };
+      const d = cityStart(c);
+      cs.farm ??= d.farm; cs.market ??= d.market;
+    }
+    for (const id of Object.keys(s.cities)) if (!CITY[id]) delete s.cities[id];
+    this.s = s;
+    // an army on a road the map no longer has goes home
+    for (const a of [...s.armies]) {
+      if (CITY[a.path[a.i]] && ADJ[a.path[a.i]].includes(a.path[a.i + 1])) continue;
+      const st = s.gens[a.gen];
+      s.armies = s.armies.filter((x) => x !== a);
+      if (st) { st.army = null; st.city = this.citiesOf(st.faction)[0] || null; }
+    }
+    for (const st of Object.values(s.gens)) if (st.city && !CITY[st.city]) st.city = this.citiesOf(st.faction)[0] || C.CITIES[0].id;
+    s.v = 5;
+    this.blocking = false;
+    this.pending = null;
+    this.supply(true);
+    return s;
+  }
+  save(slot = 'auto') {
+    if (!this.s) return false;
+    try {
+      this.s.savedAt = new Date().toISOString();
+      localStorage.setItem(SAVE_PREFIX + slot, JSON.stringify(this.s));
+      return true;
+    } catch (e) { return false; }
+  }
+  static readSave(slot = 'auto') {
+    try { return localStorage.getItem(SAVE_PREFIX + slot); } catch (e) { return null; }
+  }
+  static hasSave(slot) {
+    if (slot) return !!Game.readSave(slot);
+    return Game.listSaves().length > 0;
+  }
+  static deleteSave(slot) {
+    try { localStorage.removeItem(SAVE_PREFIX + slot); } catch (e) { /* ignore */ }
+  }
+  // [{slot, scenario, week, year, savedAt}] newest first
+  static listSaves() {
+    const out = [];
+    for (const slot of ['auto', '1', '2', '3']) {
+      const raw = Game.readSave(slot);
+      if (!raw) continue;
+      try {
+        const s = JSON.parse(raw);
+        out.push({ slot, scenario: s.scenario, player: s.player, week: s.week, year: s.year, savedAt: s.savedAt || '', over: s.over });
+      } catch (e) { /* corrupt slot */ }
+    }
+    return out.sort((a, b) => (b.savedAt || '').localeCompare(a.savedAt || ''));
+  }
+
+  // ---------- queries ----------
+  get player() { return this.s.player; }
+  st(id) { return this.s.gens[id]; }
+  citiesOf(f) { return Object.keys(this.s.cities).filter((c) => this.s.cities[c].owner === f); }
+  gensIn(cityId, f) {
+    const owner = f ?? this.s.cities[cityId].owner;
+    return Object.keys(this.s.gens).filter((id) => {
+      const st = this.s.gens[id];
+      return st.status === 'active' && st.city === cityId && !st.army && st.faction === owner;
+    });
+  }
+  gensOf(f) { return Object.keys(this.s.gens).filter((id) => this.s.gens[id].status === 'active' && this.s.gens[id].faction === f); }
+  captivesOf(f) { return Object.keys(this.s.gens).filter((id) => this.s.gens[id].status === 'captive' && this.s.gens[id].captor === f); }
+  armyOf(genId) { return this.s.armies.find((a) => a.gen === genId); }
+  power(id) { return power(GEN[id], this.s.gens[id]); }
+  stats(id) { return genStats(GEN[id], this.s.gens[id]); }
+  maxTroops(id) { return maxTroops(GEN[id], this.s.gens[id]); }
+  rel(a, b) {
+    if (a === b) return 'self';
+    if (!a || !b) return 'hostile';
+    const k = a < b ? a + '|' + b : b + '|' + a;
+    return this.s?.rel?.[k] || C.relations[a]?.[b] || 'hostile';
+  }
+  setRel(a, b, r) { this.s.rel[a < b ? a + '|' + b : b + '|' + a] = r; }
+  hostile(a, b) { return this.rel(a, b) === 'hostile'; }
+  friendly(a, b) { const r = this.rel(a, b); return r === 'self' || r === 'ally'; }
+  date() {
+    const w = this.s.week - 1;
+    return { year: this.s.year, season: SEASONS[Math.floor((w % 48) / 12)], week: (w % 12) + 1, day: Math.floor(this.s.day % WEEK_DAYS) + 1 };
+  }
+  isRuler(id) { const st = this.s.gens[id]; return st && C.FACTIONS[st.faction]?.ruler === id; }
+
+  // A locked road is shut to everyone but the side that holds both of its ends.
+  roadOpen(a, b, f) {
+    const flag = ROAD_LOCK[rk(a, b)];
+    if (!flag || this.s?.flags?.[flag]) return true;
+    return !!f && this.s.cities[a].owner === f && this.s.cities[b].owner === f;
+  }
+  isCapital(c) { const o = this.s.cities[c]?.owner; return !!o && C.FACTIONS[o]?.capital === c; }
+
+  path(from, to, f = this.s.cities[from].owner) {
+    if (from === to) return [from];
+    const prev = { [from]: null };
+    const dist = { [from]: 0 };
+    const open = [from];
+    while (open.length) {
+      open.sort((a, b) => dist[a] - dist[b]);
+      const c = open.shift();
+      if (c === to) break;
+      for (const n of ADJ[c]) {
+        if (!this.roadOpen(c, n, f)) continue;
+        // stepping through hostile cities is costly (army stops there to fight)
+        const pen = n !== to && !this.friendly(this.s.cities[n].owner, f) ? 60 : 0;
+        const d = dist[c] + roadLen(c, n) + pen;
+        if (dist[n] === undefined || d < dist[n]) { dist[n] = d; prev[n] = c; if (!open.includes(n)) open.push(n); }
+      }
+    }
+    if (prev[to] === undefined) return null;
+    const p = [];
+    for (let c = to; c; c = prev[c]) p.unshift(c);
+    return p;
+  }
+
+  // ---------- commands ----------
+  march(genId, dest) {
+    const st = this.s.gens[genId];
+    if (!st || st.status !== 'active' || st.army || !st.city) return null;
+    const p = this.path(st.city, dest, st.faction);
+    if (!p || p.length < 2) return null;
+    const a = { id: this.s.nextId++, gen: genId, fac: st.faction, path: p, i: 0, t: 0, dest };
+    st.army = a.id;
+    st.city = null;
+    this.s.armies.push(a);
+    this.emit('army', a, 'start');
+    return a;
+  }
+  recall(armyId) {
+    const a = this.s.armies.find((x) => x.id === armyId);
+    if (!a) return;
+    const from = a.path[a.i], to = a.path[a.i + 1];
+    a.path = [to, from];
+    a.i = 0;
+    a.t = 1 - a.t;
+    a.dest = from;
+    this.emit('army', a, 'recall');
+  }
+  speedOf(a) {
+    const g = GEN[a.gen], st = this.s.gens[a.gen];
+    const mounted = g.look?.mount && g.look.mount !== 'none';
+    const cav = st.type === 'cavalry';
+    return 7.5 * (cav ? 1.3 : mounted ? 1.1 : 1) * (1 + (st.bonus?.speed || 0));
+  }
+
+  // ---------- simulation ----------
+  tick(dtDays) {
+    const s = this.s;
+    if (!s || s.over || this.pending) return;
+    const before = Math.floor(s.day / WEEK_DAYS);
+    s.wk ??= before; // last week whose turnover has run (a battle on the boundary tick must not swallow it)
+    s.day += dtDays;
+    const after = Math.floor(s.day / WEEK_DAYS);
+    for (const a of [...s.armies]) {
+      if (this.pending) break;
+      if (!s.armies.includes(a)) continue;
+      const len = roadLen(a.path[a.i], a.path[a.i + 1]);
+      a.t += (this.speedOf(a) * dtDays) / len;
+      if (a.t >= 1) {
+        a.t = 1;
+        this.arrive(a);
+      }
+    }
+    if (!this.pending) this.checkFieldEncounters();
+    if (after > s.wk && !this.pending) { s.wk = after; this.newWeek(); }
+    else if (!this.pending && Math.floor((s.day + WEEK_DAYS / 2) / WEEK_DAYS) > Math.floor((s.day - dtDays + WEEK_DAYS / 2) / WEEK_DAYS)) {
+      for (const f of Object.keys(s.facs)) if (f !== s.player && s.facs[f].alive && !this.pending) this.aiMilitary(f);
+    }
+  }
+
+  armyPos(a) {
+    return { from: a.path[a.i], to: a.path[a.i + 1], t: a.t };
+  }
+
+  checkFieldEncounters() {
+    const s = this.s;
+    const A = s.armies;
+    for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) {
+      const a = A[i], b = A[j];
+      if (!this.hostile(a.fac, b.fac)) continue;
+      if ((a.evade || 0) > s.day || (b.evade || 0) > s.day) continue; // an army that just withdrew slips away
+      const pa = this.armyPos(a), pb = this.armyPos(b);
+      if (rk(pa.from, pa.to) !== rk(pb.from, pb.to)) continue;
+      const ta = pa.from < pa.to ? pa.t : 1 - pa.t;
+      const tb = pb.from < pb.to ? pb.t : 1 - pb.t;
+      if (Math.abs(ta - tb) * roadLen(pa.from, pa.to) < 1.2) {
+        this.encounter({ kind: 'field', att: a.gen, def: b.gen, armyA: a.id, armyB: b.id, road: [pa.from, pa.to] });
+        if (this.pending) return;
+      }
+    }
+  }
+
+  arrive(a) {
+    const s = this.s;
+    const c = a.path[a.i + 1];
+    const cs = s.cities[c];
+    const st = s.gens[a.gen];
+    if (cs.owner === a.fac) {
+      if (c === a.dest || a.i + 2 >= a.path.length) this.garrison(a, c);
+      else { a.i++; a.t = 0; }
+      return;
+    }
+    if (this.friendly(cs.owner, a.fac)) {
+      // allied city: pass through, or turn back if it was the destination
+      if (c === a.dest || a.i + 2 >= a.path.length) this.recall(a.id);
+      else { a.i++; a.t = 0; }
+      return;
+    }
+    this.emit('arrive', a, c);
+    if (this.pending || !s.armies.includes(a)) return;
+    const defenders = this.gensIn(c);
+    if (!defenders.length) {
+      this.capture(c, a.fac, a.gen);
+      this.garrison(a, c);
+      return;
+    }
+    void st;
+    this.encounter({ kind: 'siege', att: a.gen, city: c, armyA: a.id });
+  }
+
+  garrison(a, c) {
+    const st = this.s.gens[a.gen];
+    st.city = c;
+    st.army = null;
+    this.s.armies = this.s.armies.filter((x) => x !== a);
+    this.emit('army', a, 'end');
+  }
+
+  removeArmy(genId) {
+    const a = this.armyOf(genId);
+    if (a) {
+      this.s.armies = this.s.armies.filter((x) => x !== a);
+      this.emit('army', a, 'end');
+    }
+    this.s.gens[genId].army = null;
+  }
+
+  // The garrison sends the officer best suited to the attacker: raw power weighed by the troop matchup.
+  bestDefender(c, attId) {
+    const list = this.gensIn(c);
+    const at = attId && this.s.gens[attId]?.type;
+    const score = (id) => this.power(id) * (at ? Math.pow(mult(this.s.gens[id].type, at) / mult(at, this.s.gens[id].type), 0.6) : 1);
+    list.sort((x, y) => score(y) - score(x));
+    return list[0];
+  }
+  // Officers of the same faction marching together (same road, within a short distance): DF-style army group.
+  companions(genId) {
+    const a = this.armyOf(genId);
+    if (!a) return [genId];
+    const pa = this.armyPos(a), len = roadLen(pa.from, pa.to);
+    const ta = pa.from < pa.to ? pa.t : 1 - pa.t;
+    const out = [genId];
+    for (const b of this.s.armies) {
+      if (b === a || b.fac !== a.fac) continue;
+      const pb = this.armyPos(b);
+      if (rk(pa.from, pa.to) !== rk(pb.from, pb.to)) continue;
+      const tb = pb.from < pb.to ? pb.t : 1 - pb.t;
+      if (Math.abs(ta - tb) * len < 3) out.push(b.gen);
+    }
+    return out;
+  }
+  formOf(id) { const st = this.s.gens[id]; return st.form || defaultForm(st.type); }
+  // Formation history per officer (newest last, at most 12). Multiplayer-ready: the same record of a player's
+  // past choices is what an opponent's scouts read.
+  recordForm(id, f) { if (!id || !f) return; const h = (this.s.formHist ||= {})[id] ||= []; h.push(f); if (h.length > 12) h.shift(); }
+  formHistory(id, depth = 12) { const h = this.s.formHist?.[id] || []; return depth > 0 ? h.slice(-depth) : []; }
+  // AI formation for officer `id` facing `foe`: it reads the foe's recent habits as deep as its INT allows,
+  // and acts on that read more often on harder difficulties.
+  aiFormFor(id, foe) {
+    const d = historyDepth(GEN[id]?.int ?? 50);
+    const read = habit(this.formHistory(foe, d)) || this.formOf(foe);
+    return aiForm(this.s.gens[id].type, read, clamp(0.25 * (this.difficulty?.ai ?? 1) + d * 0.05, 0.1, 0.7));
+  }
+
+  encounter(e) {
+    const s = this.s;
+    const attF = s.gens[e.att].faction;
+    if (e.kind === 'siege') {
+      e.defFac = s.cities[e.city].owner;
+      e.def = this.bestDefender(e.city, e.att);
+      if (!e.def) { this.capture(e.city, attF, e.att); this.garrison(this.armyOf(e.att), e.city); return; }
+    } else e.defFac = s.gens[e.def].faction;
+    e.attFac = attF;
+    const involves = attF === s.player || e.defFac === s.player;
+    if (involves) {
+      this.pending = e;
+      this.emit('encounter', e);
+      return;
+    }
+    // AI vs AI: resolve at once (events may script the outcome)
+    this.hooks.aiEncounter?.(e);
+    const r = this.autoResolve(e);
+    if (e.override?.winner !== undefined && r.winner !== e.override.winner) {
+      r.winner = e.override.winner;
+      r.sides.forEach((sd, i) => { sd.hp = i === r.winner ? Math.max(1, sd.hp || this.stats(i ? e.def : e.att).maxhp * 0.6) : 0; });
+    }
+    if (e.override?.fate) r.fate = e.override.fate;
+    this.applyResult(e, r);
+  }
+
+  battleSides(e) {
+    const mk = (id) => {
+      const st = this.s.gens[id];
+      return { gen: GEN[id], state: st, fac: fac(st.faction), troops: Math.round(st.troops), type: st.type, hp: st.hp };
+    };
+    return [mk(e.att), mk(e.def)];
+  }
+
+  // Officers at hand who bring their own army to the commander's battle: those marching with him, or the
+  // rest of a garrison when he defends its city. The two largest armies come.
+  supporters(id, e) {
+    if (!e) return [];
+    const list = e.kind === 'siege' && id === e.def ? this.gensIn(e.city) : this.companions(id);
+    const s = this.s.gens;
+    return list.filter((x) => x !== id && s[x] && s[x].faction === s[id].faction && s[x].troops >= 5)
+      .sort((x, y) => s[y].troops - s[x].troops).slice(0, 2);
+  }
+  // The other troop type an officer can lead (every officer knows two).
+  altType(id) { const st = this.s.gens[id]; return (GEN[id].troops || []).find((t) => t !== st.type && TROOPS[t]) || null; }
+  // The armies a side brings to the field (at most three): the commander's own men, in one body or divided in
+  // two by troop type, then the officers who support him. `line` is where each forms up (0 front … 2 rear).
+  battleCorps(id, e) {
+    const st = this.s.gens[id], n = Math.round(st.troops);
+    const lines = st.lines || {};
+    const out = [];
+    const alt = st.split && this.altType(id) === st.split ? st.split : null;
+    if (alt && n >= 20) {
+      const m = Math.floor(n / 2);
+      out.push({ key: id, type: st.type, troops: n - m }, { key: `${id}:2`, type: alt, troops: m });
+    } else out.push({ key: id, type: st.type, troops: n });
+    for (const x of this.supporters(id, e).slice(0, 3 - out.length)) {
+      const sx = this.s.gens[x];
+      out.push({ key: x, type: sx.type, troops: Math.round(sx.troops), gen: GEN[x], state: sx, drill: sx.drilled ? DRILL : 1 });
+    }
+    for (const c of out) c.line = lines[c.key] ?? defaultLine(c.type);
+    return out;
+  }
+  // An AI officer decides how to draw up: with two kinds of troops that belong in different lines (spears and
+  // bows, say) a thoughtful one divides his men, front and rear.
+  aiArray(id) {
+    const st = this.s.gens[id], alt = this.altType(id);
+    delete st.lines;
+    st.split = alt && st.troops >= 40 && defaultLine(alt) !== defaultLine(st.type) && chance(0.2 + GEN[id].int / 160) ? alt : null;
+  }
+
+  autoResolve(e) {
+    const [A, D] = this.battleSides(e);
+    const fort = e.kind === 'siege' ? this.s.cities[e.city].fort : 0;
+    const fa = e.formA || this.formOf(e.att), fd = e.formD || this.formOf(e.def);
+    let pa = power(A.gen, A.state, AUTO_OFFICER) * Math.pow(mult(A.type, D.type), AUTO_TYPE) * Math.pow(formMult(fa, fd), 0.7) * (A.state.drilled ? 1.08 : 1) * rand(0.8, 1.25);
+    let pd = power(D.gen, D.state, AUTO_OFFICER) * Math.pow(mult(D.type, A.type), AUTO_TYPE) * Math.pow(formMult(fd, fa), 0.7) * (1 + fort * AUTO_WALL) * (D.state.drilled ? 1.08 : 1) * rand(0.8, 1.25);
+    // empty granaries, or a garrison whose city is cut off, fight with less heart
+    if (this.starving(e.att, e)) pa *= HUNGER_POWER;
+    if (this.starving(e.def, e)) pd *= HUNGER_POWER;
+    // an officer whose sworn brother, kin or friend the player put to death fights the player in fury
+    if (A.state.blood && D.state.faction === this.s.player) pa *= GRUDGE_POWER;
+    if (D.state.blood && A.state.faction === this.s.player) pd *= GRUDGE_POWER;
+    const ep = this.difficulty?.enemyPower ?? 1;
+    if (ep !== 1 && this.s.player) { if (A.state.faction === this.s.player) pd *= ep; else if (D.state.faction === this.s.player) pa *= ep; }
+    // officers who support the commander add the weight of their men (not their own prowess)
+    const sup = [e.att, e.def].map((id) => this.supporters(id, e));
+    const weight = (x) => { const sx = this.s.gens[x], T = TROOPS[sx.type] || TROOPS.spear; return sx.troops * (T.hp / 34) * (T.atk / 6.5) * SUPPORT_W; };
+    for (const x of sup[0]) pa += weight(x);
+    for (const x of sup[1]) pd += weight(x);
+    const winner = pa >= pd ? 0 : 1;
+    const ratio = Math.min(pa, pd) / Math.max(pa, pd);
+    const sides = [A, D].map((sd, i) => {
+      const won = i === winner;
+      const lossK = won ? clamp(ratio * 0.7, 0.05, 0.85) : clamp(0.55 + (1 - ratio) * 0.5, 0.4, 1);
+      const gs = genStats(sd.gen, sd.state);
+      return {
+        corps: sup[i].map((x) => ({ key: x, gen: x, troops: Math.max(0, Math.round(this.s.gens[x].troops * (1 - lossK * 0.7))) })),
+        troops: Math.max(0, Math.round(sd.troops * (1 - lossK))),
+        hp: won ? Math.max(1, Math.round(sd.hp - gs.maxhp * ratio * 0.5)) : 0,
+        dead: !won, kos: Math.round((i === 0 ? D.troops : A.troops) * (won ? 0.8 : 0.4)),
+      };
+    });
+    return { winner, auto: true, defeated: true, sides };
+  }
+
+  // result: {winner:0|1 (0 = attacker), sides:[{troops,hp,dead,kos}], withdraw, timeout}
+  applyResult(e, r) {
+    const s = this.s;
+    const ids = [e.att, e.def];
+    const lines = [];
+    const involves = e.attFac === s.player || e.defFac === s.player;
+    if (involves) s.stats.battles++;
+    ids.forEach((id, i) => {
+      const st = s.gens[id];
+      const sd = r.sides[i];
+      delete st.drilled;
+      st.troops = Math.max(0, sd.troops);
+      st.hp = Math.max(1, sd.hp || 1);
+      const won = r.winner === i;
+      const xp = 35 + (sd.kos || 0) * 0.6 + (won ? 60 : 0) + (won && r.defeated ? 50 : 0);
+      const lv0 = st.lv;
+      this.addXp(id, xp);
+      if (st.lv > lv0 && st.faction === s.player) lines.push({ t: `${GEN[id].name} reached level ${st.lv}!`, c: 'lvup' });
+      // the officers who supported him count their own losses and learn from the day
+      for (const c of sd.corps || []) {
+        const sx = c.gen && c.gen !== id ? s.gens[c.gen] : null;
+        if (!sx) continue;
+        const lost = Math.max(0, Math.round(sx.troops) - c.troops);
+        sx.troops = Math.max(0, Math.min(sx.troops, c.troops));
+        delete sx.drilled;
+        const l0 = sx.lv;
+        this.addXp(c.gen, 20 + (won ? 30 : 0));
+        if (sx.faction === s.player) {
+          if (lost > 0) lines.push({ t: `${GEN[c.gen].name}'s ${TROOPS[sx.type].name.toLowerCase()} lost ${lost} men.`, c: '' });
+          if (sx.lv > l0) lines.push({ t: `${GEN[c.gen].name} reached level ${sx.lv}!`, c: 'lvup' });
+        }
+      }
+    });
+    const W = ids[r.winner], L = ids[1 - r.winner];
+    const wSt = s.gens[W], lSt = s.gens[L];
+    if (r.winner === 0 && e.attFac === s.player) s.stats.wins++;
+    if (r.winner === 1 && e.defFac === s.player) s.stats.wins++;
+    // fate of loser
+    let fate;
+    const lRuler = this.isRuler(L);
+    const fleeTo = this.nearestOwnCity(L, e.kind === 'siege' && r.winner === 0 ? e.city : null);
+    const captureChance = r.withdraw ? 0 : r.timeout ? 0.1 : lRuler ? 0.35 : 0.55;
+    if (r.fate === 'slain') {
+      fate = 'slain';
+      this.removeArmy(L);
+      lSt.status = 'dead';
+      lSt.city = null;
+    } else if (r.fate === 'captured') {
+      fate = 'captured';
+      this.captureGen(L, wSt.faction, W);
+    } else if (fleeTo && (r.fate === 'fled' || !chance(captureChance))) {
+      fate = 'fled';
+      this.removeArmy(L);
+      lSt.city = fleeTo;
+      lSt.hp = Math.max(lSt.hp, 1);
+    } else if (!fleeTo && e.kind === 'siege' && r.winner === 1) {
+      // attacker with nowhere to go
+      fate = 'captured';
+      this.captureGen(L, wSt.faction, W);
+    } else if (!fleeTo) {
+      fate = 'captured';
+      this.captureGen(L, wSt.faction, W);
+    } else {
+      fate = 'captured';
+      this.captureGen(L, wSt.faction, W);
+    }
+    // reputation: a feared lord's foes may choose death over capture; a merciful lord's may surrender
+    const rp = s.rep || REP0;
+    if (wSt.faction === s.player && !lRuler && !r.fate) {
+      if (fate === 'captured' && !this.storyOfficer(L) && chance(rp.dread / 170)) {
+        s.gens[L].status = 'dead'; s.gens[L].captor = null; s.gens[L].city = null;
+        fate = 'defiant';
+      } else if (fate === 'fled' && chance(rp.virtue / 350)) {
+        this.captureGen(L, wSt.faction, W);
+        fate = 'surrendered';
+      }
+    }
+    const res = { e, r, W, L, fate, lines, cityTaken: false, nextDefender: null };
+    if (fate === 'defiant') lines.push({ t: `${GEN[L].name} chose death in battle rather than face your executioners!`, c: 'bad' });
+    if (fate === 'surrendered') { lines.push({ t: `Trusting your mercy, ${GEN[L].name} lays down arms and surrenders!`, c: 'good' }); s.stats.captured++; }
+    if (fate === 'slain') lines.push({ t: `${GEN[L].name} has fallen in battle!`, c: wSt.faction === s.player ? 'good' : 'bad' });
+    else if (fate === 'captured') {
+      lines.push({ t: `${GEN[L].name} was captured by ${fac(wSt.faction).name}!`, c: wSt.faction === s.player ? 'good' : 'bad' });
+      if (wSt.faction === s.player) s.stats.captured++;
+    } else if (fate === 'fled') lines.push({ t: `${GEN[L].name} fled to ${CITY[fleeTo].name}.`, c: '' });
+    // siege continuation
+    if (e.kind === 'siege') {
+      if (r.winner === 0) {
+        const nd = this.bestDefender(e.city, W);
+        if (nd) {
+          res.nextDefender = nd;
+        } else {
+          this.capture(e.city, wSt.faction, W);
+          const a = this.armyOf(W);
+          if (a) this.garrison(a, e.city);
+          res.cityTaken = true;
+          lines.push({ t: `${CITY[e.city].name} falls to ${fac(wSt.faction).name}!`, c: wSt.faction === s.player ? 'good' : 'bad' });
+        }
+      } else {
+        // attacker repelled -> fled handled; if attacker survived as winner? n/a
+      }
+    } else {
+      // field: winner continues marching
+    }
+    this.emit('log', this.describe(res), involves ? (wSt.faction === s.player ? 'good' : 'bad') : '', wSt.faction);
+    this.emit('battle', res);
+    this.checkFactions();
+    return res;
+  }
+
+  describe(res) {
+    const { e, W, L } = res;
+    const wn = GEN[W].name, ln = GEN[L].name;
+    if (e.kind === 'siege') {
+      if (res.cityTaken) return `${wn} took ${CITY[e.city].name} from ${fac(e.defFac).name}.`;
+      if (res.W === e.def) return `${wn} repelled ${ln} at ${CITY[e.city].name}.`;
+      return `${wn} defeated ${ln} at ${CITY[e.city].name}.`;
+    }
+    return `${wn} defeated ${ln} in the field.`;
+  }
+
+  // continue siege with next defender (AI or after player choice)
+  continueSiege(prev) {
+    const e = { kind: 'siege', att: prev.W, city: prev.e.city, armyA: this.armyOf(prev.W)?.id };
+    this.encounter(e);
+  }
+
+  nearestOwnCity(genId, exclude) {
+    const st = this.s.gens[genId];
+    const f = st.faction;
+    const own = this.citiesOf(f).filter((c) => c !== exclude);
+    if (!own.length) return null;
+    let from = st.city;
+    const a = this.armyOf(genId);
+    if (a) from = a.path[a.t > 0.5 ? a.i + 1 : a.i];
+    if (!from) return own[0];
+    const C = CITY[from];
+    own.sort((x, y) => Math.hypot(CITY[x].lon - C.lon, CITY[x].lat - C.lat) - Math.hypot(CITY[y].lon - C.lon, CITY[y].lat - C.lat));
+    return own[0];
+  }
+
+  // `by`: the officer who took them, remembered when the captor is the player
+  captureGen(id, captor, by) {
+    const st = this.s.gens[id];
+    this.removeArmy(id);
+    st.status = 'captive';
+    st.captor = captor;
+    st.city = null;
+    delete st.vouched;
+    if (captor === this.s.player) { st.caught = (st.caught || 0) + 1; st.beatBy = by || null; }
+  }
+
+  capture(c, f, byGen) {
+    const s = this.s;
+    const old = s.cities[c].owner;
+    s.cities[c].owner = f;
+    s.cities[c].fort = Math.max(1, s.cities[c].fort - 1);
+    if (f === s.player) {
+      const pl = plunder(CITY[c], s.cities[c]);
+      s.gold += pl.gold; s.food += pl.food;
+      this.emit('log', `${CITY[c].name}'s stores are yours: +${pl.gold} gold, +${pl.food} food.`, 'good', f);
+    }
+    // any remaining garrison of old owner flees / captured
+    for (const id of Object.keys(s.gens)) {
+      const st = s.gens[id];
+      if (st.status === 'active' && st.city === c && st.faction !== f) {
+        const to = this.nearestOwnCity(id, c);
+        if (to) st.city = to; else this.captureGen(id, f);
+      }
+    }
+    this.supply();
+    this.emit('city', c, old, f, byGen);
+    if (old) this.checkFactions();
+  }
+
+  checkFactions() {
+    const s = this.s;
+    if (C.scenario) this.checkObjectives();
+    for (const f of Object.keys(s.facs)) {
+      if (!s.facs[f].alive) continue;
+      if (this.citiesOf(f).length === 0) {
+        s.facs[f].alive = false;
+        // remaining officers scatter or are taken
+        for (const id of Object.keys(s.gens)) {
+          const st = s.gens[id];
+          if (st.faction !== f || st.status !== 'active') continue;
+          this.removeArmy(id);
+          st.status = 'hidden';
+          st.faction = null;
+          st.city = pick(C.CITIES).id;
+        }
+        // captives held by fallen faction are freed as wanderers
+        for (const id of this.captivesOf(f)) {
+          const st = s.gens[id];
+          st.status = 'hidden';
+          st.faction = null;
+          st.captor = null;
+          st.city = pick(C.CITIES).id;
+        }
+        this.emit('fall', f);
+        if (f === s.player && !s.over) { s.over = 'defeat'; this.emit('over', 'defeat'); }
+      }
+    }
+    if (C.scenario) this.checkObjectives();
+    else if (!s.over && Object.values(s.cities).every((c) => c.owner === s.player)) {
+      s.over = 'victory';
+      this.emit('over', 'victory');
+    }
+  }
+
+  // Scenario win/lose conditions: win = all satisfied, lose = any satisfied.
+  objectiveMet(o) {
+    const s = this.s;
+    switch (o.type) {
+      case 'capture': return s.cities[o.city]?.owner === s.player;
+      case 'hold': return s.cities[o.city]?.owner === s.player;
+      case 'lose_city': return s.cities[o.city]?.owner !== s.player;
+      case 'lose_all': return (o.cities || []).every((c) => s.cities[c]?.owner !== s.player); // every listed city lost
+      case 'captured': return ['captive', 'dead'].includes(s.gens[o.officer]?.status);
+      case 'deadline': return s.week > o.week;
+      case 'flag': return !!s.flags[o.flag];
+      case 'faction_fallen': return !s.facs[o.faction]?.alive;
+      default: return false;
+    }
+  }
+  checkObjectives() {
+    const s = this.s;
+    const ob = C.scenario?.objectives;
+    if (!ob || s.over) return;
+    const lost = (ob.lose || []).find((o) => this.objectiveMet(o));
+    if (lost) { s.over = 'defeat'; s.overText = lost.text || ''; this.emit('over', 'defeat'); return; }
+    if ((ob.win || []).length && ob.win.every((o) => this.objectiveMet(o))) { s.over = 'victory'; s.overText = ''; this.emit('over', 'victory'); }
+  }
+
+  addXp(id, xp) {
+    const st = this.s.gens[id];
+    st.xp += xp;
+    let need = 80 + st.lv * 30;
+    while (st.xp >= need && st.lv < 40) {
+      st.xp -= need;
+      st.lv++;
+      need = 80 + st.lv * 30;
+    }
+  }
+
+  // ---------- week ----------
+  newWeek() {
+    const s = this.s;
+    s.week++;
+    if ((s.week - 1) % 48 === 0) s.year++;
+    // the realm's ledger: taxes and harvest come in, the soldiers eat
+    this.supply();
+    const ec = this.economy();
+    s.gold += ec.gold;
+    s.food += ec.net;
+    const hungry = s.food < 0;
+    if (hungry) s.food = 0;
+    s.hungry = hungry ? (s.hungry || 0) + 1 : 0;
+    s.gold = Math.round(s.gold); s.food = Math.round(s.food);
+    // recovery: officers resting in a city of their own get men back at that city's rate (a famine slows it for all)
+    const famine = s.famine && s.week <= s.famine.until ? s.famine : null;
+    for (const id of Object.keys(s.gens)) {
+      const st = s.gens[id];
+      if (st.status !== 'active') continue;
+      const mx = maxTroops(GEN[id], st);
+      const mine = st.faction === s.player;
+      if (mine && hungry) st.troops = Math.max(0, Math.round(st.troops * (1 - HUNGER_DESERT)));
+      if (st.city && s.cities[st.city].owner === st.faction) {
+        if (s.cut[st.city]) st.troops = Math.max(0, Math.round(st.troops * (1 - CUT_DESERT)));
+        else if (!(mine && hungry)) st.troops = Math.min(mx, st.troops + mx * recruitOf(CITY[st.city], this.isCapital(st.city)) * (mine ? 1 : this.difficulty?.enemyRecruit ?? 1) * (famine?.recovery ?? 1));
+        st.hp = genStats(GEN[id], st).maxhp;
+      } else st.hp = Math.min(genStats(GEN[id], st).maxhp, st.hp + 100);
+    }
+    this.emit('econ', { ...ec, hungry });
+    this.courtWeek();
+    this.aiWeek();
+    s.orders = Math.max(0, Math.min(12, (s.orders || 0) + 2 + Math.floor(this.citiesOf(s.player).length / 4) + (famine?.orders ?? 0)));
+    this.emit('week', s.week);
+    this.save();
+  }
+
+  // ---------- supply lines and the ledger ----------
+  // A city is supplied when a chain of friendly cities (its own side's or an ally's) links it by road to its
+  // side's capital. One that is cut off yields nothing, gets no replacements and loses men every week.
+  supply(quiet = false) {
+    const s = this.s, cut = {};
+    for (const f of Object.keys(s.facs)) {
+      const own = this.citiesOf(f);
+      if (!own.length) continue;
+      const cap = C.FACTIONS[f]?.capital;
+      const src = own.includes(cap) ? cap : [...own].sort((a, b) => (s.cities[b].farm + s.cities[b].market + CITY[b].size) - (s.cities[a].farm + s.cities[a].market + CITY[a].size))[0];
+      const seen = new Set([src]), q = [src];
+      while (q.length) for (const n of ADJ[q.shift()]) if (!seen.has(n) && this.friendly(s.cities[n].owner, f)) { seen.add(n); q.push(n); }
+      for (const c of own) if (!seen.has(c)) cut[c] = true;
+    }
+    const was = s.cut || {};
+    s.cut = cut;
+    if (!quiet) for (const c of Object.keys(cut)) if (!was[c]) this.emit('log', `${CITY[c].name} is cut off from supply!`, s.cities[c].owner === s.player ? 'bad' : 'good', s.cities[c].owner);
+    return cut;
+  }
+  // What one city gives each week (nothing when cut off) and how fast armies recover there.
+  cityYield(c) {
+    const cs = this.s.cities[c], cut = !!this.s.cut?.[c], cap = this.isCapital(c);
+    return { gold: cut ? 0 : goldOf(cs, cap), food: cut ? 0 : foodOf(cs), recruit: cut ? 0 : recruitOf(CITY[c], cap), cut, role: roleOf(CITY[c]) };
+  }
+  // The player's weekly ledger: income by city, what the soldiers eat (double on the march), and the balance.
+  economy() {
+    const s = this.s, p = s.player;
+    let gold = 0, food = 0, home = 0, field = 0;
+    for (const c of this.citiesOf(p)) { const y = this.cityYield(c); gold += y.gold; food += y.food; }
+    for (const id of this.gensOf(p)) {
+      const st = s.gens[id];
+      if (st.city && s.cities[st.city].owner === p) home += st.troops; else field += st.troops;
+    }
+    const upkeep = Math.round(home * UPKEEP + field * UPKEEP * FIELD_UPKEEP);
+    return { gold, food, upkeep, home: Math.round(home), field: Math.round(field), net: food - upkeep };
+  }
+  // Is this officer's army going hungry in this battle? The player's when the stores are empty, anyone's when
+  // defending a city that is cut off.
+  starving(id, e) {
+    const s = this.s, st = s.gens[id];
+    if (st.faction === s.player && s.hungry > 0) return true;
+    return e?.kind === 'siege' && id === e.def && !!s.cut?.[e.city];
+  }
+  pay(n) { if (this.s.gold < n) return false; this.s.gold -= n; return true; }
+
+  // ---------- domestic actions (player) ----------
+  canAct() { return this.s.orders > 0; }
+  spend() { this.s.orders = Math.max(0, this.s.orders - 1); }
+  // 築 Build: raise a city's walls, farms or markets by one level.
+  buildInfo(c, kind) {
+    const cs = this.s.cities[c], lv = cs[kind], max = kind === 'fort' ? 5 : devCap(CITY[c], kind);
+    return { lv, max, cost: buildCost(kind, lv), full: lv >= max };
+  }
+  actBuild(c, kind) {
+    if (kind === 'fort') return this.actFortify(c);
+    if (!this.canAct()) return NO_ORDERS();
+    const cs = this.s.cities[c], b = this.buildInfo(c, kind);
+    const what = kind === 'farm' ? 'farms' : 'markets';
+    if (b.full) return { ok: false, msg: `${CITY[c].name}'s ${what} cannot grow any further.` };
+    if (!this.pay(b.cost)) return NO_GOLD(b.cost);
+    const before = this.cityYield(c);
+    cs[kind]++;
+    this.spend();
+    const after = this.cityYield(c);
+    return { ok: true, city: c, kind, from: b.lv, to: cs[kind], cost: b.cost, before, after,
+      msg: kind === 'farm' ? `New fields are cleared at ${CITY[c].name}: food +${after.food - before.food} a week.` : `New stalls open at ${CITY[c].name}: gold +${after.gold - before.gold} a week.` };
+  }
+  // 徵 Conscript: pay gold to fill the ranks of every officer resting in a city at once.
+  conscriptInfo(c) {
+    const s = this.s;
+    // one levy fills LEVY_SHARE of each officer's missing men: a push, not a full refill
+    const list = this.gensIn(c, s.player).map((id) => ({ id, from: Math.round(s.gens[id].troops), cap: this.maxTroops(id) })).filter((x) => x.from < x.cap);
+    for (const x of list) x.want = Math.ceil((x.cap - x.from) * LEVY_SHARE);
+    const need = list.reduce((a, x) => a + x.want, 0);
+    return { list, need, cost: Math.ceil(need * CONSCRIPT_GOLD), cut: !!s.cut?.[c] };
+  }
+  actConscript(c) {
+    if (!this.canAct()) return NO_ORDERS();
+    const s = this.s, info = this.conscriptInfo(c);
+    if (info.cut) return { ok: false, msg: `${CITY[c].name} is cut off: no recruits can reach it.` };
+    if (!info.need) return { ok: false, msg: `Every officer in ${CITY[c].name} is at full strength.` };
+    const cost = Math.min(info.cost, Math.floor(s.gold));
+    if (cost < 5) return NO_GOLD(Math.min(info.cost, 5));
+    let men = Math.min(info.need, Math.floor(cost / CONSCRIPT_GOLD));
+    s.gold -= cost;
+    this.spend();
+    const k = men / info.need;
+    const vol = info.list.map((x) => {
+      const add = Math.min(x.want, Math.round(x.want * k));
+      s.gens[x.id].troops = x.from + add;
+      return { id: x.id, from: x.from, to: x.from + add, cap: x.cap };
+    });
+    men = vol.reduce((a, v) => a + v.to - v.from, 0);
+    return { ok: true, city: c, vol, cost, men, msg: `${men} men are levied at ${CITY[c].name} for ${cost} gold.` };
+  }
+  // 易 Trade: grain for gold or gold for grain at the market's price. Needs no order.
+  actTrade(kind) {
+    const s = this.s, t = TRADE[kind];
+    if (!t) return { ok: false, msg: 'No such trade.' };
+    if (s.gold + t.gold < 0) return NO_GOLD(-t.gold);
+    if (s.food + t.food < 0) return { ok: false, msg: `Not enough food: that takes ${-t.food}.` };
+    s.gold += t.gold; s.food += t.food;
+    return { ok: true, kind, msg: kind === 'buy' ? `Grain carts roll in: +${t.food} food for ${-t.gold} gold.` : `Grain is sold at market: +${t.gold} gold for ${-t.food} food.` };
+  }
+  actFortify(c) {
+    if (!this.canAct()) return NO_ORDERS();
+    const cs = this.s.cities[c];
+    if (cs.fort >= 5) return { ok: false, msg: `${CITY[c].name}'s walls are already at full strength.` };
+    const cost = buildCost('fort', cs.fort);
+    if (!this.pay(cost)) return NO_GOLD(cost);
+    const from = cs.fort;
+    cs.fort++;
+    this.spend();
+    // the work crews also mend the garrison: officers stationed here recover their wounds
+    const healed = this.gensIn(c).filter((id) => this.s.gens[id].faction === this.s.player);
+    for (const id of healed) this.s.gens[id].hp = genStats(GEN[id], this.s.gens[id]).maxhp;
+    return { ok: true, city: c, kind: 'fort', cost, from, to: cs.fort, healed, msg: `${CITY[c].name}'s walls rise to ${'★'.repeat(cs.fort)} (siege defence +${Math.round(cs.fort * WALL_DEF * 100)}%).` };
+  }
+  actSearch(c) {
+    if (!this.canAct()) return NO_ORDERS();
+    this.spend();
+    const s = this.s;
+    const hidden = Object.keys(s.gens).filter((id) => s.gens[id].status === 'hidden' && s.gens[id].city === c);
+    const sure = hidden.find((id) => GEN[id].find === 'always');
+    if (sure || (hidden.length && chance(0.7))) {
+      const id = sure || pick(hidden);
+      return { ok: true, found: id, msg: `In ${CITY[c].name} you meet ${GEN[id].name}.` };
+    }
+    // what a search turns up depends on the place: traders bring curios to a market, recruits gather at a garrison town
+    const role = roleId(CITY[c]);
+    if (chance(role === 'market' || role === 'metro' ? 0.45 : 0.3)) {
+      const owned = new Set([...s.treasury, ...Object.values(s.gens).flatMap((st) => st.items || [])]);
+      const left = C.ITEMS.filter((it) => !owned.has(it.id));
+      if (left.length) {
+        const it = pick(left);
+        s.treasury.push(it.id);
+        return { ok: true, item: it.id, msg: `Your agents uncover a treasure: ${it.name}!` };
+      }
+    }
+    // volunteers answer the call: officers stationed here gain troops
+    const here = this.gensIn(c).filter((id) => s.gens[id].faction === s.player && s.gens[id].troops < maxTroops(GEN[id], s.gens[id]));
+    if (here.length && !s.cut?.[c] && chance(role === 'barracks' ? 0.85 : role === 'gate' ? 0.3 : 0.55)) {
+      const vol = here.map((id) => {
+        const st = s.gens[id], cap = maxTroops(GEN[id], st), from = st.troops;
+        st.troops = Math.min(cap, st.troops + Math.max(4, Math.round(cap * 0.3)));
+        return { id, from, to: st.troops, cap };
+      });
+      return { ok: true, vol, msg: `Volunteers in ${CITY[c].name} flock to your banner: ${vol.map((v) => `${GEN[v.id].name} +${v.to - v.from}`).join(', ')} troops.` };
+    }
+    const rumors = Object.keys(s.gens).filter((id) => s.gens[id].status === 'hidden');
+    if (rumors.length && chance(0.6)) {
+      const id = pick(rumors);
+      return { ok: true, rumour: id, msg: `Nothing found. Rumour says ${GEN[id].name} wanders near ${CITY[s.gens[id].city].name}.` };
+    }
+    return { ok: true, msg: `The search of ${CITY[c].name} turns up nothing.` };
+  }
+  recruitFound(id, c) {
+    const st = this.s.gens[id];
+    const g = GEN[id];
+    // a story event may already have brought them in (Xu Chu at Qiao): nothing more to do
+    if (st.status === 'active' && st.faction === this.s.player) return { ok: true, already: true, msg: `${g.name} already serves you.` };
+    const { p: ch, why } = this.inviteOdds(id);
+    if (chance(ch)) {
+      st.status = 'active';
+      st.faction = this.s.player;
+      st.city = c;
+      st.loyalty = 70;
+      st.troops = Math.round(maxTroops(g, st) * 0.5);
+      return { ok: true, msg: `${g.name} swears loyalty to you!` };
+    }
+    return { ok: false, why, msg: why === 'dread' ? `${g.name} will not serve a lord with your name for cruelty.` : why === 'blood' ? `${g.name} will never serve you.` : `${g.name} declines to serve… for now.` };
+  }
+  // The chance an officer found by a search accepts. A stranger knows the player only by reputation, so Virtue
+  // draws the honourable and the gentle, Dread drives them off and pulls in those who follow strength.
+  inviteOdds(id) {
+    const s = this.s, st = s.gens[id], rp = s.rep, n = nature(GEN[id]);
+    let p = 0.55 + (this.stats(C.FACTIONS[s.player].ruler)?.lead || 80) / 400, why = null;
+    if (n === 'righteous' || n === 'kind') { p += (rp.virtue - 20) * 0.004 - rp.dread * 0.007; if (rp.dread >= 35 && rp.dread > rp.virtue) why = 'dread'; }
+    else if (n === 'proud') { if (face(rp) === 'dread') { p -= 0.15; why = 'dread'; } else if (rp.virtue >= 40) p += 0.05; else why = 'proud'; }
+    else if (n === 'fickle' || n === 'craven') p += rp.dread * 0.002;
+    if (st.owes === s.player) p += 0.15;
+    if (closeTo(id).some((x) => s.gens[x]?.status === 'active' && s.gens[x].faction === s.player)) p += 0.15;
+    p = clamp(p, 0.1, 0.97);
+    if (st.blood) { p = 0; why = 'blood'; }
+    return { p, why };
+  }
+  actReward(id) {
+    if (!this.canAct()) return NO_ORDERS();
+    if (!this.pay(REWARD_GOLD)) return NO_GOLD(REWARD_GOLD);
+    const st = this.s.gens[id], g = GEN[id];
+    const from = { loyalty: Math.round(st.loyalty), cap: maxTroops(g, st), troops: Math.round(st.troops) };
+    st.medals = (st.medals || 0) + 1;
+    st.loyalty = Math.min(100, st.loyalty + 15);
+    // the men who come with the wider command; filling the rest of the ranks is the levy's work
+    st.troops = Math.min(maxTroops(g, st), Math.round(st.troops) + (maxTroops(g, st) - from.cap));
+    this.spend();
+    // the others notice who is honoured: a little envy among the rest of the court
+    const others = this.gensOf(this.s.player).filter((x) => x !== id && !this.isRuler(x));
+    const envious = others.length >= 3 && chance(0.35) ? pick(others) : null;
+    if (envious) this.s.gens[envious].loyalty = Math.max(0, this.s.gens[envious].loyalty - 3);
+    return { ok: true, id, from, to: { loyalty: Math.round(st.loyalty), cap: maxTroops(g, st), troops: st.troops }, medals: st.medals, envious,
+      msg: `${g.name} receives a medal of honour. Loyalty ${from.loyalty}→${Math.round(st.loyalty)}, command ${from.cap}→${maxTroops(g, st)} troops.` };
+  }
+  actTrain(id) {
+    if (!this.canAct()) return NO_ORDERS();
+    const st = this.s.gens[id], g = GEN[id];
+    const lv0 = st.lv, xp0 = st.xp, need0 = 80 + lv0 * 30, hp0 = genStats(g, st).maxhp, cap0 = maxTroops(g, st);
+    // a garrison town has the yards and the veterans: drill there teaches half as much again
+    const yard = st.city && roleId(CITY[st.city]) === 'barracks' && this.s.cities[st.city].owner === st.faction;
+    this.addXp(id, (60 + st.lv * 25) * (yard ? 1.5 : 1));
+    st.drilled = true;
+    this.spend();
+    const up = st.lv > lv0;
+    if (up) st.hp = genStats(g, st).maxhp;
+    return { ok: true, id, lv0, lv: st.lv, xp0, need0, xp: st.xp, need: 80 + st.lv * 30, hp0, hp: genStats(g, st).maxhp, cap0, cap: maxTroops(g, st),
+      msg: `${g.name} drills the troops${up ? ` and reaches level ${st.lv}` : ''}. Drilled: +${Math.round((DRILL - 1) * 100)}% troop attack next battle.` };
+  }
+  // 宴 Banquet: every officer's loyalty rises, the wounded recover; the least loyal are moved most
+  actBanquet() {
+    if (!this.canAct()) return NO_ORDERS();
+    if (!this.pay(BANQUET_GOLD)) return NO_GOLD(BANQUET_GOLD);
+    const s = this.s;
+    this.spend();
+    const list = this.gensOf(s.player).filter((id) => !this.isRuler(id)).map((id) => {
+      const st = s.gens[id], from = Math.round(st.loyalty);
+      st.loyalty = Math.min(100, st.loyalty + (st.loyalty < 50 ? 10 : 5));
+      st.hp = genStats(GEN[id], st).maxhp;
+      return { id, from, to: Math.round(st.loyalty) };
+    });
+    return { ok: true, list, msg: `A great banquet is held. Your officers' loyalty rises.` };
+  }
+  actRecruit(id) {
+    const s = this.s;
+    const st = s.gens[id];
+    const g = GEN[id];
+    this.spend();
+    if (C.FACTIONS[g.faction]?.ruler === id && s.facs[g.faction]?.alive) return { ok: false, msg: `${g.name} is a lord and will never kneel.` };
+    const ch = clamp(0.75 - (st.loyalty - 50) / 120 + (st.faction && !s.facs[st.faction]?.alive ? 0.25 : 0), 0.15, 0.95);
+    if (chance(ch)) {
+      st.status = 'active';
+      st.faction = s.player;
+      st.captor = null;
+      st.city = C.FACTIONS[s.player].capital in s.cities && s.cities[C.FACTIONS[s.player].capital].owner === s.player ? C.FACTIONS[s.player].capital : this.citiesOf(s.player)[0];
+      st.loyalty = 60;
+      st.hp = genStats(g, st).maxhp;
+      st.troops = Math.round(maxTroops(g, st) * 0.4);
+      return { ok: true, msg: `${g.name} joins your cause!` };
+    }
+    st.loyalty = Math.max(0, st.loyalty - 12);
+    return { ok: false, msg: `${g.name} refuses: “${pick(['I serve only one lord.', 'Do your worst.', 'Never!', 'Not yet…'])}”` };
+  }
+  // Set a captive free. What it earns depends on who they are: see keepsDebt and releaseRep in js/court.js.
+  // A captive of the right nature who has been spared twice already will not leave: { yields: true } is returned
+  // and nothing changes until applyJoin.
+  actRelease(id) {
+    const s = this.s;
+    const st = s.gens[id];
+    const c = this.courtCtx(id);
+    if (c.yields) return { ok: true, yields: true, c };
+    const f = st.faction;
+    st.captor = null;
+    delete st.vouched;
+    if (f && s.facs[f]?.alive) {
+      st.status = 'active';
+      st.city = C.FACTIONS[f] && s.cities[C.FACTIONS[f].capital]?.owner === f ? C.FACTIONS[f].capital : this.citiesOf(f)[0];
+      st.troops = 10;
+    } else {
+      st.status = 'hidden';
+      st.faction = null;
+      st.city = pick(C.CITIES).id;
+    }
+    const debt = keepsDebt(c);
+    if (debt) st.owes = s.player;
+    st.spared = (st.spared || 0) + 1;
+    const r = releaseRep(c);
+    s.rep.virtue = clamp(s.rep.virtue + r.virtue, 0, 100);
+    s.rep.dread = clamp(s.rep.dread + r.dread, 0, 100);
+    s.rep.released++;
+    this.courtRecord('released', id, debt);
+    const tail = c.blood ? 'The blood between you is not forgotten.' : debt ? 'A debt is owed.' : c.nature === 'fickle' ? 'It will be forgotten by morning.' : 'It is not counted a debt… yet.';
+    return { ok: true, debt, rep: r, msg: `${GEN[id].name} is released. 仁 Virtue +${r.virtue}. ${tail}` };
+  }
+  equip(itemId, genId) {
+    const s = this.s;
+    s.treasury = s.treasury.filter((x) => x !== itemId);
+    const st = s.gens[genId];
+    st.items.push(itemId);
+    st.bonus = gearBonus(st);
+    return { ok: true, id: genId, item: itemId, msg: `${GEN[genId].name} now bears the ${ITEM[itemId].name}.` };
+  }
+  setType(genId, type) {
+    const st = this.s.gens[genId];
+    if (!GEN[genId].troops.includes(type) || st.type === type) return;
+    const k = st.troops / Math.max(1, maxTroops(GEN[genId], st));
+    st.type = type;
+    st.troops = Math.round(maxTroops(GEN[genId], st) * k);
+  }
+
+  // Officers a chapter's events or objectives mention by name are never killed by the reputation rules.
+  storyOfficer(id) {
+    if (!C.scenario) return false;
+    if (this._storyFor !== C.scenario) { this._storyFor = C.scenario; this._storyTxt = JSON.stringify([C.scenario.events, C.scenario.objectives]) || ''; }
+    return this._storyTxt.includes(`"${id}"`);
+  }
+
+  // ---------- the court: captives, reputation, loyalty ----------
+  lord(f = this.s.player) { return GEN[C.FACTIONS[f]?.ruler]; }
+  advisorFor(exclude) {
+    const p = this.s.player;
+    return this.gensOf(p).filter((id) => id !== exclude && !this.isRuler(id)).sort((a, b) => GEN[b].int - GEN[a].int)[0] || null;
+  }
+  // Everything the court needs to know about a captive: their nature, the player's face, and what lies between
+  // them. Read by the line pickers and the odds in js/court.js.
+  courtCtx(id) {
+    const s = this.s, p = s.player, st = s.gens[id], g = GEN[id], lord = this.lord();
+    const F = st.faction ? C.FACTIONS[st.faction] : null;
+    const oldAlive = !!(st.faction && s.facs[st.faction]?.alive);
+    const oldLord = F?.ruler && F.ruler !== id ? F.ruler : null;
+    const lordOfOld = (F?.ruler === id || C.FACTIONS[g.faction]?.ruler === id) && oldAlive;
+    const serves = (x) => s.gens[x]?.status === 'active' && s.gens[x].faction === p && s.gens[x].feign == null && !this.isRuler(x);
+    const rank = { sworn: 5, kin: 4, liege: 3, retainer: 3, friend: 2 };
+    const dear = closeTo(id).filter((x) => s.gens[x]).sort((a, b) => rank[bond(id, b)] - rank[bond(id, a)]);
+    const friend = dear.find(serves) || null;
+    // the one this captive follows: a sworn brother, kin or chosen lord who has not come over to the player
+    const follows = (x) => ['sworn', 'kin', 'liege'].includes(bond(id, x)) && !serves(x) && s.gens[x].faction !== p
+      && (s.gens[x].status === 'active' || (s.gens[x].status === 'captive' && s.gens[x].captor === p));
+    const bound = lordOfOld ? null : dear.find(follows) || null;
+    const blood = st.blood && GEN[st.blood] ? st.blood : null;
+    const by = st.beatBy && serves(st.beatBy) ? st.beatBy : null;
+    const vouch = st.vouched && serves(st.vouched) ? st.vouched : null;
+    const c = {
+      id, g, st, lord, rep: s.rep, face: face(s.rep), nature: nature(g), lordNature: nature(lord),
+      oldAlive, oldLord, lordOfOld, tyrant: isTyrant(id), oldTyrant: !!(oldAlive && oldLord && isTyrant(oldLord)),
+      owes: st.owes === p, storyOdds: s.odds?.[id] || 0, traitor: st.betrayed === p, caught: st.caught || 1, spared: st.spared || 0,
+      friend, friendBond: friend ? bond(id, friend) : null, bound, boundHere: !!bound && s.gens[bound].status === 'captive',
+      blood, by, vouched: vouch, grudge: bond(id, lord.id) === 'grudge', admired: bond(lord.id, id) === 'admire',
+      n: {
+        name: g.name, old: F?.name || 'my old master', lord: lord.name,
+        friend: friend ? GEN[friend].name : '', fw: friend ? bondWord(id, friend) : '', bound: bound ? GEN[bound].name : '',
+        dead: blood ? GEN[blood].name : '', by: by ? GEN[by].name : '', vouch: vouch ? GEN[vouch].name : '',
+      },
+    };
+    c.unworthy = c.nature === 'proud' && charisma(lord) < 75 && c.face !== 'virtue';
+    c.keepsDebt = keepsDebt(c);
+    c.odds = persuadeOdds(c);
+    c.yields = c.odds.yields;
+    return c;
+  }
+  persuadeInfo(id) {
+    const c = this.courtCtx(id);
+    return { c, lordOfOld: c.lordOfOld, ...c.odds };
+  }
+  // Decide the outcome of a persuasion (spends an order). Nothing changes until applyJoin/applyRefuse.
+  persuade(id) {
+    const g = GEN[id], info = this.persuadeInfo(id);
+    this.spend();
+    if (info.lordOfOld) return { agree: false, lordOfOld: true };
+    const agree = chance(info.p);
+    const feigned = agree && chance(info.feign);
+    const adv = this.advisorFor(id);
+    const warn = !!adv && (feigned ? chance(clamp(0.3 + (GEN[adv].int - g.int) / 80, 0.1, 0.9)) : agree && !info.yields && chance(0.08));
+    return { agree, feigned, warn, advisor: adv, yields: agree && info.yields };
+  }
+  // how: 'yield' (spared three times), 'plea' (begged at the block), or nothing for a plain oath
+  // The court writes its own Annals (docs/STORY_ENGINE.md §7) and tells the event engine ('court' trigger).
+  courtRecord(kind, id, extra = '') {
+    const s = this.s, lord = GEN[C.FACTIONS[s.player]?.ruler]?.name || 'The lord', name = GEN[id]?.name || id;
+    const text = kind === 'executed' ? `${lord} put ${name} to death.` : kind === 'released' ? `${lord} released ${name}${extra ? `, and ${name} did not forget it` : ''}.` : `${name} swore an oath to ${lord}.`;
+    if (C.scenario) addAnnal(C.scenario.path, text, s.year);
+    this.emit('court', kind, id);
+  }
+  applyJoin(id, feigned, how) {
+    const s = this.s, st = s.gens[id], g = GEN[id];
+    const friendHere = !!this.courtCtx(id).friend;
+    st.prevFaction = st.faction;
+    st.status = 'active';
+    st.faction = s.player;
+    st.captor = null;
+    st.city = C.FACTIONS[s.player].capital in s.cities && s.cities[C.FACTIONS[s.player].capital].owner === s.player ? C.FACTIONS[s.player].capital : this.citiesOf(s.player)[0];
+    st.loyalty = how === 'yield' ? 85 : how === 'plea' ? 45 : (feigned ? 70 : 60) + (friendHere && !feigned ? 10 : 0);
+    st.hp = genStats(g, st).maxhp;
+    st.troops = Math.round(maxTroops(g, st) * 0.4);
+    st.joined = how === 'yield' ? 'yield' : 'captive';
+    delete st.vouched;
+    if (feigned) st.feign = 1 + Math.floor(Math.random() * 3); else delete st.feign;
+    s.rep.virtue = Math.min(100, s.rep.virtue + (how === 'yield' ? 4 : how === 'plea' ? 0 : 2));
+    if (how === 'plea') s.rep.dread = Math.min(100, s.rep.dread + 3);
+    this.emit('roster');
+    this.courtRecord('joined', id);
+  }
+  // The axe is raised: does the captive beg, and does someone dear to them step forward?
+  executeScene(id) {
+    const c = this.courtCtx(id);
+    return { c, begs: begs(c), pleader: c.friend, advisor: this.advisorFor(c.friend) };
+  }
+  // The lord heeds a plea: the captive goes back to the cells, and the one who spoke up stands surety.
+  heedPlea(id, pleader) {
+    const s = this.s, st = s.gens[id];
+    st.vouched = pleader;
+    st.loyalty = Math.max(0, st.loyalty - 10);
+    s.gens[pleader].loyalty = clamp(s.gens[pleader].loyalty + 10, 0, 100);
+    s.rep.virtue = Math.min(100, s.rep.virtue + 2);
+    this.emit('roster');
+  }
+  // A captive who begged at the block is taken into service. Oaths sworn in terror are often false.
+  acceptPlea(id) {
+    const n = nature(GEN[id]);
+    const feigned = chance(n === 'fickle' ? 0.5 : n === 'craven' ? 0.15 : 0.3);
+    this.applyJoin(id, feigned, 'plea');
+    return { feigned };
+  }
+  applyRefuse(id) { const st = this.s.gens[id]; st.loyalty = Math.max(0, st.loyalty - 12); }
+  // opts.begged: the captive pleaded for life and was refused. opts.denied: an officer who pleaded and was refused.
+  actExecute(id, opts = {}) {
+    const s = this.s, p = s.player, st = s.gens[id];
+    const c = this.courtCtx(id);
+    st.status = 'dead'; st.captor = null; st.city = null; delete st.feign; delete st.vouched;
+    const r = executeRep(c, opts);
+    s.rep.dread = clamp(s.rep.dread + r.dread, 0, 100);
+    s.rep.virtue = clamp(s.rep.virtue + r.virtue, 0, 100);
+    s.rep.executed++;
+    // everyone dear to the dead remembers whose order it was
+    const mourners = [];
+    for (const x of closeTo(id)) {
+      const sx = s.gens[x];
+      if (!sx || sx.status === 'dead') continue;
+      sx.blood = id;
+      delete sx.owes;
+      if (sx.faction !== p && sx.status === 'active') mourners.push(x);
+    }
+    // two of your officers speak: first anyone who was close to the dead, then others
+    const mine = this.gensOf(p).filter((x) => !this.isRuler(x) && s.gens[x].feign == null);
+    const near = mine.filter((x) => s.gens[x].blood === id);
+    const rest = mine.filter((x) => !near.includes(x) && GEN[x].faction !== GEN[id].faction).sort(() => Math.random() - 0.5);
+    const reactions = [];
+    for (const o of [...near, ...rest].slice(0, Math.max(2, near.length))) {
+      const x = reaction(GEN[o], c, opts);
+      s.gens[o].loyalty = clamp(s.gens[o].loyalty + x.d, 0, 100);
+      // a sworn brother or kinsman does not stay with the lord who gave the order
+      if (x.kind === 'grief' && ['sworn', 'kin'].includes(bond(o, id)) && !this.storyOfficer(o)) s.gens[o].leaving = id;
+      reactions.push({ id: o, ...x });
+    }
+    this.emit('roster');
+    this.courtRecord('executed', id);
+    return { reactions, rep: r, mourners, c };
+  }
+  courtWeek() {
+    const s = this.s, p = s.player, rp = s.rep;
+    rp.dread = Math.max(0, rp.dread - 1);
+    const target = clamp(50 + rp.virtue * 0.35 - Math.max(0, rp.dread - 30) * 0.3, 20, 90);
+    for (const id of this.gensOf(p)) {
+      const st = s.gens[id];
+      if (this.isRuler(id)) continue;
+      st.loyalty += Math.sign(target - st.loyalty);
+      // a false oath comes due
+      if (st.feign != null && --st.feign <= 0) { this.betray(id); continue; }
+      // an officer whose sworn brother or kin the player executed walks out
+      if (st.leaving) {
+        const dead = st.leaving;
+        delete st.leaving;
+        this.removeArmy(id);
+        st.status = 'hidden'; st.faction = null; st.city = pick(C.CITIES).id; st.troops = 10;
+        this.emit('drama', { kind: 'desert', id, why: 'blood', dead });
+        continue;
+      }
+      // officers won from captivity may walk away when their faith runs out
+      if (st.joined === 'captive' && st.loyalty < 30 && chance(0.12)) {
+        this.removeArmy(id);
+        st.status = 'hidden'; st.faction = null; st.city = pick(C.CITIES).id; st.troops = 10;
+        this.emit('drama', { kind: 'desert', id });
+      }
+    }
+  }
+  betray(id) {
+    const s = this.s, st = s.gens[id];
+    const took = Math.round(st.troops * 0.6);
+    this.removeArmy(id);
+    delete st.feign;
+    st.betrayed = s.player;
+    const home = st.prevFaction && s.facs[st.prevFaction]?.alive ? st.prevFaction : null;
+    if (home) { st.faction = home; st.status = 'active'; st.city = this.citiesOf(home)[0]; st.troops = Math.max(10, took); }
+    else { st.faction = null; st.status = 'hidden'; st.city = pick(C.CITIES).id; }
+    s.rep.fooled++;
+    this.emit('drama', { kind: 'betray', id, took, home });
+    this.emit('roster');
+  }
+
+  // ---------- AI ----------
+  aiWeek() {
+    const s = this.s;
+    for (const f of Object.keys(s.facs)) {
+      if (f === s.player || !s.facs[f].alive) continue;
+      const F = C.FACTIONS[f];
+      // domestic
+      for (const id of this.captivesOf(f)) {
+        if (C.FACTIONS[GEN[id].faction]?.ruler === id) continue;
+        // Chronicle chapters never turn the player's story officers; instead they may slip away home.
+        if (C.scenario && s.gens[id].faction === s.player) {
+          const home = this.citiesOf(s.player)[0];
+          if (home && chance(0.15)) {
+            const st = s.gens[id];
+            st.status = 'active'; st.captor = null; st.city = C.FACTIONS[s.player].capital in s.cities && s.cities[C.FACTIONS[s.player].capital].owner === s.player ? C.FACTIONS[s.player].capital : home;
+            st.troops = Math.round(maxTroops(GEN[id], st) * 0.3); st.hp = genStats(GEN[id], st).maxhp;
+            this.emit('log', `${GEN[id].name} escapes from ${F.name} and returns to your camp!`, 'good', s.player);
+            this.emit('roster');
+          }
+          continue;
+        }
+        if (chance(0.25)) {
+          const st = s.gens[id];
+          st.status = 'active'; st.faction = f; st.captor = null; st.city = this.citiesOf(f)[0]; st.troops = 20;
+          this.emit('log', `${GEN[id].name} has joined ${F.name}.`, '', f);
+        }
+      }
+      for (const c of this.citiesOf(f)) if (chance(0.15) && s.cities[c].fort < 4) s.cities[c].fort++;
+      if (chance(0.3)) {
+        const g = pick(this.gensOf(f));
+        if (g) this.addXp(g, 80);
+      }
+      this.aiMilitary(f);
+    }
+  }
+
+  cityPower(c) {
+    return this.gensIn(c).reduce((acc, id) => acc + this.power(id), 0) * (1 + this.s.cities[c].fort * 0.08);
+  }
+
+  aiMilitary(f) {
+    const s = this.s;
+    // a story beat can change a faction's mind for the rest of the chapter (events.js action `ai`)
+    const F = C.FACTIONS[f] && { ...C.FACTIONS[f], ...s.aiMods?.[f] };
+    if (!F || F.ai === 'passive' || F.ai === 'scripted') return;
+    const dk = this.difficulty?.ai ?? 1;
+    const aggr = Math.min(0.95, (F.aggression ?? 0.4) * dk);
+    if (s.week < Math.round((F.graceWeeks ?? 3) / dk) && F.major) return;
+    if (!F.major && !chance(0.25 + aggr * 0.5)) return;
+    const own = this.citiesOf(f);
+    if (!own.length) return;
+    const threat = {};
+    for (const c of own) {
+      let t = 0;
+      for (const n of ADJ[c]) if (s.cities[n].owner && this.hostile(s.cities[n].owner, f) && this.roadOpen(n, c, s.cities[n].owner)) t = Math.max(t, this.cityPower(n));
+      for (const a of s.armies) if (this.hostile(a.fac, f) && a.dest === c) t += this.power(a.gen);
+      threat[c] = t;
+    }
+    const free = {};
+    for (const c of own) {
+      const list = this.gensIn(c, f).sort((a, b) => this.power(b) - this.power(a));
+      if (F.rulerRides && list.includes(F.ruler)) list.push(list.splice(list.indexOf(F.ruler), 1)[0]); // he will not sit behind a wall
+      let keepP = threat[c] * (F.major ? 0.4 : 0.7);
+      const keep = [];
+      const rest = [];
+      for (const id of list) {
+        if (threat[c] > 0 && (keep.length === 0 || keepP > 0)) { keep.push(id); keepP -= this.power(id); }
+        else rest.push(id);
+      }
+      // the ruler prefers to stay home unless the faction is small
+      free[c] = rest.filter((id) => !GEN[id].hold && s.gens[id].troops > this.maxTroops(id) * 0.45 && s.gens[id].hp > this.stats(id).maxhp * 0.5 && !(F.ruler === id && !F.rulerRides && own.length > 2 && chance(0.6)));
+    }
+    const targets = [...new Set(own.flatMap((c) => ADJ[c].filter((n) => this.hostile(s.cities[n].owner, f) && this.roadOpen(c, n, f))))];
+    const plans = [];
+    for (const t of targets) {
+      if (s.armies.some((a) => a.fac === f && a.dest === t)) continue;
+      const owner = s.cities[t].owner;
+      const dp = this.cityPower(t);
+      const att = ADJ[t].filter((c) => s.cities[c].owner === f && this.roadOpen(c, t, f)).flatMap((c) => free[c].map((id) => ({ id, c })));
+      if (!att.length) continue;
+      const ap = att.reduce((acc, x) => acc + this.power(x.id), 0);
+      const vsPlayer = owner === s.player;
+      const need = dp * (1.12 - aggr * 0.4) * (vsPlayer && s.week < 5 ? 1.4 : 1);
+      if (dp === 0 || ap > need) plans.push({ t, dp, att, score: (dp === 0 ? 2 : 1) * (ap / (dp + 50)) * (owner ? 1.2 : 1) * rand(0.8, 1.2) });
+    }
+    plans.sort((a, b) => b.score - a.score);
+    let launched = 0;
+    const maxAttacks = F.maxPlans ?? 1 + Math.round(aggr * 2);
+    const maxSend = F.maxAttackers ?? 3;
+    const used = new Set();
+    for (const p of plans) {
+      if (launched >= maxAttacks) break;
+      const att = p.att.filter((x) => !used.has(x.id) && !s.gens[x.id].army).sort((a, b) => this.power(b.id) - this.power(a.id));
+      if (!att.length) continue;
+      let sp = 0, sent = 0;
+      const want = p.dp * (1.2 - aggr * 0.2) + 25;
+      for (const x of p.dp === 0 ? att.slice(-1) : att) {
+        if (this.march(x.id, p.t)) { used.add(x.id); sp += this.power(x.id); sent++; }
+        if (sp > want || sent >= maxSend) break;
+      }
+      if (sent) launched++;
+    }
+    // shift idle officers from safe interior cities toward the most threatened border
+    const borders = own.filter((c) => threat[c] > 0).sort((a, b) => threat[b] / (this.cityPower(b) + 1) - threat[a] / (this.cityPower(a) + 1));
+    if (borders.length) {
+      for (const c of own) {
+        if (threat[c] > 0) continue;
+        const idle = free[c].filter((id) => !used.has(id) && !s.gens[id].army && F.ruler !== id && !GEN[id].hold);
+        if (idle.length && chance(0.6)) this.march(idle[0], borders[0]);
+      }
+    }
+  }
+}
+
+export const game = new Game();
+export { Game };

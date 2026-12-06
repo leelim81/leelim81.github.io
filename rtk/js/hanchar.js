@@ -1,0 +1,833 @@
+// Original Han-dynasty characters, modelled in code and skinned to the KayKit Rig_Medium skeleton,
+// so every KayKit animation clip, the hand-slot weapon sockets and the VAT crowd baker keep working.
+//
+// - Proportions are less chibi than KayKit: longer legs, narrower hips, a small head. Bone offsets are
+//   changed in the rest pose; `retargetClips` strips the clips' constant bone-offset tracks (so the new
+//   offsets apply) and lifts the hips track to the new leg length.
+// - One SkinnedMesh, one material, vertex colours. Each part is weighted rigidly to one bone or blended
+//   between candidate bones by distance to the bone segments (cheap automatic weights).
+// - `fmask` (per vertex) marks faction-coloured cloth with a brightness factor, so a crowd can be
+//   recoloured per army without a texture: colour = faction colour × fmask (fmask < 0 keeps the vertex colour).
+import * as THREE from 'three';
+import * as SU from 'three/addons/utils/SkeletonUtils.js';
+
+export const HAN = { leg: 1.62, hipX: 0.1, shoulderX: 0.19, neck: 0.25 };
+let restHipsY = 0.406;
+let hanHipsY = 0.406;
+
+// ---------- clip retargeting ----------
+export function retargetClips(clips) {
+  const out = {};
+  const dH = hanHipsY - restHipsY;
+  for (const [name, c] of Object.entries(clips)) {
+    const sit = /^Sit/.test(name);
+    const tracks = [];
+    for (const t of c.tracks) {
+      if (!t.name.endsWith('.position')) { tracks.push(t); continue; }
+      const bone = t.name.slice(0, -9);
+      if (bone === 'root') { tracks.push(t); continue; }
+      if (bone !== 'hips') continue; // constant rest offsets: use the Han skeleton's
+      const v = t.values.slice();
+      for (let i = 1; i < v.length; i += 3) {
+        const y = v[i];
+        const k = sit ? 0 : THREE.MathUtils.smoothstep(y, 0.1, restHipsY);
+        v[i] = y + dH * k;
+      }
+      tracks.push(new THREE.VectorKeyframeTrack(t.name, t.times, v));
+    }
+    out[name] = new THREE.AnimationClip(c.name, c.duration, tracks);
+  }
+  return out;
+}
+
+// ---------- geometry helpers (model space) ----------
+const V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const _q = new THREE.Quaternion();
+const UP = V3(0, 1, 0);
+
+function seg(a, b, r0, r1, sides = 8, sx = 1, sz = 1) {
+  const d = b.clone().sub(a);
+  const len = d.length();
+  const g = new THREE.CylinderGeometry(r1, r0, len, sides, 1, false);
+  g.scale(sx, 1, sz);
+  _q.setFromUnitVectors(UP, d.clone().normalize());
+  g.applyQuaternion(_q);
+  const m = a.clone().add(b).multiplyScalar(0.5);
+  g.translate(m.x, m.y, m.z);
+  return g;
+}
+function ell(c, rx, ry, rz, ws = 10, hs = 8, rot = null) {
+  const g = new THREE.SphereGeometry(1, ws, hs);
+  g.scale(rx, ry, rz);
+  if (rot) g.applyQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)));
+  g.translate(c.x, c.y, c.z);
+  return g;
+}
+function boxg(c, w, h, d, rot = null) {
+  const g = new THREE.BoxGeometry(w, h, d);
+  if (rot) g.applyQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)));
+  g.translate(c.x, c.y, c.z);
+  return g;
+}
+function coneg(c, r, h, sides = 6, rot = null) {
+  const g = new THREE.ConeGeometry(r, h, sides);
+  if (rot) g.applyQuaternion(new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)));
+  g.translate(c.x, c.y, c.z);
+  return g;
+}
+// Loft through horizontal elliptical sections [{y, rx, rz, cz?, cx?}] (bottom to top). Optional caps.
+// `arc` limits the sweep (radians) around `arcCenter`: 0 = front (+z), PI = back.
+function loft(sec, sides = 14, { capTop = false, capBot = false, arc = null, arcCenter = Math.PI } = {}) {
+  const pos = [], idx = [];
+  const ring = arc ? sides + 1 : sides;
+  for (const s of sec) {
+    for (let i = 0; i < ring; i++) {
+      const a = arc ? arcCenter - arc / 2 + (arc * i) / sides : (i / sides) * Math.PI * 2;
+      pos.push((s.cx || 0) + Math.sin(a) * s.rx, s.y, (s.cz || 0) + Math.cos(a) * s.rz);
+    }
+  }
+  for (let r = 0; r < sec.length - 1; r++) {
+    for (let i = 0; i < (arc ? sides : ring); i++) {
+      const a = r * ring + i, b = r * ring + ((i + 1) % ring), c = (r + 1) * ring + i, d = (r + 1) * ring + ((i + 1) % ring);
+      idx.push(a, b, c, b, d, c);
+    }
+  }
+  const cap = (r, up) => {
+    const s = sec[r];
+    const ci = pos.length / 3;
+    pos.push(s.cx || 0, s.y, s.cz || 0);
+    for (let i = 0; i < sides; i++) {
+      const a = r * ring + i, b = r * ring + ((i + 1) % ring);
+      if (up) idx.push(a, b, ci); else idx.push(b, a, ci);
+    }
+  };
+  if (capTop && !arc) cap(sec.length - 1, true);
+  if (capBot && !arc) cap(0, false);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setIndex(idx);
+  if (arc) { const g2 = g.toNonIndexed(); g2.computeVertexNormals(); return doubleSide(g2); }
+  g.computeVertexNormals();
+  return g;
+}
+// thin shells (capes, guards): add a back face so they render with a FrontSide material
+function doubleSide(g) {
+  const p = g.attributes.position.array;
+  const q = new Float32Array(p.length);
+  for (let i = 0; i < p.length; i += 9) { q.set(p.subarray(i, i + 3), i); q.set(p.subarray(i + 6, i + 9), i + 3); q.set(p.subarray(i + 3, i + 6), i + 6); }
+  const all = new Float32Array(p.length * 2);
+  all.set(p); all.set(q, p.length);
+  const g2 = new THREE.BufferGeometry();
+  g2.setAttribute('position', new THREE.BufferAttribute(all, 3));
+  g2.computeVertexNormals();
+  return g2;
+}
+// lamellar armour band: stacked rows that flare slightly at the bottom edge, each row a separate ring
+// so the overlaps catch light; plate columns alternate in brightness.
+function lamellar(y0, y1, rows, rAt, sides, c0, c1) {
+  const parts = [];
+  const h = (y1 - y0) / rows;
+  for (let r = 0; r < rows; r++) {
+    const yb = y0 + r * h, yt = yb + h * 1.08;
+    const b = rAt(yb), t = rAt(yt);
+    const g = loft([{ y: yb, rx: b.rx * 1.06, rz: b.rz * 1.07, cz: b.cz }, { y: yt, rx: t.rx, rz: t.rz, cz: t.cz }], sides);
+    const n = g.attributes.position.count;
+    const col = [];
+    for (let i = 0; i < n; i++) {
+      const colIdx = i % sides;
+      const c = colIdx % 2 ? c0 : c1;
+      const k = i < sides ? 0.7 : 1.0; // darker lower lip shows each row's overlap
+      col.push(c.r * k, c.g * k, c.b * k);
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    parts.push(g);
+  }
+  return parts;
+}
+
+const cuirass0 = (o) => o.armorStyle !== 'robe';
+
+// ---------- the builder ----------
+// opts: { skin, hair, robe, robe2, armor, armor2, trim, trousers, wraps, boots, helm, plume, beard, body,
+//         cape, capeColor, faction (true: robe/trousers are faction-masked), detail: 'crowd'|'hero', quiver, eyes }
+export function buildHan(template, o = {}) {
+  const hero = o.detail === 'hero';
+  const S = hero ? 1 : 0.75; // tessellation factor
+  const sides = (n) => Math.max(5, Math.round(n * S));
+  const sc = SU.clone(template);
+  const kill = [];
+  sc.traverse((x) => { if (x.isMesh) kill.push(x); });
+  for (const m of kill) m.parent.remove(m);
+  const B = {};
+  sc.traverse((x) => { if (x.isBone) B[x.name] = x; });
+  // --- proportions ---
+  if (B.hips && Math.abs(B.hips.position.y - restHipsY) > 0.05) restHipsY = B.hips.position.y;
+  const body = o.body || 'male';
+  const legK = HAN.leg * (body === 'female' ? 0.98 : 1);
+  for (const s of ['l', 'r']) {
+    const sg = s === 'l' ? 1 : -1;
+    B['lowerleg' + s].position.multiplyScalar(legK);
+    B['foot' + s].position.multiplyScalar(legK);
+    B['upperleg' + s].position.x = sg * HAN.hipX * (body === 'large' ? 1.1 : 1);
+    B['upperleg' + s].position.y = 0.06;
+    B['upperarm' + s].position.x = sg * HAN.shoulderX * (body === 'large' ? 1.12 : body === 'female' ? 0.86 : 1);
+    B['upperarm' + s].position.y = 0.16;
+  }
+  B.head.position.y = HAN.neck;
+  B.chest.position.y = 0.36;
+  sc.updateMatrixWorld(true);
+  const foot0 = B.footl.getWorldPosition(V3()).y;
+  B.hips.position.y += 0.145 - foot0;
+  hanHipsY = B.hips.position.y;
+  sc.updateMatrixWorld(true);
+  const J = {};
+  for (const [k, b] of Object.entries(B)) J[k] = b.getWorldPosition(V3());
+
+  // --- colours ---
+  const C = (c) => new THREE.Color(c);
+  const skin = C(o.skin || '#e0b088');
+  const hair = C(o.hair || '#17110d');
+  const robe = C(o.robe || '#7a2420');
+  const robe2 = C(o.robe2 || '#e8dcc4');
+  const armor = C(o.armor || '#2e2a2a');
+  const armor2 = armor.clone().lerp(C('#ffffff'), 0.07);
+  const trim = C(o.trim || '#c9a14a');
+  const trousers = C(o.trousers || '#3a3430');
+  const wraps = C(o.wraps || '#d8ccb0');
+  const boots = C(o.boots || '#1c1714');
+  const leather = C('#5a3a22');
+  const fac = !!o.faction;
+
+  // --- bones & segments for automatic weights ---
+  const bones = [];
+  sc.traverse((x) => { if (x.isBone) bones.push(x); });
+  const BI = Object.fromEntries(bones.map((b, i) => [b.name, i]));
+  const segEnd = {
+    hips: J.spine, spine: J.chest, chest: J.head, head: J.head.clone().add(V3(0, 0.3, 0)),
+    upperarml: J.lowerarml, lowerarml: J.wristl, wristl: J.handl, handl: J.handslotl,
+    upperarmr: J.lowerarmr, lowerarmr: J.wristr, wristr: J.handr, handr: J.handslotr,
+    upperlegl: J.lowerlegl, lowerlegl: J.footl, footl: J.toesl, toesl: J.toesl.clone().add(V3(0, 0, 0.08)),
+    upperlegr: J.lowerlegr, lowerlegr: J.footr, footr: J.toesr, toesr: J.toesr.clone().add(V3(0, 0, 0.08)),
+  };
+  const line = new THREE.Line3(), cp = V3();
+  const distTo = (bn, p) => { line.set(J[bn], segEnd[bn] || J[bn]); line.closestPointToPoint(p, true, cp); return cp.distanceTo(p); };
+
+  const P = [], N = [], COL = [], FM = [], SI = [], SW = [], IDX = [];
+  let vcount = 0;
+  const tmp = V3();
+  let xf = null; // { p, k }: scale what is being added about point p (used for a hero's larger head)
+  // weight: 'bone' | [bones] (auto) | fn(p) -> [[bone, w], ...]
+  function add(g, color, weight, fmask = -1) {
+    if (!g.attributes.normal) g.computeVertexNormals();
+    const pos = g.attributes.position, nor = g.attributes.normal, gc = g.attributes.color;
+    for (let i = 0; i < pos.count; i++) {
+      tmp.fromBufferAttribute(pos, i);
+      if (xf) tmp.sub(xf.p).multiplyScalar(xf.k).add(xf.p);
+      P.push(tmp.x, tmp.y, tmp.z);
+      N.push(nor.getX(i), nor.getY(i), nor.getZ(i));
+      if (gc) COL.push(gc.getX(i), gc.getY(i), gc.getZ(i)); else COL.push(color.r, color.g, color.b);
+      FM.push(fmask);
+      let ws;
+      if (typeof weight === 'string') ws = [[weight, 1]];
+      else if (typeof weight === 'function') ws = weight(tmp);
+      else {
+        ws = weight.map((bn) => [bn, 1 / Math.pow(distTo(bn, tmp) + 0.02, 4)]);
+        ws.sort((a, b) => b[1] - a[1]);
+        ws = ws.slice(0, 3);
+      }
+      const sum = ws.reduce((s, w) => s + w[1], 0) || 1;
+      for (let k = 0; k < 4; k++) {
+        const w = ws[k];
+        SI.push(w ? BI[w[0]] : 0);
+        SW.push(w ? w[1] / sum : 0);
+      }
+    }
+    if (g.index) for (let i = 0; i < g.index.count; i++) IDX.push(g.index.getX(i) + vcount);
+    else for (let i = 0; i < pos.count; i++) IDX.push(i + vcount);
+    vcount += pos.count;
+  }
+  const fm = (k) => (fac ? k : -1);
+
+  // ===== legs =====
+  for (const s of ['l', 'r']) {
+    const hip = J['upperleg' + s], knee = J['lowerleg' + s], ank = J['foot' + s], toe = J['toes' + s];
+    const legBones = ['hips', 'upperleg' + s, 'lowerleg' + s];
+    add(seg(hip.clone().add(V3(0, 0.06, 0)), knee, 0.085, 0.062, sides(9)), trousers, legBones, fm(0.42));
+    add(ell(knee, 0.062, 0.07, 0.066, sides(8), 6), trousers, ['upperleg' + s, 'lowerleg' + s], fm(0.42));
+    // puttee wraps: banded shin
+    const n = 4;
+    for (let i = 0; i < n; i++) {
+      const a = knee.clone().lerp(ank, 0.08 + (i / n) * 0.9), b = knee.clone().lerp(ank, 0.08 + ((i + 1) / n) * 0.9);
+      add(seg(a, b, 0.058 - i * 0.004, 0.052 - i * 0.004, sides(8)), i % 2 ? wraps : wraps.clone().multiplyScalar(0.86), ['lowerleg' + s, 'foot' + s]);
+    }
+    // boot
+    const mid = ank.clone().lerp(toe, 0.45).add(V3(0, -0.04, 0.0));
+    add(ell(mid, 0.055, 0.06, 0.13, sides(9), 6), boots, ['foot' + s, 'toes' + s]);
+    add(seg(ank.clone().add(V3(0, -0.06, 0)), ank.clone().add(V3(0, 0.07, 0)), 0.058, 0.056, sides(8)), boots, 'foot' + s);
+  }
+
+  // ===== torso =====
+  const hy = J.hips.y, sy = J.spine.y, cy = J.chest.y, ny = J.head.y;
+  const broad = body === 'large' ? 1.15 : body === 'female' ? 0.88 : body === 'slim' ? 0.94 : 1;
+  const W = (x) => x * broad;
+  const torsoAt = (y) => {
+    // piecewise profile of the torso (rx, rz, cz) by height
+    const pts = [
+      [hy - 0.02, W(0.145), 0.112, 0.0],
+      [sy, W(0.132), 0.108, 0.01],
+      [cy - 0.02, W(0.172), 0.126, 0.018],
+      [cy + 0.12, W(0.205), 0.136, 0.012],
+      [cy + 0.2, W(0.185), 0.112, 0.0],
+      [ny - 0.01, 0.07, 0.065, 0.0],
+    ];
+    for (let i = 0; i < pts.length - 1; i++) {
+      if (y <= pts[i + 1][0] || i === pts.length - 2) {
+        const t = THREE.MathUtils.clamp((y - pts[i][0]) / (pts[i + 1][0] - pts[i][0]), 0, 1);
+        const L = (k) => pts[i][k] + (pts[i + 1][k] - pts[i][k]) * t;
+        return { rx: L(1), rz: L(2), cz: L(3) };
+      }
+    }
+  };
+  const torsoSec = [hy - 0.02, sy, cy - 0.02, cy + 0.12, cy + 0.2, ny - 0.01].map((y) => ({ y, ...torsoAt(y) }));
+  add(loft(torsoSec, sides(14), { capTop: true }), robe, ['hips', 'spine', 'chest'], fm(1));
+  // neck
+  add(seg(V3(0, ny - 0.04, 0), V3(0, ny + 0.07, 0.005), 0.052, 0.047, sides(8)), skin, ['chest', 'head']);
+  // crossed collar (jiaoling): white inner layer + robe-coloured outer band, crossing left over right
+  for (const [k, c, f] of [[1.0, robe2, -1], [0.94, robe, 1]]) {
+    const g = boxg(V3(0.0, cy + 0.15, 0.118 * k + 0.01), 0.045, 0.2, 0.02, [0.25, 0, 0.55]);
+    add(g, c, 'chest', f > 0 ? fm(0.8) : -1);
+  }
+  // lamellar cuirass from waist to upper chest
+  const cuirass = cuirass0(o);
+  if (cuirass) {
+    const rAt = (y) => { const t = torsoAt(y); return { rx: t.rx + 0.018, rz: t.rz + 0.022, cz: t.cz }; };
+    for (const g of lamellar(hy + 0.03, cy + 0.13, hero ? 7 : 5, rAt, sides(16), armor, armor2)) add(g, armor, ['hips', 'spine', 'chest']);
+    // chest disc mirror (hu xin jing) for heroes / officers, edge trim for all
+    if (hero || o.mirror) add(ell(V3(0, cy + 0.04, torsoAt(cy + 0.04).rz + 0.03 + torsoAt(cy).cz), 0.05, 0.05, 0.012, sides(10), 4), trim, 'chest');
+    add(loft([{ y: cy + 0.125, ...rAt(cy + 0.125) }, { y: cy + 0.15, rx: rAt(cy + 0.15).rx * 0.96, rz: rAt(cy + 0.15).rz * 0.96 }], sides(16)), trim, 'chest');
+  }
+  // belt + buckle
+  const by = hy + 0.06;
+  const bt = torsoAt(by);
+  add(loft([{ y: by - 0.035, rx: bt.rx + 0.03, rz: bt.rz + 0.034 }, { y: by + 0.035, rx: bt.rx + 0.03, rz: bt.rz + 0.034 }], sides(14)), leather, ['hips', 'spine']);
+  add(boxg(V3(0, by, bt.rz + 0.04), 0.07, 0.06, 0.02), trim, 'hips');
+  if (o.belly) add(ell(V3(0, sy + 0.02, torsoAt(sy).rz * 0.45), W(0.17), 0.17, 0.15, sides(12), 8), cuirass0(o) ? armor : robe, ['hips', 'spine', 'chest']);
+  if (hero) {
+    // beast-face belt plate and two silk sash ribbons hanging in front
+    add(ell(V3(0, by, bt.rz + 0.05), 0.06, 0.055, 0.025, 10, 6), trim, 'hips');
+    for (const sx of [-1, 1]) add(boxg(V3(sx * 0.07, by - 0.17, bt.rz + 0.06), 0.045, 0.3, 0.012, [0.12, 0, sx * 0.08]), C(o.sash || '#e8d8a8'), (p) => [['hips', 0.6], [sx > 0 ? 'upperlegl' : 'upperlegr', 0.4]]);
+  }
+  // skirt: robe hem flaring to above the knee, then an armoured apron on top (front/back flaps)
+  const kneeY = J.lowerlegl.y;
+  const skirtW = (p) => {
+    const t = THREE.MathUtils.clamp((by - p.y) / (by - kneeY), 0, 1);
+    const sl = THREE.MathUtils.smoothstep(p.x, -0.06, 0.06);
+    const leg = t * 0.8;
+    return [['hips', 1 - leg], ['upperlegl', leg * sl], ['upperlegr', leg * (1 - sl)]].filter((w) => w[1] > 0.001);
+  };
+  const hemY = kneeY + (o.longRobe ? -0.1 : 0.07);
+  add(loft([
+    { y: hemY, rx: W(0.215), rz: 0.19, cz: 0.0 },
+    { y: (hemY + by) / 2, rx: W(0.2), rz: 0.16, cz: 0.0 },
+    { y: by - 0.02, rx: bt.rx + 0.02, rz: bt.rz + 0.022 },
+  ], sides(16)), robe, skirtW, fm(0.92));
+  if (cuirass) {
+    // armoured tassets: two lamellar rows over the hips, split front and sides
+    for (const [a0, aw] of [[0, 1.2], [Math.PI / 2, 0.9], [-Math.PI / 2, 0.9]]) {
+      for (let r = 0; r < 2; r++) {
+        const y1 = by - 0.04 - r * 0.075, y0 = y1 - 0.085;
+        const g = loft([{ y: y0, rx: W(0.215) - r * 0.005 + 0.01, rz: 0.185 + 0.01 }, { y: y1, rx: bt.rx + 0.04, rz: bt.rz + 0.044 }], 6, { arc: aw, arcCenter: a0 });
+        add(g, r % 2 ? armor2 : armor, skirtW);
+      }
+    }
+  }
+
+  // ===== arms =====
+  for (const s of ['l', 'r']) {
+    const sh = J['upperarm' + s], el = J['lowerarm' + s], wr = J['wrist' + s], hd = J['hand' + s];
+    const out = sh.clone().sub(V3(0, sh.y, 0)).normalize(); // sideways
+    const shIn = sh.clone().addScaledVector(out, -0.05);
+    add(seg(shIn, el, 0.068, 0.055, sides(9)), robe, ['chest', 'upperarm' + s, 'lowerarm' + s], fm(0.95));
+    add(ell(el, 0.055, 0.055, 0.055, sides(8), 6), robe, ['upperarm' + s, 'lowerarm' + s], fm(0.95));
+    add(seg(el, wr, 0.054, 0.046, sides(8)), robe, ['upperarm' + s, 'lowerarm' + s, 'wrist' + s], fm(0.95));
+    // leather bracer
+    add(seg(el.clone().lerp(wr, 0.35), wr.clone().addScaledVector(out, 0.01), 0.056, 0.05, sides(8)), leather, ['lowerarm' + s, 'wrist' + s]);
+    // fist
+    add(ell(hd.clone().addScaledVector(out, 0.035), 0.05, 0.045, 0.042, sides(8), 6), skin, 'hand' + s);
+    // shoulder guard (pi bo): lamellar half shells over the upper arm
+    if (cuirass) {
+      const big = hero ? 1.2 : 1;
+      for (let r = 0; r < (hero ? 3 : 2); r++) {
+        const a = sh.clone().addScaledVector(out, 0.0 + r * 0.06), b = sh.clone().addScaledVector(out, 0.085 + r * 0.06);
+        const g = seg(a, b, (0.088 + r * 0.012) * big, (0.094 + r * 0.014) * big, sides(10));
+        // keep only the upper half
+        const p = g.attributes.position;
+        for (let i = 0; i < p.count; i++) if (p.getY(i) < sh.y - 0.01) p.setY(i, sh.y - 0.01 + (p.getY(i) - sh.y) * 0.15);
+        g.computeVertexNormals();
+        add(g, r % 2 ? armor2 : armor, ['chest', 'upperarm' + s]);
+        // a gilt edge on the lowest plate, and a narrow one where the guard meets the collar
+        if (hero && r === 2) add(seg(b.clone().addScaledVector(out, -0.012), b, (0.122 * big), (0.126 * big), sides(10)), trim, ['chest', 'upperarm' + s]);
+        if (hero && r === 0) { const e = seg(a.clone().addScaledVector(out, -0.008), a.clone().addScaledVector(out, 0.006), 0.09 * big, 0.091 * big, sides(10)); const q = e.attributes.position; for (let i = 0; i < q.count; i++) if (q.getY(i) < sh.y - 0.01) q.setY(i, sh.y - 0.01 + (q.getY(i) - sh.y) * 0.15); e.computeVertexNormals(); add(e, trim, ['chest', 'upperarm' + s]); }
+      }
+    }
+  }
+
+  // ===== head =====
+  // Heroes carry a slightly larger head than the rank and file: the face has to read in a portrait and from
+  // the battle camera. Everything from here to the end of the headgear is scaled about the base of the neck.
+  const hc = J.head.clone().add(V3(0, 0.135, 0.012));
+  const hr = { x: 0.098, y: 0.118, z: 0.108 };
+  const fem = body === 'female';
+  const hs = hero ? 1.14 : 1;
+  xf = hs !== 1 ? { p: J.head.clone(), k: hs } : null;
+  // small differences from one officer to the next, fixed by his id
+  let sd = (o.seed >>> 0) || 1;
+  const rnd = () => { sd = (sd * 1664525 + 1013904223) >>> 0; return sd / 4294967296; };
+  const vary = (a, b) => a + (b - a) * rnd();
+  const faceW = hero ? vary(0.95, 1.05) : 1, jawW = hero ? vary(0.9, 1.1) : 1, eyeTilt = hero ? vary(0.06, 0.22) : 0.12;
+  const browK = hero ? vary(0.85, 1.25) : 1, noseK = hero ? vary(0.9, 1.15) : 1, lipW = hero ? vary(0.9, 1.15) : 1;
+  const tache = Math.floor(rnd() * 3), scar = hero && o.fierce && rnd() < 0.3, old = body === 'old';
+  hr.x *= faceW;
+  // where the front of the skull is at (x, y) from its centre
+  const fz = (x, y) => hr.z * Math.sqrt(Math.max(0.05, 1 - (x / hr.x) ** 2 - (y / hr.y) ** 2));
+  const F = (x, y, out = 0) => hc.clone().add(V3(x, y, fz(x, y) + out));
+  const jw = 0.07 * jawW * (fem || body === 'slim' ? 0.88 : body === 'large' ? 1.08 : 1);
+  if (hero) {
+    // one surface for skull, jaw and chin: below the eyes the sphere narrows toward the chin and the lower
+    // face comes forward (square for a soldier, narrow for a scholar or a woman)
+    const g = new THREE.SphereGeometry(1, 20, 16);
+    const q = g.attributes.position, narrow = (fem || body === 'slim' ? 0.4 : 0.3) / jawW, pw = fem || body === 'slim' ? 2 : 3;
+    for (let i = 0; i < q.count; i++) {
+      let x = q.getX(i) * hr.x, y = q.getY(i) * hr.y, z = q.getZ(i) * hr.z;
+      const t = Math.max(0, -q.getY(i));
+      if (t > 0) { x *= 1 - narrow * Math.pow(t, pw); z += 0.04 * t * t * t; y -= 0.008 * t * t * t; }
+      q.setXYZ(i, x + hc.x, y + hc.y, z + hc.z);
+    }
+    g.computeVertexNormals();
+    add(g, skin, 'head');
+  } else {
+    add(ell(hc, hr.x, hr.y, hr.z, sides(14), sides(10)), skin, 'head');
+    add(ell(hc.clone().add(V3(0, -0.07, 0.03)), 0.07, 0.05, 0.07, sides(10), 6), skin, 'head');
+  }
+  // ears
+  for (const sx of [-1, 1]) {
+    if (o.bigEars) add(ell(hc.clone().add(V3(sx * hr.x * 0.99, -0.02, -0.008)), 0.016, 0.046, 0.02, 6, 5), skin, 'head'); // Liu Bei's long earlobes
+    else add(ell(hc.clone().add(V3(sx * hr.x * 0.98, 0, -0.005)), 0.018, 0.03, 0.02, 6, 4), skin, 'head');
+  }
+  const shadeC = skin.clone().multiplyScalar(0.86), eyeC = C('#140e0c'), whiteC = C('#eee8da');
+  const browC = old ? hair.clone().lerp(C('#bdb6ac'), 0.5) : hair.clone();
+  if (hero) {
+    // nose: a bridge that widens to the tip, with a shadow under it
+    add(seg(F(0, 0.012, -0.008), F(0, -0.03, 0.016 * noseK), 0.006, 0.012 * noseK, 6, 1, 0.7), skin, 'head');
+    add(ell(F(0, -0.033, 0.011 * noseK), 0.016 * noseK, 0.011, 0.012, 8, 6), skin.clone().multiplyScalar(0.97), 'head');
+    add(boxg(F(0, -0.046, 0.004), 0.026 * noseK, 0.004, 0.006), shadeC.clone().multiplyScalar(0.8), 'head');
+    // eyes: white, dark iris, and a lid line that lifts at the outer corner
+    for (const sx of [-1, 1]) {
+      const ex = sx * 0.037, ey = 0.014, big = !!o.bigEyes;
+      const ew = big ? 0.021 : 0.02, eh = big ? 0.014 : fem ? 0.0105 : 0.0085;
+      add(ell(F(ex, ey, 0.0005), ew, eh, 0.005, 8, 5, [0, 0, sx * eyeTilt * 0.6]), whiteC, 'head');
+      add(ell(F(ex - sx * 0.002, ey - (big ? 0 : 0.0005), 0.003), big ? 0.0085 : 0.0095, Math.min(eh * 0.98, 0.0095), 0.004, 7, 5), eyeC, 'head');
+      add(boxg(F(ex, ey + eh * 0.92, 0.003), ew * 2.15, 0.0042, 0.007, [0, 0, sx * eyeTilt]), eyeC, 'head');
+      if (!big) add(boxg(F(ex, ey - eh * 0.95, 0.001), ew * 1.5, 0.002, 0.004, [0, 0, sx * eyeTilt * 0.4]), shadeC, 'head');
+      // brows: low and drawn together on a fighter, level on a calm man, fine and arched on a woman
+      const bi = o.fierce ? 0.034 : 0.044, bo = o.fierce ? 0.062 : fem ? 0.052 : 0.047, bt = (fem ? 0.0045 : 0.0078) * browK;
+      const b0 = F(sx * 0.011, bi, 0.004), b1 = F(sx * 0.04, (bi + bo) / 2 + (o.fierce ? 0.004 : 0.006), 0.004), b2 = F(sx * 0.066, bo, 0.002);
+      add(seg(b0, b1, bt, bt * 0.9, 5, 1, 0.6), browC, 'head');
+      add(seg(b1, b2, bt * 0.9, bt * 0.35, 5, 1, 0.6), browC, 'head');
+    }
+    // mouth: a firm line and the lower lip
+    add(boxg(hc.clone().add(V3(0, -0.07, 0.096)), 0.04 * lipW, 0.0045, 0.008), fem ? C('#a02a30') : skin.clone().multiplyScalar(0.5).lerp(C('#5a1a16'), 0.35), 'head');
+    add(ell(hc.clone().add(V3(0, -0.079, 0.093)), 0.016 * lipW, 0.005, 0.006, 6, 4), fem ? C('#c23a40') : skin.clone().lerp(C('#a8483c'), 0.4), 'head');
+    if (scar) add(boxg(F(-0.052, -0.012, 0.002), 0.006, 0.07, 0.006, [0, 0, 0.35]), skin.clone().lerp(C('#7a2a22'), 0.55), 'head');
+    if (old) for (const sx of [-1, 1]) add(boxg(F(sx * 0.03, -0.052, 0.001), 0.003, 0.03, 0.004, [0, 0, -sx * 0.5]), shadeC, 'head');
+  } else {
+    add(coneg(hc.clone().add(V3(0, -0.005, hr.z + 0.008)), 0.017, 0.05, 4, [0.35, 0, 0]), skin.clone().multiplyScalar(0.92), 'head');
+    for (const sx of [-1, 1]) {
+      add(ell(hc.clone().add(V3(sx * 0.037, 0.02, hr.z * 0.9)), 0.016, 0.01, 0.008, 6, 4), eyeC, 'head');
+      add(boxg(hc.clone().add(V3(sx * 0.038, 0.045, hr.z * 0.92)), 0.04, 0.009, 0.01, [0, 0, sx * 0.12]), browC, 'head');
+    }
+  }
+  // hair: a cap down to the hairline, a wrap round the back to the nape, and sideburns that frame the face
+  {
+    const shell = (phiS, phiL, thL, n) => {
+      const g = new THREE.SphereGeometry(1, sides(n), 7, phiS, phiL, 0, thL);
+      g.scale(hr.x * 1.06, hr.y * 1.04, hr.z * 1.06);
+      g.translate(hc.x, hc.y + 0.004, hc.z - 0.004);
+      add(g, hair, 'head');
+    };
+    shell(0, Math.PI * 2, Math.PI * 0.3, 14);
+    shell(Math.PI / 2 + 0.95, Math.PI * 2 - 1.9, Math.PI * 0.66, 12);
+    if (hero && !fem) for (const sx of [-1, 1]) add(seg(hc.clone().add(V3(sx * hr.x * 0.95, 0.06, 0.03)), hc.clone().add(V3(sx * hr.x * 0.94, -0.012, 0.036)), 0.011, 0.004, 5, 0.5, 1), hair, 'head');
+  }
+  const top = hc.y + hr.y;
+  const beard = o.beard || 'none';
+  const chin = hc.clone().add(V3(0, -0.1, 0.07));
+  // the moustache every bearded officer wears, in one of three cuts
+  const moustache = (r = 0.0085) => {
+    for (const sx of [-1, 1]) {
+      const a = hc.clone().add(V3(sx * 0.004, -0.055, 0.108)), b = hc.clone().add(V3(sx * 0.03, -0.061, 0.099));
+      const c = tache === 0 ? hc.clone().add(V3(sx * 0.046, -0.086, 0.086)) : tache === 1 ? hc.clone().add(V3(sx * 0.056, -0.05, 0.082)) : hc.clone().add(V3(sx * 0.052, -0.066, 0.084));
+      add(seg(a, b, r, r * 0.85, 5, 1, 0.7), hair, 'head');
+      add(seg(b, c, r * 0.85, r * 0.25, 5, 1, 0.7), hair, 'head');
+    }
+  };
+  if (!fem) {
+    if (beard === 'god') {
+      // Guan Yu's "beautiful beard": a full, heavy beard falling from the cheeks to the belt, following the
+      // chest; the upper part rides the head, the lower part the chest.
+      const yTop = hc.y - 0.095, yEnd = hy + 0.08;
+      const bw = (p) => { const t = THREE.MathUtils.clamp((yTop - p.y) / (yTop - (cy + 0.1)), 0, 1); return [['head', 1 - t], ['chest', t]].filter((w) => w[1] > 0.001); };
+      const front = (y) => torsoAt(y).rz + torsoAt(y).cz + 0.045;
+      const sec = [
+        { y: yEnd, rx: 0.012, rz: 0.01, cz: front(yEnd) + 0.005 },
+        { y: cy - 0.22, rx: 0.036, rz: 0.026, cz: front(cy - 0.22) + 0.015 },
+        { y: cy - 0.06, rx: 0.06, rz: 0.036, cz: front(cy - 0.06) + 0.022 },
+        { y: cy + 0.1, rx: 0.076, rz: 0.046, cz: front(cy + 0.1) + 0.025 },
+        { y: cy + 0.2, rx: 0.082, rz: 0.052, cz: hc.z + 0.085 },
+        { y: hc.y - 0.12, rx: 0.08, rz: 0.054, cz: hc.z + 0.05 },
+        { y: yTop, rx: 0.078, rz: 0.048, cz: hc.z + 0.02 },
+      ];
+      xf = null; // the long beard lies on the chest: built at body scale, below the larger head
+      const dy = (hs - 1) * 0.04;
+      for (const s of sec) if (s.y > cy + 0.15) { s.y -= dy; s.cz += (hs - 1) * 0.1; }
+      add(loft(sec, sides(12), { capTop: true }), hair, bw);
+      // strands on the surface for volume and a combed look
+      const hl = hair.clone().lerp(C('#8a7a70'), 0.13);
+      for (let i = -2; i <= 2; i++) {
+        const x0 = i * 0.03;
+        const pts = [V3(x0 * 0.8, hc.y - 0.12 - dy, hc.z + 0.09 + (hs - 1) * 0.1), V3(x0 * 1.05, cy + 0.12, front(cy + 0.12) + 0.058), V3(x0 * 0.8, cy - 0.06, front(cy - 0.06) + 0.05), V3(x0 * 0.3, cy - 0.25 - Math.abs(i) * 0.02, front(cy - 0.25) + 0.032)];
+        for (let k = 0; k < pts.length - 1; k++) add(seg(pts[k], pts[k + 1], 0.015 - k * 0.003, 0.012 - k * 0.003, 5), i % 2 ? hair : hl, bw);
+      }
+      xf = hs !== 1 ? { p: J.head.clone(), k: hs } : null;
+      // the beard on the jaw itself, sideburns joining it to the hair, and a long drooping moustache
+      add(ell(hc.clone().add(V3(0, -0.105, 0.035)), 0.08, 0.05, 0.066, sides(10), 6), hair, 'head');
+      for (const sx of [-1, 1]) {
+        add(seg(hc.clone().add(V3(sx * hr.x * 0.95, 0.02, -0.01)), hc.clone().add(V3(sx * 0.07, -0.09, 0.06)), 0.024, 0.03, 6), hair, 'head');
+        add(seg(hc.clone().add(V3(sx * 0.006, -0.055, 0.108)), hc.clone().add(V3(sx * 0.045, -0.07, 0.092)), 0.01, 0.008, 5), hair, 'head');
+        add(seg(hc.clone().add(V3(sx * 0.045, -0.07, 0.092)), hc.clone().add(V3(sx * 0.06, -0.17, 0.09)), 0.008, 0.003, 5), hair, 'head');
+      }
+    } else if (beard === 'wild') {
+      // Zhang Fei's bristling "tiger whiskers": spikes fanning out round the jaw
+      add(ell(hc.clone().add(V3(0, -0.105, 0.035)), 0.088, 0.055, 0.068, sides(10), 6), hair, 'head');
+      for (let i = 0; i < 15; i++) {
+        const a = -1.35 + (i / 14) * 2.7; // around the jaw, ear to ear
+        const base = hc.clone().add(V3(Math.sin(a) * 0.085, -0.08 - Math.cos(a) * 0.035, Math.cos(a) * 0.075));
+        const dir = V3(Math.sin(a) * 0.9, -0.55 - Math.cos(a) * 0.4, Math.cos(a) * 0.5).normalize();
+        const len = 0.09 + Math.cos(a) * 0.06 + (i % 3) * 0.015;
+        add(seg(base, base.clone().addScaledVector(dir, len), 0.022, 0.003, 5), i % 2 ? hair : hair.clone().lerp(C('#4a3a30'), 0.3), 'head');
+      }
+      for (const sx of [-1, 1]) {
+        add(seg(hc.clone().add(V3(sx * 0.006, -0.055, 0.108)), hc.clone().add(V3(sx * 0.05, -0.06, 0.09)), 0.012, 0.01, 5), hair, 'head');
+        add(seg(hc.clone().add(V3(sx * 0.05, -0.06, 0.09)), hc.clone().add(V3(sx * 0.105, -0.035, 0.07)), 0.01, 0.003, 5), hair, 'head');
+      }
+    } else if (beard === 'long') {
+      const grey = old ? hair.clone().lerp(C('#c8c2b8'), 0.55) : hair;
+      add(ell(hc.clone().add(V3(0, -0.107, 0.034)), 0.07, 0.045, 0.062, sides(10), 6), grey, 'head');
+      add(coneg(chin.clone().add(V3(0, -0.17, 0.02)), 0.055, 0.36, sides(8), [Math.PI + 0.12, 0, 0]), grey, ['head', 'chest']);
+      moustache(0.008);
+    } else if (beard === 'full') {
+      // a trimmed beard round the jaw that leaves the mouth clear
+      add(ell(hc.clone().add(V3(0, -0.107, 0.034)), 0.078 * jawW, 0.05, 0.066, sides(10), 6), hair, 'head');
+      add(coneg(chin.clone().add(V3(0, -0.062, -0.004)), 0.042, 0.1, sides(7), [Math.PI + 0.22, 0, 0]), hair, 'head');
+      for (const sx of [-1, 1]) add(seg(hc.clone().add(V3(sx * hr.x * 0.92, -0.01, 0.03)), hc.clone().add(V3(sx * 0.066, -0.095, 0.05)), 0.014, 0.022, 5, 0.6, 1), hair, 'head');
+      moustache(0.01);
+    } else if (beard === 'goatee') {
+      add(coneg(chin.clone().add(V3(0, -0.045, 0.0)), 0.02, 0.09, 5, [Math.PI + 0.25, 0, 0]), hair, 'head');
+      moustache(0.0075);
+    } else if (beard === 'short') {
+      add(ell(chin.clone().add(V3(0, -0.012, -0.004)), 0.024, 0.016, 0.014, 6, 4), hair, 'head');
+      moustache(0.008);
+    }
+  }
+  if (o.eyepatch) {
+    add(ell(F(0.037, 0.014, 0.004), 0.027, 0.021, 0.008, 8, 5), C('#0e0c0c'), 'head');
+    add(ell(hc.clone().add(V3(0, 0.04, 0)), hr.x * 0.99, 0.005, hr.z * 0.99, 14, 4, [0, 0, -0.3]), C('#0e0c0c'), 'head'); // the strap
+  }
+  if (fem) {
+    add(ell(hc.clone().add(V3(0, -0.06, -0.07)), 0.08, 0.16, 0.05, 8, 6), hair, ['head', 'chest']);
+  }
+
+  // headgear
+  const helm = o.helm || 'cap';
+  const plume = C(o.plume || '#c8261d');
+  const iron = C(o.helmColor || '#4a4a50');
+  const BR = hero ? 0.066 : 0.0; // where a helmet's rim sits above the centre of the head: a hero's leaves the brow clear
+  const domeAt = (rx, ry, rz, yOff = 0.0, c = iron, w = 'head', n = 12, th = 0.55) => {
+    const g = new THREE.SphereGeometry(1, sides(n), 6, 0, Math.PI * 2, 0, Math.PI * th);
+    g.scale(rx, ry, rz);
+    g.translate(hc.x, hc.y + yOff, hc.z - 0.01);
+    add(g, c, w);
+  };
+  const neckGuard = (c, len = 0.12, y1 = hc.y + 0.01) => {
+    const y0 = y1 - len;
+    add(loft([{ y: y0, rx: hr.x * 1.35, rz: hr.z * 1.35, cz: -0.02 }, { y: y1, rx: hr.x * 1.12, rz: hr.z * 1.12, cz: -0.01 }], sides(10), { arc: Math.PI * 1.25, arcCenter: Math.PI }), c, ['head']);
+  };
+  const tassel = (y, c = plume, h = 0.12) => add(coneg(V3(hc.x, y, hc.z - 0.01), 0.045, h, 7, [Math.PI, 0, 0]), c, 'head');
+  // a smooth run of tapered pieces through the given points (feathers, horns, horsehair)
+  const strand = (pts, r0, r1, n, col, flat = 1, sidesN = 5) => {
+    const curve = new THREE.CatmullRomCurve3(pts);
+    const ps = curve.getPoints(n);
+    for (let i = 0; i < n; i++) {
+      const c = typeof col === 'function' ? col(i, n) : col;
+      add(seg(ps[i], ps[i + 1], r0 + (r1 - r0) * (i / n), r0 + (r1 - r0) * ((i + 1) / n), sidesN, 1, flat), c, 'head');
+    }
+  };
+  switch (helm) {
+    case 'helm': case 'plume': case 'horned': case 'tiger': { // Han iron helmet (dou mou)
+      if (!hero) {
+        domeAt(hr.x * 1.2, hr.y * 1.18, hr.z * 1.18, 0.0, iron);
+        add(loft([{ y: hc.y + 0.0, rx: hr.x * 1.22, rz: hr.z * 1.22, cz: -0.01 }, { y: hc.y + 0.025, rx: hr.x * 1.22, rz: hr.z * 1.22, cz: -0.01 }], sides(12)), trim, 'head');
+        neckGuard(iron.clone().multiplyScalar(0.85));
+        add(seg(V3(0, top + 0.02, hc.z - 0.01), V3(0, top + 0.08, hc.z - 0.01), 0.012, 0.008, 5), trim, 'head');
+        if (helm === 'plume') add(coneg(V3(0, top + 0.16, hc.z - 0.05), 0.05, 0.22, 7, [-0.35, 0, 0]), plume, 'head');
+        else if (helm === 'horned') for (const sx of [-1, 1]) add(seg(V3(sx * 0.08, top - 0.02, hc.z), V3(sx * 0.17, top + 0.12, hc.z - 0.02), 0.022, 0.006, 6), C('#e6dcc4'), 'head');
+        else if (helm === 'tiger') for (const sx of [-1, 1]) add(coneg(V3(sx * 0.07, top + 0.04, hc.z), 0.035, 0.07, 4), C('#d98a2b'), 'head');
+        else tassel(top + 0.1, plume, 0.09);
+        break;
+      }
+      // An officer's helmet: a bowl that sits above the brow, a banded rim with a peak, cheek plates beside
+      // the face, a lamellar curtain over the neck, and a crest on top.
+      const by0 = hc.y + BR, dark = iron.clone().multiplyScalar(0.78), ridge = Math.floor(rnd() * 3);
+      domeAt(hr.x * 1.17, hr.y * 0.8, hr.z * 1.17, BR, iron, 'head', 14, 0.5);
+      add(loft([{ y: by0 - 0.012, rx: hr.x * 1.2, rz: hr.z * 1.2, cz: -0.01 }, { y: by0 + 0.016, rx: hr.x * 1.19, rz: hr.z * 1.19, cz: -0.01 }], sides(14)), trim, 'head');
+      add(boxg(V3(0, by0 - 0.004, hc.z + hr.z * 1.2 + 0.012), 0.12, 0.01, 0.05, [0.3, 0, 0]), dark, 'head'); // the peak
+      // brow plate: a leaf, a disc or a plain stud, by the man
+      if (ridge === 0) add(coneg(V3(0, by0 + 0.045, hc.z + hr.z * 1.13), 0.022, 0.07, 4, [-0.25, 0, 0]), trim, 'head');
+      else if (ridge === 1) add(ell(V3(0, by0 + 0.036, hc.z + hr.z * 1.12), 0.02, 0.02, 0.008, 8, 4, [-0.3, 0, 0]), trim, 'head');
+      else add(seg(V3(0, by0 + 0.01, hc.z + hr.z * 1.17), V3(0, top + 0.03, hc.z + hr.z * 0.5), 0.008, 0.006, 4), trim, 'head');
+      for (const sx of [-1, 1]) {
+        add(boxg(V3(sx * hr.x * 1.12, by0 - 0.075, hc.z + 0.012), 0.012, 0.14, 0.085, [0, 0, -sx * 0.09]), dark, 'head');
+        add(boxg(V3(sx * hr.x * 1.13, by0 - 0.142, hc.z + 0.012), 0.014, 0.012, 0.088, [0, 0, -sx * 0.09]), trim, 'head');
+      }
+      for (let r = 0; r < 2; r++) {
+        const y1 = by0 - 0.005 - r * 0.075, y0 = y1 - 0.085;
+        add(loft([{ y: y0, rx: hr.x * (1.3 + r * 0.1), rz: hr.z * (1.3 + r * 0.1), cz: -0.02 }, { y: y1, rx: hr.x * (1.16 + r * 0.1), rz: hr.z * (1.16 + r * 0.1), cz: -0.01 }], sides(10), { arc: Math.PI * 1.15, arcCenter: Math.PI }), r ? dark : iron.clone().multiplyScalar(0.9), ['head']);
+      }
+      const T = by0 + hr.y * 0.8; // top of the bowl
+      add(seg(V3(0, T - 0.004, hc.z - 0.01), V3(0, T + 0.035, hc.z - 0.01), 0.016, 0.01, 6), trim, 'head');
+      add(ell(V3(0, T + 0.04, hc.z - 0.01), 0.014, 0.014, 0.014, 6, 5), trim, 'head');
+      const hairTuft = (n, len, c) => {
+        // horsehair falling back from the finial
+        for (let i = 0; i < n; i++) {
+          const dx = ((i + 0.5) / n - 0.5) * 0.11, k = 1 - Math.abs(dx) * 3;
+          strand([V3(dx * 0.2, T + 0.045, hc.z - 0.012), V3(dx * 0.6, T + 0.075 * len * k, hc.z - 0.05), V3(dx, T + 0.05 * len * k, hc.z - 0.11 * len), V3(dx * 1.25, T - 0.04 * len, hc.z - 0.16 * len)], 0.013, 0.004, 4, i % 2 ? c : c.clone().multiplyScalar(0.8), 1, 4);
+        }
+      };
+      if (helm === 'plume') hairTuft(7, 1.25, plume);
+      else if (helm === 'horned') {
+        for (const sx of [-1, 1]) strand([V3(sx * hr.x * 1.08, by0 + 0.035, hc.z - 0.005), V3(sx * 0.165, by0 + 0.06, hc.z - 0.005), V3(sx * 0.19, by0 + 0.13, hc.z - 0.012), V3(sx * 0.168, by0 + 0.2, hc.z - 0.02)], 0.024, 0.004, 6, C('#e6dcc4'), 1, 6);
+        hairTuft(5, 0.8, plume);
+      } else if (helm === 'tiger') { for (const sx of [-1, 1]) add(coneg(V3(sx * 0.07, T - 0.005, hc.z), 0.035, 0.07, 4), C('#d98a2b'), 'head'); hairTuft(5, 0.8, plume); }
+      else hairTuft(5, 0.8, plume);
+      break;
+    }
+    case 'pheasant': { // Lu Bu: a purple-gold crown binding the topknot, with two long pheasant tail feathers
+      const gold = C('#e2b23c'), purple = C('#5c2a86'), cz = hc.z - 0.02;
+      add(ell(V3(0, top + 0.035, cz), 0.04, 0.06, 0.04, 8, 6), hair, 'head');
+      // the crown: gold rims, a purple band between, three leaves in front and a red stone
+      add(loft([{ y: top - 0.012, rx: 0.06, rz: 0.06, cz }, { y: top + 0.006, rx: 0.058, rz: 0.058, cz }], sides(12)), gold, 'head');
+      add(loft([{ y: top + 0.006, rx: 0.055, rz: 0.055, cz }, { y: top + 0.034, rx: 0.052, rz: 0.052, cz }], sides(12)), purple, 'head');
+      add(loft([{ y: top + 0.034, rx: 0.055, rz: 0.055, cz }, { y: top + 0.048, rx: 0.053, rz: 0.053, cz }], sides(12)), gold, 'head');
+      for (const i of [-1, 0, 1]) add(coneg(V3(i * 0.03, top + 0.075 - Math.abs(i) * 0.014, cz + 0.05 - Math.abs(i) * 0.012), 0.015, 0.075 - Math.abs(i) * 0.02, 4, [0.12, 0, -i * 0.3]), gold, 'head');
+      add(ell(V3(0, top + 0.02, cz + 0.058), 0.012, 0.014, 0.008, 6, 5), C('#d0182c'), 'head');
+      // a gold circlet across the brow with a red stone, and its side pieces down to the ears
+      add(loft([{ y: hc.y + 0.072, rx: hr.x * 1.07, rz: hr.z * 1.07 }, { y: hc.y + 0.084, rx: hr.x * 1.06, rz: hr.z * 1.06 }], sides(14)), gold, 'head');
+      add(ell(F(0, 0.079, 0.012), 0.011, 0.011, 0.007, 6, 4), C('#d0182c'), 'head');
+      // feathers: slim, barred, rising from the crown and sweeping back and outward in a long curve
+      const bars = [C('#a65a2a'), C('#e6cf9a'), C('#2a1a12'), C('#c9803a')];
+      for (const sx of [-1, 1]) {
+        strand([V3(sx * 0.04, top + 0.02, cz - 0.01), V3(sx * 0.105, top + 0.15, cz - 0.03), V3(sx * 0.2, top + 0.29, cz - 0.09), V3(sx * 0.31, top + 0.41, cz - 0.2), V3(sx * 0.42, top + 0.49, cz - 0.36), V3(sx * 0.52, top + 0.52, cz - 0.54), V3(sx * 0.6, top + 0.49, cz - 0.72)],
+          0.011, 0.0035, 30, (i, n) => (i > n - 4 ? bars[2] : i % 5 === 2 ? bars[2] : i % 5 === 4 ? bars[1] : i % 2 ? bars[0] : bars[3]), 0.3, 5);
+      }
+      break;
+    }
+    case 'crown': { // a lord's cap of office: black lacquer and gold over the topknot, pinned through with a long gold pin
+      const cz = hc.z - 0.02, lac = C('#16110f');
+      add(ell(V3(0, top + 0.005, cz), 0.05, 0.04, 0.05, 8, 6), hair, 'head');
+      add(loft([{ y: top - 0.012, rx: 0.062, rz: 0.066, cz }, { y: top + 0.012, rx: 0.06, rz: 0.064, cz }], sides(12)), trim, 'head');
+      add(loft([{ y: top + 0.012, rx: 0.056, rz: 0.062, cz }, { y: top + 0.07, rx: 0.046, rz: 0.058, cz: cz - 0.006 }, { y: top + 0.092, rx: 0.03, rz: 0.05, cz: cz - 0.012 }], sides(12), { capTop: true }), lac, 'head');
+      add(boxg(V3(0, top + 0.058, cz + 0.05), 0.05, 0.075, 0.012, [-0.2, 0, 0]), trim, 'head'); // the front plate
+      add(ell(V3(0, top + 0.06, cz + 0.058), 0.011, 0.013, 0.006, 6, 4), C('#2f8a5a'), 'head');
+      add(seg(V3(-0.12, top + 0.04, cz), V3(0.12, top + 0.04, cz), 0.006, 0.006, 5), trim, 'head');
+      for (const sx of [-1, 1]) {
+        add(ell(V3(sx * 0.122, top + 0.04, cz), 0.011, 0.011, 0.011, 6, 4), trim, 'head');
+        add(boxg(hc.clone().add(V3(sx * hr.x * 1.04, -0.01, 0.012)), 0.006, 0.2, 0.014, [0.1, 0, -sx * 0.05]), C('#8a1a1a'), 'head'); // the cords
+      }
+      break;
+    }
+    case 'scholar': { // a scholar's tall silk cap, higher at the back, with two ribbons behind
+      const cc = C(o.capColor || '#2c3038'), cz = hc.z - 0.012;
+      add(loft([{ y: hc.y + 0.068, rx: hr.x * 1.08, rz: hr.z * 1.09, cz }, { y: top + 0.01, rx: hr.x * 0.98, rz: hr.z * 1.0, cz }, { y: top + 0.07, rx: hr.x * 0.72, rz: hr.z * 0.86, cz: cz - 0.022 }, { y: top + 0.1, rx: hr.x * 0.5, rz: hr.z * 0.6, cz: cz - 0.04 }], sides(12), { capTop: true }), cc, 'head');
+      add(loft([{ y: hc.y + 0.066, rx: hr.x * 1.1, rz: hr.z * 1.11, cz }, { y: hc.y + 0.084, rx: hr.x * 1.09, rz: hr.z * 1.1, cz }], sides(12)), cc.clone().multiplyScalar(0.7), 'head');
+      add(boxg(F(0, 0.092, 0.012), 0.024, 0.03, 0.008), C('#9fc8a8'), 'head'); // a jade plaque
+      for (const sx of [-1, 1]) add(boxg(V3(sx * 0.035, hc.y - 0.03, hc.z - hr.z * 1.08), 0.03, 0.2, 0.008, [0.12, 0, sx * 0.1]), cc, ['head', 'chest']);
+      break;
+    }
+    case 'hood': domeAt(hr.x * 1.2, hr.y * 1.2, hr.z * 1.2, -0.01, robe, 'head'); neckGuard(robe, 0.16); break;
+    case 'bandana': case 'turban': case 'topknot': case 'tribal': case 'cap': case 'tiara': case 'none':
+    default: {
+      // ze/jin head-wrap over a topknot; turban = yellow wrap; none/tiara = bare topknot
+      const bare = helm === 'none' || helm === 'tiara' || helm === 'topknot';
+      add(ell(V3(0, top + 0.012, hc.z - 0.02), 0.045, 0.048, 0.045, 8, 6), hair, 'head');
+      const wc = helm === 'turban' ? C('#d8b030') : helm === 'tribal' ? C('#8a3a1c') : C(o.wrap || o.robe || '#7a2420');
+      const wm = !['turban', 'tribal'].includes(helm) && fac && !o.wrap ? fm(0.85) : -1;
+      if (!bare) {
+        // the wrap sits on the hair above the brow (lower on the rank and file), knotted at the back
+        const yo = hero ? 0.058 : 0.01, ry = hero ? hr.y * 0.6 : hr.y * 1.06;
+        { const g = new THREE.SphereGeometry(1, sides(12), 6, 0, Math.PI * 2, 0, Math.PI * 0.5); g.scale(hr.x * 1.1, ry, hr.z * 1.1); g.translate(hc.x, hc.y + yo, hc.z - 0.01); add(g, wc, 'head', wm); }
+        add(ell(V3(0, top + 0.02, hc.z - 0.02), 0.055, 0.052, 0.055, 8, 6), wc, 'head', wm);
+        if (hero) {
+          add(loft([{ y: hc.y + yo - 0.008, rx: hr.x * 1.12, rz: hr.z * 1.12, cz: -0.01 }, { y: hc.y + yo + 0.014, rx: hr.x * 1.115, rz: hr.z * 1.115, cz: -0.01 }], sides(12)), wc.clone().multiplyScalar(0.72), 'head', wm);
+          for (const sx of [-1, 1]) add(boxg(V3(sx * 0.03, hc.y - 0.02, hc.z - hr.z * 1.12), 0.028, 0.17, 0.008, [0.18, 0, sx * 0.14]), wc.clone().multiplyScalar(0.85), ['head', 'chest'], wm);
+        }
+        if (helm === 'tribal') for (let i = -2; i <= 2; i++) add(boxg(V3(i * 0.04, top + 0.07, hc.z - 0.05), 0.02, 0.14, 0.008, [-0.2, 0, -i * 0.25]), i % 2 ? plume : C('#f0e6cf'), 'head');
+      } else if (hero) {
+        // a bare topknot tied with a cloth band and pinned
+        add(loft([{ y: top - 0.012, rx: 0.05, rz: 0.05, cz: hc.z - 0.02 }, { y: top + 0.008, rx: 0.048, rz: 0.048, cz: hc.z - 0.02 }], sides(10)), wc, 'head', wm);
+        add(seg(V3(-0.075, top + 0.02, hc.z - 0.02), V3(0.075, top + 0.02, hc.z - 0.02), 0.005, 0.005, 4), trim, 'head');
+      }
+      if (helm === 'tiara') add(loft([{ y: hc.y + 0.06, rx: hr.x * 1.08, rz: hr.z * 1.08 }, { y: hc.y + 0.085, rx: hr.x * 1.06, rz: hr.z * 1.06 }], 12), trim, 'head');
+    }
+  }
+  xf = null;
+  const topS = J.head.y + (top - J.head.y) * hs; // the crown of the (scaled) head
+
+  // ===== back: cape, banner, quiver =====
+  if (o.cape) {
+    const cc = C(o.capeColor || o.robe || '#7a2420');
+    const capeW = (p) => {
+      const t = THREE.MathUtils.clamp((cy + 0.2 - p.y) / (cy + 0.2 - kneeY), 0, 1);
+      return [['chest', 1 - t], ['spine', t * 0.6], ['hips', t * 0.4]].filter((w) => w[1] > 0.001);
+    };
+    add(loft([
+      { y: kneeY - 0.05, rx: W(0.3), rz: 0.24, cz: -0.06 },
+      { y: hy, rx: W(0.24), rz: 0.19, cz: -0.04 },
+      { y: cy + 0.05, rx: W(0.22), rz: 0.16, cz: -0.015 },
+      { y: cy + 0.2, rx: W(0.19), rz: 0.13, cz: 0.0 },
+    ], sides(12), { arc: Math.PI * 1.15, arcCenter: Math.PI }), cc, capeW);
+  }
+  if (o.banner) { // bei qi back banner on a pole
+    const pole = [V3(0.06, hy, -0.17), V3(0.06, topS + 0.5, -0.2)];
+    add(seg(pole[0], pole[1], 0.012, 0.012, 5), C('#3b2616'), ['chest', 'spine']);
+    add(boxg(V3(0.06, topS + 0.28, -0.32), 0.01, 0.38, 0.22), C(o.bannerColor || o.robe || '#7a2420'), 'chest', fm(1.05));
+  }
+  if (o.quiver) {
+    add(seg(V3(-0.1, cy - 0.12, -0.17), V3(0.08, cy + 0.2, -0.17), 0.04, 0.045, 7), leather, 'chest');
+    for (let i = 0; i < 3; i++) add(seg(V3(0.06 + i * 0.012, cy + 0.18, -0.165), V3(0.09 + i * 0.012, cy + 0.27, -0.165), 0.006, 0.006, 4), C('#e8e0d0'), 'chest');
+  }
+
+  // ===== assemble =====
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(COL, 3));
+  geo.setAttribute('fmask', new THREE.Float32BufferAttribute(FM, 1));
+  geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(SI, 4));
+  geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4));
+  geo.setIndex(IDX);
+  const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.68, metalness: 0.08 });
+  const mesh = new THREE.SkinnedMesh(geo, material);
+  mesh.name = 'Han_Body';
+  mesh.castShadow = true;
+  mesh.frustumCulled = false;
+  sc.add(mesh);
+  sc.updateMatrixWorld(true);
+  mesh.bind(new THREE.Skeleton(bones), mesh.matrixWorld);
+  return { scene: sc, mesh, bones: B, headCenter: (hc.y - J.head.y) * hs, height: topS + 0.05, tris: IDX.length / 3 };
+}
+
+// Colour a crowd's per-vertex colours for a faction: fmask ≥ 0 → faction colour × fmask.
+export function factionColors(geo, hex) {
+  const base = geo.attributes.color, mask = geo.attributes.fmask;
+  const f = new THREE.Color(hex);
+  const out = new Float32Array(base.count * 3);
+  for (let i = 0; i < base.count; i++) {
+    const k = mask ? mask.getX(i) : -1;
+    if (k >= 0) { out[i * 3] = f.r * k; out[i * 3 + 1] = f.g * k; out[i * 3 + 2] = f.b * k; }
+    else { out[i * 3] = base.getX(i); out[i * 3 + 1] = base.getY(i); out[i * 3 + 2] = base.getZ(i); }
+  }
+  return new THREE.BufferAttribute(out, 3);
+}
+
+// Signature looks for famous officers, layered over their `look`. `aura` is the battle aura colour.
+export const SIGNATURE = {
+  guanyu: { beard: 'god', helm: 'cap', wrap: '#2c6a3a', robe: '#2f7a3e', capeColor: '#1f5a2e', sash: '#d8b84a', aura: '#4dff8a', fierce: true, skin: '#b9573f' },
+  zhangfei: { beard: 'wild', bigEyes: true, fierce: true, helm: 'cap', wrap: '#1d1d1d', aura: '#ff7a24' },
+  liubei: { bigEars: true, aura: '#ffd76a', sash: '#f0e0a0' },
+  lubu: { capeColor: '#8a1410', robe: '#a8221a', armor: '#2a1612', trim: '#d8a838', aura: '#ff2238', fierce: true },
+  caocao: { capeColor: '#2a2350', aura: '#8a6aff', sash: '#c9a14a' },
+  sunjian: { helm: 'cap', wrap: '#c0201a', aura: '#ff4a2a' },
+  sunce: { aura: '#ff6a3a' },
+  zhaoyun: { armor: '#c9ced6', helmColor: '#d8dde3', aura: '#bfe8ff' },
+  dianwei: { aura: '#ffa040', fierce: true, bigEyes: true },
+  xuchu: { belly: true, aura: '#ffb050' },
+  dongzhuo: { belly: true, aura: '#b45aff' },
+  huaxiong: { aura: '#d04aff', fierce: true },
+  zhugeliang: { aura: '#9ae0ff', robe: '#f0f0ea', capeColor: '#e8e8e0', sash: '#3a4a6a' },
+  xiahoudun: { aura: '#5a8aff', fierce: true },
+  yuanshao: { armor: '#8a6a2a', trim: '#f0c850', aura: '#ffe070' },
+  diaochan: { aura: '#ff8ad0' },
+  zhangliao: { aura: '#6ab0ff', fierce: true },
+  machao: { armor: '#d8dde3', aura: '#e0f0ff' },
+  huangzhong: { aura: '#ffcc55' },
+  ganning: { aura: '#ff9a3a' },
+  zhouyu: { aura: '#ff6a6a' },
+  sunshangxiang: { aura: '#ff8a8a' },
+};
+
+// Officer look (js/data.js `look`) → builder options.
+export function heroOptions(gen, fac) {
+  const L = gen.look || {};
+  const sig = SIGNATURE[gen.id] || {};
+  const armorC = L.armor || fac?.color || '#5a4a3a';
+  const scholar = L.helm === 'scholar' || L.weapon === 'fan';
+  return {
+    detail: 'hero',
+    skin: L.skin, hair: L.hair, beard: L.beard, body: L.body, helm: L.helm, plume: L.plume,
+    robe: L.cloth || armorC, robe2: '#efe6d2',
+    armor: mixHex(armorC, '#2c2a28', 0.65), trim: L.trim, trousers: shadeHex(L.cloth || armorC, -0.45),
+    helmColor: mixHex(shadeHex(armorC, -0.15), '#34343a', 0.45),
+    armorStyle: scholar ? 'robe' : 'lamellar', longRobe: scholar || L.body === 'old',
+    cape: !!L.cape, capeColor: fac?.color || L.cloth,
+    fierce: (gen.war || 0) >= 85, eyepatch: gen.id === 'xiahoudun', mirror: true,
+    seed: [...gen.id].reduce((a, c) => (a * 33 + c.charCodeAt(0)) >>> 0, 5381),
+    ...sig,
+  };
+}
+
+// Aura colour for an officer: signature colour, else a bright version of the faction colour.
+export function auraColor(gen, fac) {
+  const sig = SIGNATURE[gen.id];
+  if (sig?.aura) return sig.aura;
+  return mixHex(fac?.color2 || fac?.color || '#ffd070', '#ffffff', 0.25);
+}
+
+// Fresnel rim glow on a MeshStandardMaterial so heroes read against the crowd. Returns the uniforms.
+export function addRim(material, color, strength = 0.9) {
+  const u = { uRimColor: { value: new THREE.Color(color) }, uRimK: { value: strength } };
+  material.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u);
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uRimColor; uniform float uRimK;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        float rimF = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.6);
+        totalEmissiveRadiance += uRimColor * rimF * uRimK;`);
+  };
+  material.customProgramCacheKey = () => 'hanrim';
+  return u;
+}
+function mixHex(a, b, k) { return '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString(); }
+function shadeHex(hex, k) {
+  const c = new THREE.Color(hex);
+  if (k < 0) c.multiplyScalar(1 + k); else c.lerp(new THREE.Color('#ffffff'), k);
+  return '#' + c.getHexString();
+}
+
+// Rank-and-file kit per troop type.
+export const TROOP_KIT = {
+  spear: { helm: 'helm', armor: '#3a3530', helmColor: '#55524e', plume: '#b8221a' },
+  sword: { helm: 'cap', armor: '#4a2e1e', armorStyle: 'lamellar' },
+  archer: { helm: 'cap', armorStyle: 'robe', quiver: true },
+  shield: { helm: 'helm', armor: '#2f2c2a', helmColor: '#4c4a48', mirror: true },
+  cavalry: { helm: 'helm', armor: '#3b2a20', helmColor: '#5a524a', banner: false },
+};

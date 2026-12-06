@@ -1,0 +1,166 @@
+{
+ "click": [
+  "click/1.mp3",
+  "click/2.mp3",
+  "click/3.mp3"
+ ],
+ "select": [
+  "select/1.mp3",
+  "select/2.mp3"
+ ],
+ "confirm": [
+  "confirm/1.mp3",
+  "confirm/2.mp3"
+ ],
+ "cancel": [
+  "cancel/1.mp3",
+  "cancel/2.mp3"
+ ],
+ "open": [
+  "open/1.mp3",
+  "open/2.mp3"
+ ],
+ "close": [
+  "close/1.mp3",
+  "close/2.mp3"
+ ],
+ "clash": [
+  "clash/1.mp3",
+  "clash/2.mp3",
+  "clash/3.mp3",
+  "clash/4.mp3",
+  "clash/5.mp3",
+  "clash/6.mp3",
+  "clash/7.mp3",
+  "clash/8.mp3"
+ ],
+ "duelGuard": [
+  "duelGuard/1.mp3",
+  "duelGuard/2.mp3",
+  "duelGuard/3.mp3",
+  "duelGuard/4.mp3",
+  "duelGuard/5.mp3"
+ ],
+ "duelHit": [
+  "duelHit/1.mp3",
+  "duelHit/2.mp3",
+  "duelHit/3.mp3",
+  "duelHit/4.mp3"
+ ],
+ "hit": [
+  "hit/1.mp3",
+  "hit/2.mp3",
+  "hit/3.mp3",
+  "hit/4.mp3",
+  "hit/5.mp3",
+  "hit/6.mp3"
+ ],
+ "slash": [
+  "slash/1.mp3",
+  "slash/2.mp3",
+  "slash/3.mp3",
+  "slash/4.mp3"
+ ],
+ "arrowhit": [
+  "arrowhit/1.mp3",
+  "arrowhit/2.mp3",
+  "arrowhit/3.mp3",
+  "arrowhit/4.mp3"
+ ],
+ "horse": [
+  "horse/1.mp3",
+  "horse/2.mp3",
+  "horse/3.mp3"
+ ],
+ "cry": [
+  "cry/1.mp3",
+  "cry/2.mp3",
+  "cry/3.mp3",
+  "cry/4.mp3",
+  "cry/5.mp3",
+  "cry/6.mp3",
+  "cry/7.mp3",
+  "cry/8.mp3"
+ ],
+ "die": [
+  "die/1.mp3",
+  "die/2.mp3",
+  "die/3.mp3",
+  "die/4.mp3",
+  "die/5.mp3",
+  "die/6.mp3"
+ ],
+ "gong": [
+  "gong/1.mp3"
+ ],
+ "drum": [
+  "drum/1.mp3"
+ ],
+ "horn": [
+  "horn/1.mp3"
+ ],
+ "thunder": [
+  "thunder/1.mp3",
+  "thunder/2.mp3"
+ ],
+ "fire": [
+  "fire/1.mp3",
+  "fire/2.mp3",
+  "fire/3.mp3"
+ ],
+ "quake": [
+  "quake/1.mp3",
+  "quake/2.mp3"
+ ],
+ "wind": [
+  "wind/1.mp3",
+  "wind/2.mp3"
+ ],
+ "coin": [
+  "coin/1.mp3",
+  "coin/2.mp3"
+ ],
+ "arrow": [
+  "arrow/1.mp3",
+  "arrow/2.mp3",
+  "arrow/3.mp3",
+  "arrow/4.mp3"
+ ],
+ "hammer": [
+  "hammer/1.mp3",
+  "hammer/2.mp3",
+  "hammer/3.mp3",
+  "hammer/4.mp3"
+ ],
+ "wood": [
+  "wood/1.mp3",
+  "wood/2.mp3",
+  "wood/3.mp3",
+  "wood/4.mp3"
+ ],
+ "step": [
+  "step/1.mp3",
+  "step/2.mp3",
+  "step/3.mp3",
+  "step/4.mp3",
+  "step/5.mp3"
+ ],
+ "paper": [
+  "paper/1.mp3",
+  "paper/2.mp3",
+  "paper/3.mp3"
+ ],
+ "stamp": [
+  "stamp/1.mp3",
+  "stamp/2.mp3"
+ ],
+ "chop": [
+  "chop/1.mp3",
+  "chop/2.mp3"
+ ],
+ "glass": [
+  "glass/1.mp3",
+  "glass/2.mp3",
+  "glass/3.mp3"
+ ]
+}

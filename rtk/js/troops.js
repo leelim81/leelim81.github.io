@@ -1,0 +1,61 @@
+// Troop archetypes. Units: metres, seconds.
+export const TROOPS = {
+  spear: { id: 'spear', name: 'Spearmen', zh: '槍兵', hp: 34, atk: 6.5, def: 1.0, speed: 4.4, range: 2.2, cd: 1.05, ranged: false, mount: false, desc: 'Long spears. Crush cavalry charges.' },
+  sword: { id: 'sword', name: 'Swordsmen', zh: '刀兵', hp: 32, atk: 7.5, def: 1.0, speed: 4.8, range: 1.5, cd: 0.85, ranged: false, mount: false, desc: 'Fast blades. Cut down spears and archers.' },
+  archer: { id: 'archer', name: 'Archers', zh: '弓兵', hp: 24, atk: 5.5, def: 0.8, speed: 4.2, range: 32, cd: 1.9, ranged: true, mount: false, desc: 'Volleys from afar. Fragile up close.' },
+  cavalry: { id: 'cavalry', name: 'Cavalry', zh: '騎兵', hp: 44, atk: 7.5, def: 1.0, speed: 9.5, range: 2.0, cd: 1.0, ranged: false, mount: true, desc: 'Swift riders. Run down archers and mystics.' },
+  shield: { id: 'shield', name: 'Shield Guard', zh: '盾兵', hp: 48, atk: 5.0, def: 1.6, speed: 3.6, range: 1.5, cd: 1.0, ranged: false, mount: false, desc: 'Wall of shields. Shrugs off arrows.' },
+  taoist: { id: 'taoist', name: 'Taoists', zh: '道士', hp: 22, atk: 7.0, def: 0.7, speed: 4.0, range: 24, cd: 2.2, ranged: true, mount: false, magic: true, desc: 'Hurl spirit fire. Melt heavy armour.' },
+  beast: { id: 'beast', name: 'War Elephants', zh: '象兵', hp: 120, atk: 13, def: 1.25, speed: 4.6, range: 2.8, cd: 1.6, ranged: false, mount: true, big: true, maxCount: 40, desc: 'Nanman beasts. Trample all, fear fire arrows.' },
+};
+
+// Where a troop type forms up when several armies take the field: front, middle or rear line.
+export const LINES = [{ zh: '前', name: 'Front' }, { zh: '中', name: 'Middle' }, { zh: '後', name: 'Rear' }];
+const LINE_OF = { shield: 0, spear: 0, beast: 0, sword: 1, cavalry: 1, archer: 2, taoist: 2 };
+export const defaultLine = (type) => LINE_OF[type] ?? 1;
+
+// attacker -> defender multiplier (default 1)
+export const MATCHUP = {
+  spear: { cavalry: 1.8, beast: 1.3, sword: 0.75 },
+  sword: { spear: 1.45, archer: 1.4, taoist: 1.3, shield: 0.75 },
+  archer: { spear: 1.25, taoist: 1.2, beast: 1.5, cavalry: 0.7, shield: 0.45 },
+  cavalry: { archer: 1.8, taoist: 1.6, sword: 1.25, spear: 0.55 },
+  shield: { cavalry: 1.25, sword: 1.2, taoist: 0.7 },
+  taoist: { shield: 1.8, beast: 1.3, spear: 1.15, cavalry: 0.75 },
+  beast: { sword: 1.5, cavalry: 1.35, shield: 1.2, archer: 0.9 },
+};
+
+export const mult = (a, d) => (MATCHUP[a] && MATCHUP[a][d]) || 1;
+
+export function advantageText(a, d) {
+  const m = mult(a, d), r = mult(d, a);
+  if (m >= 1.3 && r <= 1) return { t: 'Advantage', c: 'good' };
+  if (r >= 1.3 && m <= 1) return { t: 'Disadvantage', c: 'bad' };
+  return { t: 'Even', c: 'even' };
+}
+
+export function genStats(g, st) {
+  const lv = st?.lv ?? g.lv;
+  const war = (g.war + (st?.bonus?.war || 0)), lead = g.lead + (st?.bonus?.lead || 0), int = g.int + (st?.bonus?.int || 0);
+  return {
+    war, lead, int, lv,
+    maxhp: Math.round(300 + war * 5 + lv * 22 + (st?.bonus?.hp || 0)),
+    atk: 14 + war * 0.32 + lv * 0.7,
+    vsGen: 8 + war * 0.24 + lv * 0.4,
+    def: 1 + lead / 220 + lv * 0.01,
+    speed: 1 + (st?.bonus?.speed || 0),
+  };
+}
+
+export function maxTroops(g, st) {
+  const T = TROOPS[st.type] || TROOPS.spear;
+  const n = Math.min(100, Math.round(28 + st.lv * 4 + (st.medals || 0) * 8 + g.lead / 5));
+  return T.maxCount ? Math.round(n * T.maxCount / 100) : n;
+}
+
+export function power(g, st, officerW = 1) {
+  const gs = genStats(g, st);
+  const T = TROOPS[st.type] || TROOPS.spear;
+  const tp = (st.troops || 0) * (T.hp / 34) * (T.atk / 6.5) * (0.7 + gs.lead / 160 + gs.lv * 0.015);
+  return tp * 1.0 + (gs.war * 2.2 + gs.lv * 6 + (st.hp / gs.maxhp) * 60) * officerW;
+}

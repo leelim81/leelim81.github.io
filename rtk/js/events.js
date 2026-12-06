@@ -1,0 +1,409 @@
+// Scenario event engine. Events are data (see content/scenarios/*.js):
+//   { id, trigger, once = true, when: {conditions}, actions: [{do, ...}] }
+// trigger(type, ctx) evaluates matching events, applies state actions immediately,
+// collects battle overrides, and returns { override, present } where present() plays
+// dialogue/narration/camera/toasts/tutorial in order (await it, or queue it).
+import { game, GEN, CITY, gearBonus } from './game.js';
+import { C } from './content.js';
+import { maxTroops, genStats } from './troops.js';
+import { LIMITS, BONDS, REP_SIDES, EFFECT_KEYS, MEMORY_FLAGS, TALK_GAP } from './storyrules.js';
+import { remember, recalls, addDeed, addAnnal, markTalk, forgetChapter } from './profile.js';
+
+const PRESENT = new Set(['dialogue', 'narrate', 'camera', 'toast', 'tutorial']);
+const clampN = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+const nameOf = (id) => GEN[id]?.name || id;
+const warn = (src, msg) => console.warn(`story effect (${src}): ${msg}`);
+
+// Story effects (docs/STORY_ENGINE.md §2): a list of one-key objects, applied in order, clamped to LIMITS.
+// Returns short notes for the player ("Xiahou Dun's loyalty +5"), shown as toasts by the caller.
+// opts.start: the chapter is starting, so `troops` may apply.
+export function applyEffects(list, src = '?', opts = {}) {
+  const s = game.s;
+  const notes = [];
+  if (!s || !Array.isArray(list)) return notes;
+  const path = C.scenario?.path || null;
+  for (const fx of list) {
+    const [key] = Object.keys(fx || {});
+    const v = fx?.[key];
+    if (!EFFECT_KEYS.has(key)) { warn(src, `unknown effect ${key}`); continue; }
+    switch (key) {
+      case 'loyalty': {
+        const [id, n0] = v;
+        const st = s.gens[id];
+        const n = clampN(+n0 || 0, -LIMITS.loyalty, LIMITS.loyalty);
+        if (n !== n0) warn(src, `loyalty ${n0} clamped to ${n}`);
+        if (!st) break;
+        const was = st.loyalty ?? 50;
+        let now = clampN(was + n, 0, 100);
+        if (n < 0) now = Math.max(now, Math.min(was, LIMITS.loyaltyFloor)); // never pushes an officer toward defecting
+        st.loyalty = now;
+        if (now !== was) notes.push(`${nameOf(id)}'s loyalty ${now > was ? '+' : ''}${now - was}`);
+        break;
+      }
+      case 'rep': {
+        s.rep ||= {};
+        for (const [side, n0] of Object.entries(v || {})) {
+          if (!REP_SIDES.has(side)) { warn(src, `rep side ${side}`); continue; }
+          const n = clampN(+n0 || 0, -LIMITS.rep, LIMITS.rep);
+          if (n !== n0) warn(src, `rep ${side} ${n0} clamped to ${n}`);
+          const was = s.rep[side] || 0;
+          s.rep[side] = clampN(was + n, 0, 100);
+          if (s.rep[side] !== was) notes.push(`${side === 'virtue' ? 'Virtue' : 'Dread'} ${s.rep[side] > was ? '+' : ''}${s.rep[side] - was}`);
+        }
+        break;
+      }
+      case 'bond': {
+        const [a, b, kind] = v;
+        if (!BONDS.has(kind)) { warn(src, `bond ${kind} is not allowed`); break; }
+        s.bonds ||= {};
+        (s.bonds[a] ||= {})[b] = kind;
+        (s.bonds[b] ||= {})[a] = kind;
+        notes.push(`${nameOf(a)} and ${nameOf(b)} are now friends`);
+        break;
+      }
+      case 'odds': {
+        const [id, n0] = v;
+        const n = clampN(+n0 || 0, -LIMITS.odds, LIMITS.odds);
+        if (n !== n0) warn(src, `odds ${n0} clamped to ${n}`);
+        s.odds ||= {};
+        s.odds[id] = clampN((s.odds[id] || 0) + n, -LIMITS.odds, LIMITS.odds);
+        break;
+      }
+      case 'troops': {
+        const [id, n0] = v;
+        if (!opts.start) { warn(src, 'troops applies only at chapter start'); break; }
+        const n = clampN(+n0 || 0, -LIMITS.troops, LIMITS.troops);
+        if (n !== n0) warn(src, `troops ${n0} clamped to ${n}`);
+        const st = s.gens[id];
+        if (st) st.troops = Math.max(1, Math.round(st.troops * (1 + n)));
+        break;
+      }
+      case 'flag':
+        s.flags[v] = true;
+        game.emit('flag', v, true);
+        break;
+      case 'remember':
+        if (!MEMORY_FLAGS[v]) warn(src, `memory flag ${v} is not in storyrules MEMORY_FLAGS`);
+        remember(v, path, C.scenario?.id);
+        break;
+      case 'deed':
+        if (addDeed(v[0], v[1], path)) notes.push(`Deed · ${nameOf(v[0])}: ${v[1]}`);
+        break;
+      case 'annal':
+        addAnnal(path, v, s.year);
+        break;
+      default: break;
+    }
+  }
+  return notes;
+}
+
+// Is a Night Talk ready this week? Both officers serve the player, are not marching, and stand in one city.
+export function talkPlace(a) {
+  const s = game.s, p = s.player;
+  const [x, y] = a.pair || [];
+  const sx = s.gens[x], sy = s.gens[y];
+  const ok = (st) => st && st.status === 'active' && st.faction === p && !st.army && st.city;
+  if (!ok(sx) || !ok(sy) || sx.city !== sy.city) return null;
+  return sx.city;
+}
+
+export class EventSystem {
+  constructor(app) {
+    this.app = app;
+  }
+
+  get list() {
+    return C.scenario?.events || [];
+  }
+
+  trigger(type, ctx = {}) {
+    const s = game.s;
+    const none = { matched: 0, override: null, present: async () => {} };
+    if (!s || !C.scenario || s.over) return none;
+    const pre = [];
+    if (type === 'week') { this.expireLantern(pre); this.hintTalk(pre, ctx); }
+    if (type === 'start') this.startMemory(pre);
+    const matched = this.list.filter((ev) => ev.trigger === type && (ev.once === false || !s.fired[ev.id]) && this.check(ev.when || {}, ctx) && this.ready(ev));
+    if (!matched.length && !pre.length) return none;
+    const pres = [];
+    const override = {};
+    for (const ev of matched) {
+      if (!this.ready(ev)) continue; // an earlier event this round lit a lantern or told a story
+      if (ev.once !== false) s.fired[ev.id] = true;
+      let held = false; // after a choice, the rest of the event waits for the player's answer
+      for (const a of ev.actions) {
+        if (a.do === 'choice') {
+          if (this.autoChoose) this.choose(a, this.autoChoose(a, ev), ev, pres);
+          else { pres.push({ do: 'choice', a, ev }); held = true; }
+        } else if (held && !PRESENT.has(a.do)) pres.push({ do: 'apply', a, ctx, ev });
+        else if (PRESENT.has(a.do)) { pres.push(a); if (a.do === 'dialogue' || a.do === 'narrate') s.storyWeek = s.week; }
+        else this.apply(a, ctx, override, pres, ev);
+      }
+    }
+    if (type === 'start' && pre.memLines?.length) {
+      // a line remembered from an earlier chapter is spliced in after the opening's first narration card
+      const k = pres.findIndex((a) => a.do === 'narrate');
+      pres.splice(k + 1, 0, { do: 'dialogue', lines: pre.memLines });
+    }
+    pres.unshift(...pre);
+    return { matched: matched.length || pre.length, override: Object.keys(override).length ? override : null, present: () => this.play(pres) };
+  }
+
+  // A Night Talk event is only taken (and marked fired) in a week when its talk can be offered.
+  ready(ev) {
+    const t = ev.actions.find((a) => a.do === 'nighttalk');
+    if (!t) return true;
+    const s = game.s;
+    if (s.lantern || s.week - (s.talkWeek ?? -99) < TALK_GAP || s.storyWeek === s.week) return false;
+    return !!talkPlace(t);
+  }
+
+  // A Night Talk that waits only on its pair standing apart says so, once per talk, in a quiet week: a player
+  // has no other way to know that two officers resting in one city is what lights the lantern.
+  hintTalk(pre, ctx) {
+    const s = game.s, p = s.player;
+    if (s.lantern || s.week - (s.talkWeek ?? -99) < TALK_GAP) return;
+    for (const ev of this.list) {
+      const t = ev.trigger === 'week' && !s.fired[ev.id] && ev.actions.find((a) => a.do === 'nighttalk');
+      if (!t || s.talkHint?.[ev.id] || !this.check(ev.when || {}, ctx) || talkPlace(t)) continue;
+      const [x, y] = t.pair || [];
+      const free = (st) => st && st.status === 'active' && st.faction === p;
+      if (!free(s.gens[x]) || !free(s.gens[y])) continue;
+      (s.talkHint ||= {})[ev.id] = s.week;
+      pre.push({ do: 'toast', text: `<b>夜話 Night Talk</b> · ${nameOf(x)} would sit up one night with ${nameOf(y)}. Rest them in the same city.` });
+      return;
+    }
+  }
+
+  // A choice was made: record it, apply the option's effects, and show what changed.
+  choose(a, i, ev, pres) {
+    const s = game.s;
+    const id = a.id || ev?.id || 'choice';
+    const opt = a.options?.[i];
+    if (!opt) return;
+    s.choices ||= {};
+    s.choices[id] = i;
+    const list = [...(opt.effects || [])];
+    if (opt.set) list.push({ flag: opt.set }); // shorthand from STORY_BIBLE §6.4
+    if (opt.annal) list.push({ annal: opt.annal });
+    const notes = applyEffects(list, id);
+    for (const n of notes) pres.push({ do: 'toast', text: n, story: true });
+  }
+
+  // Chapter start: effects remembered from earlier chapters on the same path, and lines from any path.
+  startMemory(pre) {
+    const sc = C.scenario;
+    if (sc?.id) forgetChapter(sc.id); // this run will write the chapter's flags again
+    if (!sc?.onMemory || this.noMemory) return;
+    const lines = [];
+    for (const [flag, m] of Object.entries(sc.onMemory)) {
+      const r = recalls(flag);
+      if (!r) continue;
+      if (m.effects && r.path === sc.path) {
+        const notes = applyEffects(m.effects, `onMemory:${flag}`, { start: true });
+        for (const n of notes) pre.push({ do: 'toast', text: n, story: true });
+      }
+      if (m.line) lines.push(m.line);
+    }
+    pre.memLines = lines;
+  }
+
+  // A lantern lasts one week; an unopened one is lost for this run.
+  expireLantern(pre) {
+    const s = game.s;
+    const L = s.lantern;
+    if (!L || s.week <= L.week) return;
+    markTalk(L.id, 'missed', L.lines, L.pair, C.scenario?.path);
+    s.lantern = null;
+    game.emit('lantern', null);
+    pre.push({ do: 'toast', text: 'The lantern has gone out. That night\'s talk is lost.' });
+  }
+
+  // The player opened the lantern: returns the talk to play, and applies its effects (once).
+  takeLantern() {
+    const s = game.s;
+    const L = s.lantern;
+    if (!L) return null;
+    s.lantern = null;
+    game.emit('lantern', null);
+    markTalk(L.id, 'seen', L.lines, L.pair, C.scenario?.path);
+    const notes = applyEffects(L.effects || [], L.id);
+    return { ...L, notes };
+  }
+
+  check(w, ctx) {
+    const s = game.s, p = s.player;
+    const facIs = (v, f) => (v === 'player' ? f === p : v === f);
+    if (w.week !== undefined && s.week !== w.week) return false;
+    if (w.weekGte !== undefined && s.week < w.weekGte) return false;
+    if (w.flag && !s.flags[w.flag]) return false;
+    if (w.notFlag && s.flags[w.notFlag]) return false;
+    if (w.owner) for (const [c, f] of Object.entries(w.owner)) if (!facIs(f, s.cities[c]?.owner)) return false;
+    if (w.status) for (const [o, st] of Object.entries(w.status)) if (s.gens[o]?.status !== st) return false;
+    if (w.city && ctx.city !== w.city) return false;
+    if (w.kind && ctx.kind !== w.kind) return false;
+    if (w.att && ctx.att !== w.att) return false;
+    if (w.def && ctx.def !== w.def) return false;
+    if (w.officer && ctx.att !== w.officer && ctx.def !== w.officer) return false;
+    if (w.notOfficer && (ctx.att === w.notOfficer || ctx.def === w.notOfficer)) return false;
+    if (w.escaped !== undefined && !!ctx.escaped !== w.escaped) return false;
+    if (w.player !== undefined && !!ctx.player !== w.player) return false;
+    if (w.through && !(ctx.path || []).includes(w.through)) return false;
+    if (w.leaves && !(w.leaves.includes(ctx.path?.[0]) && !w.leaves.includes(ctx.dest))) return false; // a march out of these cities
+    if (w.loser && ctx.loser !== w.loser) return false;
+    if (w.winner && ctx.winner !== w.winner) return false;
+    if (w.winnerSide && (w.winnerSide === 'player') !== (ctx.winnerFac === p)) return false;
+    if (w.fate && ctx.fate !== w.fate && !(w.fate === 'captured' && ctx.fate === 'surrendered') && !(w.fate === 'slain' && ctx.fate === 'defiant')) return false;
+    if (w.to && !facIs(w.to, ctx.to)) return false;
+    if (w.memory && !recalls(w.memory)) return false;
+    if (w.notMemory && recalls(w.notMemory)) return false;
+    if (w.choice) for (const [id, i] of Object.entries(w.choice)) if (s.choices?.[id] !== i) return false;
+    return true;
+  }
+
+  apply(a, ctx, override, pres, ev) {
+    const s = game.s;
+    const facId = (f) => (f === 'player' ? s.player : f);
+    switch (a.do) {
+      case 'flag':
+        s.flags[a.set] = true;
+        game.emit('flag', a.set, true);
+        break;
+      case 'unflag':
+        delete s.flags[a.set];
+        game.emit('flag', a.set, false);
+        break;
+      case 'join': {
+        const st = s.gens[a.officer];
+        if (!st) break;
+        const f = facId(a.faction);
+        game.removeArmy(a.officer);
+        st.status = 'active';
+        st.faction = f;
+        st.captor = null;
+        st.city = s.cities[a.city]?.owner === f ? a.city : game.citiesOf(f)[0];
+        st.bonus = gearBonus(st);
+        st.troops = Math.round(maxTroops(GEN[a.officer], st) * (a.troops ?? 0.85));
+        st.hp = genStats(GEN[a.officer], st).maxhp;
+        game.emit('roster', a.officer);
+        break;
+      }
+      case 'status': {
+        const st = s.gens[a.officer];
+        if (!st) break;
+        if (a.status !== 'active') { game.removeArmy(a.officer); st.city = null; }
+        st.status = a.status;
+        game.emit('roster', a.officer);
+        break;
+      }
+      case 'item': {
+        const owned = new Set([...s.treasury, ...Object.values(s.gens).flatMap((g) => g.items || [])]);
+        if (owned.has(a.item)) break;
+        if (a.to && s.gens[a.to]) { s.gens[a.to].items.push(a.item); s.gens[a.to].bonus = gearBonus(s.gens[a.to]); }
+        else s.treasury.push(a.item);
+        break;
+      }
+      case 'march':
+        game.march(a.officer, a.dest);
+        break;
+      case 'battle': {
+        const { do: _d, ...rest } = a;
+        if (override.endure && rest.duel) break; // an escape already set for this battle outranks a duel
+        if (rest.tag) {
+          // a tag team is whoever on the list serves the player now (a captive or unrecruited hero sits out)
+          rest.tag = rest.tag.filter((id) => s.gens[id]?.status === 'active' && s.gens[id]?.faction === s.player);
+          if (!rest.tag.length) { delete rest.tag; delete rest.duel; delete rest.retreatAt; delete rest.fate; }
+        }
+        Object.assign(override, rest);
+        break;
+      }
+      case 'effects':
+        for (const n of applyEffects(a.list, ev?.id || 'effects')) pres.push({ do: 'toast', text: n, story: true });
+        break;
+      case 'nighttalk': {
+        const city = talkPlace(a);
+        if (!city) break;
+        s.lantern = { id: ev?.id || 'talk', city, pair: a.pair, effects: a.effects || [], lines: a.lines, week: s.week, title: a.title || null };
+        s.talkWeek = s.week;
+        game.emit('lantern', s.lantern);
+        pres.push({ do: 'toast', text: `<b>夜話 Night Talk</b> · A lantern burns in ${CITY[city]?.name || city}. Tap it before the week is out.`, lantern: true });
+        break;
+      }
+      case 'burn':
+        s.burning[a.city] = true;
+        game.emit('burn', a.city);
+        break;
+      case 'ai': // a faction changes its mind: { faction, aggression?, rulerRides? } (read by Game.aiMilitary)
+        s.aiMods ||= {};
+        s.aiMods[facId(a.faction)] = { ...s.aiMods[facId(a.faction)], ...(a.aggression !== undefined ? { aggression: a.aggression } : {}), ...(a.rulerRides !== undefined ? { rulerRides: a.rulerRides } : {}) };
+        break;
+      case 'famine': // a hard season for everyone: { weeks, recovery (troop refill multiplier), orders (per week) }
+        s.famine = { until: s.week + (a.weeks || 4), recovery: a.recovery ?? 0.5, orders: a.orders ?? -1 };
+        break;
+      case 'fort': // set (value) or change (add) a city's wall level, clamped to 0..5
+        if (s.cities[a.city]) s.cities[a.city].fort = Math.max(0, Math.min(5, a.value ?? (s.cities[a.city].fort + (a.add || 0))));
+        break;
+      case 'relation':
+        game.setRel(facId(a.a), facId(a.b), a.rel);
+        break;
+      case 'orders':
+        s.orders = Math.max(0, (s.orders || 0) + (a.add || 0));
+        break;
+      case 'objective':
+        s.objective = a.text;
+        pres.push({ do: 'toast', text: `<b>Objective</b> · ${a.text}`, objective: true });
+        break;
+      case 'end':
+        s.over = a.result;
+        s.overText = a.text || '';
+        game.emit('over', a.result);
+        break;
+      default:
+        console.warn('unknown event action', a);
+    }
+  }
+
+  async play(list) {
+    const app = this.app;
+    for (const a of list) {
+      if (game.s?.over && a.do !== 'dialogue' && a.do !== 'narrate') continue;
+      if ((a.do === 'dialogue' || a.do === 'narrate') && game.s) game.s.storyWeek = game.s.week; // no lantern in a week with a story scene
+      switch (a.do) {
+        case 'narrate': await app.narrate(a.lines); break;
+        case 'dialogue': await app.dialogue(a.lines, a.place); break;
+        case 'choice': {
+          const i = await app.choice(a.a);
+          const sub = [];
+          this.choose(a.a, i, a.ev, sub);
+          await this.play(sub);
+          break;
+        }
+        case 'apply': {
+          const sub = [];
+          this.apply(a.a, a.ctx, {}, sub, a.ev);
+          await this.play(sub);
+          break;
+        }
+        case 'camera':
+          if (app.mode === 'map') { app.map.flyToCity(a.city, a.distance ?? 45, 1.2); await new Promise((r) => setTimeout(r, 1000)); }
+          break;
+        case 'toast': app.toast(a.text, a.story ? 3000 : 4200); if (a.objective) app.updateHud(true); if (a.story) await new Promise((r) => setTimeout(r, 450)); break;
+        case 'tutorial': app.tutorial?.start(a.step, a); break;
+        default: break;
+      }
+    }
+  }
+}
+
+// Build the condition context for a campaign encounter.
+export function encounterCtx(e) {
+  const s = game.s;
+  return { kind: e.kind, city: e.city, att: e.att, def: e.def, player: e.attFac === s.player || e.defFac === s.player, attFac: e.attFac, defFac: e.defFac };
+}
+export function battleEndCtx(res) {
+  const s = game.s;
+  const e = res.e;
+  return { ...encounterCtx(e), winner: res.W, loser: res.L, winnerFac: s.gens[res.W]?.faction, fate: res.fate, cityTaken: res.cityTaken, escaped: !!res.r?.escaped };
+}
+export { CITY };
