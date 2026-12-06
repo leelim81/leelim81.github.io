@@ -11,9 +11,10 @@ export { genStats };
 import { skyMaterial, TIMES, grassTexture, bannerTexture } from './textures.js';
 import { Audio } from './audio.js';
 import { HeroAura } from './aura.js';
-import { SUPERS, hitStop, launch, aimSpecial, specialAim, strikeSpot, shockDome, FIELD_X as FX_X, FIELD_Z as FX_Z } from './supers.js';
+import { SUPERS, hitStop, launch, aimSpecial, specialAim, strikeSpot, shockDome, crescentWave, dragonSpirit, skyBlade, roarRing, FIELD_X as FX_X, FIELD_Z as FX_Z } from './supers.js';
 import { form, formMult, slots, defaultForm, scoutAccuracy } from './formations.js';
 import { line as banterLine, duelStyle } from './banter.js';
+import { MOVE, BASIC, COUNTER, SPIRIT_MAX, SPIRIT_GAIN, outcome as duelOutcome, WEATHER, WEATHER_PIERCE, comboMult, comboHits, splitHits, signatureOf, swingClip, HIT_CLIPS, pickVariant, duelAI as duelPick, EFFECTS as SIG_EFFECTS } from './duel.js';
 import { auraColor } from './hanchar.js';
 import { portrait } from './portraits.js';
 import { clamp, lerp, rand, pick, chance, angleLerp, makeNoise2D, el, esc, shade, SVG } from './util.js';
@@ -158,13 +159,7 @@ class Grid {
   }
 }
 
-const MOVE = {
-  strike: { zh: '斬', en: 'STRIKE', tell: (n) => `${n} coils for a quick slash. Looks like a Strike` },
-  guard: { zh: '守', en: 'GUARD', tell: (n) => `${n} sinks into a low, careful stance. Looks like a Guard` },
-  break: { zh: '崩', en: 'BREAK', tell: (n) => `${n} raises the weapon high for a heavy blow. Looks like a Break` },
-};
-// the move that beats each move
-const COUNTER = { strike: 'guard', guard: 'break', break: 'strike' };
+// the duel's moves, outcomes, combos, spirit and signature moves: js/duel.js
 
 const _EAR = new THREE.Vector3(), _EARF = new THREE.Vector3();
 export class BattleScene {
@@ -739,6 +734,7 @@ export class BattleScene {
         <div class="bh-info">
           <div class="bh-name"><span class="zh">${esc(a.gen.zh || '')}</span> ${esc(a.gen.name)} <small>Lv${a.gs.lv}</small></div>
           <div class="bar hp"><u></u><i></i><b></b></div>
+          <div class="dl-sp" aria-label="Fighting spirit"></div>
           <div class="bar tr"><u></u><i></i><b></b></div>
           <div class="bar mu"><i></i></div>
           <div class="bh-ord"></div>
@@ -774,6 +770,7 @@ export class BattleScene {
           <button data-m="strike"><span class="zh">斬</span>Strike<small>beats Break</small></button>
           <button data-m="guard"><span class="zh">守</span>Guard<small>beats Strike</small></button>
           <button data-m="break"><span class="zh">崩</span>Break<small>beats Guard</small></button>
+          <button data-m="sig" class="sig" disabled><span class="zh"></span><b></b><small></small></button>
         </div>
         <div class="dl-tag"></div>
         <div class="dl-timer"><i></i></div>
@@ -2345,6 +2342,7 @@ export class BattleScene {
     this.fx.ring(army.G.x, army.G.z, 1, 6, army.fac.color, 0.6);
     Audio.sfx('horse');
     this.renderTag();
+    if (this.duel) this.renderSpirit();
     return true;
   }
 
@@ -3122,7 +3120,9 @@ export class BattleScene {
     const s0 = A.G.x <= Bv.G.x ? -1 : 1;
     // mx0 is where the duel began: on foot the marks drift with the fight (the loser is driven back), but never far from it
     this.duel = { mx, mz, mx0: mx, round: 0, phase: 'walk', t: 0, choice: null, ai: null, hist: [], streak: { side: -1, n: 0 }, mounted, R: mounted ? 7 : 3.8, side: [s0, -s0], ev: [], plan: null,
-      focus: null, arcs: [null, null], fl: [null, null], hudSwap: false };
+      focus: null, arcs: [null, null], fl: [null, null], hudSwap: false, mem: {}, insight: [false, false], ward: [false, false], sigUsed: 0 };
+    this.armies.forEach((a) => { a.spirit = 0; });
+    this.renderSpirit();
     // Clear the ground: the fallen sink away, and the surviving troops fall back into two crescents of
     // onlookers on the far side of the field (the camera watches from the near side), facing the champions.
     const clear = mounted ? 17 : 14;
@@ -3178,12 +3178,7 @@ export class BattleScene {
 
   // The clip a general's weapon uses for a duel move.
   duelClip(gm, move) {
-    const k = gm.weaponKind || 'sword';
-    if (move === 'guard') return 'Melee_Block';
-    if (k === 'fan') return 'Ranged_Magic_Shoot';
-    if (k === 'twin' || k === 'chakram') return move === 'break' ? 'Melee_Dualwield_Attack_Chop' : 'Melee_Dualwield_Attack_Slice';
-    if (['glaive', 'halberd', 'spear', 'staff', 'axe', 'club'].includes(k)) return move === 'break' ? 'Melee_2H_Attack_Chop' : k === 'spear' ? 'Melee_2H_Attack_Stab' : 'Melee_2H_Attack_Slice';
-    return move === 'break' ? 'Melee_1H_Attack_Chop' : 'Melee_1H_Attack_Slice_Diagonal';
+    return swingClip(gm.weaponKind || 'sword', move, gm);
   }
 
   duelAct(G, name, dur) {
@@ -3211,7 +3206,7 @@ export class BattleScene {
   duelPos(i) {
     const D = this.duel, P = D.plan, t = D.t, s = P.side[i];
     const x = this.duelTrack(P.trk[i], t);
-    if (!P.mounted) return { x, z: D.mz, yaw: Math.atan2(-s, 0) };
+    if (!P.mounted) return { x, z: D.mz + this.duelTrack(P.zt?.[i], t), yaw: Math.atan2(-s, 0) };
     const lane = s * 0.9, W = P.wheel[i];
     if (W && t > W.t0) {
       // wheel round in a half circle into the other lane, ending face to face again
@@ -3284,7 +3279,7 @@ export class BattleScene {
     let html, cls;
     if (o.clash) {
       const L = this.armies[left], Rt = this.armies[1 - left];
-      html = `<div class="ds-row">${who(L, 'cl')}<em class="ds-dmg">−${o.clash[left]}</em><span class="ds-x">鬥</span><em class="ds-dmg">−${o.clash[1 - left]}</em>${who(Rt, 'cl')}</div><div class="ds-sub">CLASH · both are cut</div>`;
+      html = `<div class="ds-row">${who(L, 'cl')}<em class="ds-dmg">−${o.clash[left]}</em><span class="ds-x">鬥</span><em class="ds-dmg">−${o.clash[1 - left]}</em>${who(Rt, 'cl')}</div><div class="ds-sub">${o.sub || 'CLASH · both are cut'}</div>`;
       cls = 'clash';
     } else {
       const parts = [who(this.armies[o.w], 'at'), chev, who(this.armies[o.l], 'vi'), `<em class="ds-dmg">−${o.dmg}</em>`];
@@ -3438,8 +3433,33 @@ export class BattleScene {
 
   duelChoose(m) {
     if (this.mode !== 'duel' || this.duel.phase !== 'choose' || this.armies[0].ai) return;
+    if (m === 'sig' && (this.armies[0].spirit || 0) < SPIRIT_MAX) return;
     this.duel.choice = m;
-    Audio.sfx('select');
+    Audio.sfx(m === 'sig' ? 'gong' : 'select', m === 'sig' ? { vol: 0.45 } : undefined);
+  }
+
+  // Fighting spirit (氣): pips under each officer's health bar, and the player's signature button, lit when full.
+  renderSpirit() {
+    const e = this.hudEls;
+    if (!e || !this.armies) return;
+    this.armies.forEach((a, i) => {
+      const box = e.sides[i]?.querySelector('.dl-sp');
+      if (!box) return;
+      const n = Math.min(SPIRIT_MAX, a.spirit || 0), full = n >= SPIRIT_MAX;
+      const html = `<b class="zh">氣</b>${Array.from({ length: SPIRIT_MAX }, (_, k) => `<i class="${k < n ? 'on' : ''}"></i>`).join('')}${full ? '<em>READY</em>' : ''}`;
+      if (box._h !== html) { box._h = html; box.innerHTML = html; box.classList.toggle('full', full); }
+    });
+    const b = e.duel.querySelector('.dl-btns .sig');
+    if (!b) return;
+    const A = this.armies[0], sg = signatureOf(A.gen), ready = (A.spirit || 0) >= SPIRIT_MAX;
+    b.disabled = !ready;
+    b.classList.toggle('ready', ready);
+    const zh = b.querySelector('.zh');
+    zh.textContent = sg.zh;
+    zh.className = 'zh n' + Math.min(4, [...sg.zh].length);
+    b.querySelector('b').textContent = ready ? sg.en : 'Signature';
+    b.querySelector('small').textContent = ready ? 'beats Strike, Break' : `Spirit ${Math.min(SPIRIT_MAX, A.spirit || 0)} of ${SPIRIT_MAX}`;
+    b.title = `${sg.en}: ${sg.line}`;
   }
 
   // Start of a round: the enemy commits to a move now, and your officer's INT decides how well you read it.
@@ -3449,10 +3469,12 @@ export class BattleScene {
     D.t = 0;
     D.choice = null;
     D.foeMove = this.duelAI(Bv, A, D);
-    D.myAuto = A.ai ? this.duelAI(A, Bv, D, true) : null;
-    D.tellP = scoutAccuracy(A.gen.int, Bv.gen.int);
-    // right with probability tellP, otherwise one of the other two moves
-    D.tell = Math.random() < D.tellP ? D.foeMove : pick(Object.keys(MOVE).filter((m) => m !== D.foeMove));
+    D.myAuto = A.ai ? this.duelAI(A, Bv, D) : null;
+    // a signature move of insight lets the player read this exchange for certain
+    D.tellP = D.insight[0] ? 1 : scoutAccuracy(A.gen.int, Bv.gen.int);
+    // right with probability tellP, otherwise one of the other moves the foe could make
+    const could = (Bv.spirit || 0) >= SPIRIT_MAX ? [...BASIC, 'sig'] : BASIC;
+    D.tell = Math.random() < D.tellP ? D.foeMove : pick(could.filter((m) => m !== D.foeMove));
     const box = this.hudEls.duel;
     box.classList.remove('hidden');
     box.classList.toggle('watch', !!A.ai);
@@ -3462,45 +3484,42 @@ export class BattleScene {
     const lead = A.G.hp / A.G.maxhp - Bv.G.hp / Bv.G.maxhp;
     const edge = Math.abs(lead) > 0.18 ? ` · <em>${esc((lead > 0 ? A : Bv).gen.name)} has the upper hand</em>` : '';
     const n = esc(Bv.gen.name);
-    box.querySelector('.dl-read').innerHTML = A.ai ? '' : `<div class="tell"><b>${MOVE[D.tell].zh}</b><span>${MOVE[D.tell].tell(n)}</span></div>
-      <div class="rp">Your read: <b>${Math.round(D.tellP * 100)}%</b> reliable <small>(your INT ${A.gen.int} vs ${Bv.gen.int})</small></div>
-      <div class="sty"><b>${st.zh}</b> ${st.name}: ${st.note}${last ? ` · their last moves: ${last}` : ''}${D.streak.n > 1 ? ` · <em>${esc(this.armies[D.streak.side].gen.name)} on a ${D.streak.n}-hit combo</em>` : ''}${edge}</div>`;
+    const foeSig = (Bv.spirit || 0) >= SPIRIT_MAX ? ` · <em>${n}'s spirit is full: ${esc(signatureOf(Bv.gen).en)} (a Guard holds most of it back)</em>` : '';
+    box.querySelector('.dl-read').innerHTML = A.ai ? '' : `<div class="tell"><b>${D.tell === 'sig' ? esc(signatureOf(Bv.gen).zh) : MOVE[D.tell].zh}</b><span>${MOVE[D.tell].tell(n)}</span></div>
+      <div class="rp">${D.insight[0] ? '<em>Insight: you read them for certain</em>' : `Your read: <b>${Math.round(D.tellP * 100)}%</b> reliable <small>(your INT ${A.gen.int} vs ${Bv.gen.int})</small>`}</div>
+      <div class="sty"><b>${st.zh}</b> ${st.name}: ${st.note}${last ? ` · their last moves: ${last}` : ''}${D.streak.n > 1 ? ` · <em>${esc(this.armies[D.streak.side].gen.name)} on a ${D.streak.n}-win combo</em>` : ''}${edge}${foeSig}</div>`;
     this.renderTag();
+    this.renderSpirit();
     if (Math.random() < 0.55) setTimeout(() => this.duel === D && D.phase === 'choose' && this.say(Math.random() < 0.6 ? 1 : 0, 'duelTaunt'), 400);
   }
 
-  // Duel AI: the officer's style sets the base odds; clever officers counter the move you use most.
-  duelAI(me, foe, D, isPlayerSide = false) {
-    const st = duelStyle(me.gen);
-    const w = { ...st.w };
-    const theirs = D.hist.map((h) => (isPlayerSide ? h.b : h.a)).slice(-3);
-    if (theirs.length >= 2) {
-      const n = {};
-      for (const m of theirs) n[m] = (n[m] || 0) + 1;
-      const fav = Object.keys(n).sort((x, y) => n[y] - n[x])[0];
-      if (n[fav] >= 2) w[COUNTER[fav]] += st.read * (0.4 + me.gen.int / 100) * 1.4;
-    }
-    if (me.G.hp / me.G.maxhp < 0.3) w.guard += 0.6;
-    const tot = w.strike + w.guard + w.break;
-    let r = Math.random() * tot;
-    for (const k of ['strike', 'guard', 'break']) { r -= w[k]; if (r <= 0) return k; }
-    return 'strike';
+  // Duel AI (js/duel.js duelAI): the officer's style sets the base odds, clever officers counter the move you use
+  // most, a full spirit may be spent on the signature move. `read`: the other side's move, known for certain.
+  duelAI(me, foe, D, read = null) {
+    const i = me.side;
+    return duelPick(duelStyle(me.gen), { int: me.gen.int, hp: me.G.hp / me.G.maxhp, spirit: me.spirit || 0, foeHist: D.hist.map((h) => (i === 0 ? h.b : h.a)), insight: read }, { spirit: foe.spirit || 0 });
   }
 
   // The big reveal of both moves: who picked what, and who has the advantage. Each card sits on the side of
   // the screen its champion stands on, and the chevrons run from the winner's move to the loser's: the same
-  // way the blow is about to travel across the field.
-  duelReveal(pc, ec, w) {
+  // way the blow is about to travel across the field. A signature move shows its own name.
+  duelReveal(pc, ec, O) {
     const R = this.hud?.querySelector('.dl-reveal');
     if (!R) return;
-    const arm = this.armies, mv = [pc, ec];
+    const arm = this.armies, mv = [pc, ec], w = O.w;
     const li = this.duelLeft(), ri = 1 - li;
-    const side = (i) => `<div class="rv ${w < 0 ? 'even' : w === i ? 'win' : 'lose'}" style="--fc:${arm[i].fac.color2 || '#fff'}"><span class="who">${esc(arm[i].gen.name)}</span><b>${MOVE[mv[i]].zh}</b><i>${MOVE[mv[i]].en}</i></div>`;
+    const zh = (i) => (mv[i] === 'sig' ? esc(signatureOf(arm[i].gen).zh) : MOVE[mv[i]].zh);
+    const n = (i) => (mv[i] === 'sig' ? [...signatureOf(arm[i].gen).zh].length : 1);
+    const side = (i) => `<div class="rv ${w < 0 ? 'even' : w === i ? 'win' : 'lose'}${mv[i] === 'sig' ? ' sig' : ''}" style="--fc:${arm[i].fac.color2 || '#fff'}"><span class="who">${esc(arm[i].gen.name)}</span><b class="n${n(i)}">${zh(i)}</b><i>${MOVE[mv[i]].en}</i></div>`;
     const top = w >= 0 ? arm[w] : null;
-    const mid = w < 0 ? `<div class="rv-mid"><b>=</b><small>EVEN</small></div>`
-      : `<div class="rv-mid ${w === li ? 'ltr' : 'rtl'}"><span class="ds-arrow"><i></i><i></i><i></i></span><small>${MOVE[mv[w]].en} beats ${MOVE[mv[1 - w]].en}</small></div>`;
+    const why = O.kind === 'weathered' ? 'Guard holds some back' : O.kind === 'sig' ? `${MOVE.sig.en} beats ${MOVE[mv[1 - w]].en}` : w >= 0 ? `${MOVE[mv[w]].en} beats ${MOVE[mv[1 - w]].en}` : '';
+    const mid = w < 0 ? `<div class="rv-mid"><b>=</b><small>${O.kind === 'sigClash' ? 'SPIRIT AGAINST SPIRIT' : 'EVEN'}</small></div>`
+      : `<div class="rv-mid ${w === li ? 'ltr' : 'rtl'}"><span class="ds-arrow"><i></i><i></i><i></i></span><small>${why}</small></div>`;
+    const res = O.kind === 'sig' || O.kind === 'weathered' ? `${esc(top.gen.name)} unleashes ${esc(signatureOf(top.gen).en)}!`
+      : O.kind === 'sigClash' ? 'Two signature moves collide!'
+        : top ? `${esc(top.gen.name)} has the advantage!` : pc === 'guard' ? 'Both hold back. No blow struck' : 'Blades meet. Clash!';
     R.innerHTML = `<div class="rv-row">${side(li)}${mid}${side(ri)}</div>
-      <div class="rv-res" style="--fc:${top ? top.fac.color2 || '#fff' : '#fff'}">${top ? `${esc(top.gen.name)} has the advantage!` : pc === 'guard' ? 'Both hold back. No blow struck' : 'Blades meet. Clash!'}</div>`;
+      <div class="rv-res" style="--fc:${top ? top.fac.color2 || '#fff' : '#fff'}">${res}</div>`;
     R.classList.remove('show', 'mini');
     void R.offsetWidth;
     R.classList.add('show');
@@ -3509,28 +3528,64 @@ export class BattleScene {
     for (const b of this.bubbles || []) b._until = 0;
   }
 
+  // The signature move's card: the officer's portrait, the move's name and the deed it is named for.
+  sigCard(army, sg) {
+    if (!this.hud) return;
+    const c = el('div', 'cutin sig ' + (this.duelLeft() === army.side ? 'l' : 'r'));
+    c.style.setProperty('--fc', sg.col || army.fac.color);
+    c.innerHTML = `<div class="ci-band"></div><div class="ci-por" style="background-image:url(${portrait(army.gen, army.fac)})"></div>
+      <div class="ci-txt"><div class="zh">${esc(sg.zh)}</div><div class="en">${esc(sg.en)}</div><div class="who">${esc(army.gen.name)}</div><div class="ci-line">${esc(sg.line)}</div></div>`;
+    this.hud.appendChild(c);
+    this._quietUntil = Math.max(this._quietUntil || 0, performance.now() / 1000 + 1.6);
+    setTimeout(() => c.classList.add('out'), 1150);
+    setTimeout(() => c.remove(), 1650);
+  }
+
+  // The combo counter: "3 HITS" and the running total, on the striker's side of the screen.
+  comboCount(w, n, total) {
+    if (!this.hud) return;
+    let c = this._dlCombo;
+    if (!c || c.parentNode !== this.hud) { c = this._dlCombo = el('div', 'dl-combo'); this.hud.appendChild(c); }
+    c.style.setProperty('--fc', this.armies[w].fac.color2 || '#ffd77a');
+    c.innerHTML = `<b>${n}</b><span>${n > 1 ? 'HITS' : 'HIT'}</span><em>−${Math.round(total)}</em>`;
+    c.className = 'dl-combo';
+    void c.offsetWidth;
+    c.className = 'dl-combo show ' + (this.duelLeft() === w ? 'l' : 'r') + (n >= 4 ? ' big' : '');
+    clearTimeout(this._dlComboT);
+    this._dlComboT = setTimeout(() => c.classList.remove('show'), 1500);
+  }
+
   // One exchange. The outcome and the damage are settled here, then played out as a sequence on the duel
   // clock: the loser's move is seen to fail first, then the winner's blow lands as a beat of its own, with
   // one aggressor travelling into a planted victim. Everything about a blow points the same way: the trail
   // of the rush, the streak and chevrons on the ground, the sparks, the knock-back, the banner's arrows.
+  // A run of wins becomes a combo string (quick cuts, then the heavy blow); a full spirit can be spent on a
+  // signature move; and each kind of exchange has a few choreographies, so the same outcome rarely looks alike.
   duelResolve(pc) {
     const D = this.duel;
     const [A, Bv] = this.armies;
-    const ec = D.foeMove || this.duelAI(Bv, A, D);
+    let ec = D.foeMove || this.duelAI(Bv, A, D);
+    // insight (a signature move's effect): that side reads this exchange for certain
+    if (D.insight[1]) ec = this.duelAI(Bv, A, D, pc);
+    if (D.insight[0] && A.ai) pc = this.duelAI(A, Bv, D, ec);
+    D.insight = [false, false];
+    // a signature move needs a full spirit (the AI and the button both check; this is the last word)
+    if (pc === 'sig' && (A.spirit || 0) < SPIRIT_MAX) pc = 'strike';
+    if (ec === 'sig' && (Bv.spirit || 0) < SPIRIT_MAX) ec = 'strike';
     D.hist.push({ a: pc, b: ec });
-    const wSide = pc === ec ? -1 : COUNTER[ec] === pc ? 0 : 1;
-    this.duelReveal(pc, ec, wSide);
-    // consecutive wins build a combo that hits harder
-    if (wSide < 0) D.streak = { side: -1, n: 0 };
-    else D.streak = D.streak.side === wSide ? { side: wSide, n: D.streak.n + 1 } : { side: wSide, n: 1 };
-    const combo = 1 + 0.25 * Math.max(0, D.streak.n - 1);
+    const O = duelOutcome(pc, ec), wSide = O.w;
+    this.duelReveal(pc, ec, O);
+    // consecutive wins build a combo: longer strings that hit harder
+    if (O.kind === 'win' || O.kind === 'sig') D.streak = D.streak.side === wSide ? { side: wSide, n: D.streak.n + 1 } : { side: wSide, n: 1 };
+    else D.streak = { side: -1, n: 0 };
+    const combo = comboMult(D.streak.n);
     D.phase = 'show';
     D.t = -0.55; // a beat of stand-off while both moves are revealed
     this.hudEls.duel.classList.add('hidden');
     // duels are short and decisive: a clean blow takes roughly a fifth of a champion's life
     const dmgOf = (att, def, mul) => 2.1 * (14 + att.gs.war * 0.9 + att.gs.lv * 2 - def.gs.war * 0.25) * mul * rand(0.9, 1.15);
     const arm = [A, Bv], mv = [pc, ec], S = [...D.side], M = D.mounted, R = D.R;
-    const P = { mounted: M, side: S, clr: 0, end: 0, swap: false, mxNext: null, trk: [[], []], shove: [[], []], wheel: [null, null], lean: [[], []], trail: [null, null], skid: [[], []] };
+    const P = { mounted: M, side: S, clr: 0, end: 0, swap: false, mxNext: null, trk: [[], []], zt: [[], []], shove: [[], []], wheel: [null, null], lean: [[], []], trail: [null, null], skid: [[], []] };
     D.plan = P;
     D.ev = [];
     D.focus = null;
@@ -3538,12 +3593,16 @@ export class BattleScene {
     const at = (t, fn) => D.ev.push({ t, fn });
     const X = (i, u) => D.mx + S[i] * (R - u); // where side i stands after advancing u from its mark
     const key = (i, t, u, e) => P.trk[i].push([t, X(i, u), e]);
+    const zkey = (i, t, dz, e) => { if (!M) P.zt[i].push([t, dz, e]); }; // on foot: a step to the side
     const colOf = (a) => a.fac.color2 || '#ffd77a';
     const rgb = (a) => { const c = new THREE.Color(colOf(a)); return [c.r, c.g, c.b]; };
     const chest = (G) => (G.gm.mounted ? 2.7 : 1.5) + (G.y || 0);
     const act = (i, t, name, dur) => at(t, () => { if (!arm[i].G.dead) this.duelAct(arm[i].G, name, dur); });
     const swing = (i, t, move, dur) => at(t, () => { if (!arm[i].G.dead) this.duelAct(arm[i].G, this.duelClip(arm[i].G.gm, move), dur); });
     const slow = (steps) => { for (const [t, v] of steps) this.realEvents.push({ t, fn: () => { if (this.mode === 'duel' && this.duel === D) Engine.timeScale = v; } }); };
+    // spirit changes are shown when the blow lands; `ward` halves the next blow its holder takes
+    const spirit = (i, v) => { arm[i].spirit = clamp(v, 0, SPIRIT_MAX); };
+    const warded = (l, dmg) => { if (!D.ward[l]) return dmg; D.ward[l] = false; at(0.05, () => this.callout(arm[l].G, '護', 'WARDED', '#cfe6ff', 'even', null, 900)); return dmg * 0.5; };
     // a guard is shown as an arc of light held out in front, raised during the stand-off
     const guard = (i, until) => {
       act(i, -0.42, 'Melee_Block', 0.3);
@@ -3551,7 +3610,7 @@ export class BattleScene {
       at(-0.4, () => { const G = arm[i].G; D.arcs[i] = this.fx.guardArc(G.x - S[i] * 0.35, chest(G) - 0.1, G.z, -S[i], colOf(arm[i]), G.gm.mounted ? 1.5 : 1.3); Audio.sfx('blade', { vol: 0.35 }); });
     };
     // the aggressor's rush: a trail in their colour from t0 until the blow lands
-    const rush = (i, t0, t1) => { P.trail[i] = { t0, t1, col: rgb(arm[i]) }; at(t0, () => Audio.sfx('duelDash', { vol: 0.7 })); };
+    const rush = (i, t0, t1, col) => { P.trail[i] = { t0, t1, col: col || rgb(arm[i]) }; at(t0, () => Audio.sfx('duelDash', { vol: 0.7 })); };
     // riders wheel round at the far end to face each other again from the other side
     const wheel = (i, t0, dur) => { P.wheel[i] = { t0, dur, x: X(i, 2 * R) }; return t0 + dur; };
     // on foot the champions re-form where the exchange left them, so a beaten fighter is driven back across the field
@@ -3559,22 +3618,28 @@ export class BattleScene {
       const last = (i) => P.trk[i][P.trk[i].length - 1][1];
       const mid = clamp((last(0) + last(1)) / 2, D.mx0 - 5, D.mx0 + 5);
       P.mxNext = mid;
-      for (let i = 0; i < 2; i++) P.trk[i].push([tr, last(i)], [tr + dur, mid + S[i] * R]);
+      for (let i = 0; i < 2; i++) {
+        P.trk[i].push([tr, last(i)], [tr + dur, mid + S[i] * R]);
+        if (P.zt[i].length) P.zt[i].push([tr, this.duelTrack(P.zt[i], tr)], [tr + dur, 0]);
+      }
       P.end = tr + dur + 0.05;
     };
 
     // ---- a clean blow by side w on side l: one direction for everything ----
-    const CALL = { strike: ['斬', 'CLEAN HIT!'], break: ['崩', 'GUARD BREAK!'], guard: ['返', 'COUNTER!'] };
-    const hit = (w, l, dmg, label, from) => {
+    const CALL = { strike: ['斬', 'CLEAN HIT!'], break: ['崩', 'GUARD BREAK!'], guard: ['返', 'COUNTER!'], sig: ['氣', 'SIGNATURE!'] };
+    // o: { call: [zh, en] (the words for this blow), hits (blows in the string), total (their damage), after () }
+    const hit = (w, l, dmg, label, from, o = {}) => {
       const win = arm[w], lose = arm[l], WG = win.G, LG = lose.G;
       if (LG.dead || WG.dead) return;
+      const call = o.call || CALL[label];
       const fatal = LG.hp - dmg <= 0;
       // a blow that ends the duel outright (not a tag partner stepping in, nor a scripted retreat)
       const ends = fatal && this.cfg.retreatAt?.side !== l && !(lose.tag && lose.tag.some((t, k) => k !== lose.tagIdx && !t.out));
       LG.hp -= dmg;
       LG.hitT = 1;
+      const big = label === 'break' || label === 'sig';
       const dir = -S[w]; // the way the blow travels along the field
-      const wc = colOf(win), col = new THREE.Color(wc);
+      const wc = o.col || colOf(win), col = new THREE.Color(wc);
       const hy = chest(LG), lx = LG.x, lz = LG.z;
       // the path of the blow: a streak in the winner's colour from where the rush began up to their back (drawn
       // behind them, so they stand clear of it), and chevrons on the ground running on to the victim
@@ -3584,9 +3649,9 @@ export class BattleScene {
       this.fx.streak(tail, chest(WG), zb, hx, chest(WG), zb, new THREE.Color('#ffffff'), 0.3, 0.36);
       this.fx.arrowTrail(tail, lz + 0.9, lx + dir * 1.4, lz + 0.9, col.clone().multiplyScalar(1.4), 2.6, 1.0);
       // the cut, and everything it throws off flying away from the attacker
-      this.fx.slash(lx - dir * 0.2, hy + 0.2, lz, WG.yaw, 1.5, col.clone().multiplyScalar(1.7), Math.PI * 1.0, 0.32, label === 'break' ? Math.PI / 2 : label === 'guard' ? 0.9 : 0.25);
-      if (label === 'break') {
-        this.fx.ring(lx, lz, 0.5, 4, wc, 0.5, 0.2, 1.2);
+      this.fx.slash(lx - dir * 0.2, hy + 0.2, lz, WG.yaw, label === 'sig' ? 2.1 : 1.5, col.clone().multiplyScalar(1.7), Math.PI * 1.0, 0.32, label === 'break' ? Math.PI / 2 : label === 'guard' ? 0.9 : label === 'sig' ? 1.2 : 0.25);
+      if (big) {
+        this.fx.ring(lx, lz, 0.5, label === 'sig' ? 5.5 : 4, wc, 0.5, 0.2, 1.2);
         this.fx.dust(lx, lz, 4, undefined, 1.1);
         Audio.sfx('duelBreak');
       }
@@ -3596,28 +3661,30 @@ export class BattleScene {
       this.fx.spray(lx, hy, lz, dir, 0, fatal ? 22 : 12, 8);
       this.fx.ring(lx, lz, 0.3, 2.4, 0xffffff, 0.3, 0.2, 0.8);
       // the victim: knocked off balance and back, the whole body flashing red; the winner drives through
-      if (!LG.gm.mounted) { LG.air = true; LG.vx = LG.vz = 0; LG.vy = fatal ? 7.2 : label === 'break' ? 6 : 4.6; LG.y = Math.max(LG.y || 0, 0.05); }
-      this.duelAct(LG, Math.random() < 0.5 ? 'Hit_A' : 'Hit_B', 0.75);
+      if (!LG.gm.mounted) { LG.air = true; LG.vx = LG.vz = 0; LG.vy = fatal ? 7.2 : big ? 6 : 4.6; LG.y = Math.max(LG.y || 0, 0.05); }
+      this.duelAct(LG, pick(HIT_CLIPS), 0.75);
       D.fl[l] = { col: '#ff2414', t: 0, dur: 0.8, k: 8, tint: 0.85, hot: true };
       D.fl[w] = { col: '#ffd36a', t: 0, dur: 0.3, k: 1.2, tint: 0 };
       P.lean[l].push({ t0: D.t, a: LG.gm.mounted ? -0.3 : -0.42, hold: 0.5, out: 0.3 });
       if (!WG.gm.mounted) P.lean[w].push({ t0: D.t, a: 0.17, hold: 0.32, out: 0.3 });
       P.skid[l].push({ t0: D.t + 0.05, t1: D.t + 0.5 });
       D.focus = { a: w, v: l, dir, until: Engine.time + (ends ? 1.9 : 1.05) };
-      Engine.grade.uniforms.uFlash.value = fatal ? 0.26 : 0.09;
+      Engine.grade.uniforms.uFlash.value = fatal ? 0.26 : label === 'sig' ? 0.18 : 0.09;
       Engine.grade.uniforms.uFlashColor.value.set(wc);
-      Engine.addShake(fatal ? 1.1 : label === 'break' ? 0.85 : 0.6);
-      Engine.punch(fatal ? 0.09 : label === 'break' ? 0.06 : 0.04);
+      Engine.addShake(fatal ? 1.1 : big ? 0.85 : 0.6);
+      Engine.punch(fatal ? 0.09 : big ? 0.06 : 0.04);
       if (fatal) Engine.haptic([30, 40, 60]);
       Audio.sfx('duelHit');
-      Audio.sfx('boom', { vol: label === 'break' || fatal ? 0.7 : 0.4 });
+      Audio.sfx('boom', { vol: big || fatal ? 0.7 : 0.4 });
       // text and HUD: the banner's arrows run the way the blow went; the winner's bar lights, the loser's shakes
-      const n = Math.round(dmg);
-      this.callout(WG, CALL[label][0], '', wc, 'win', LG);
+      const n = Math.round(dmg), hits = o.hits || 1, total = Math.round(o.total ?? dmg);
+      this.callout(WG, call[0], '', wc, 'win', LG);
       this.callout(LG, `−${n}`, '', '#ff5a4a', 'lose', WG);
-      this.duelBanner({ w, l, dmg: n, fatal: ends, sub: ends ? '<b>決着</b> THE FINISHING BLOW' : `<b>${CALL[label][0]}</b> ${CALL[label][1]}${D.streak.n > 1 ? ` · ${D.streak.n}× COMBO` : ''}` });
+      if (hits > 1) this.comboCount(w, hits, total);
+      this.duelBanner({ w, l, dmg: total, fatal: ends, sub: ends ? '<b>決着</b> THE FINISHING BLOW' : `<b>${esc(call[0])}</b> ${esc(call[1])}${hits > 1 ? ` · ${hits}-HIT COMBO` : ''}` });
       this.duelHudFx(w, 'dl-win');
       this.duelHudFx(l, 'dl-hit');
+      this.renderSpirit();
       win.cheerT = 1.7;
       if (win.alive > 3) Audio.sfx('cheer', { vol: 0.3, pan: S[w] * 0.4 });
       this.say(w, 'duelWin', true);
@@ -3625,6 +3692,7 @@ export class BattleScene {
       // freeze on contact, then slow motion while the victim is driven back; a killing blow hangs longer
       Engine.timeScale = 0.03;
       slow(ends ? [[0.2, 0.3], [0.8, 0.6], [1.2, 1]] : [[0.12, 0.22], [0.52, 0.6], [0.62, 1]]);
+      o.after?.(fatal);
       // the fallen are still being thrown back when they go down (or a tag partner steps in)
       if (fatal) at(D.t + 0.36, () => {
         if (LG.dead) return;
@@ -3634,43 +3702,119 @@ export class BattleScene {
         this.killGeneral(lose, win);
       });
     };
+    // A quick cut early in a combo string: smaller sparks, a stagger, a hit counter. It never kills: a cut that
+    // would is held back and its damage carried into the heavy blow that ends the string.
+    let carry = 0;
+    const jab = (w, l, dmg, nth, total, col, tilt = 0) => {
+      const WG = arm[w].G, LG = arm[l].G;
+      if (LG.dead || WG.dead) return;
+      const d = Math.max(0, Math.min(dmg, LG.hp - 1));
+      carry += dmg - d;
+      LG.hp -= d;
+      LG.hitT = 1;
+      const dir = -S[w], hy = chest(LG), c = new THREE.Color(col || colOf(arm[w]));
+      this.fx.slash(LG.x - dir * 0.15, hy + rand(-0.2, 0.4), LG.z, WG.yaw + rand(-0.4, 0.4), 1.25, c.clone().multiplyScalar(1.6), Math.PI * 0.85, 0.24, tilt || rand(-0.9, 0.9));
+      this.fx.sparks(LG.x - dir * 0.3, hy, LG.z, 16, [1, 0.9, 0.6], 8);
+      this.fx.burst(LG.x, hy, LG.z, dir, 0, 12, [1, 0.25, 0.12], 8, 0.6);
+      this.duelAct(LG, pick(HIT_CLIPS), 0.4);
+      D.fl[l] = { col: '#ff3a24', t: 0, dur: 0.35, k: 4, tint: 0.45, hot: true };
+      P.lean[l].push({ t0: D.t, a: LG.gm.mounted ? -0.12 : -0.2, hold: 0.12, out: 0.15 });
+      this.comboCount(w, nth, total);
+      this.callout(LG, `−${Math.round(d)}`, '', '#ff7a6a', 'lose', WG, 700);
+      Engine.addShake(0.28);
+      Audio.sfx('duelHit', { vol: 0.6, rate: 1 + nth * 0.06 });
+      Engine.timeScale = 0.12;
+      slow([[0.05, 1]]);
+    };
+    // Side w advances on a planted side l and lands a string of blows (parts, the last one the heavy blow). On foot
+    // the first lands at ta and the rest follow every `gap` while w presses l back; riders trade the quick cuts on
+    // the approach and the heavy blow at ta, as they pass. Returns the time of the heavy blow.
+    const chain = (w, l, parts, ta, uw, ul, label, o = {}) => {
+      const n = parts.length, total = parts.reduce((s, v) => s + v, 0);
+      const gap = o.gap || (M ? 0.12 : 0.2), push = o.push ?? 0.25;
+      const tAt = (j) => (M ? ta - (n - 1 - j) * gap : ta + j * gap);
+      for (let j = 0; j < n - 1; j++) {
+        const t = tAt(j);
+        if (!M && j > 0) { key(w, t, uw + push * j); key(l, t, ul - push * j); }
+        swing(w, t - 0.16, j % 2 ? 'break' : 'strike', 0.32);
+        at(t, () => jab(w, l, parts[j], j + 1, parts.slice(0, j + 1).reduce((s, v) => s + v, 0), o.col, o.tilt?.(j)));
+        o.each?.(j, t);
+      }
+      const tf = tAt(n - 1);
+      if (!M && n > 1) { key(w, tf, uw + push * (n - 1)); key(l, tf, ul - push * (n - 1)); }
+      swing(w, tf - (label === 'break' || label === 'sig' ? 0.3 : 0.25), label === 'sig' ? o.final || 'spin' : label === 'guard' ? 'strike' : label, label === 'break' ? 0.6 : 0.5);
+      at(tf, () => { const extra = carry; carry = 0; hit(w, l, parts[n - 1] + extra, label, X(w, 0), { ...o.hit, hits: n, total }); });
+      return { tf, uw: uw + (M ? 0 : push * (n - 1)), ul: ul - (M ? 0 : push * (n - 1)) };
+    };
+    const fatalOf = (l, total) => arm[l].G.hp - total <= 0;
+    const gapFoot = 2.2 + (A.G.gm.mounted ? 1.1 : 0) + (Bv.G.gm.mounted ? 1.1 : 0); // weapon reach on foot
 
-    if (pc === ec && pc === 'guard') {
-      // ---- both guard: two raised guards, a wary half-step, and nothing happens ----
+    if (O.kind === 'guard2') {
+      // ---- both guard: two raised guards and nothing happens. A wary half-step, or the two circle each other ----
+      const v = M ? 'wary' : pickVariant(D.mem, 'guard2');
       for (let i = 0; i < 2; i++) {
         guard(i, 0.75);
         key(i, 0, 0); key(i, 0.3, 0.35); key(i, 0.5, 0.35); key(i, 0.85, 0);
+        if (v === 'circle') { const s = i ? -1 : 1; zkey(i, 0, 0); zkey(i, 0.45, 0.9 * s); zkey(i, 0.85, 0); }
       }
       at(0.25, () => Audio.sfx('tick', { vol: 0.4, rate: 0.8 }));
       at(0.62, () => { for (let i = 0; i < 2; i++) { D.arcs[i]?.drop(); D.arcs[i] = null; } });
       P.clr = 0.85; // the reveal ("Both hold back") stays up: there is nothing else to say
       P.end = 0.95;
-    } else if (pc === ec) {
-      // ---- clash: both come in together, the blades meet in the middle, both are thrown back alike ----
-      const d = [dmgOf(Bv, A, 0.3), dmgOf(A, Bv, 0.3)]; // damage to side 0, to side 1
+    } else if (O.kind === 'clash' || O.kind === 'sigClash') {
+      // ---- clash: both come in together, the blades meet in the middle, both are thrown back alike. Sometimes
+      // the blades bind and the two strain against each other before they spring apart. Two signature moves
+      // meeting is the same collision, far louder, and it costs both their spirit. ----
+      const big = O.kind === 'sigClash', sg = big ? [signatureOf(A.gen), signatureOf(Bv.gen)] : null;
+      if (big) D.sigUsed = (D.sigUsed || 0) + 2;
+      const d = big ? [dmgOf(Bv, A, sg[1].mul * 0.5), dmgOf(A, Bv, sg[0].mul * 0.5)] : [dmgOf(Bv, A, 0.3), dmgOf(A, Bv, 0.3)]; // damage to side 0, to side 1
+      d[0] = warded(0, d[0]); d[1] = warded(1, d[1]);
+      const bind = !M && (big || pickVariant(D.mem, 'clash') === 'bind');
+      const hold = bind ? 0.42 : 0;
       const gap = M ? 0 : 2.4 + (A.G.gm.mounted ? 1.1 : 0) + (Bv.G.gm.mounted ? 1.1 : 0);
       const ti = M ? 0.75 : 0.52, um = (2 * R - gap) / 2;
+      if (big) {
+        at(0, () => { this.sigCard(arm[this.duelLeft()], sg[this.duelLeft()]); Audio.sfx('heaven', { vol: 0.7 }); });
+        at(0.02, () => { this.sigCard(arm[1 - this.duelLeft()], sg[1 - this.duelLeft()]); });
+        at(0, () => { Engine.timeScale = 0.05; slow([[1.2, 1]]); for (let i = 0; i < 2; i++) this.sigAura(arm[i], sg[i]); });
+      }
       for (let i = 0; i < 2; i++) {
         key(i, M ? 0 : 0.05, 0);
         key(i, ti, um, M ? 'acc' : 'in');
-        swing(i, ti - (M ? 0.28 : 0.25), mv[i], 0.5);
+        swing(i, ti - (M ? 0.28 : 0.25), big ? 'spin' : mv[i], 0.5);
+        if (big) rush(i, 0.05, ti, (() => { const c = new THREE.Color(sg[i].col); return [c.r, c.g, c.b]; })());
         if (M) {
           key(i, ti + 0.7, 2 * R, 'out');
           P.shove[i] = [[ti, 0], [ti + 0.3, 0.55, 'out'], [ti + 0.75, 0]];
           P.end = wheel(i, ti + 0.7, 1.0) + 0.15;
-        } else key(i, ti + 0.4, um - 1.5, 'out');
+        } else {
+          if (bind) { key(i, ti + hold, um + 0.15); act(i, ti + 0.05, 'Melee_Block_Hit', hold); }
+          key(i, ti + hold + 0.4, um - (big ? 2.4 : 1.5), 'out');
+        }
       }
-      if (!M) regroup(ti + 0.5, 0.5);
+      if (!M) regroup(ti + hold + 0.5, 0.5);
       P.swap = M;
       P.clr = ti;
-      at(ti, () => {
+      if (bind) {
+        // the blades lock: sparks grind out of the bind while both lean in
+        for (let k = 0; k < 5; k++) at(ti + 0.04 + k * (hold / 5), () => {
+          const x = (A.G.x + Bv.G.x) / 2, z = (A.G.z + Bv.G.z) / 2, y = (chest(A.G) + chest(Bv.G)) / 2;
+          this.fx.sparks(x, y, z, 14, [1, 0.85, 0.5], 9);
+          Audio.sfx('blade', { vol: 0.3, rate: 0.8 + k * 0.1 });
+        });
+        at(ti + 0.02, () => { for (let i = 0; i < 2; i++) P.lean[i].push({ t0: D.t, a: 0.12, hold: hold - 0.05, out: 0.1 }); });
+      }
+      at(ti + hold, () => {
         if (A.G.dead || Bv.G.dead) return;
         A.G.hp -= d[0]; Bv.G.hp -= d[1];
+        if (big) { spirit(0, 0); spirit(1, 0); } else { spirit(0, (A.spirit || 0) + SPIRIT_GAIN.clash); spirit(1, (Bv.spirit || 0) + SPIRIT_GAIN.clash); }
+        this.renderSpirit();
         const x = (A.G.x + Bv.G.x) / 2, z = (A.G.z + Bv.G.z) / 2, y = (chest(A.G) + chest(Bv.G)) / 2;
-        this.fx.flash(x, y, z, [1, 0.95, 0.75], 1.8, 0.03);
-        this.fx.sparks(x, y, z, 44, [1, 0.9, 0.6], 11);
-        this.fx.ring(x, z, 0.5, 4.5, '#ffe0a0', 0.45, 0.2, 1.4);
+        this.fx.flash(x, y, z, [1, 0.95, 0.75], big ? 3 : 1.8, 0.03);
+        this.fx.sparks(x, y, z, big ? 90 : 44, [1, 0.9, 0.6], big ? 15 : 11);
+        this.fx.ring(x, z, 0.5, big ? 8 : 4.5, '#ffe0a0', 0.45, 0.2, 1.4);
         this.fx.slash(x, y, z, 0, 1.4, new THREE.Color('#fff2c0').multiplyScalar(1.6), Math.PI * 2, 0.3, Math.PI / 2);
+        if (big) { shockDome(this, x, z, 6, sg[0].col, 0.7); shockDome(this, x, z, 4.5, sg[1].col, 0.6); Audio.sfx('boom', { vol: 0.9 }); }
         for (let i = 0; i < 2; i++) {
           const G = arm[i].G;
           this.duelAct(G, i ? 'Hit_A' : 'Hit_B', 0.5);
@@ -3680,11 +3824,11 @@ export class BattleScene {
           this.duelHudFx(i, 'dl-clash');
         }
         this.callout({ x, z, gm: A.G.gm }, '鬥', '', '#ffe9b0', 'even');
-        this.duelBanner({ clash: d.map((v) => Math.round(v)) });
+        this.duelBanner({ clash: d.map((v) => Math.round(v)), sub: big ? 'SPIRIT AGAINST SPIRIT · both are cut' : null });
         D.focus = { x, until: Engine.time + 0.7 };
-        Engine.grade.uniforms.uFlash.value = 0.14;
+        Engine.grade.uniforms.uFlash.value = big ? 0.24 : 0.14;
         Engine.grade.uniforms.uFlashColor.value.set('#fff3d0');
-        Engine.addShake(0.55);
+        Engine.addShake(big ? 1.0 : 0.55);
         Audio.sfx('clash');
         Audio.sfx('duelGuard', { vol: 0.7 });
         if (Math.random() < 0.6) this.say(Math.random() < 0.5 ? 0 : 1, 'duelClash');
@@ -3693,103 +3837,134 @@ export class BattleScene {
         const dead = A.G.hp <= 0 ? 0 : Bv.G.hp <= 0 ? 1 : -1;
         if (dead >= 0) at(D.t + 0.3, () => { if (!arm[dead].G.dead) { this.duelPoseReset(D); this.killGeneral(arm[dead], arm[1 - dead]); } });
       });
+    } else if (O.kind === 'sig' || O.kind === 'weathered') {
+      this.duelSignature(wSide, O.kind === 'weathered', { D, P, arm, mv, S, M, R, at, X, key, zkey, act, swing, slow, guard, rush, wheel, regroup, chain, hit, spirit, warded, dmgOf, rgb, chest, gapFoot, combo });
     } else {
       const w = wSide, l = 1 - w, wc = mv[w];
       const mul = wc === 'strike' ? 1.15 : wc === 'break' ? 0.9 : 0.8;
-      const dmg = dmgOf(arm[w], arm[l], mul) * combo;
-      const fatal = arm[l].G.hp - dmg <= 0;
-      const gap = 2.2 + (A.G.gm.mounted ? 1.1 : 0) + (Bv.G.gm.mounted ? 1.1 : 0); // weapon reach on foot
+      const war = arm[w].gs.war;
+      const dmg = warded(l, dmgOf(arm[w], arm[l], mul) * combo);
+      const parts = splitHits(dmg, comboHits(D.streak.n, war));
+      const fatal = fatalOf(l, dmg);
+      spirit(w, (arm[w].spirit || 0) + SPIRIT_GAIN.win);
+      spirit(l, (arm[l].spirit || 0) + SPIRIT_GAIN.lose);
+      const gap = gapFoot;
       let ti;
       if (wc !== 'guard') {
         // ---- Strike beats Break / Break beats Guard: the loser is caught where they stand ----
-        // Strike: the loser is still heaving a heavy blow up when the quicker blade arrives.
-        // Break: the loser stands behind a raised guard, and the winner comes down through it.
+        // Strike: the loser is still heaving a heavy blow up when the quicker blade arrives (a straight lunge, or
+        // the winner slips in from the side). Break: the loser stands behind a raised guard, and the winner comes
+        // down through it (a leap, a spinning cut, or a low shoulder-first bash).
         const brk = wc === 'break';
-        ti = M ? 0.8 : brk ? 0.72 : 0.5;
+        const v = M ? (brk ? 'leap' : 'lunge') : pickVariant(D.mem, brk ? 'break' : 'strike');
+        ti = M ? 0.8 : brk ? (v === 'bash' ? 0.6 : 0.72) : v === 'sidestep' ? 0.56 : 0.5;
         const ul = brk ? 0 : M ? 1.5 : 0.8; // how far the loser gets
         key(l, 0, 0);
-        if (brk) guard(l, ti);
+        if (brk) guard(l, ti + (parts.length - 1) * 0.2);
         else { key(l, ti, ul, 'lin'); swing(l, ti - 0.45, 'break', 1.05); }
         const reach = M ? 2.9 : gap, uw = 2 * R - ul - reach;
         key(w, 0.06, 0);
-        if (brk && !M && !arm[w].G.gm.mounted) {
+        if (brk && !M && !arm[w].G.gm.mounted && v === 'leap') {
           // run in, then leap and bring the weapon down
           const tl = 0.26;
           key(w, tl, uw * 0.5, 'in');
           key(w, ti, uw, 'lin');
           at(tl, () => { const G = arm[w].G; G.air = true; G.vx = G.vz = 0; G.vy = 13 * (ti - tl); G.y = Math.max(G.y || 0, 0.05); });
-        } else key(w, ti, uw, M ? 'acc' : 'in');
+        } else key(w, ti, uw, M ? 'acc' : v === 'bash' ? 'acc' : 'in');
+        if (v === 'sidestep') {
+          // the loser's heavy blow comes down on empty ground: the winner slipped aside and cuts in from the flank
+          const s = Math.random() < 0.5 ? 1 : -1;
+          zkey(w, 0.06, 0); zkey(w, ti * 0.55, 1.1 * s, 'out'); zkey(w, ti, 0.45 * s, 'in');
+          at(ti - 0.12, () => { const G = arm[l].G; this.fx.streak(G.x, chest(G) + 0.6, G.z, G.x - S[l] * 1.6, 0.4, G.z, new THREE.Color('#ffffff'), 0.25, 0.25); Audio.sfx('whoosh', { vol: 0.5 }); });
+        }
+        if (v === 'spin') {
+          // a whirling approach: the weapon goes round twice before it bites
+          at(ti - 0.42, () => { const G = arm[w].G; this.fx.slash(G.x, chest(G), G.z, 0, 1.7, new THREE.Color(colOf(arm[w])).multiplyScalar(1.4), Math.PI * 2, 0.35, 0); Audio.sfx('whoosh', { vol: 0.6 }); });
+          swing(w, ti - 0.5, 'spin', 0.45);
+        }
+        if (v === 'bash') for (let k = 0; k < 4; k++) at(0.1 + k * 0.12, () => { const G = arm[w].G; this.fx.dust(G.x, G.z, 2, undefined, 0.9); });
         rush(w, 0.06, ti);
-        swing(w, ti - (brk ? 0.33 : 0.25), wc, brk ? 0.6 : 0.46);
-        at(ti, () => {
-          if (brk) { D.arcs[l]?.shatter(-S[w]); D.arcs[l] = null; }
-          hit(w, l, dmg, wc, X(w, 0));
-        });
-        const kb = M ? 2.4 : (brk ? 3.4 : 3.0) + (fatal ? 1.4 : 0);
-        key(l, ti, ul);
-        key(l, ti + (M ? 0.4 : 0.48), ul - kb, 'out');
+        if (brk) at(ti, () => { D.arcs[l]?.shatter(-S[w]); D.arcs[l] = null; });
+        const c = chain(w, l, parts, ti, uw, ul, wc, {});
+        const tf = c.tf;
+        const kb = M ? 2.4 : (brk ? 3.4 : 3.0) + (fatal ? 1.4 : 0) + (v === 'bash' ? 0.8 : 0);
+        key(l, tf + (M ? 0 : 0.001), c.ul);
+        key(l, tf + (M ? 0.4 : 0.48), c.ul - kb, 'out');
         if (M) {
           // the winner rides on through; the loser, shoved off their line, follows across afterwards
-          key(w, ti + 0.7, 2 * R, 'out');
-          P.shove[l] = [[ti, 0], [ti + 0.3, 1.3, 'out'], [ti + 1.0, 0]];
-          wheel(w, ti + 0.7, 0.8);
-          key(l, ti + 1.25, 2 * R);
-          P.end = wheel(l, ti + 1.25, 0.7) + 0.05;
+          key(w, tf + 0.7, 2 * R, 'out');
+          P.shove[l] = [[tf, 0], [tf + 0.3, 1.3, 'out'], [tf + 1.0, 0]];
+          wheel(w, tf + 0.7, 0.8);
+          key(l, tf + 1.25, 2 * R);
+          P.end = wheel(l, tf + 1.25, 0.7) + 0.05;
         } else {
-          key(w, ti + 0.22, uw + 0.4, 'out');
-          regroup(ti + (brk ? 0.72 : 0.8), 0.6);
+          key(w, tf + 0.22, c.uw + 0.4, 'out');
+          regroup(tf + (brk ? 0.72 : 0.8), 0.6);
         }
         P.clr = ti;
       } else {
-        // ---- Guard beats Strike: the loser's attack is seen to fail on the guard, then the counter lands ----
+        // ---- Guard beats Strike: the loser's attack is seen to fail on the guard (a parry), or to cut only air
+        // as the winner slips aside; then the counter lands ----
+        const v = M ? 'riposte' : pickVariant(D.mem, 'counter');
         const t1 = M ? 0.72 : 0.44; // the parry
         ti = t1 + (M ? 0.4 : 0.42); // the counter
         const reach = M ? 3.1 : gap, ul = 2 * R - reach, rec = M ? 1.3 : 1.2;
-        guard(w, t1 + 0.1);
+        if (v === 'riposte') guard(w, t1 + 0.1);
+        else act(w, -0.3, 'Melee_Blocking', 0.4);
         key(w, 0, 0);
         key(l, 0.05, 0);
         key(l, t1, ul, 'in');
         swing(l, t1 - 0.25, 'strike', 0.46);
+        const s = Math.random() < 0.5 ? 1 : -1;
+        if (v === 'slip') { zkey(w, t1 - 0.2, 0); zkey(w, t1, 1.0 * s, 'out'); zkey(w, ti, 0.3 * s, 'in'); }
         at(t1, () => {
           const WG = arm[w].G, LG = arm[l].G;
           if (WG.dead || LG.dead) return;
           const px = WG.x - S[w] * 1.0, py = chest(WG);
-          D.arcs[w]?.flash();
-          this.duelAct(WG, 'Melee_Block_Hit', 0.3);
+          if (v === 'riposte') {
+            D.arcs[w]?.flash();
+            this.duelAct(WG, 'Melee_Block_Hit', 0.3);
+            // the blow glances off: sparks spit back at the attacker, who is thrown off balance
+            this.fx.flash(px, py, WG.z, [0.9, 0.95, 1], 1, 0.05);
+            this.fx.burst(px, py, WG.z, -S[w], 0, 24, [0.9, 0.95, 1], 11, 0.7);
+            D.fl[w] = { col: colOf(arm[w]), t: 0, dur: 0.4, k: 3, tint: 0 };
+            this.callout({ x: px, cy: py + 1.3, z: WG.z }, '彈', 'BLOCKED', '#dfe8f5', 'fail', null, 520);
+            Audio.sfx('duelParry');
+          } else {
+            // nothing there: the cut whistles through the space the winner left
+            this.fx.streak(LG.x, chest(LG), LG.z, LG.x - S[l] * 2.4, 0.5, LG.z, new THREE.Color('#e8f0ff'), 0.35, 0.3);
+            this.callout({ x: px, cy: py + 1.3, z: WG.z }, '空', 'MISSED', '#dfe8f5', 'fail', null, 520);
+            Audio.sfx('miss');
+            Audio.sfx('whoosh', { vol: 0.5 });
+          }
           this.duelAct(LG, 'Hit_B', 0.42);
-          // the blow glances off: sparks spit back at the attacker, who is thrown off balance
-          this.fx.flash(px, py, WG.z, [0.9, 0.95, 1], 1, 0.05);
-          this.fx.burst(px, py, WG.z, -S[w], 0, 24, [0.9, 0.95, 1], 11, 0.7);
           D.fl[l] = { col: '#ffffff', t: 0, dur: 0.35, k: 3.5, tint: 0.2 };
-          D.fl[w] = { col: colOf(arm[w]), t: 0, dur: 0.4, k: 3, tint: 0 };
           P.lean[l].push({ t0: D.t, a: LG.gm.mounted ? -0.14 : -0.2, hold: 0.2, out: 0.2 });
-          this.callout({ x: px, cy: py + 1.3, z: WG.z }, '彈', 'BLOCKED', '#dfe8f5', 'fail', null, 520);
           this.duelHudFx(w, 'dl-win');
           Engine.addShake(0.3);
-          Audio.sfx('duelParry');
           Engine.timeScale = 0.05;
           slow([[0.07, 1]]);
         });
         key(l, t1 + 0.24, ul - rec, 'out');
         if (M) P.shove[l] = [[t1, 0], [t1 + 0.25, 0.45, 'out'], [ti, 0.45], [ti + 0.3, 1.5, 'out'], [ti + 0.95, 0]];
         at(t1 + 0.1, () => { D.arcs[w]?.drop(); D.arcs[w] = null; });
-        swing(w, ti - 0.26, 'strike', 0.46);
         key(w, t1 + 0.16, 0);
         const uw = M ? rec + 0.4 : rec + 0.25;
         key(w, ti, uw, 'in');
         rush(w, t1 + 0.16, ti);
-        at(ti, () => hit(w, l, dmg, 'guard', X(w, 0)));
-        const kb = M ? 2.4 : 2.8 + (fatal ? 1.4 : 0);
         key(l, ti, ul - rec);
-        key(l, ti + (M ? 0.4 : 0.46), ul - rec - kb, 'out');
+        const c = chain(w, l, parts, ti, uw, ul - rec, 'guard', {});
+        const tf = c.tf;
+        const kb = M ? 2.4 : 2.8 + (fatal ? 1.4 : 0);
+        key(l, tf + (M ? 0.4 : 0.46), c.ul - kb, 'out');
         if (M) {
-          key(w, ti + 0.9, 2 * R, 'out');
-          wheel(w, ti + 0.9, 0.75);
-          key(l, ti + 1.05, 2 * R);
-          P.end = Math.max(ti + 1.65, wheel(l, ti + 1.05, 0.6)) + 0.05;
+          key(w, tf + 0.9, 2 * R, 'out');
+          wheel(w, tf + 0.9, 0.75);
+          key(l, tf + 1.05, 2 * R);
+          P.end = Math.max(tf + 1.65, wheel(l, tf + 1.05, 0.6)) + 0.05;
         } else {
-          key(w, ti + 0.2, uw + 0.3, 'out');
-          regroup(ti + 0.68, 0.6);
+          key(w, tf + 0.2, c.uw + 0.3, 'out');
+          regroup(tf + 0.68, 0.6);
         }
         P.clr = t1;
       }
@@ -3797,6 +3972,184 @@ export class BattleScene {
     }
     // no speech bubble until the exchange has been seen and its call-outs have gone
     this._quietUntil = Math.max(this._quietUntil || 0, performance.now() / 1000 + 0.55 + P.clr + 0.9);
+  }
+
+  // The charge-up before a signature move: light gathers on the officer in the move's colour.
+  sigAura(army, sg) {
+    const G = army.G, c = new THREE.Color(sg.col || army.fac.color2 || '#ffd77a');
+    const y0 = G.gm.mounted ? 2.4 : 1.2;
+    for (let i = 0; i < 46; i++) {
+      const ang = rand(0, Math.PI * 2), r = rand(2.5, 4.5), h = rand(-0.5, 2.5);
+      this.fx.add.emit({ x: G.x + Math.cos(ang) * r, y: y0 + h, z: G.z + Math.sin(ang) * r, vx: -Math.cos(ang) * r * 2.6, vy: -h * 2.2, vz: -Math.sin(ang) * r * 2.6, life: 0.38, size: 0.8, size1: 0.15, r: c.r * 3, g: c.g * 3, b: c.b * 3 });
+    }
+    this.fx.ring(G.x, G.z, 3.5, 0.6, sg.col, 0.45, 0.2, 2);
+    this.fx.pillar?.(G.x, G.z, G.gm.mounted ? 7 : 5, 0.9, sg.col, 0.6);
+  }
+
+  // A signature move by side w (js/duel.js signatureOf): the card, the charge-up, the move's own opening (a
+  // flying crescent, a falling sword of light, a roar, a leap, a blur of cuts, a string of arrows, a feint, a
+  // headlong charge or a serpent of light), then its string of blows, the last of them the heavy one. Against a
+  // Guard (weathered) every blow lands on the guard and much of the damage is held back.
+  duelSignature(w, weathered, c) {
+    const { D, P, arm, S, M, R, at, X, key, zkey, act, swing, slow, guard, rush, wheel, regroup, chain, spirit, warded, dmgOf, chest, gapFoot } = c;
+    const l = 1 - w, win = arm[w], lose = arm[l], sg = signatureOf(win.gen);
+    const col = new THREE.Color(sg.col), crgb = [col.r, col.g, col.b];
+    const share = weathered ? (sg.effect === 'pierce' ? WEATHER_PIERCE : WEATHER) : 1;
+    const dmg = warded(l, dmgOf(win, lose, sg.mul) * share);
+    const parts = splitHits(dmg, sg.hits);
+    const fatal = lose.G.hp - dmg <= 0;
+    spirit(w, 0);
+    spirit(l, (lose.spirit || 0) + (weathered ? SPIRIT_GAIN.weather : SPIRIT_GAIN.lose));
+    D.sigUsed = (D.sigUsed || 0) + 1;
+    this.signal?.('duelSignature');
+    // the card goes up as the stand-off ends; the clock all but stops while it is read, and light gathers
+    at(0, () => {
+      if (win.G.dead) return;
+      this.sigCard(win, sg);
+      this.sigAura(win, sg);
+      this.duelAct(win.G, this.duelClip(win.G.gm, 'spin'), 0.9);
+      Audio.sfx('musou', { vol: 0.55 });
+      Audio.sfx('gong', { vol: 0.5 });
+      Engine.timeScale = 0.05;
+      slow([[1.15, 1]]);
+      Engine.grade.uniforms.uFlash.value = 0.12;
+      Engine.grade.uniforms.uFlashColor.value.set(sg.col);
+    });
+    const LGx = () => lose.G.x, dir = -S[w];
+    const ul = 0, reach = M ? 2.9 : gapFoot;
+    // the loser: guarding (and the guard takes the blows) or caught mid-move, rocked by the opening
+    key(l, 0, 0);
+    if (weathered) guard(l, 2.2);
+    else if (c.mv[l] === 'strike' || c.mv[l] === 'break') swing(l, 0.08, c.mv[l] === 'break' ? 'break' : 'strike', 0.9);
+    // the opening, by kind; `ta` is when the first of the move's blows lands
+    let ta = M ? 0.95 : 0.62, approach = M ? 'acc' : 'in', t0 = 0.12;
+    const ghost = (t) => at(t, () => { const G = win.G; for (let k = 0; k < 4; k++) this.fx.glowTrail(G.x + rand(-0.4, 0.4), chest(G) + rand(-1, 0.8), G.z + rand(-0.4, 0.4), crgb, 1.2); });
+    switch (sg.arche) {
+      case 'crescent':
+        // a moon blade leaves the weapon and flies ahead of the officer; it strikes first
+        at(0.1, () => { const G = win.G; crescentWave(this, G.x + dir * 0.6, G.z, dir, 0, sg.col, { w: 3.6, h: G.gm.mounted ? 4 : 2.6, speed: 22, life: 0.42 }); Audio.sfx('slash', { vol: 0.8 }); });
+        ta = M ? 0.95 : 0.66;
+        break;
+      case 'heaven': {
+        // up into the air, and a sword of light falls on the foe; the officer comes down behind it
+        if (!M) at(0.08, () => { const G = win.G; G.air = true; G.vx = G.vz = 0; G.vy = 9.5; G.y = Math.max(G.y || 0, 0.05); });
+        at(0.1, () => { skyBlade(this, LGx() - dir * 0.2, lose.G.z, sg.col, { len: 9, fall: 0.32, stay: 0.7 }); Audio.sfx('heaven', { vol: 0.8 }); });
+        at(0.42, () => { const G = lose.G; shockDome(this, G.x, G.z, 4, sg.col, 0.6); this.fx.ring(G.x, G.z, 0.5, 6, sg.col, 0.5, 0.2, 2); Engine.addShake(0.9); Audio.sfx('boom', { vol: 0.9 }); });
+        ta = M ? 1.0 : 0.78; t0 = 0.3;
+        break;
+      }
+      case 'roar':
+        // a shout that shakes the ground: two rings roll out and the foe reels
+        act(w, 0.04, 'Cheering', 0.45);
+        for (const t of [0.1, 0.26]) at(t, () => { const G = win.G; roarRing(this, G.x, G.z, dir, 0, sg.col, { speed: 18, life: 0.5, r0: 0.8, r1: 3.6 }); Audio.sfx('roar', { vol: 0.7 }); Engine.addShake(0.35); });
+        at(0.4, () => { if (!lose.G.dead) { this.duelAct(lose.G, 'Hit_B', 0.5); P.lean[l].push({ t0: D.t, a: -0.22, hold: 0.25, out: 0.2 }); } });
+        ta = M ? 1.0 : 0.72; t0 = 0.35;
+        break;
+      case 'quake':
+        // a leap that comes down with the ground splitting under the foe
+        if (!M) at(0.18, () => { const G = win.G; G.air = true; G.vx = G.vz = 0; G.vy = 11; G.y = Math.max(G.y || 0, 0.05); });
+        at(M ? 0.9 : 0.62, () => { const G = lose.G; shockDome(this, G.x, G.z, 4.5, sg.col, 0.65); this.fx.ring(G.x, G.z, 0.6, 6.5, sg.col, 0.6, 0.2, 2.4); this.fx.dust(G.x, G.z, 10, undefined, 1.6); this.field?.churn?.(G.x, G.z, 3); Engine.addShake(1.0); Audio.sfx('quake', { vol: 0.8 }); });
+        ta = M ? 0.92 : 0.66; approach = 'lin'; t0 = 0.18;
+        break;
+      case 'flurry':
+        // the officer blurs: afterimages, then a storm of quick cuts
+        ghost(0.1); ghost(0.22); ghost(0.34);
+        ta = M ? 0.9 : 0.5;
+        break;
+      case 'volley': {
+        // a step back, a string of glowing arrows, then the blade
+        act(w, 0.05, win.G.gm.weaponKind === 'bow' ? 'Ranged_Bow_Release' : 'Ranged_Magic_Shoot', 0.4);
+        if (!M) key(w, 0.12, -0.6, 'out');
+        const shots = Math.min(3, Math.max(1, parts.length - 1));
+        for (let k = 0; k < shots; k++) at(0.16 + k * 0.1, () => {
+          const G = win.G, F = lose.G;
+          this.fx.streak(G.x + dir * 0.5, chest(G), G.z + rand(-0.3, 0.3), F.x - dir * 0.2, chest(F) + rand(-0.3, 0.3), F.z, col.clone().multiplyScalar(1.8), 0.35, 0.3);
+          Audio.sfx('arrow', { vol: 0.6 });
+        });
+        ta = M ? 1.0 : 0.62; t0 = 0.3;
+        break;
+      }
+      case 'feint': {
+        // an afterimage steps in and draws the foe's cut; the real blade comes from the side
+        const s = Math.random() < 0.5 ? 1 : -1;
+        ghost(0.08);
+        at(0.3, () => { const F = lose.G; if (!F.dead) { this.duelAct(F, this.duelClip(F.gm, 'strike'), 0.4); this.fx.streak(F.x, chest(F), F.z, F.x - S[l] * 2.2, 0.5, F.z, new THREE.Color('#e8f0ff'), 0.3, 0.25); Audio.sfx('miss'); } });
+        zkey(w, 0.1, 0); zkey(w, 0.36, 1.3 * s, 'out'); zkey(w, 0.62, 0.4 * s, 'in');
+        ta = M ? 0.95 : 0.62;
+        break;
+      }
+      case 'charge':
+        // a headlong rush that drives the foe back across the field
+        for (let k = 0; k < 6; k++) at(0.08 + k * 0.08, () => { const G = win.G; this.fx.dust(G.x, G.z, 2, undefined, 1); });
+        at(0.1, () => { const G = win.G; this.fx.arrowTrail(G.x, G.z + 0.9, G.x + dir * 2 * R, G.z + 0.9, col.clone().multiplyScalar(1.4), 3, 0.9); Audio.sfx('charge', { vol: 0.6 }); });
+        ta = M ? 0.85 : 0.52; approach = 'acc';
+        break;
+      case 'dragon': {
+        // a serpent of light coils out ahead of the thrust and strikes first
+        at(0.08, () => {
+          const G = win.G, F = lose.G, y = chest(G);
+          const pts = [];
+          for (let k = 0; k <= 6; k++) { const u = k / 6; pts.push([G.x + (F.x - G.x) * u, y + Math.sin(u * Math.PI) * 1.6 + Math.sin(u * 9) * 0.3, G.z + Math.sin(u * Math.PI * 2) * 1.2]); }
+          dragonSpirit(this, pts, sg.col, { life: 0.55, radius: 0.35, tail: 0.5 });
+          Audio.sfx('dragon', { vol: 0.7 });
+        });
+        ta = M ? 0.95 : 0.62;
+        break;
+      }
+    }
+    const uw = 2 * R - ul - reach;
+    key(w, 0.06, sg.arche === 'volley' && !M ? -0.6 : 0);
+    if (sg.arche === 'volley' && !M) key(w, t0, -0.6);
+    key(w, ta, uw, approach);
+    rush(w, t0, ta, crgb);
+    // the blows: on a guard each one lands on the arc of light, which breaks on the last
+    const o = {
+      col: sg.col, final: 'spin', gap: M ? 0.11 : sg.arche === 'flurry' ? 0.13 : 0.17, push: weathered ? 0.12 : 0.22,
+      tilt: (j) => (j % 2 ? 0.9 : -0.9),
+      each: weathered ? (j, t) => at(t, () => D.arcs[l]?.flash()) : null,
+      hit: {
+        call: [sg.zh, (weathered ? sg.en + ' · GUARD HOLDS' : sg.en).toUpperCase()], col: sg.col,
+        after: (dead) => {
+          if (weathered) { D.arcs[l]?.shatter(-S[w]); D.arcs[l] = null; }
+          if (!dead) this.sigEffect(w, sg, dmg);
+          if (sg.arche === 'heaven' || sg.arche === 'quake') { const F = lose.G; shockDome(this, F.x, F.z, 3.5, sg.col, 0.5); }
+        },
+      },
+    };
+    const cc = chain(w, l, parts, ta, uw, ul, 'sig', o);
+    const tf = cc.tf;
+    const kb = M ? 2.4 : (weathered ? 2.2 : sg.arche === 'charge' ? 4.6 : 3.4) + (fatal ? 1.4 : 0);
+    key(l, tf + (M ? 0.4 : 0.5), cc.ul - kb, 'out');
+    if (M) {
+      key(w, tf + 0.7, 2 * R, 'out');
+      P.shove[l] = [[tf, 0], [tf + 0.3, 1.5, 'out'], [tf + 1.0, 0]];
+      wheel(w, tf + 0.7, 0.8);
+      key(l, tf + 1.25, 2 * R);
+      P.end = wheel(l, tf + 1.25, 0.7) + 0.05;
+      P.swap = true;
+    } else {
+      key(w, tf + 0.24, cc.uw + 0.4, 'out');
+      regroup(tf + 0.85, 0.6);
+    }
+    // the reveal clears as the card goes up
+    P.clr = 0;
+    void X; void act; void zkey; void LGx;
+  }
+
+  // What a signature move leaves behind (js/duel.js EFFECTS), shown as a call-out just after the heavy blow.
+  sigEffect(w, sg, dealt) {
+    const D = this.duel, win = this.armies[w], lose = this.armies[1 - w];
+    if (!D || !sg.effect) return;
+    let big = '', small = '', c = sg.col;
+    if (sg.effect === 'drain') { lose.spirit = Math.max(0, (lose.spirit || 0) - 2); big = '氣散'; small = 'SPIRIT SHAKEN'; c = '#c8b0ff'; }
+    else if (sg.effect === 'heal') { const h = Math.round(Math.min(win.G.maxhp - win.G.hp, dealt * 0.22)); if (h > 0) { win.G.hp += h; big = `+${h}`; small = 'RECOVERS'; c = '#7fe0a0'; } }
+    else if (sg.effect === 'insight') { D.insight[w] = true; big = '看破'; small = 'INSIGHT'; c = '#b9d4ff'; }
+    else if (sg.effect === 'momentum') { if (D.streak.side === w) D.streak.n += 1; else D.streak = { side: w, n: 2 }; big = '勢'; small = 'MOMENTUM'; c = '#ffd36a'; }
+    else if (sg.effect === 'ward') { D.ward[w] = true; big = '護'; small = 'WARDED'; c = '#cfe6ff'; }
+    else if (sg.effect === 'pierce') return; // its work is done in the damage
+    if (!big) return;
+    this.realEvents.push({ t: 0.55, fn: () => { if (this.duel === D && this.armies) { this.callout(sg.effect === 'drain' ? lose.G : win.G, big, small, c, 'even', null, 1100); this.renderSpirit(); } } });
+    void SIG_EFFECTS;
   }
 
   // ---------------- end ----------------
