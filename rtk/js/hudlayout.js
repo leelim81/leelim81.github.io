@@ -4,7 +4,10 @@
 //
 // It tries a short list of arrangements in order of preference and takes the first in which no two controls
 // touch, every control is inside the safe area and below the top bar, and every button is at least 44 px.
-// Boxes are { x, y, w, h } in CSS pixels from the top left of the screen.
+// Boxes are { x, y, w, h } in design pixels from the top left of the screen: CSS pixels divided by the UI
+// scale k (js/uiscale.js), which is 1 on phones. applyBattleHUD multiplies them back by k.
+
+import { uiScaleFor } from './uiscale.js';
 
 export const MIN_TAP = 44;
 const GAP = 8; // the least space between two controls
@@ -35,7 +38,7 @@ export function layoutBattleHUD(o) {
   const T = Math.max(o.topBar ?? 0, s.t + (small ? 74 : 90)) + 6;
   const nOrd = o.nOrd ?? 5, nUtil = o.spectate ? 1 : (o.nUtil ?? 3);
   const nChip = !o.spectate && (o.nCorps ?? 1) > 1 ? o.nCorps + 1 : 0;
-  const ow = small ? 62 : 74, oh = small ? 58 : 70, mus = small ? 88 : 104, uw = small ? 76 : 88;
+  const ow = small ? 62 : 74, oh = small ? 58 : 70, mus = small ? 88 : 104, uw = small ? 80 : 92;
   const uColH = nUtil * MIN_TAP + (nUtil - 1) * 6;
   const recW = 148;
 
@@ -80,7 +83,7 @@ export function layoutBattleHUD(o) {
       for (let i = 0; i < nUtil; i++) lay.util.push(box(x, B - uColH + i * (MIN_TAP + 6), uw, MIN_TAP));
       rightTop = Math.min(rightTop, B - uColH); rightLeft = x;
     } else if (ua === 'stack') {
-      const y = lay.musou.y - GAP - MIN_TAP, w = Math.min(uw, 76);
+      const y = lay.musou.y - GAP - MIN_TAP, w = Math.min(uw, 80);
       for (let i = 0; i < nUtil; i++) lay.util.push(box(R - (nUtil - i) * w - (nUtil - 1 - i) * 6, y, w, MIN_TAP));
       rightTop = y; rightLeft = Math.min(lay.musou.x, lay.util[0].x);
     } else {
@@ -227,17 +230,22 @@ export function applyBattleHUD(h, opts) {
     h.appendChild(probe);
   }
   const cs = typeof getComputedStyle === 'function' ? getComputedStyle(probe) : {};
-  const px = (v) => parseFloat(v) || 0;
-  const safe = { t: px(cs.paddingTop), r: px(cs.paddingRight), b: px(cs.paddingBottom), l: px(cs.paddingLeft) };
+  const num = (v) => parseFloat(v) || 0;
+  const safe = { t: num(cs.paddingTop), r: num(cs.paddingRight), b: num(cs.paddingBottom), l: num(cs.paddingLeft) };
   const top = h.querySelector('.bh-top')?.getBoundingClientRect?.();
   const host = h.getBoundingClientRect?.();
   const topBar = top && host && top.height ? top.bottom - host.top : undefined;
-  const lay = layoutBattleHUD({ W: vw, H: vh, safe, topBar: Number.isFinite(topBar) && topBar > 0 && topBar < vh / 2 ? topBar : undefined, ...opts });
+  // lay out in design pixels (the screen divided by the UI scale), then scale back up to screen pixels
+  const k = uiScaleFor(vw, vh);
+  const tb = Number.isFinite(topBar) && topBar > 0 && topBar < vh / 2 ? topBar / k : undefined;
+  const lay = layoutBattleHUD({ W: vw / k, H: vh / k, safe: { t: safe.t / k, r: safe.r / k, b: safe.b / k, l: safe.l / k }, topBar: tb, ...opts });
+  lay.k = k;
+  const px = (v) => `${Math.round(v * k * 10) / 10}px`;
   const put = (n, b, rel) => {
     if (!n || !b) return;
     const st = n.style;
-    st.left = `${b.x - (rel?.x || 0)}px`; st.top = `${b.y - (rel?.y || 0)}px`;
-    st.width = `${b.w}px`; st.height = `${b.h}px`;
+    st.left = px(b.x - (rel?.x || 0)); st.top = px(b.y - (rel?.y || 0));
+    st.width = px(b.w); st.height = px(b.h);
     st.right = 'auto'; st.bottom = 'auto';
   };
   const ordWrap = h.querySelector('.bh-orders');
@@ -256,9 +264,9 @@ export function applyBattleHUD(h, opts) {
     const hint = h.querySelector('.ord-hint');
     if (hint && lay.hint) {
       const st = hint.style;
-      st.left = `${lay.hint.x - g.x}px`; st.top = 'auto'; st.right = 'auto';
-      st.bottom = `${g.y + g.h - (lay.hint.y + lay.hint.h)}px`;
-      st.maxWidth = `${lay.hint.w}px`; st.whiteSpace = 'normal'; st.width = 'max-content';
+      st.left = px(lay.hint.x - g.x); st.top = 'auto'; st.right = 'auto';
+      st.bottom = px(g.y + g.h - (lay.hint.y + lay.hint.h));
+      st.maxWidth = px(lay.hint.w); st.whiteSpace = 'normal'; st.width = 'max-content';
     }
   }
   // the utility buttons are placed one by one, so their row spans the screen and lets taps through
@@ -276,13 +284,13 @@ export function applyBattleHUD(h, opts) {
   const card = h.querySelector('.plan-card');
   if (card && lay.planCard) {
     const pc = lay.planCard, st = card.style;
-    st.left = `${pc.x}px`; st.width = `${pc.w}px`; st.right = 'auto';
-    st.top = 'auto'; st.bottom = `${vh - pc.bottom}px`;
-    st.maxHeight = `${pc.bottom - pc.y}px`;
-    if (!lay.portrait || vw > 560) { st.top = `${pc.y}px`; st.bottom = 'auto'; }
+    st.left = px(pc.x); st.width = px(pc.w); st.right = 'auto';
+    st.top = 'auto'; st.bottom = px(lay.H - pc.bottom);
+    st.maxHeight = px(pc.bottom - pc.y);
+    if (!(lay.portrait && lay.W <= 560)) { st.top = px(pc.y); st.bottom = 'auto'; }
   }
   const rot = h.querySelector('.rotate-hint');
-  if (rot) { rot.style.top = `${lay.rotateHint.y}px`; rot.style.bottom = 'auto'; }
+  if (rot) { rot.style.top = px(lay.rotateHint.y); rot.style.bottom = 'auto'; }
   h.classList.add('laid');
   h.classList.toggle('hud-fallback', !!lay.fallback);
   return lay;

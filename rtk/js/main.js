@@ -12,7 +12,11 @@ import { useScenario } from './content.js';
 import { DEFAULT_SCENARIO } from '../content/index.js';
 import { sleep } from './util.js';
 import { installTips } from './tips.js';
+import { installUiScale } from './uiscale.js';
 import { GLYPHS } from './glyphs.js';
+
+// text and controls grow on large screens (foldables, tablets, desktop) before anything is drawn
+installUiScale();
 
 const bootEl = document.getElementById('boot');
 const bar = bootEl.querySelector('.boot-bar i');
