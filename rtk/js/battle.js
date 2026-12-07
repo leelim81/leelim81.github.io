@@ -21,6 +21,7 @@ import { clamp, lerp, rand, pick, chance, angleLerp, makeNoise2D, el, esc, shade
 import { PlanView, orderPlan, orderOutlook, planBox } from './plan.js';
 import { HUNGER_MORALE } from './economy.js';
 import { applyBattleHUD } from './hudlayout.js';
+import { PathMark, shapePath, makeWalk, pointAt, headingAt } from './pathdraw.js';
 
 const DEPLOY_X = 46; // the front line of each side forms up this far from the centre line
 const BATTLE_TIME = 180;
@@ -67,6 +68,8 @@ export const orderMult = (o, eo) => ORDER_EDGE[o]?.[eo] ?? 1;
 const ORDER_CD = 5;
 const RETREAT_T = 8, RETREAT_CD = 20; // Fall Back is a short regroup, then the troops brace (Hold)
 const ordName = (o) => ORDERS.find((x) => x.id === o);
+// what an army's badge says it is doing: its order, or 行軍 (on the march) while it walks a drawn path
+const ordZh = (c) => (c.path ? '行軍' : ordName(c.order).zh);
 // turn `yaw` toward `to` by at most `max` radians (men in the press cannot spin on the spot)
 const turnTo = (yaw, to, max) => { const d = ((((to - yaw + Math.PI) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) - Math.PI; return yaw + clamp(d, -max, max); };
 // An army faces the enemy's main body and can only wheel slowly, so whoever gets round it strikes men
@@ -90,7 +93,12 @@ const RING_NEAR = 7; // how close a man comes before he looks for a place in the
 // him, and a badly wounded officer draws more. No army ever sends most of its men at him unless the battle
 // earns it (see allOutOn): a story battle that asks for it, an officer with no army left, or a peerless one.
 const ON_GEN = 0.3, ON_GEN_CHARGE = 0.35, ON_GEN_HURT = 0.1, ON_GEN_MIN = 3;
-const FOE_SHARED = 14; // how much further off an enemy army seems when another of ours is already fighting it
+const FOE_SHARED = 14;
+// Walking a drawn path, a man turns on a foe only this close (he fights what blocks him, not what he passes),
+// and the army stops walking while more than PATH_BUSY of its men are fighting.
+const PATH_REACH = 4, PATH_BUSY = 0.3;
+const DRAW_SLOW = 0.25; // the battle's pace while a finger is drawing a path
+const DRAW_PICK = 38; // how close (screen px) a finger must come to one of an army's men to pick that army // how much further off an enemy army seems when another of ours is already fighting it
 // Officers who can beat an army on their own: the enemy throws everything at them, because nothing less stops them.
 export const PEERLESS = new Set(['lubu']);
 const GEN_FLANK_DMG = [1, 1.12, 1.3]; // a blow on an officer from his side or from behind (he faces whoever he is fighting)
@@ -447,6 +455,11 @@ export class BattleScene {
     for (const a of this.armies) { this.measureSide(a); for (const c of a.corps) this.measure(c); }
     for (const a of this.armies) { this.measureSide(a); for (const c of a.corps) c.foe = this.pickFoe(c); }
     this.sel = null; // which of the player's armies the order buttons speak to (null = all of them)
+    // drawn paths (js/pathdraw.js): draw mode, the stroke under the finger, and every band on the ground
+    for (const m of this.pathMarks || []) m.dispose();
+    this.pathMarks = [];
+    this.drawMode = false;
+    this.stroke = null;
     this.buildSiege(cfg.siege);
     this.setPlace(cfg.siege ? null : cfg.place);
     this.buildHUD();
@@ -733,6 +746,10 @@ export class BattleScene {
     this.planView?.dispose();
     this.planView = null;
     this.plan = null;
+    for (const m of this.pathMarks || []) m.dispose();
+    this.pathMarks = [];
+    this.stroke = null;
+    this.drawMode = false;
     this.hud?.remove();
     this.hud = null;
     if (this._onResize) {
@@ -746,12 +763,12 @@ export class BattleScene {
   exit() {}
 
   // ---------------- HUD ----------------
-  /** Places every bottom control (orders, badges, minimap, auto camera, Duel, speed, Withdraw, Musou) so that
+  /** Places every bottom control (orders, badges, minimap, auto camera, Draw, Duel, speed, Withdraw, Musou) so that
    *  none overlap at this screen size. See js/hudlayout.js; tools/ui-check.mjs checks it at phone sizes. */
   layoutHUD() {
     if (!this.hud || !this.armies) return;
     this.hudLayout = applyBattleHUD(this.hud, {
-      nUtil: this.cfg.allowRetreat !== false ? 3 : 2,
+      nUtil: this.cfg.allowRetreat !== false ? 4 : 3, // Draw, Duel, speed (and Withdraw)
       nCorps: this.armies[0].corps.length,
       spectate: this.hud.classList.contains('spectate'),
     });
@@ -784,6 +801,7 @@ export class BattleScene {
       <div class="bh-orders">${this.armies[0].corps.length > 1 ? `<div class="bh-corps"><button class="cchip all" data-c="all"><b class="zh">全</b><span>All</span></button>${this.armies[0].corps.map((c, i) => `<button class="cchip" data-c="${i}" title="${LINES[c.line].name} line: ${c.T.name}"><b class="zh">${c.T.zh[0]}</b><span>${c.real}</span><em></em><u><i></i></u></button>`).join('')}</div>` : ''}<div class="ord-hint"></div>${ORDERS.map((o) => `<button class="ord" data-o="${o.id}"><span class="zh">${o.zh}</span><span>${o.name}</span><em></em></button>`).join('')}</div>
       <button class="bh-musou" disabled><span class="zh">無雙</span><span class="lbl">MUSOU</span><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/></svg></button>
       <div class="bh-util">
+        <button class="ub draw" aria-pressed="false" aria-label="Draw paths for your armies"><span class="zh">行軍</span>Draw</button>
         <button class="ub duel"><span class="zh">一騎討</span>Duel<i class="dz"></i></button>
         <button class="ub spd"><span class="zh">速</span><b>×1</b></button>
         ${this.cfg.allowRetreat !== false ? '<button class="ub wd"><span class="zh">撤退</span>Withdraw</button>' : ''}
@@ -792,6 +810,7 @@ export class BattleScene {
       <canvas class="bh-map" width="200" height="112"></canvas>
       <button class="bh-recentre" aria-label="Automatic camera"><b>${SVG.aim}</b><span>Auto camera</span></button>
       <div class="plan-banner"><b>作戰</b> Planning · battle paused</div>
+      <div class="draw-banner"><b>行軍</b><span></span></div>
       <div class="plan-card hidden"></div>
       <div class="dare-card hidden"></div>
       ${window.innerHeight > window.innerWidth ? '<div class="rotate-hint">Rotate your device for the full battlefield</div>' : ''}
@@ -835,6 +854,7 @@ export class BattleScene {
     h.querySelector('.bh-recentre').addEventListener('click', () => { Audio.sfx('click'); this.camAuto(); });
     h.querySelector('.bh-musou').addEventListener('click', () => this.pressMusou());
     h.querySelector('.duel').addEventListener('click', () => { this.endPlan(); this.requestDuel(0); });
+    h.querySelector('.ub.draw').addEventListener('click', () => this.toggleDraw(!this.drawMode));
     h.querySelector('.spd').addEventListener('click', (e) => {
       this.speedUp = !this.speedUp;
       e.currentTarget.querySelector('b').textContent = this.speedUp ? '×2' : '×1';
@@ -969,11 +989,13 @@ export class BattleScene {
     this.sel = c;
     if (this.plan) this.endPlan();
     this.refreshOrders();
+    this.drawHint();
     if (quiet || this.mode !== 'fight' || !this.planView || this.armies[0].ai) return;
     Audio.sfx('select');
     const list = this.selCorps();
     this.planView.show([{ arrows: [], rings: [], bars: [], tags: [], units: list.map((x) => ({ list: x.units.filter((u) => !u.dead), color: '#ffd866' })), dim: false }]);
-    this.planView.fade(1.6);
+    // in draw mode the chosen army stays lit until another is chosen
+    if (!(this.drawMode && c)) this.planView.fade(1.6);
   }
 
   // Tapping an order stops the clock and draws it on the field: who moves, where to, and what the enemy's
@@ -1092,6 +1114,7 @@ export class BattleScene {
   onTap(x, y) {
     if (this.dare) return;
     if (this.plan) { Audio.sfx('cancel'); this.endPlan(); return; }
+    if (this.drawMode && x !== undefined) { this.drawTap(x, y); return; }
     const a = this.armies?.[0];
     if (!a || a.ai || this.mode !== 'fight' || a.corps.length < 2 || x === undefined) return;
     const v = new THREE.Vector3(), w = window.innerWidth, h = window.innerHeight;
@@ -1106,9 +1129,192 @@ export class BattleScene {
     if (best) this.select(this.sel === best ? null : best);
   }
 
+
+  // ---------------- drawn paths (js/pathdraw.js) ----------------
+  // Draw mode: the Draw button turns it on and off. In it, a finger that touches one of your armies and drags
+  // draws the path that army will march; a tap on an army picks it (again: lets it go), and with an army picked
+  // a tap on open ground sends it straight there, and a drag that starts anywhere draws its path. Two fingers
+  // still move and zoom the view. Your other buttons keep working as ever.
+  toggleDraw(on, quiet = false) {
+    if (!this.hud) return;
+    if (on && (this.mode !== 'fight' || this.armies[0].ai || this.dare)) return;
+    this.drawMode = on;
+    this.dropStroke();
+    if (on) this.endPlan();
+    this.hud.classList.toggle('drawing', on);
+    const b = this.hud.querySelector('.ub.draw');
+    if (b) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    if (!quiet) Audio.sfx(on ? 'select' : 'click');
+    if (on && this.sel && this.sel.alive > 0) this.select(this.sel, false);
+    else if (!on && this.planView?.active && !this.plan) this.planView.fade(0.8);
+    this.drawHint();
+  }
+
+  // the line under the top bar that says what a touch will do now
+  drawHint() {
+    const b = this.hud?.querySelector('.draw-banner span');
+    if (!b || !this.drawMode) return;
+    const c = this.sel && this.sel.alive > 0 ? this.sel : null;
+    b.textContent = c
+      ? `Drag a path for your ${c.T.name.toLowerCase()}, or tap the ground to send them there`
+      : 'Touch one of your armies and drag the path it will march';
+  }
+
+  // the point on the ground under screen point (x, y), or null when the view does not meet the ground there
+  groundAt(x, y) {
+    const r = this._ray || (this._ray = new THREE.Raycaster());
+    const v = this._rv || (this._rv = new THREE.Vector2());
+    v.set((x / window.innerWidth) * 2 - 1, -(y / window.innerHeight) * 2 + 1);
+    r.setFromCamera(v, this.camera);
+    const o = r.ray.origin, d = r.ray.direction;
+    if (d.y > -1e-4) return null;
+    const t = -o.y / d.y;
+    return [o.x + d.x * t, o.z + d.z * t];
+  }
+
+  // the player's army under a finger: the one with a man nearest it on screen (or whose block it is on)
+  drawHit(x, y, reach = DRAW_PICK) {
+    const a = this.armies?.[0];
+    if (!a) return null;
+    const v = this._hv2 || (this._hv2 = new THREE.Vector3()), w = window.innerWidth, h = window.innerHeight;
+    const g = this.groundAt(x, y);
+    let best = null, bd = reach;
+    for (const c of a.corps) {
+      if (c.alive <= 0) continue;
+      if (g && Math.abs(g[0] - c.cx) < c.hd * 0.8 + 1 && Math.abs(g[1] - c.cz) < c.hw * 0.8 + 1 && bd > 1) { best = c; bd = 1; continue; }
+      const live = c.units.filter((u) => !u.dead);
+      const step = Math.max(1, Math.floor(live.length / 40));
+      for (let i = 0; i < live.length; i += step) {
+        const u = live[i];
+        v.set(u.x, 1, u.z).project(this.camera);
+        if (v.z > 1) continue;
+        const d = Math.hypot((v.x * 0.5 + 0.5) * w - x, (-v.y * 0.5 + 0.5) * h - y);
+        if (d < bd) { bd = d; best = c; }
+      }
+    }
+    return best;
+  }
+
+  // a finger comes down: in draw mode, on your army (or anywhere, with an army picked) it starts a path
+  onDown(x, y) {
+    this.stroke = null;
+    if (!this.drawMode || this.mode !== 'fight' || this.dare || this.plan || this.armies[0].ai) return;
+    const c = this.drawHit(x, y) || (this.sel && this.sel.alive > 0 ? this.sel : null);
+    if (!c) return;
+    const g = this.groundAt(x, y);
+    this.stroke = { c, raw: g ? [g] : [], live: false, mark: null };
+  }
+
+  strokeTo(x, y) {
+    const S = this.stroke;
+    if (!S) return;
+    if (S.c.alive <= 0 || S.c.rout > 0) { this.dropStroke(); return; }
+    if (!S.live) {
+      S.live = true;
+      if (this.sel !== S.c) this.select(S.c);
+      S.mark = new PathMark(this.scene);
+      this.pathMarks.push(S.mark);
+    }
+    const g = this.groundAt(x, y);
+    if (!g) return;
+    const last = S.raw[S.raw.length - 1];
+    if (last && Math.hypot(g[0] - last[0], g[1] - last[1]) < 0.5) return;
+    S.raw.push(g);
+    S.mark.set(shapePath(S.raw, [S.c.cx, S.c.cz], FX_X - 4, FX_Z - 6), true);
+  }
+
+  // the finger lifts: a drawn line becomes the army's march
+  onUp() {
+    const S = this.stroke;
+    this.stroke = null;
+    if (!S?.live) return;
+    if (!this.sendPath(S.c, S.raw, S.mark)) S.mark.finish(0.3);
+  }
+
+  dropStroke() {
+    const S = this.stroke;
+    this.stroke = null;
+    if (S?.mark) S.mark.finish(0.25);
+  }
+
+  drawTap(x, y) {
+    this.stroke = null;
+    const a = this.armies?.[0];
+    if (!a || a.ai || this.mode !== 'fight') return;
+    // with an army picked, only a tap right on another army switches to it; near misses send the picked one
+    const hit = this.drawHit(x, y, this.sel || a.corps.length === 1 ? DRAW_PICK * 0.45 : DRAW_PICK);
+    if (hit) { this.select(this.sel === hit ? null : hit); return; }
+    const c = this.sel && this.sel.alive > 0 ? this.sel : a.corps.length === 1 && a.corps[0].alive > 0 ? a.corps[0] : null;
+    const g = this.groundAt(x, y);
+    if (c && g) { if (!this.sendPath(c, [g])) Audio.sfx('cancel'); return; }
+    Audio.sfx('cancel');
+    const b = this.hud?.querySelector('.draw-banner');
+    if (b) { b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); }
+  }
+
+  // Send army c along the line drawn through ground points `raw` (it starts from where the army stands).
+  // Returns false when it cannot go (routing, gone, or the line is too short to be a path).
+  sendPath(c, raw, mark = null) {
+    if (c.alive <= 0 || c.side !== 0) return false;
+    if (c.rout > 0) { this.msg(`Your ${c.T.name.toLowerCase()} are running and hear no orders.`, 'bad'); return false; }
+    const pts = shapePath(raw, [c.cx, c.cz], FX_X - 4, FX_Z - 6);
+    if (pts.length < 2) return false;
+    this.orderCorps(c, 'advance', true); // ends any order or path it had
+    c.queued = null;
+    if (!mark) { mark = new PathMark(this.scene); this.pathMarks.push(mark); }
+    mark.set(pts, false);
+    c.path = { W: makeWalk(pts), s: 0, t: 0, late: 0, mark };
+    for (const u of c.units) { u.wait = null; u.retarget = 0; }
+    c.wheel ||= 0;
+    Audio.sfx('confirm');
+    this.orderCue(0, 'advance');
+    this.say(0, 'order_advance');
+    this.refreshOrders();
+    this.signal?.('order');
+    return true;
+  }
+
+  // An army on a drawn path: its mark walks the line at the pace of its men, waits for them when they fall
+  // behind or are caught in a fight, and the ranks wheel to face the way they go. At the end it holds there.
+  followPath(c, dt) {
+    const P = c.path, W = P.W;
+    P.t += dt;
+    const at = pointAt(W, P.s);
+    const lag = Math.hypot(c.cx - at[0], c.cz - at[1]);
+    const busy = c.engaged > Math.max(3, c.alive * PATH_BUSY);
+    if (!busy && lag < 6 + c.depth * 0.3 && P.s < W.len) P.s = Math.min(W.len, P.s + c.T.speed * 0.9 * c.F.speed * Math.max(0.6, c.morale) * dt);
+    const p = pointAt(W, P.s);
+    c.anchorX = p[0] - c.dir * c.slotMid;
+    c.anchorZ = p[1];
+    const [hx, hz] = headingAt(W, P.s, 5);
+    c.wheel = turnTo(c.wheel || 0, Math.atan2(hz, hx) - Math.atan2(0, c.dir), 1.4 * dt);
+    P.mark.walked(P.s - 2);
+    if (P.s >= W.len) {
+      // there: the men have caught up with the end of the line (or have been held off it for a good while)
+      P.late += dt;
+      if (Math.hypot(c.cx - p[0], c.cz - p[1]) < 3.5 || P.late > 8) this.arrivePath(c);
+    }
+  }
+
+  arrivePath(c) {
+    const P = c.path;
+    c.path = null;
+    P.mark.walked(P.W.len);
+    P.mark.finish(1.4);
+    this.orderCorps(c, 'hold', true);
+    c.orderCd = 0;
+    this.refreshOrders();
+    if (c.side === 0 && !c.army.ai) {
+      this.msg(`Your ${c.T.name.toLowerCase()} reach the end of their path and hold there.`);
+      this.orderCue(0, 'hold');
+    }
+    this.signal?.('path');
+  }
+
   // Put one army under an order. Silent: announcing it is up to the caller.
   orderCorps(c, o, quiet = false) {
     const a = c.army, d = c.dir, changed = c.order !== o;
+    if (c.path) { c.path.mark.finish(0.6); c.path = null; } // any order ends a march along a drawn path
     if (o === 'retreat' && changed) { c.retreatT = 0; c.retreatCd = RETREAT_CD + RETREAT_T; }
     c.order = o;
     if (changed && !quiet) c.orderCd = ORDER_CD;
@@ -1181,7 +1387,7 @@ export class BattleScene {
       if (!el2) return;
       const tags = `${a.wall > 1 ? `<i class="bh-tag" title="City walls">城 +${Math.round((a.wall - 1) * 100)}% def</i>` : ''}${a.drill > 1 ? `<i class="bh-tag" title="Drilled troops">練 +${Math.round((a.drill - 1) * 100)}% atk</i>` : ''}`;
       if (a.corps.length > 1) {
-        el2.innerHTML = a.corps.map((c) => `<span class="bo${c.alive <= 0 ? ' out' : ''}${c.rout > 0 ? ' rout' : ''}"><b>${c.T.zh[0]}</b>${c.alive > 0 ? ordName(c.order).zh : SVG.x}</span>`).join('') + tags;
+        el2.innerHTML = a.corps.map((c) => `<span class="bo${c.alive <= 0 ? ' out' : ''}${c.rout > 0 ? ' rout' : ''}"><b>${c.T.zh[0]}</b>${c.alive > 0 ? ordZh(c) : SVG.x}</span>`).join('') + tags;
       } else {
         const on = ordName(a.order);
         el2.innerHTML = `<b>${on.zh}</b> ${on.name}${tags}`;
@@ -1209,7 +1415,7 @@ export class BattleScene {
       if (c) {
         b.classList.toggle('out', c.alive <= 0);
         b.disabled = c.alive <= 0;
-        b.querySelector('em').textContent = c.alive <= 0 ? '全滅' : c.rout > 0 ? '潰走' : ordName(c.order).zh;
+        b.querySelector('em').textContent = c.alive <= 0 ? '全滅' : c.rout > 0 ? '潰走' : ordZh(c);
       }
     });
   }
@@ -1381,7 +1587,7 @@ export class BattleScene {
       const op = v.z < 1 && ly > topY ? 1 : 0;
       if (L.v.op !== op) { L.v.op = op; L.el.style.opacity = op; }
       L.el.style.transform = `translate(${((v.x * 0.5 + 0.5) * w).toFixed(1)}px, ${ly.toFixed(1)}px) translate(-50%,-100%)`;
-      const men = Math.round(c.alive / this.manScale), ot = c.rout > 0 ? '潰走' : ordName(c.order).zh;
+      const men = Math.round(c.alive / this.manScale), ot = c.rout > 0 ? '潰走' : ordZh(c);
       if (L.v.men !== men) { L.v.men = men; L.n.textContent = men; }
       if (L.v.ot !== ot) { L.v.ot = ot; L.o.textContent = ot; L.el.classList.toggle('rout', c.rout > 0); }
       const sel = c.side === 0 && this.sel === c;
@@ -1421,6 +1627,10 @@ export class BattleScene {
     if (this.plan && this.mode !== 'fight') this.endPlan();
     let sdt = this.plan || this.dare ? 0 : dt; // the clock stops while an order, or a challenge, is being considered
     if (this.speedUp && this.mode === 'fight') sdt *= 2;
+    // while a finger draws a path the battle slows right down, so the line can be drawn with care
+    if (this.stroke && this.mode !== 'fight') this.dropStroke();
+    if (this.stroke?.live) sdt *= DRAW_SLOW;
+    if (this.pathMarks.length) this.pathMarks = this.pathMarks.filter((m) => m.update(rawDt));
     for (let i = this.realEvents.length - 1; i >= 0; i--) {
       const ev = this.realEvents[i];
       ev.t -= rawDt;
@@ -1506,6 +1716,12 @@ export class BattleScene {
         if (A.sd.hungry) this.msg('Your men are hungry: they start with less heart.', 'bad');
         else if (B.sd.hungry) this.msg('The enemy is short of food: their morale is low.', 'good');
         if (wrong && A.alive && B.alive) setTimeout(() => this.armies && this.msg(`Your scouts were wrong! They deploy in ${B.F.zh} ${B.F.name}, not ${form(B.sd.scouted).name}.`, 'bad'), 2400);
+        // the first few battles: where to find the drawn paths
+        if (!A.ai && A.alive && B.alive) {
+          let seen = 0;
+          try { seen = +(localStorage.getItem('rtk.drawTip') || 0); localStorage.setItem('rtk.drawTip', String(seen + 1)); } catch (e) { /* private mode */ }
+          if (seen < 3) setTimeout(() => this.armies && this.mode === 'fight' && !this.drawMode && this.msg('<b>行軍 Draw</b>: tap it, then drag a path from one of your armies to lead them by hand.'), 5200);
+        }
         if (A.alive && B.alive) setTimeout(() => this.armies && this.msg(fm > 1 ? `Your ${A.F.zh} ${A.F.name} counters their ${B.F.name}!` : fm < 1 ? `Their ${B.F.zh} ${B.F.name} counters your ${A.F.name}…` : `${A.F.zh} ${A.F.name} vs ${B.F.zh} ${B.F.name}`, fm > 1 ? 'good' : fm < 1 ? 'bad' : ''), 600);
       }
     }
@@ -1563,7 +1779,10 @@ export class BattleScene {
     const a = c.army, f = c.foe;
     if (c.alive <= 0) { c.rout = 0; return; }
     // it wheels to face the main body of the army it is fighting, slowly (slower still when braced)
-    if (!c.rout) c.faceYaw = turnTo(c.faceYaw, Math.atan2(f.kx - c.cx, f.kz - c.cz), (c.order === 'hold' ? 0.3 : 0.45) * dt);
+    if (c.path && !c.rout) { const [hx, hz] = headingAt(c.path.W, c.path.s, 5); c.faceYaw = turnTo(c.faceYaw, Math.atan2(hx, hz), 1.2 * dt); }
+    else if (!c.rout) c.faceYaw = turnTo(c.faceYaw, Math.atan2(f.kx - c.cx, f.kz - c.cz), (c.order === 'hold' ? 0.3 : 0.45) * dt);
+    // after a drawn path the ranks wheel back, slowly, to face the enemy square on
+    if (!c.path && c.wheel) { c.wheel = turnTo(c.wheel, 0, 0.8 * dt); if (Math.abs(c.wheel) < 0.005) c.wheel = 0; }
     // morale steadies once nothing is behind them; let it fall too far and the ranks break and run
     c.press *= Math.exp(-dt / 1.6);
     if (c.shockT > 0) c.shockT -= dt; else if (c.morale < 1 && !c.rout) c.morale = Math.min(1, c.morale + dt * 0.012);
@@ -1579,7 +1798,8 @@ export class BattleScene {
         if (c.side === 0 && !a.ai) this.msg(`Your ${c.T.name.toLowerCase()} have regrouped and brace in place.`);
       }
     }
-    if (c.wingsOut && !c.rout) {
+    if (c.path && !c.rout) { if (this.mode === 'fight') this.followPath(c, dt); }
+    else if (c.wingsOut && !c.rout) {
       // the centre closes to a stand-off in front of the enemy and fixes them there until the wings are round
       const want = f.cx - c.dir * (f.hd + 12 + c.depth);
       const gap = (want - c.anchorX) * c.dir;
@@ -1633,7 +1853,7 @@ export class BattleScene {
   lineAhead(c) {
     let best = null;
     for (const o of c.army.corps) {
-      if (o === c || o.row >= c.row || o.alive < 3 || o.rout > 0) continue;
+      if (o === c || o.row >= c.row || o.alive < 3 || o.rout > 0 || o.path) continue;
       if (o.order !== 'advance' && o.order !== 'hold') continue;
       if ((o.cx - c.cx) * c.dir < 0) continue; // it has fallen behind (rallied after a rout, or was passed): no longer a line ahead
       if (Math.abs(o.anchorZ - c.anchorZ) > (o.width + c.width) / 2 + 2) continue;
@@ -1708,6 +1928,7 @@ export class BattleScene {
     c.orderCd = ROUT_T;
     c.press = 0;
     c.queued = null;
+    if (c.path) { c.path.mark.finish(0.6); c.path = null; }
     for (const u of c.units) { u.target = null; u.fl = 0; }
     const whole = a.corps.every((o) => o.alive <= 0 || o.rout > 0);
     if (whole) {
@@ -2091,7 +2312,11 @@ export class BattleScene {
 
   slotPos(u, c) {
     if (c.order === 'retreat') return [c.anchorX + c.dir * u.slotX * 0.6, c.anchorZ + u.slotZ * 0.8];
-    return [c.anchorX + c.dir * u.slotX, c.anchorZ + u.slotZ];
+    const w = c.wheel;
+    if (!w) return [c.anchorX + c.dir * u.slotX, c.anchorZ + u.slotZ];
+    // wheeled (walking a drawn path, or turning back after one): the block turns about its middle
+    const ox = c.dir * (u.slotX - c.slotMid), oz = u.slotZ, cs = Math.cos(w), sn = Math.sin(w);
+    return [c.anchorX + c.dir * c.slotMid + ox * cs - oz * sn, c.anchorZ + ox * sn + oz * cs];
   }
 
   updateUnit(u, c, dt) {
@@ -2138,7 +2363,7 @@ export class BattleScene {
     if (!routing && !u.target && u.retarget <= 0) {
       u.retarget = 0.35 + Math.random() * 0.35;
       const e = c.army.enemy;
-      const pick = (men) => (wide ? this.nearestEnemy(u, e, 3.2, men) : pin ? this.nearestEnemy(u, e, u.range > 5 ? u.range : 8, men) : this.chooseTarget(u, c, men));
+      const pick = (men) => (c.path ? this.nearestEnemy(u, e, PATH_REACH, men) : wide ? this.nearestEnemy(u, e, 3.2, men) : pin ? this.nearestEnemy(u, e, u.range > 5 ? u.range : 8, men) : this.chooseTarget(u, c, men));
       let t = pick(false);
       // the officer has as many of this army on him as he is going to get: fight his men instead. (A man already
       // on him keeps at it, unless the army has more on him than it should, as when his men rally from a rout:
@@ -4469,6 +4694,9 @@ export class BattleScene {
     this.duel = null;
     this._musouWant = 0;
     if (this.plan) this.endPlan();
+    this.dropStroke();
+    for (const a of this.armies) for (const c of a.corps) if (c.path) { c.path.mark.finish(1); c.path = null; }
+    if (this.drawMode) this.toggleDraw(false, true);
     if (this.dare) { this.dare = null; this.hud?.querySelector('.dare-card')?.classList.add('hidden'); this.hud?.classList.remove('daring'); }
     this.hudEls?.duel.classList.add('hidden');
     this.hud?.classList.remove('dueling');
@@ -4884,7 +5112,11 @@ export class BattleScene {
     if (this.plan) c.planView = true;
     this.hud?.classList.remove('mancam');
   }
-  onDrag(dx, dy = 0) {
+  onDrag(dx, dy = 0, x, y, n = 1) {
+    if (this.stroke) {
+      if (n < 2 && x !== undefined) { this.strokeTo(x, y); return; }
+      this.dropStroke(); // a second finger: the camera, not a path
+    }
     const m = this.camGrab();
     if (!m) return;
     const k = 60 * m.s / Math.max(320, window.innerWidth) * (this._portrait ? 0.8 : 1);

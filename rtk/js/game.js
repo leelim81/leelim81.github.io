@@ -18,13 +18,20 @@ export const DIFFICULTY = {
   normal: { enemyTroops: 1, enemyPower: 1, ai: 1, enemyRecruit: 1 },
   hard: { enemyTroops: 1.15, enemyPower: 1.2, ai: 1.3, enemyRecruit: 1.3 },
 };
+// The setting for one chapter: a scenario can adjust any of these numbers per difficulty
+// (scenario.difficulty = { hard: { enemyPower: 1.4 } }), because chapters differ in how much the map itself
+// helps the player. Call after useScenario.
+export function difficultyFor(name) {
+  return { ...(DIFFICULTY[name] || DIFFICULTY.normal), ...(C.scenario?.difficulty?.[name] || {}) };
+}
 export const WEEK_DAYS = 7;
 export const CITY = {};
 export const GEN = {};
 export const ITEM = {};
 export const ADJ = {};
 export const ROAD_LEN = {};
-// Roads that stay closed until a story flag is set: scenario road entry ['a', 'b', { lock: 'flag' }].
+// Roads that stay closed until a story flag is set: scenario road entry ['a', 'b', { lock: 'flag' }], or
+// ['a', 'b', { lock: 'flag', by: 'faction' }] for a barricade that faction put up and its own armies pass.
 export const ROAD_LOCK = {};
 const rk = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
 const clear = (o) => { for (const k of Object.keys(o)) delete o[k]; };
@@ -37,7 +44,7 @@ export function indexContent() {
   for (const [a, b, opt] of C.ROADS) {
     ADJ[a].push(b);
     ADJ[b].push(a);
-    if (opt?.lock) ROAD_LOCK[rk(a, b)] = opt.lock;
+    if (opt?.lock) ROAD_LOCK[rk(a, b)] = { flag: opt.lock, by: opt.by || null };
     const A = CITY[a], B = CITY[b];
     ROAD_LEN[rk(a, b)] = Math.hypot(toX(A.lon) - toX(B.lon), toZ(A.lat) - toZ(B.lat)) * 1.08;
   }
@@ -203,10 +210,11 @@ class Game {
   }
   isRuler(id) { const st = this.s.gens[id]; return st && C.FACTIONS[st.faction]?.ruler === id; }
 
-  // A locked road is shut to everyone but the side that holds both of its ends.
+  // A locked road is shut to everyone but the side that holds both of its ends, and the side that barred it.
   roadOpen(a, b, f) {
-    const flag = ROAD_LOCK[rk(a, b)];
-    if (!flag || this.s?.flags?.[flag]) return true;
+    const L = ROAD_LOCK[rk(a, b)];
+    if (!L || this.s?.flags?.[L.flag]) return true;
+    if (f && L.by === f) return true;
     return !!f && this.s.cities[a].owner === f && this.s.cities[b].owner === f;
   }
   isCapital(c) { const o = this.s.cities[c]?.owner; return !!o && C.FACTIONS[o]?.capital === c; }
@@ -275,6 +283,11 @@ class Game {
     for (const a of [...s.armies]) {
       if (this.pending) break;
       if (!s.armies.includes(a)) continue;
+      // a road barred while an army is on it (a story shuts a gate again) turns that army back, once
+      if (!a.barred && !this.roadOpen(a.path[a.i], a.path[a.i + 1], a.fac)) {
+        this.recall(a.id); a.barred = true;
+        if (a.fac === s.player) this.emit('log', `${GEN[a.gen].name} finds the road barred and turns back.`, 'bad', s.player);
+      }
       const len = roadLen(a.path[a.i], a.path[a.i + 1]);
       a.t += (this.speedOf(a) * dtDays) / len;
       if (a.t >= 1) {
@@ -549,7 +562,9 @@ class Game {
     } else if (r.fate === 'captured') {
       fate = 'captured';
       this.captureGen(L, wSt.faction, W);
-    } else if (fleeTo && (r.fate === 'fled' || !chance(captureChance))) {
+    } else if (fleeTo && (r.fate === 'fled' || GEN[L].elusive || !chance(captureChance))) {
+      // an `elusive` officer (scenario field) always gets away while his side still has a city to run to:
+      // the story needs him later in the chapter (Lu Bu at Puyang flees to Liu Bei only at the very end)
       fate = 'fled';
       this.removeArmy(L);
       lSt.city = fleeTo;
@@ -1310,7 +1325,8 @@ class Game {
   aiMilitary(f) {
     const s = this.s;
     // a story beat can change a faction's mind for the rest of the chapter (events.js action `ai`)
-    const F = C.FACTIONS[f] && { ...C.FACTIONS[f], ...s.aiMods?.[f] };
+    // a chapter's difficulty setting can also change a faction's plans (difficulty.hard.factions.dong = {...})
+    const F = C.FACTIONS[f] && { ...C.FACTIONS[f], ...this.difficulty?.factions?.[f], ...s.aiMods?.[f] };
     if (!F || F.ai === 'passive' || F.ai === 'scripted') return;
     const dk = this.difficulty?.ai ?? 1;
     const aggr = Math.min(0.95, (F.aggression ?? 0.4) * dk);

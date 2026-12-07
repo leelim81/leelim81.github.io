@@ -335,13 +335,13 @@ export class Gestures {
     p.y = e.clientY;
     if (this.pts.size === 1) {
       this.moved += Math.abs(dx) + Math.abs(dy);
-      if (this.moved > 8) this.h.drag?.(dx, dy, e.clientX, e.clientY);
+      if (this.moved > 8) this.h.drag?.(dx, dy, e.clientX, e.clientY, 1);
     } else if (this.pts.size === 2) {
       this.moved += 100;
       const d = this.pinchDist();
       const [a, b] = [...this.pts.values()];
       if (this.lastPinch > 0) this.h.pinch?.(d / this.lastPinch, (a.x + b.x) / 2, (a.y + b.y) / 2);
-      this.h.drag?.(dx / 2, dy / 2, (a.x + b.x) / 2, (a.y + b.y) / 2);
+      this.h.drag?.(dx / 2, dy / 2, (a.x + b.x) / 2, (a.y + b.y) / 2, 2);
       this.lastPinch = d;
     }
   }

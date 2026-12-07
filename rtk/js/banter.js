@@ -23,16 +23,16 @@ const same = (arr) => ({ fierce: arr, wise: arr, steady: arr });
 const POOL = {
   // the enemy's view of the player's reputation (see js/court.js battleMood)
   fear: {
-    fierce: ['They say {foe} beheads every captive. Then I\'ll die fighting!', 'I won\'t let the butcher take me alive!', 'No surrender! Better death than {foe}\'s axe!'],
+    fierce: ['They say {foe} beheads every captive. Then I\'ll die fighting!', 'I will not be taken alive by {foe}!', 'No surrender! Better death than {foe}\'s axe!'],
     wise: ['{foe} executes prisoners… we cannot afford to lose here.', 'Fight to the last. Capture means death.'],
     steady: ['Men, don\'t let them capture you! You know what {foe} does to prisoners!', 'Stand firm… I\'ve heard what happens to {foe}\'s captives.'],
   },
   respect: same(['They say {foe} spares the defeated… a worthy foe.', '{foe} is an honourable lord. Fight well, but fight fair!', 'Even my men speak well of {foe}…']),
   grateful: same(['{foe}… you once spared my life. I fight you only out of duty.', 'I owe you my life, {foe}. Forgive me for this.', 'Your mercy is not forgotten, {foe}. But my lord commands.']),
-  mockFool: same(['Ha! It\'s the fool who trusted me! Thanks for the troops!', 'How stupid are you, {foe}? You fed and armed your own enemy!', 'Look who it is, the idiot who believed my oath!', 'Still as gullible as ever, {foe}?']),
+  mockFool: same(['Ha! It\'s the lord who trusted me! My thanks for the troops!', 'You fed and armed your own enemy, {foe}. A costly kindness!', 'Look who it is, the lord who believed my oath!', 'Still as trusting as ever, {foe}?']),
   // the player put someone dear to this officer to death (st.blood)
   avenge: {
-    fierce: ['{foe}! You killed one dear to me. Today I take your head for it!', 'Murderer! I\'ll drown you in your own blood!', 'I swore over a grave to find you, {foe}!'],
+    fierce: ['{foe}! You killed one dear to me. Today I take your head for it!', 'For the one you took from me, {foe}, I will have justice!', 'I swore over a grave to find you, {foe}!'],
     wise: ['I have waited for this field, {foe}. There is a debt of blood between us.', 'No tricks today. Only what you are owed.'],
     steady: ['For the dead, {foe}! No quarter!', 'You gave an order at your court, {foe}. I am the answer to it.', 'Men! That is the one who killed our comrade. Forward!'],
   },
@@ -49,8 +49,8 @@ const POOL = {
   order_retreat: same(['Fall back! Regroup!', 'Pull back to me!', 'Withdraw and reform!']),
   order_flank: same(['Wings, go wide! Take them from behind!', 'Around their flank, ride!', 'Circle round! Strike their rear!']),
   flanking: same(['Now! Into their backs!', 'They never saw us coming!', 'Their rear is open. Cut them down!']),
-  flanked: same(['Behind us?! Turn! TURN!', 'They are in our rear! Hold together!', 'Curse it, we are flanked!']),
-  rout: same(['Stand, you cowards! Stand!', 'Come back! Hold the line!', 'The ranks are breaking…!']),
+  flanked: same(['Behind us?! Turn! TURN!', 'They are in our rear! Hold together!', 'Heavens, we are flanked!']),
+  rout: same(['Stand, men! Stand!', 'Come back! Hold the line!', 'The ranks are breaking…!']),
   routing: same(['They break! Run them down!', 'Look at them run! After them!', 'Their line is gone! Finish it!']),
   start: {
     fierce: ['Hah! Who wants to die first?', 'Charge! Leave none standing!', 'Bring me {foe}\'s head!', 'My blade thirsts!'],
@@ -58,17 +58,17 @@ const POOL = {
     steady: ['Forward, men! Keep your ranks!', 'For our lord!', 'Steady… now, advance!', 'Show them our resolve!'],
   },
   idle: {
-    fierce: ['Is that all you have?!', 'More! Send me more!', 'Ha ha ha! Too slow!', 'Stand and fight, cowards!', 'Out of my way!', 'Who dares face me?'],
+    fierce: ['Is that all you have?!', 'More! Send me more!', 'Ha ha ha! Too slow!', 'Stand and fight me!', 'Out of my way!', 'Who dares face me?'],
     wise: ['Their left is thinning…', 'As expected.', 'Keep pressure on the centre.', 'A little longer and they will break.', 'Do not chase too far.', 'Mind the flanks!'],
     steady: ['Hold the line!', 'Shields up!', 'Press on, together!', 'Don\'t let them through!', 'Keep formation!', 'We fight as one!'],
   },
   winning: {
-    fierce: ['They\'re running! Cut them down!', 'Ha! Like reeds before the wind!', 'Is this the famous {foe}? Pathetic!'],
+    fierce: ['They\'re running! Cut them down!', 'Ha! Like reeds before the wind!', 'Is this the famous {foe}? I expected more!'],
     wise: ['Just as I planned.', 'Their spirit is breaking. Push now!', 'The tide turns in our favour.'],
     steady: ['We have them! Keep pushing!', 'Victory is close, men!', 'Don\'t let up now!'],
   },
   losing: {
-    fierce: ['Damn it! Rally to me!', 'I don\'t retreat! Fight on!', 'Is this all of you? Stand up!'],
+    fierce: ['To me! Rally to me!', 'I don\'t retreat! Fight on!', 'Is this all of you? Stand up!'],
     wise: ['A setback. Adjust the lines.', 'We must not lose our heads.', 'Fall back to the second rank!'],
     steady: ['Hold! Reinforce the centre!', 'Regroup on me!', 'Don\'t break! Not yet!'],
   },
@@ -118,7 +118,7 @@ const POOL = {
     steady: ['Victory is ours!', 'Well fought, everyone!'],
   },
   defeat: {
-    fierce: ['Next time, I\'ll have your head!', 'Damn it all!'],
+    fierce: ['Next time, I\'ll have your head!', 'This is not over!'],
     wise: ['Retreat… we will meet again.', 'I underestimated them.'],
     steady: ['Fall back! Save the men!', 'We must withdraw…'],
   },
@@ -126,14 +126,14 @@ const POOL = {
 
 // Named voices (contexts not listed fall back to the temperament pool).
 const SPECIAL = {
-  lubu: { style: 'proud', start: ['Who in this world can stand before Lu Bu?!', 'Red Hare, let\'s trample them!'], idle: ['Weaklings! All of you!', 'Is there no one worthy?!', 'Ha! Red Hare is bored!'], duelStart: ['Three of you, or one, it makes no difference!', 'You dare face Lu Bu, {foe}?!'], duelWin: ['Kneel before the Flying General!', 'Ha! Too slow, {foe}!'], duelHit: ['Hngh! You… dare?!', 'Impossible!'], musou: ['Witness the strength of Lu Fengxian!'] },
+  lubu: { style: 'proud', start: ['Who in this world can stand before Lu Bu?!', 'Red Hare, let\'s trample them!'], idle: ['None of you can match me!', 'Is there no one worthy?!', 'Ha! Red Hare is bored!'], duelStart: ['Three of you, or one, it makes no difference!', 'You dare face Lu Bu, {foe}?!'], duelWin: ['Kneel before the Flying General!', 'Ha! Too slow, {foe}!'], duelHit: ['Hngh! You… dare?!', 'Impossible!'], musou: ['Witness the strength of Lu Fengxian!'] },
   guanyu: { start: ['I shall cut through them as through bamboo.', 'For the Han, and for my brothers!'], idle: ['Who will be the next to taste my blade?', 'Hmph. Stand aside.'], duelStart: ['I am Guan Yunchang. Prepare yourself, {foe}.'], duelWin: ['Your skill is lacking, {foe}.'], duelHit: ['A worthy blow… but not enough.'], musou: ['Green Dragon, cleave the heavens!'] },
   zhangfei: { start: ['I am Zhang Yide of Yan! Who dares fight me?!', 'Hah! Come and die!'], idle: ['WHO DARES FIGHT ME TO THE DEATH?!', 'Hah! Is that all?!', 'Ha ha! I could do this all day!'], duelStart: ['Hah! Now this is fun!', 'I\'ll skewer you, {foe}!'], duelWin: ['HA! Take that!'], duelHit: ['Raaagh! That tickled!'], musou: ['HRAAAAAAH!'] },
   liubei: { start: ['For the people, and for the Han!', 'Brothers, with me!'], idle: ['Spare those who surrender!', 'Courage, all of you!'], duelStart: ['I would rather not… but so be it.'], hurt: ['I must live… for my brothers.'] },
   zhaoyun: { start: ['I am Zhao Zilong of Changshan!', 'My spear will open the way!'], idle: ['None shall pass!', 'Follow my spear!'], duelStart: ['Zhao Zilong accepts!'], duelWin: ['My spear does not miss.'] },
   caocao: { style: 'wise', start: ['Victory belongs to those who seize it.', 'Advance. Let the world see Wei\'s might.'], idle: ['Interesting. They fight better than I thought.', 'Ha ha! Is that the best they have?'], hurt: ['Heaven will not take me today!'], musou: ['I am the hero of this age!'] },
   dongzhuo: { style: 'proud', start: ['Crush these upstarts!', 'Bring me their heads and I will reward you in gold!'], idle: ['Lu Bu! Where is Lu Bu?!', 'Hurry up and win!'], hurt: ['Guards! GUARDS!'] },
-  huaxiong: { style: 'fierce', start: ['Hua Xiong will take every one of your heads!'], idle: ['Ha! Another fool for my blade!'], duelStart: ['You? Before the wine even cools!'] },
+  huaxiong: { style: 'fierce', start: ['Hua Xiong will take every one of your heads!'], idle: ['Ha! Another challenger for my blade!'], duelStart: ['You? Before the wine even cools!'] },
   sunjian: { start: ['Tigers of Jiangdong, attack!', 'Wu fears no one!'], idle: ['Forward, my tigers!'] },
   yuanshao: { style: 'proud', start: ['The House of Yuan leads this alliance!', 'Our numbers will crush them.'], idle: ['Why is this taking so long?!'] },
   zhugeliang: { style: 'wise', start: ['All is going according to plan.'], idle: ['The wind is turning…', 'Just as I foresaw.'], duelStart: ['A strategist duelling? How unusual.'] },

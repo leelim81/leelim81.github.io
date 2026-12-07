@@ -94,7 +94,10 @@ async function main() {
   window.__rtk = { app, map, battle, Engine, game };
   new Gestures(canvas, {
     tap: (x, y) => { if (Engine.current === map) app.tapAt(x, y); else if (Engine.current === battle) battle.onTap(x, y); },
-    drag: (dx, dy) => { Engine.current?.onDrag?.(dx, dy); if (Engine.current === map) app.tutorial.signal('pan'); },
+    // (in battle a one-finger drag may be a path being drawn: js/pathdraw.js; n = fingers on the screen)
+    down: (x, y) => { if (Engine.current === battle) battle.onDown(x, y); },
+    up: () => { if (Engine.current === battle) battle.onUp(); },
+    drag: (dx, dy, x, y, n) => { Engine.current?.onDrag?.(dx, dy, x, y, n); if (Engine.current === map) app.tutorial.signal('pan'); },
     pinch: (s) => { Engine.current?.onPinch?.(s); if (Engine.current === map) app.tutorial.signal('pan'); },
   });
   progress(1, '');

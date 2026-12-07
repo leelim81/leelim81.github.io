@@ -124,6 +124,13 @@ export default {
     ],
   },
 
+  // This chapter's own numbers per difficulty, on top of js/game.js DIFFICULTY (tools/sim-chapter.mjs, 300 runs,
+  // 7 Dec 2026): Hard was won 97% of the time, mostly because Dong Zhuo's many small garrisons fall one by one.
+  // Hard enemies hit harder and refill faster here: sim win about 50% (tap player) and 68% (good player).
+  difficulty: {
+    hard: { enemyPower: 1.4, enemyRecruit: 1.5 },
+  },
+
   story: {
     victory: 'Luoyang is taken, but only ashes remain. Dong Zhuo has fled west to Chang\'an with the emperor, and the Coalition lords already eye one another. In the ruins, Cao Cao understands: the Han will not be saved by oaths. It will be remade by whoever is strong enough to hold it.',
     teaser: 'Four years on, Cao Cao\'s father lies murdered on a Xu province road, and Cao Cao\'s grief has a hundred thousand spears. Who will guard his home while he is gone? Listen to the next chapter: Flames of Puyang.',
@@ -265,7 +272,7 @@ export default {
         { do: 'dialogue', place: 'hulao', lines: [
           ['narrator', 'Hulao Gate. Lu Bu rides out on Red Hare, and one Coalition champion after another falls before him.'],
           ['lubu', 'Is there no man among the eighteen lords who can stand before Lu Fengxian?'],
-          ['zhangfei', 'Three-surnamed slave! Zhang Yide of Yan is here!'],
+          ['zhangfei', 'Lu Bu, son of three fathers! Zhang Yide of Yan is here!'],
           ['guanyu', 'Brother, you will not face him alone.'],
           ['liubei', 'Together, then. For the Han!'],
         ] },

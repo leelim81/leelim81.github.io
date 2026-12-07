@@ -149,7 +149,7 @@ const WHY = {
   },
   even: {
     advance: { advance: 'Line against line: an even fight.', hold: 'They are braced, but a line that moves can wrap round one that stands.', flank: 'Even at the front. Watch for their wings.', retreat: 'They are pulling back and hit weakly.' },
-    charge: { charge: 'Both sides charge: a bloody, even clash around the officers.' },
+    charge: { charge: 'Both sides charge: a fierce, even clash around the officers.' },
     hold: { advance: 'Nothing here for a braced line to break. You take less, and wait.', hold: 'Both lines stand. Nobody gains.', retreat: 'They are pulling back. Standing still lets them recover.' },
     flank: { advance: 'Their line keeps moving, so your wings must catch it first.', flank: 'Both sides send their wings wide: the centres will be thin.', retreat: 'They are pulling back: your wings have further to run.' },
     retreat: { advance: 'You break off. Morale recovers, but your men barely hit back.', hold: 'They are standing still: a safe moment to regroup.', flank: 'You pull away from their wings, and morale recovers.', retreat: 'Both sides draw apart.' },

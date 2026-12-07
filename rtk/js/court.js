@@ -44,7 +44,7 @@ const MOOD = {
   fierce: {
     plain: ['Ropes! You need ropes to talk to me? Cut them and say that again!', 'Hah! One lucky day and you think you own me.'],
     virtue: ['Soft hands, soft words. Is this a court or a nursery?'],
-    dread: ['Go on, butcher. Fetch your axe. I\'ll spit on it.'],
+    dread: ['Go on, then. Fetch your axe. I will face it with my eyes open.'],
   },
   proud: {
     plain: ['You may have my sword. You do not have leave to use my name so freely.', 'I am no common prisoner. See that your men remember it.'],
@@ -92,7 +92,7 @@ const REFUSE = {
   proud: {
     plain: ['Kneel? To you? I think not.', 'I was born to command, not to change banners when the wind shifts.'],
     virtue: ['Your courtesy does you credit. It does not make you my better.'],
-    dread: ['A butcher asks me to hold his knife. No.'],
+    dread: ['You ask me to carry your headsman\'s blade? No.'],
   },
   cunning: {
     plain: ['A clever offer. But I know where my interest lies.', 'Ask me again when the realm has decided. Not before.', 'A good offer. Not yet good enough.'],
@@ -152,7 +152,7 @@ const LAST = {
     dread: ['One more head for your gate. It will not make the others love you.'],
   },
   fierce: {
-    plain: ['Do it! I go to my death laughing!', 'Coward! Kill me, then. My ghost will haunt your camp!', 'Make it a clean stroke, or I\'ll laugh at your headsman!'],
+    plain: ['Do it! I go to my death laughing!', 'Strike, then! My ghost will haunt your camp!', 'Make it a clean stroke, or I\'ll laugh at your headsman!'],
     dread: ['Is that the famous axe? I\'ve had worse from a tavern keeper!'],
   },
   proud: {
@@ -192,7 +192,7 @@ const THANKS = {
   fierce: {
     plain: ['Letting me go? Hah! You\'ll regret it. Next time I\'ll have your head!', 'You\'re a strange one. Don\'t expect me to go easy on you for this!'],
     virtue: ['Hmph. Strange lord. …Next time we fight, I\'ll make it quick for you. That\'s my thanks.'],
-    dread: ['What\'s the trick? …No trick? Then you\'ve gone soft, butcher.'],
+    dread: ['What\'s the trick? …No trick? Then the headsman has learned mercy.'],
   },
   proud: {
     plain: ['I did not ask for your pity, and I will not thank you for it.', 'Keep your charity. I will take my freedom as my due.'],
@@ -247,7 +247,7 @@ const REL = {
     [(c) => c.by && ['fierce', 'steady', 'righteous'].includes(c.nature) && c.face !== 'dread', ['{by} fights well. Give that officer my respects.', 'It took {by} to bring me down. I can live with that.']],
   ],
   refuse: [
-    [(c) => c.blood, ['Serve the hand that killed {dead}? I would sooner serve the worms.', 'There is blood between us, {lord}. No oath washes it out.']],
+    [(c) => c.blood, ['Serve the hand that killed {dead}? I would sooner lie in the grave beside {dead}.', 'There is blood between us, {lord}. No oath washes it out.']],
     [(c) => c.grudge, ['I have hated you too long to stop now.', 'You know what you did. Do not ask me to forget it.']],
     [(c) => c.bound && !c.boundHere && !['craven', 'fickle'].includes(c.nature), ['{bound} still lives and still fights. While that is so, I am not free to answer you.', 'Where {bound} goes, I go. Ask me nothing more.']],
     [(c) => c.bound && c.boundHere && !['craven', 'fickle'].includes(c.nature), ['Ask {bound} first. My answer is whatever {bound}\'s is.']],
@@ -352,7 +352,7 @@ const LORD = {
   heed: { face: { plain: ['…For your sake, then. {name} lives. See that I do not regret it.', 'Enough. I will not spend your loyalty to buy one head. Take {name} back to the cells.'] } },
   deny: { face: { plain: ['My mind is made up. Stand aside.', 'You ask too much. Stand aside.'] } },
   yield: { face: { plain: ['Then rise, {name}. I have waited a long time to hear that.', 'Three times I opened the gate hoping you would choose to stay. Welcome.'] } },
-  betrayed: { face: { plain: ['That snake! I trusted that oath…', 'Curse it! How did I not see?!'] } },
+  betrayed: { face: { plain: ['Betrayed! I trusted that oath…', 'Heavens! How did I not see?!'] } },
 };
 
 function fromRel(list, c) {
@@ -396,10 +396,10 @@ export function lordLine(kind, c) {
 
 // the false officer, on the way out
 const BETRAY = [
-  'Ha ha ha! Did you really think I\'d serve a fool like you? Farewell, idiot!',
-  'How stupid can one lord be? Thanks for the troops. I\'m going home!',
-  'You actually believed me? What a fool! Ha ha ha!',
-  'Idiot! A lord who can\'t tell a lie from an oath deserves to lose!',
+  'Ha ha ha! Did you really think I\'d serve you? Farewell, my lord!',
+  'My thanks for the troops, my lord. I\'m going home!',
+  'You actually believed me? Ha ha ha!',
+  'A lord who can\'t tell a lie from an oath deserves to lose!',
 ];
 const BETRAY_N = {
   cunning: ['You were so pleased with yourself that day. I almost felt sorry for you. Almost.', 'I told you I would be useful. I did not say to whom.'],
