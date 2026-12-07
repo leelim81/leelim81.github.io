@@ -115,7 +115,7 @@ export default {
     { id: 'dianwei', faction: 'wei', city: 'pengcheng', lv: 11 },
     { id: 'xiahouyuan', faction: 'wei', city: 'pengcheng', lv: 10 },
     { id: 'yuejin', faction: 'wei', city: 'pengcheng', lv: 7 },
-    { id: 'lidian', faction: 'wei', city: 'pengcheng', lv: 8, name: 'Li Dian', zh: '李典', war: 74, lead: 78, int: 74, troops: ['spear', 'archer'], special: { name: "Scholar's Ambush", zh: '儒將伏兵', kind: 'arrows', power: 1.0 }, look: { body: 'male', skin: '#e3b48c', ...WEI, helm: 'cap', hair: '#1a1410', beard: 'none', weapon: 'spear', mount: 'horse', horse: '#7a5434', cape: false }, quote: 'I sense an ambush. Proceed with care.' },
+    { id: 'lidian', faction: 'wei', city: 'pengcheng', lv: 8, name: 'Li Dian', zh: '李典', war: 74, lead: 78, int: 74, troops: ['spear', 'archer'], special: { name: "Scholar's Ambush", zh: '儒將伏兵', kind: 'arrows', power: 1.0 }, look: { body: 'male', skin: '#e3b48c', ...WEI, helm: 'cap', hair: '#1a1410', beard: 'none', weapon: 'bow', mount: 'horse', horse: '#7a5434', cape: false }, quote: 'I sense an ambush. Proceed with care.' },
     // the loyal cities
     { id: 'caoren', faction: 'wei', city: 'juancheng', lv: 10 },
     { id: 'xunyu', faction: 'wei', city: 'juancheng', lv: 9 },

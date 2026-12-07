@@ -349,6 +349,9 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
 .ftext { position: absolute; font-family: var(--disp); font-weight: 900; font-size: calc(20px * var(--k)); color: #fff; text-shadow: 0 calc(2px * var(--k)) calc(4px * var(--k)) #000, 0 0 calc(8px * var(--k)) rgba(255, 120, 40, .8); animation: floatup .9s ease-out forwards; pointer-events: none; }
 .ftext.gen { color: #ffd77a; }
 .ftext.big { font-size: calc(30px * var(--k)); }
+.ftext.crit { color: #b9ff8a; font-size: calc(17px * var(--k)); text-shadow: 0 calc(2px * var(--k)) calc(4px * var(--k)) #000, 0 0 calc(8px * var(--k)) rgba(90, 220, 80, .8); }
+/* officer class badge (js/classes.js): the class's character on its colour */
+.cls { display: inline-grid; place-items: center; width: 1.35em; height: 1.35em; margin-right: .3em; border-radius: 50%; vertical-align: -.2em; font-family: var(--disp); font-weight: 700; font-size: calc(13px * var(--k)); line-height: 1; color: #1b140c; background: var(--cc); box-shadow: 0 0 0 calc(1.5px * var(--k)) rgba(0, 0, 0, .55), 0 0 calc(6px * var(--k)) var(--cc); text-shadow: none; }
 @keyframes floatup { from { transform: translate(-50%, 0) scale(1.4); opacity: 1 } to { transform: translate(-50%, calc(-60px * var(--k))) scale(1); opacity: 0 } }
 .cutin { position: absolute; left: 0; right: 0; top: 50%; height: calc(150px * var(--k)); transform: translateY(-50%); pointer-events: none; overflow: hidden; }
 .cutin .ci-band { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 0, 0, .0), color-mix(in srgb, var(--fc) 75%, black) 25%, color-mix(in srgb, var(--fc) 75%, black) 75%, rgba(0, 0, 0, 0));
@@ -1070,6 +1073,10 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
 .vs .ob-side.foe .ob { border-color: rgba(210, 58, 44, .35); }
 .vs .obs { font: inherit; font-size: calc(12px * var(--k)); padding: calc(6px * var(--k)) calc(8px * var(--k)); border-radius: calc(4px * var(--k)); border: 1px dashed var(--gold); background: none; color: var(--gold2); cursor: pointer; }
 .vs .obnote { font-size: calc(11.5px * var(--k)); color: #b9b2a2; text-align: center; margin: calc(4px * var(--k)) 0 calc(6px * var(--k)); }
+.vs .clsnote { font-size: calc(12px * var(--k)); line-height: 1.35; color: #ddd5c4; text-align: center; margin: calc(6px * var(--k)) 0 0; }
+.vs .clsnote small { font-size: calc(11px * var(--k)); color: #b9b2a2; }
+.vs .sd .info.cl { color: var(--gold2); }
+.vs .sd .nm .cls { font-size: calc(15px * var(--k)); }
 @media (max-width: 560px) {
   .vs .oob { grid-template-columns: 1fr; }
   .vs .ob-side.foe::before { content: 'Enemy'; font-size: calc(11px * var(--k)); letter-spacing: .12em; text-transform: uppercase; color: #d98; }
@@ -1077,6 +1084,7 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
 @media (max-height: 480px) {
   .vs .oob { margin: calc(4px * var(--k)) 0 0; gap: calc(3px * var(--k)) calc(10px * var(--k)); } .vs .ob { padding: calc(2px * var(--k)) calc(6px * var(--k)); } .vs .ob .obn i { display: none; } .vs .obl { padding: calc(3px * var(--k)) calc(8px * var(--k)); }
   .vs .obnote { display: none; }
+  .vs .clsnote { margin-top: calc(3px * var(--k)); line-height: 1.25; } .vs .clsnote small { display: none; }
 }
 /* the Fight / Retreat buttons stay in reach however long the order of battle grows */
 .vs .row { position: sticky; bottom: calc(-18px * var(--k)); z-index: 2; margin: calc(8px * var(--k)) calc(-18px * var(--k)) calc(-18px * var(--k)); padding: calc(10px * var(--k)) calc(18px * var(--k)) calc(14px * var(--k)); background: linear-gradient(rgba(20, 14, 10, 0), rgba(20, 14, 10, .96) 30%); }
