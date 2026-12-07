@@ -535,7 +535,7 @@ export class CharRig {
     this.hcur = a;
   }
 
-  // st: {moving, walk, atk(0..1|-1), special(0..1|-1), dead, deadT, cheer, hitT}
+  // st: {moving, walk, atk(0..1|-1), special(0..1|-1), dead, deadT, cheer, chant, hitT}
   update(st, t) {
     const dt = this.last === null ? 0.016 : Math.min(0.1, Math.max(0, t - this.last));
     this.last = t;
@@ -555,6 +555,9 @@ export class CharRig {
       this.play(this.attackClip(), { once: true, dur: 0.62, restart: fresh, fade: 0.08 });
     } else if (st.cheer) {
       this.play('Cheering');
+    } else if (st.chant && m < 0.15) {
+      // a Strategist standing behind the line, chanting his spell
+      this.play('Ranged_Magic_Spellcasting');
     } else if (!this.mounted && m > 0.08) {
       this.play(m > 0.55 && !st.back ? 'Running_A' : 'Walking_A');
       // stepping back plays the walk in reverse

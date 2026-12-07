@@ -1,4 +1,5 @@
 // Troop archetypes. Units: metres, seconds.
+import { CLASSES, classOf } from './classes.js';
 export const TROOPS = {
   spear: { id: 'spear', name: 'Spearmen', zh: '槍兵', hp: 34, atk: 6.5, def: 1.0, speed: 4.4, range: 2.2, cd: 1.05, ranged: false, mount: false, desc: 'Long spears. Crush cavalry charges.' },
   sword: { id: 'sword', name: 'Swordsmen', zh: '刀兵', hp: 32, atk: 7.5, def: 1.0, speed: 4.8, range: 1.5, cd: 0.85, ranged: false, mount: false, desc: 'Fast blades. Cut down spears and archers.' },
@@ -37,13 +38,15 @@ export function advantageText(a, d) {
 export function genStats(g, st) {
   const lv = st?.lv ?? g.lv;
   const war = (g.war + (st?.bonus?.war || 0)), lead = g.lead + (st?.bonus?.lead || 0), int = g.int + (st?.bonus?.int || 0);
+  // the officer's class (js/classes.js) sets how much punishment he takes and how fast he moves
+  const C = CLASSES[classOf(g)];
   return {
-    war, lead, int, lv,
-    maxhp: Math.round(300 + war * 5 + lv * 22 + (st?.bonus?.hp || 0)),
+    war, lead, int, lv, cls: C.id,
+    maxhp: Math.round((300 + war * 5 + lv * 22) * C.hp + (st?.bonus?.hp || 0)),
     atk: 14 + war * 0.32 + lv * 0.7,
     vsGen: 8 + war * 0.24 + lv * 0.4,
-    def: 1 + lead / 220 + lv * 0.01,
-    speed: 1 + (st?.bonus?.speed || 0),
+    def: (1 + lead / 220 + lv * 0.01) * C.def,
+    speed: (1 + (st?.bonus?.speed || 0)) * C.speed,
   };
 }
 

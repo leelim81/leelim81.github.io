@@ -8,9 +8,10 @@ import { Battlefield } from './field.js';
 import { buildBackdrop } from './backdrop.js';
 import { TROOPS, mult, genStats, LINES, defaultLine } from './troops.js';
 export { genStats };
-import { skyMaterial, TIMES, grassTexture, bannerTexture } from './textures.js';
+import { skyMaterial, TIMES, grassTexture, bannerTexture, BRUSH } from './textures.js';
 import { Audio } from './audio.js';
-import { HeroAura } from './aura.js';
+import { HeroAura, AuraRing } from './aura.js';
+import { CLASSES, classEdge, FRAGILE, classBadge } from './classes.js';
 import { SUPERS, hitStop, launch, aimSpecial, specialAim, strikeSpot, shockDome, crescentWave, dragonSpirit, roarRing, FIELD_X as FX_X, FIELD_Z as FX_Z } from './supers.js';
 import { form, formMult, slots, defaultForm, scoutAccuracy } from './formations.js';
 import { line as banterLine, duelStyle } from './banter.js';
@@ -40,7 +41,7 @@ export const corpsSpec = (sd) => {
 export const ORDERS = [
   { id: 'advance', zh: '前進', name: 'Advance', desc: 'Engage the nearest foes' },
   { id: 'charge', zh: '突擊', name: 'Charge', desc: 'Rush the enemy officer' },
-  { id: 'flank', zh: '迂回', name: 'Flank', desc: 'Wings circle wide to strike the rear' },
+  { id: 'flank', zh: '迂回', name: 'Flank', desc: 'Wings circle wide to strike the rear; riders hunt a weak officer' },
   { id: 'hold', zh: '待機', name: 'Hold', desc: 'Keep formation, defend' },
   { id: 'retreat', zh: '後退', name: 'Fall Back', desc: 'Pull back and guard officer' },
 ];
@@ -92,13 +93,13 @@ const RING_NEAR = 7; // how close a man comes before he looks for a place in the
 // fill the ring round him and a circle behind it) and the rest fight his men. A Charge sends a bigger party at
 // him, and a badly wounded officer draws more. No army ever sends most of its men at him unless the battle
 // earns it (see allOutOn): a story battle that asks for it, an officer with no army left, or a peerless one.
-const ON_GEN = 0.3, ON_GEN_CHARGE = 0.35, ON_GEN_HURT = 0.1, ON_GEN_MIN = 3;
-const FOE_SHARED = 14;
+const ON_GEN = 0.3, ON_GEN_CHARGE = 0.35, ON_GEN_HURT = 0.1, ON_GEN_MIN = 3, ON_GEN_FRAGILE = 0.12;
+const FOE_SHARED = 14; // how much further off an enemy army seems when another of ours is already fighting it
 // Walking a drawn path, a man turns on a foe only this close (he fights what blocks him, not what he passes),
 // and the army stops walking while more than PATH_BUSY of its men are fighting.
 const PATH_REACH = 4, PATH_BUSY = 0.3;
 const DRAW_SLOW = 0.25; // the battle's pace while a finger is drawing a path
-const DRAW_PICK = 38; // how close (screen px) a finger must come to one of an army's men to pick that army // how much further off an enemy army seems when another of ours is already fighting it
+const DRAW_PICK = 38; // how close (screen px) a finger must come to one of an army's men to pick that army
 // Officers who can beat an army on their own: the enemy throws everything at them, because nothing less stops them.
 export const PEERLESS = new Set(['lubu']);
 const GEN_FLANK_DMG = [1, 1.12, 1.3]; // a blow on an officer from his side or from behind (he faces whoever he is fighting)
@@ -116,6 +117,21 @@ const specialKills = (gs) => clamp(Math.round(16 + (gs.war - 60) / 4 + (gs.int -
 const CROWD_R = 10, CROWD_KILLS = 0.2, CROWD_MIN = 8;
 const BURST_R = [6, 11];
 const TIDE_ROUT = 0.4, TIDE_T = 4;
+// Officer classes (js/classes.js): what each aura does for the men inside it, and how each kind of officer fights.
+const AURA = {
+  rider: { speed: 1.15, atk: 1.08, mom: 1.6 }, // move faster, hit harder, gather a charge's momentum sooner
+  armor: { taken: 0.85, flank: 0.5 }, // take less harm, and lose half the nerve to blows from the side or behind
+  archer: { crit: 0.2, critX: 1.8 }, // a fifth of their blows land as critical hits
+  mage: { slow: 0.75, weak: 0.88, slowIron: 0.62, weakIron: 0.8 }, // (on the enemy) slowed, and their blows softened; an Ironclad's men most of all
+  commander: { atk: 1.08, taken: 0.94, regen: 0.04, cap: 0.1, rout: 0.08 }, // steadier, recover faster, break later
+};
+const MAGE_CHANT = 1.5; // a Strategist's gauge fills this much faster with time
+const MAGE_BACK = 14, ARCHER_BACK = 9; // how far behind his own men each of them stands
+const MAGE_FLEE = 7, ARCHER_KITE = 4.5; // how close a foe comes before the one runs and the other steps back
+const ARCHER_RANGE = 22, ARCHER_CD = 1.3, ARCHER_POW = 0.75;
+const ARMOR_MOB = 0.7; // a crowd's blows wear an Ironclad down this much slower
+const SPELL_R = 15, SPELL_KILLS = [1.25, 1.9]; // a Strategist's great spell: its radius, and how many more it may cut down (more of an Ironclad's men: sorcery goes through armour)
+const CHANT_LOSS = [1.2, 5]; // gauge a Strategist loses to a soldier's blow and to an officer's
 const MUSOU_RATE = 0.5, MUSOU_KILL = 0.35; // how fast the gauge fills with time (scaled by INT) and with each foe cut down
 const CHARGE_SHOCK = 0.9; // extra damage of a mounted blow struck at full momentum (a quarter of it against braced fronts)
 const SHIELD_OPEN = 1.8; // arrows that reach a shield army from the side or rear undo its cover
@@ -538,6 +554,9 @@ export class BattleScene {
     aura.scale.setScalar(gm.mounted ? 6 : 4.5);
     this.scene.add(aura);
     army.aura = aura;
+    army.ring = new AuraRing('', '#fff', BRUSH);
+    this.scene.add(army.ring.mesh);
+    this.setClass(army);
     const fmat = flagMaterial(0xffffff, bannerTexture(sd.fac, (sd.gen.zh || sd.gen.name)[0]));
     const gf = makeFlag(fmat, 1.3, 0.85);
     gm.rider.add(gf);
@@ -550,6 +569,54 @@ export class BattleScene {
     army.hq = { pseudo: true, army, side, dir, i: -1, units: [], alive: 0, start: 0, rout: 0, morale: 1, press: 0, hits: [0, 0, 0], hd: 2, hw: 2, cx: G.x, cz: G.z, kx: G.x, kz: G.z, faceYaw: dir * Math.PI / 2, depth: 4, slotMid: 4 };
     Object.defineProperties(army.hq, { order: { get: () => army.home.order }, T: { get: () => army.home.T }, type: { get: () => army.home.type }, F: { get: () => army.home.F }, form: { get: () => army.home.form } });
     return army;
+  }
+
+  // The officer's class (js/classes.js): his aura's reach and the ring that shows it.
+  setClass(army) {
+    const C = CLASSES[army.gs.cls] || CLASSES.rider;
+    army.cls = C.id;
+    army.C = C;
+    army.auraR = C.aura.r * (0.92 + army.gs.lead / 600);
+    army.ring?.set(C.aura.zh, C.color, BRUSH);
+  }
+
+  // Each frame: which of the side's men stand inside their officer's aura (u.inA = his class), what share of each
+  // army that is (c.auraK), and, for a Strategist, which enemies are inside his hex (u.hexed).
+  auraScan(a) {
+    const G = a.G, on = !G.dead && this.mode !== 'duel', R2 = a.auraR * a.auraR, cls = a.cls;
+    for (const c of a.corps) {
+      let n = 0, live = 0;
+      for (const u of c.units) {
+        if (u.dead) { u.inA = null; continue; }
+        live++;
+        const inside = on && (u.x - G.x) ** 2 + (u.z - G.z) ** 2 < R2;
+        u.inA = inside ? cls : null;
+        if (inside) n++;
+      }
+      c.auraK = live ? n / live : 0;
+    }
+    const hex = on && cls === 'mage';
+    if (hex || a._hexOn) {
+      for (const u of a.enemy.units) u.hexed = hex && !u.dead && (u.x - G.x) ** 2 + (u.z - G.z) ** 2 < R2;
+      a._hexOn = hex;
+    }
+  }
+
+  // What an officer's aura adds to a soldier's blow: harder for a Rider's or a Commander's men, softer from men
+  // inside a Strategist's hex, and now and then a critical hit near an Archer.
+  auraBlow(src, t) {
+    if (!src || src.isGen) return 1;
+    let m = 1;
+    const A = src.inA;
+    if (A === 'rider' || A === 'commander') m *= AURA[A].atk;
+    else if (A === 'archer' && Math.random() < AURA.archer.crit) {
+      m *= AURA.archer.critX;
+      this.crits = (this.crits || 0) + 1;
+      if (this.time - (this._critT ?? -9) > 0.7 && this.mode === 'fight') { this._critT = this.time; this.floatText(t, '會心', 'crit'); }
+    }
+    if (src.hexed) m *= src.c.army.cls === 'armor' ? AURA.mage.weakIron : AURA.mage.weak;
+    if (t.inA === 'armor' || t.inA === 'commander') m *= AURA[t.inA].taken;
+    return m;
   }
 
   // One army of a side: a block of one troop type with its own orders, morale and banners.
@@ -729,6 +796,7 @@ export class BattleScene {
       this.scene.remove(a.G.gm.root);
       freeGeo(a.G.gm.root);
       a.heroAura?.dispose();
+      a.ring?.dispose();
       this.scene.remove(a.aura);
       a.aura.geometry.dispose();
       a.aura.material.dispose();
@@ -783,7 +851,7 @@ export class BattleScene {
       <div class="bh-side ${cls}" style="--fc:${a.fac.color};--fc2:${a.fac.color2 || '#fff'}">
         <div class="bh-por" style="background-image:url(${portrait(a.gen)})"></div>
         <div class="bh-info">
-          <div class="bh-name"><span class="zh">${esc(a.gen.zh || '')}</span> ${esc(a.gen.name)} <small>Lv${a.gs.lv}</small></div>
+          <div class="bh-name">${classBadge(a.gen)}<span class="zh">${esc(a.gen.zh || '')}</span> ${esc(a.gen.name)} <small>Lv${a.gs.lv}</small></div>
           <div class="bar hp"><u></u><i></i><b></b></div>
           <div class="dl-sp" aria-label="Fighting spirit"></div>
           <div class="bar tr"><u></u><i></i><b></b></div>
@@ -1753,9 +1821,10 @@ export class BattleScene {
     }
     if (dt <= 0) return;
     for (const a of this.armies) for (const c of a.corps) c.foe = this.pickFoe(c);
+    for (const a of this.armies) this.auraScan(a);
     for (const a of this.armies) {
       if (a.buff.t > 0) { a.buff.t -= dt; if (a.buff.t <= 0) { a.buff.atk = 1; a.buff.def = 1; } }
-      if (this.mode === 'fight') a.musou = Math.min(100, a.musou + dt * (1.6 + a.gs.int / 40) * MUSOU_RATE);
+      if (this.mode === 'fight') a.musou = Math.min(100, a.musou + dt * (1.6 + a.gs.int / 40) * MUSOU_RATE * (a.cls === 'mage' ? MAGE_CHANT : 1));
       if (a.ai && this.mode === 'fight') this.aiThink(a, dt);
       for (const c of a.corps) this.updateCorps(c, dt);
       for (const c of a.corps) {
@@ -1785,14 +1854,23 @@ export class BattleScene {
     if (!c.path && c.wheel) { c.wheel = turnTo(c.wheel, 0, 0.8 * dt); if (Math.abs(c.wheel) < 0.005) c.wheel = 0; }
     // morale steadies once nothing is behind them; let it fall too far and the ranks break and run
     c.press *= Math.exp(-dt / 1.6);
-    if (c.shockT > 0) c.shockT -= dt; else if (c.morale < 1 && !c.rout) c.morale = Math.min(1, c.morale + dt * 0.012);
+    // a Commander's banner: the men round it recover faster, stand prouder and break later
+    const ban = a.cls === 'commander' ? c.auraK || 0 : 0;
+    const top = 1 + AURA.commander.cap * ban;
+    if (c.shockT > 0) c.shockT -= dt; else if (c.morale < top && !c.rout) c.morale = Math.min(top, c.morale + dt * (0.012 + AURA.commander.regen * ban));
     if (c.rout > 0) { c.rout -= dt; if (c.rout <= 0) this.endRout(c); }
-    else if (this.mode === 'fight' && c.morale < ROUT_AT && c.alive >= 8 && !a.G.dead) this.startRout(c);
+    else if (this.mode === 'fight' && c.morale < ROUT_AT - AURA.commander.rout * ban && c.alive >= 8 && !a.G.dead) this.startRout(c);
     if (c.orderCd > 0) c.orderCd -= dt;
     if (c.retreatCd > 0) c.retreatCd -= dt;
     if (c.order === 'retreat' && !c.rout) {
       if (c.morale < 1.05) c.morale = Math.min(1.05, c.morale + dt * 0.06);
       c.retreatT = (c.retreatT || 0) + dt;
+      // falling back to guard a fragile officer (Strategist, Archer): the ranks form up in front of him
+      if (FRAGILE.has(a.cls) && !a.G.dead) {
+        const k = Math.min(1, dt * 0.8);
+        c.anchorX += (clamp(a.G.x + c.dir * (4 + c.slotMid * 0.6), -FX_X + 4, FX_X - 4) - c.anchorX) * k;
+        c.anchorZ += (a.G.z - c.anchorZ) * k;
+      }
       if (c.retreatT > RETREAT_T) {
         this.orderCorps(c, 'hold', true); c.orderCd = 0; this.refreshOrders();
         if (c.side === 0 && !a.ai) this.msg(`Your ${c.T.name.toLowerCase()} have regrouped and brace in place.`);
@@ -1979,7 +2057,7 @@ export class BattleScene {
         this.msg(`<b style="color:${a.fac.color2 || '#fff'}">${esc(a.gen.name)}</b>'s ${c.fullFlank ? c.T.name.toLowerCase() : 'wings'} fall on the enemy rear!`, a.side === 0 ? 'good' : 'bad');
         this.say(a.side, 'flanking', true);
       }
-      return [e.cx, e.cz];
+      return this.hunts(c) ? [e.G.x, e.G.z] : [e.cx, e.cz];
     }
     return [bx, bz];
   }
@@ -2033,7 +2111,19 @@ export class BattleScene {
       const o = this.aiOrder(c, sk);
       if (o !== c.order) { this.orderCorps(c, o); c.aiAt = this.time; changed.push(c); }
     }
-    if (changed.length) this.announceOrders(a, changed);
+    // a Strategist or an Archer in danger: the nearest army falls back to guard him
+    if (FRAGILE.has(a.cls) && !a.G.dead && this.mode === 'fight') {
+      let n = 0;
+      const G = a.G;
+      // (men come for him: on his trail, or round the flank; the fight at the front line does not count)
+      for (const u of e.units) if (!u.dead && (u.target === G || u.wait === G || u.c.order === 'flank') && (u.x - G.x) ** 2 + (u.z - G.z) ** 2 < 144) n++;
+      if (!e.G.dead && (e.G.x - G.x) ** 2 + (e.G.z - G.z) ** 2 < 100) n += 4;
+      if (n >= 4) {
+        const guard = a.corps.filter((c) => c.alive >= 6 && !(c.rout > 0) && !c.T.ranged && c !== a.hunter && c.order !== 'retreat' && !(c.retreatCd > 0) && c.engaged < c.alive * 0.5)
+          .sort((p, q) => Math.hypot(p.cx - G.x, p.cz - G.z) - Math.hypot(q.cx - G.x, q.cz - G.z))[0];
+        if (guard && chance(Math.min(0.95, 0.5 * sk + a.gs.int / 300))) { this.orderCorps(guard, 'retreat'); guard.aiAt = this.time; this.announceOrders(a, [guard]); }
+      }
+    }
     // he calls the other officer out when single combat suits him better than the way the day is going
     // (not while his troops are doing the work for him: only when he is losing the field, or sees the other officer hurt)
     if (this.time > 25 && !this.musouActive && this.duelReady(a.side) && e.alive > 0 && a.alive > 0) {
@@ -2042,6 +2132,15 @@ export class BattleScene {
     }
     if (a.musou >= 100 && !a.G.dead && !this.musouActive) {
       // fire when this officer's own move would land on a worthwhile knot of them, or on their officer
+      if (a.cls === 'mage') {
+        // a Strategist waits for a great knot of them under his spell, unless the enemy is on him or it has waited long
+        a.fullT = (a.fullT ?? this.time);
+        const t = aimSpecial(this, a, 30, SPELL_R * 0.8, 12);
+        const need = Math.min(16, Math.max(5, Math.ceil(e.alive * 0.45)));
+        const pressed = !!this.nearestEnemy(a.G, e, MAGE_FLEE + 2) || a.G.hp < a.G.maxhp * 0.5;
+        if (t.found && (t.n >= need || pressed || this.time - a.fullT > 12)) { a.fullT = undefined; this.triggerMusou(a.side); }
+        return;
+      }
       const [reach, r, gw] = specialAim(a.gen);
       const t = aimSpecial(this, a, reach, r, gw);
       const need = Math.min(8, Math.max(3, Math.ceil(e.alive * 0.4)));
@@ -2074,6 +2173,14 @@ export class BattleScene {
       const locked = this._clashed || gap < 20;
       if (locked && c.gambit && c.alive >= 8 && e.alive >= 10 && this.time - (c.flankAt ??= this.time) < 45) o = 'flank';
     } else if (c.gambit && c.alive >= 20 && e.alive >= 10 && f.order !== 'charge' && this.time < 45 && !others.length) o = 'flank'; // alone: the wings go round
+    // a Strategist or an Archer behind their line: one army of riders (or of the bold) goes round for him
+    if (a.hunter === undefined) {
+      // (never the whole of a one-army side: someone has to meet their line)
+      const cand = FRAGILE.has(e.cls) && others.length ? a.corps.filter((x) => !x.T.ranged && x.alive >= 10).sort((p, q) => (q.T.mount ? 1 : 0) - (p.T.mount ? 1 : 0) || q.alive - p.alive)[0] : null;
+      a.hunter = cand && Math.random() < Math.min(0.95, (0.45 + a.gs.int / 250) * sk) ? cand : null;
+      if (a.hunter) a.hunter.hunt = true;
+    }
+    if (c === a.hunter && !e.G.dead && c.alive >= 8 && this.time > 6 && this.time - (c.flankAt ??= this.time) < 60) o = 'flank';
     if (!c.T.ranged) {
       if (e.G.hp / e.G.maxhp < 0.35 && myK > 0.3 && gap < 40) o = 'charge';
       if (e.alive === 0 && c.alive > 0) { o = 'charge'; urgent = true; }
@@ -2129,7 +2236,10 @@ export class BattleScene {
     }
     // on the march the ranks hold until a foe is close (bowmen: in bowshot)
     if (o === 'advance') return this.nearestEnemy(u, e, u.range > 5 ? u.range : AGGRO, menOnly);
-    if (o === 'flank') return this.nearestEnemy(u, e, 999, menOnly);
+    if (o === 'flank') {
+      if (u.fl === 3 && !menOnly && this.hunts(c)) return this.nearestEnemy(u, e, 2.5) || e.G;
+      return this.nearestEnemy(u, e, 999, menOnly);
+    }
     if (o === 'hold') return this.nearestEnemy(u, e, u.range > 5 ? u.range : 8, menOnly);
     return this.nearestEnemy(u, e, u.range > 5 ? u.range * 0.8 : 3, menOnly);
   }
@@ -2144,11 +2254,18 @@ export class BattleScene {
     return null;
   }
 
+  // Riders on a Flank order (or an army the AI has sent hunting) go for a fragile enemy officer once round.
+  hunts(c) {
+    const T = c.army.enemy;
+    return c.order === 'flank' && !T.G.dead && FRAGILE.has(T.cls) && (c.T.mount || c.hunt) && !c.T.ranged;
+  }
+
   // How many men of army c may be going for the enemy officer at once (Infinity when the battle has earned it).
   genRoom(c) {
     const T = c.army.enemy;
     if (this.allOutOn(T)) return Infinity;
-    const share = (c.order === 'charge' ? ON_GEN_CHARGE : ON_GEN) + (T.G.hp < T.G.maxhp * 0.35 ? ON_GEN_HURT : 0);
+    if (this.hunts(c)) return Infinity; // riders sent round for a Strategist or an Archer all go for him
+    const share = (c.order === 'charge' ? ON_GEN_CHARGE : ON_GEN) + (T.G.hp < T.G.maxhp * 0.35 ? ON_GEN_HURT : 0) + (FRAGILE.has(T.cls) ? ON_GEN_FRAGILE : 0);
     return Math.max(ON_GEN_MIN, Math.round(share * c.inFight));
   }
 
@@ -2381,7 +2498,7 @@ export class BattleScene {
     if (u.jeering) { u.jeering = false; u.cheer = false; }
     let gx, gz, engage = false, post = null;
     const t = u.target;
-    let spd = u.speed * (c.order === 'charge' ? 1.15 : 1) * (c.order === 'retreat' ? 0.9 : 1) * c.morale * c.F.speed;
+    let spd = u.speed * (c.order === 'charge' ? 1.15 : 1) * (c.order === 'retreat' ? 0.9 : 1) * Math.min(1, c.morale) * c.F.speed * (u.inA === 'rider' ? AURA.rider.speed : 1) * (u.hexed ? (c.army.cls === 'armor' ? AURA.mage.slowIron : AURA.mage.slow) : 1);
     if (routing) {
       // broken: run for their own lines, backs to the enemy
       gx = u.x - c.dir * 30; gz = u.z + (u.z >= c.foe.cz ? 6 : -6);
@@ -2461,7 +2578,7 @@ export class BattleScene {
     u.moving = clamp(v / (u.speed * 0.7), 0, 1);
     u.walk += v * dt * (u.type === 'cavalry' ? 1.6 : u.type === 'beast' ? 0.9 : 2.6);
     // riders and beasts gather momentum at speed: the first blow after a run lands far harder
-    if (c.T.mount) u.mom = v > u.speed * 0.7 ? Math.min(1, u.mom + dt / 1.3) : Math.max(0, u.mom - dt * 0.4);
+    if (c.T.mount) u.mom = v > u.speed * 0.7 ? Math.min(1, u.mom + dt * (u.inA === 'rider' ? AURA.rider.mom : 1) / 1.3) : Math.max(0, u.mom - dt * 0.4);
     if (!engage && v > 0.5) u.yaw = angleLerp(u.yaw, Math.atan2(u.vx, u.vz), Math.min(1, dt * 8));
     if (u.type !== 'beast' && v > 3 && Math.random() < dt * (u.type === 'cavalry' ? 2.5 : 0.3)) this.fx.dust(u.x, u.z, 1);
     // feet and hooves wear the grass away where they pass
@@ -2550,17 +2667,25 @@ export class BattleScene {
       // surrounding an officer pays: the men in the ring behind him strike where he is not looking
       const back = opts.special ? 0 : this.genAngle(src, t);
       if (back) m *= GEN_FLANK_DMG[back];
+      // officer against officer, and a musou on an officer: the class edge (a Rider rides down a Strategist...)
+      if (src.isGen || opts.special) m *= classEdge(a.cls, e.cls);
+      else m *= this.auraBlow(src, t);
       let dmg = base * m * a.buff.atk * a.power * rand(0.85, 1.15) / (e.gs.def * e.buff.def * e.wall);
       // an escape: smoke and the dark hide the fleeing officer, so few blows find him
       if (this.cfg.endure && e.side === this.cfg.endure.side) dmg *= ENDURE_GEN;
       if (!src.isGen && !opts.special) {
         // however many soldiers press round an officer, only so many blows a second get through
         if (this.time - (t.mobAt ?? -9) >= 1) { t.mobAt = this.time; t.mob = 0; }
-        dmg = Math.min(dmg, Math.max(0, t.maxhp * MOB_CAP - t.mob));
+        dmg = Math.min(dmg, Math.max(0, t.maxhp * MOB_CAP * (e.cls === 'armor' ? ARMOR_MOB : 1) - t.mob));
         t.mob += dmg;
       }
       t.hp -= dmg;
       t.hitT = 1;
+      // a Strategist struck loses the thread of his chant
+      if (e.cls === 'mage' && !opts.special && dmg > 0) {
+        e.musou = Math.max(0, e.musou - CHANT_LOSS[src.isGen ? 1 : 0]);
+        if (this.mode === 'fight' && this.time - (e._chantMsg ?? -99) > 12) { e._chantMsg = this.time; this.msg(`${esc(e.gen.name)}'s chant is broken!`, e.side === 0 ? 'bad' : 'good'); }
+      }
       if (src.isGen || opts.special) this.floatText(t, Math.round(dmg), src.isGen ? 'gen' : '');
       if (t.hp <= 0) this.killGeneral(e, a);
       return;
@@ -2576,7 +2701,7 @@ export class BattleScene {
     const shot = !src.isGen && src.range > 5;
     if (shot && dc.F.arrowDef) m *= dc.F.arrowDef;
     if (shot && ang && dc.type === 'shield' && !ac.T.magic) m *= SHIELD_OPEN; // arrows from the side find the gap behind the shields
-    if (!src.isGen) m *= ac.drill * TROOP_DMG;
+    if (!src.isGen) m *= ac.drill * TROOP_DMG * this.auraBlow(src, t);
     if (ang) {
       m *= 1 + (FLANK_DMG[ang] - 1) * (dc.F.flankDef ?? 1) * (ac.F.flankAtk ?? 1) * (shot ? 0.5 : 1);
       if (!dc.rout) dc.press += FLANK_SHOCK[ang];
@@ -2606,7 +2731,7 @@ export class BattleScene {
     c.hits[ang]++;
     if (ang && !c.rout && this.mode === 'fight') {
       // men cut down from the side or behind shake their whole army (a small one feels each loss more)
-      c.morale -= FLANK_SHOCK[ang] * MORALE_HIT * (60 / clamp(c.start, 24, 90)) * Math.min(1.2, c.F.flankDef ?? 1);
+      c.morale -= FLANK_SHOCK[ang] * MORALE_HIT * (60 / clamp(c.start, 24, 90)) * Math.min(1.2, c.F.flankDef ?? 1) * (u.inA === 'armor' ? AURA.armor.flank : 1);
       c.shockT = 2.5;
     }
     this.kos[killer.side]++;
@@ -2658,12 +2783,13 @@ export class BattleScene {
     army.G.gen = nxt.gen;
     army.gen = nxt.gen;
     army.gs = nxt.gs;
+    this.setClass(army);
     army.G.hp = nxt.hp;
     army.G.maxhp = nxt.gs.maxhp;
     army.tagIdx = idx;
     const side = this.hudEls.sides[army.side];
     side.querySelector('.bh-por').style.backgroundImage = `url(${portrait(nxt.gen, army.fac)})`;
-    side.querySelector('.bh-name').innerHTML = `<span class="zh">${esc(nxt.gen.zh || '')}</span> ${esc(nxt.gen.name)} <small>Lv${nxt.gs.lv}</small>`;
+    side.querySelector('.bh-name').innerHTML = `${classBadge(nxt.gen)}<span class="zh">${esc(nxt.gen.zh || '')}</span> ${esc(nxt.gen.name)} <small>Lv${nxt.gs.lv}</small>`;
     this.labels[army.side].querySelector('span').textContent = nxt.gen.name;
     this.msg(`${esc(nxt.gen.name)} rides in!`, 'good');
     this.fx.ring(army.G.x, army.G.z, 1, 6, army.fac.color, 0.6);
@@ -2743,28 +2869,31 @@ export class BattleScene {
     }
     const e = a.enemy;
     const lone = a.alive === 0;
-    if (G.retarget <= 0 || (G.target && G.target.dead)) {
-      G.retarget = 0.3;
-      G.target = null;
-      if (a.order === 'charge' || lone || e.alive === 0) G.target = e.G.dead ? null : e.G;
-      const near = this.nearestEnemy(G, e, a.order === 'retreat' ? 4 : 8);
-      if (near && (!G.target || Math.hypot(near.x - G.x, near.z - G.z) < 3)) G.target = near;
-    }
     let gx, gz, engage = false;
-    if (G.target) {
-      const t = G.target;
-      const d = Math.hypot(t.x - G.x, t.z - G.z);
-      if (d < 2.4 + (t.rad || 0.5)) {
-        engage = true;
-        if (!(G.whirl > 0)) G.yaw = angleLerp(G.yaw, Math.atan2(t.x - G.x, t.z - G.z), Math.min(1, dt * 8));
-        if (G.cdT <= 0) this.generalAttack(G, a);
-      } else { gx = t.x; gz = t.z; }
-    } else {
-      // command position: with the rear ranks of the army he rides with
-      const h = a.home;
-      if (h.alive > 0 && (h.order === 'retreat' || h.order === 'hold')) { gx = h.anchorX + a.dir * 2; gz = h.anchorZ; }
-      else if (h.alive > 0) { gx = h.cx - a.dir * 6; gz = h.cz; }
-      else { gx = e.G.x; gz = e.G.z; }
+    if (a.cls === 'mage' || a.cls === 'archer') [gx, gz, engage] = this.backPost(G, a, dt);
+    else {
+      if (G.retarget <= 0 || (G.target && G.target.dead)) {
+        G.retarget = 0.3;
+        G.target = null;
+        if (a.order === 'charge' || lone || e.alive === 0) G.target = e.G.dead ? null : e.G;
+        const near = this.nearestEnemy(G, e, a.order === 'retreat' ? 4 : 8);
+        if (near && (!G.target || Math.hypot(near.x - G.x, near.z - G.z) < 3)) G.target = near;
+      }
+      if (G.target) {
+        const t = G.target;
+        const d = Math.hypot(t.x - G.x, t.z - G.z);
+        if (d < 2.4 + (t.rad || 0.5)) {
+          engage = true;
+          if (!(G.whirl > 0)) G.yaw = angleLerp(G.yaw, Math.atan2(t.x - G.x, t.z - G.z), Math.min(1, dt * 8));
+          if (G.cdT <= 0) this.generalAttack(G, a);
+        } else { gx = t.x; gz = t.z; }
+      } else {
+        // command position: with the rear ranks of the army he rides with
+        const h = a.home;
+        if (h.alive > 0 && (h.order === 'retreat' || h.order === 'hold')) { gx = h.anchorX + a.dir * 2; gz = h.anchorZ; }
+        else if (h.alive > 0) { gx = h.cx - a.dir * 6; gz = h.cz; }
+        else { gx = e.G.x; gz = e.G.z; }
+      }
     }
     let vx = 0, vz = 0;
     if (!engage && gx !== undefined) {
@@ -2798,8 +2927,58 @@ export class BattleScene {
     const v = Math.hypot(G.vx, G.vz);
     G.moving = clamp(v / (G.speed * 0.6), 0, 1);
     G.walk += v * dt * (G.gm.mounted ? 1.5 : 2.4);
+    G.chant = a.cls === 'mage' && v < 0.8 && this.mode === 'fight';
     if (!engage && v > 0.5) G.yaw = angleLerp(G.yaw, Math.atan2(G.vx, G.vz), Math.min(1, dt * 6));
     if (G.gm.mounted && v > 4 && Math.random() < dt * 4) this.fx.dust(G.x, G.z, 1);
+  }
+
+  // Where a Strategist or an Archer stands, and whom the Archer shoots: behind the army he rides with, out of
+  // reach. The Strategist never strikes and runs from any foe who comes close; the Archer steps back from one
+  // and looses at whatever is in bowshot. Returns [gx, gz, engage] (gx undefined: stay where he is).
+  backPost(G, a, dt) {
+    const e = a.enemy, mage = a.cls === 'mage', d0 = a.dir;
+    // he keeps behind the rearmost of his armies still standing (not the one that rides off round the flank)
+    let h = a.home;
+    for (const c of a.corps) if (c.alive >= 5 && !(c.rout > 0) && (h.alive < 5 || h.rout > 0 || d0 * c.cx < d0 * h.cx)) h = c;
+    if (G.retarget <= 0 || G.target?.dead || G.threat?.dead) {
+      G.retarget = 0.3;
+      G.threat = this.nearestEnemy(G, e, mage ? MAGE_FLEE : ARCHER_KITE);
+      G.target = mage ? null : this.nearestEnemy(G, e, ARCHER_RANGE);
+      // an Archer looses at a Strategist in bowshot before anyone else
+      if (!mage && !e.G.dead && e.cls === 'mage' && Math.hypot(e.G.x - G.x, e.G.z - G.z) < ARCHER_RANGE) G.target = e.G;
+      if (!mage && !G.target && (a.alive === 0 || e.alive === 0) && !e.G.dead) G.target = e.G; // nobody else left: go after the officer
+    }
+    const th = G.threat && !G.threat.dead && Math.hypot(G.threat.x - G.x, G.threat.z - G.z) < (mage ? MAGE_FLEE : ARCHER_KITE) + 1.5 ? G.threat : null;
+    if (th && !(G.pressT > 1)) {
+      // away from the foe, and toward his own men if he has any
+      let ux = G.x - th.x, uz = G.z - th.z;
+      const l = Math.hypot(ux, uz) || 1;
+      ux /= l; uz /= l;
+      if (h.alive > 0) { const hx = h.cx - G.x, hz = h.cz - G.z, hl = Math.hypot(hx, hz) || 1; ux += hx / hl * 0.6; uz += hz / hl * 0.6; }
+      let gx = G.x + ux * 6, gz = G.z + uz * 6;
+      if (Math.abs(gx) > FX_X - 2) { gx = clamp(gx, -FX_X + 2, FX_X - 2); gz = G.z + (uz >= 0 ? 6 : -6); } // backed against the edge: slip along it
+      if (Math.abs(gz) > FX_Z - 2) { gz = clamp(gz, -FX_Z + 2, FX_Z - 2); gx = G.x + (ux >= 0 ? 6 : -6); }
+      if (!mage && G.target && G.cdT <= 0) this.generalAttack(G, a); // an Archer shoots as he steps back
+      return [clamp(gx, -FX_X + 2, FX_X - 2), gz, false];
+    }
+    const t = G.target;
+    if (t && !mage) {
+      const d = Math.hypot(t.x - G.x, t.z - G.z);
+      if (d < ARCHER_RANGE + (t.rad || 0.5)) {
+        G.yaw = angleLerp(G.yaw, Math.atan2(t.x - G.x, t.z - G.z), Math.min(1, dt * 8));
+        if (G.cdT <= 0) this.generalAttack(G, a);
+        return [undefined, undefined, true];
+      }
+      if (t === e.G && (a.alive === 0 || e.alive === 0)) return [t.x, t.z, false];
+    }
+    if (h.alive <= 0) return [undefined, undefined, false];
+    const back = mage ? MAGE_BACK : ARCHER_BACK;
+    if (h.order === 'retreat' || h.order === 'hold') {
+      // the army braces or falls back round him: he stays where he is unless it has left him behind
+      const far = Math.hypot(h.cx - G.x, h.cz - G.z) > back + h.hd + 10;
+      return far ? [h.anchorX - d0 * back * 0.5, h.anchorZ, false] : [undefined, undefined, false];
+    }
+    return [clamp(h.cx - d0 * (back + h.hd * 0.5), -FX_X + 2, FX_X - 2), h.cz, false];
   }
 
   // Hemmed in, an officer breaks the ring open. On foot he whirls his weapon full circle and throws back every
@@ -2809,6 +2988,21 @@ export class BattleScene {
     G.breakCd = clamp(8.5 - (gs.war - 60) / 12, 5, 9) * rand(0.9, 1.15);
     G.pressT = 0;
     const col = new THREE.Color(a.fac.color2 || '#ffffff').multiplyScalar(1.6);
+    if (a.cls === 'mage') {
+      // a Strategist cannot cut his way out: a ward throws the press back a few paces, and he slips away
+      G.breakCd = 6;
+      const cc = new THREE.Color(a.C.color);
+      this.grid.query(G.x, G.z, 5.5, (o) => {
+        if (o.side === a.side || o.dead || o.isGen || o.air || o.c?.T.big) return;
+        const dx = o.x - G.x, dz = o.z - G.z, d = Math.hypot(dx, dz) || 1;
+        o.stun = 0.8; o.vx = dx / d * 8; o.vz = dz / d * 8;
+      });
+      this.fx.ring(G.x, G.z, 1, 6, cc, 0.5, 0.2, 3);
+      this.fx.sparks(G.x, 1.4, G.z, 14, [cc.r * 2, cc.g * 2, cc.b * 2], 8);
+      Audio.sfx('whoosh', this.ear(G.x, G.z, 0.6));
+      G.retarget = 0;
+      return;
+    }
     if (G.gm.mounted && G.gm.mount?.kind !== 'elephant') {
       // out toward his own men if he has any; else straight through the ranks waiting on him; else the thin side
       let ux = 0, uz = 0;
@@ -2896,14 +3090,17 @@ export class BattleScene {
     const reach = G.gm.mounted ? 3.4 : 3.0;
     let hits = 0;
     const kind = G.gm.weaponKind;
-    const ranged = kind === 'bow';
-    if (ranged && G.target) {
-      const t = G.target;
+    const archer = a.cls === 'archer';
+    if (a.cls === 'mage') { G.cdT = 1; G.atk = -1; return; } // a Strategist never strikes
+    if ((kind === 'bow' || archer) && G.target) {
+      const t = G.target, d = Math.hypot(t.x - G.x, t.z - G.z);
+      if (archer) G.cdT = ARCHER_CD * rand(0.9, 1.1);
+      const pw = archer ? gs.atk * genVsTroop(gs.war) * ARCHER_POW : gs.atk;
       for (let i = 0; i < 3; i++) {
         // three shafts are one blow: against another officer they add up to what a blade would do (vsGen)
-        this.proj.fire({ kind: 'arrow', side: a.side, src: G, target: t, x0: G.x, y0: 2.4, z0: G.z, x1: t.x + rand(-1, 1), y1: 1.2, z1: t.z + rand(-1, 1), t: -i * 0.08, dur: 0.4, arc: 1, power: gs.atk, vsGen: gs.vsGen * GEN_VS_GEN / 3 });
+        this.proj.fire({ kind: 'arrow', side: a.side, src: G, target: t, x0: G.x, y0: 2.4, z0: G.z, x1: t.x + (t.vx || 0) * d / 30 + rand(-1, 1), y1: 1.2, z1: t.z + (t.vz || 0) * d / 30 + rand(-1, 1), t: -i * 0.08, dur: Math.max(0.4, d / 30), arc: 1 + d * 0.1, power: pw, vsGen: gs.vsGen * GEN_VS_GEN / 3 });
       }
-      Audio.sfx('arrow');
+      Audio.sfx('arrow', this.ear(G.x, G.z, 0.8));
       return;
     }
     this.events.push({ t: 0.25, fn: () => {
@@ -3150,6 +3347,87 @@ export class BattleScene {
 
   // mv: the move record from triggerMusou (its ok() guards every delayed step). Returns the move's duration, if it has its own.
   executeSpecial(a, mv = null) {
+    const d = this.kindSpecial(a, mv);
+    const x = this.classMusou(a, mv);
+    return d || x ? Math.max(d || 2.2, x) : 0;
+  }
+
+  // On top of the officer's own move, his class adds its own: a Strategist's great spell, an Ironclad's iron
+  // wall, an Archer's storm of arrows, a Commander's rally round the banner, a Rider's charge. Returns its length.
+  classMusou(a, mv) {
+    const G = a.G, e = a.enemy, gs = a.gs, C = a.C;
+    const ok = mv ? mv.ok : () => !!this.armies && !this.result && !G.dead && this.mode !== 'duel';
+    if (!C || !ok()) return 0;
+    const ev = (t, fn) => this.events.push({ t, fn: () => { if (ok()) fn(); } });
+    const col = new THREE.Color(C.color);
+    const inAura = (fn) => { const R2 = a.auraR * a.auraR; for (const u of a.units) if (!u.dead && (u.x - G.x) ** 2 + (u.z - G.z) ** 2 < R2) fn(u); };
+    switch (a.cls) {
+      case 'mage': {
+        // the great spell: rings close in on the thickest knot of the enemy, then the sky falls on it
+        const t = aimSpecial(this, a, 30, SPELL_R * 0.8, 12);
+        const near = this.nearestEnemy(G, e, 999);
+        const x = t.found ? t.x : near ? near.x : G.x + a.dir * 12, z = t.found ? t.z : near ? near.z : G.z;
+        const R = SPELL_R * (0.92 + gs.int / 600);
+        a.spCap = Math.round((a.spCap ?? specialKills(gs)) * SPELL_KILLS[e.cls === 'armor' ? 1 : 0]);
+        const tD = (60 + gs.int * 0.6) * (a.gen.special?.power || 1), gD = (42 + gs.int * 0.55) * (a.gen.special?.power || 1);
+        this.focusCam(() => [x, z], 2.6, 1.15);
+        for (let i = 0; i < 4; i++) ev(i * 0.2, () => { this.fx.ring(x, z, R * (1.15 - i * 0.05), R * 0.15, col, 0.55, 0.25, 3); if (i === 0) Audio.sfx('wind', this.ear(x, z, 0.8)); });
+        ev(0.3, () => this.fx.pillar(x, z, 26, R * 0.35, col, 0.9));
+        ev(0.95, () => {
+          shockDome(this, x, z, R, col.clone().lerp(new THREE.Color(1, 1, 1), 0.3), 0.9);
+          this.fx.ring(x, z, 1, R + 3, col, 0.8, 0.25, 4);
+          for (let k = 0; k < 5; k++) { const ang = rand(0, Math.PI * 2), rr = rand(0, R * 0.7); this.fx.lightning(x + Math.cos(ang) * rr, z + Math.sin(ang) * rr, 24, col); }
+          this.fx.dust(x, z, 22, undefined, R * 0.35);
+          this.field.churn(x, z, R * 0.6);
+          this.damageArea(a, x, z, R, tD, gD, 1.3, x, z, new Map(), 1, 0);
+          Engine.addShake(1.1);
+          Engine.punch(0.09);
+          hitStop(this, 0.1);
+          Audio.sfx('thunder', { vol: 1 });
+          Audio.sfx('boom', { vol: 1 });
+        });
+        return 2.6;
+      }
+      case 'armor':
+        // an iron wall: the whole side takes far less harm for a while
+        a.buff.def = Math.max(a.buff.def, 1.35); a.buff.t = Math.max(a.buff.t, 10);
+        ev(0.2, () => { this.fx.ring(G.x, G.z, 1, a.auraR, col, 0.7, 0.2, 3); inAura((u) => { if (Math.random() < 0.25) this.fx.glowTrail(u.x, 1, u.z, [col.r, col.g, col.b], 0.7); }); Audio.sfx('gong', { vol: 0.5 }); });
+        return 0;
+      case 'archer': {
+        // a storm of arrows over the thickest knot of them, three flights
+        const t = aimSpecial(this, a, 32, 8, 10);
+        if (!t.found) return 0;
+        const pw = gs.atk * genVsTroop(gs.war) * 0.55;
+        for (let w = 0; w < 3; w++) ev(0.25 + w * 0.4, () => {
+          for (let k = 0; k < 16; k++) {
+            const ang = rand(0, Math.PI * 2), rr = Math.sqrt(Math.random()) * 8;
+            const x1 = t.x + Math.cos(ang) * rr, z1 = t.z + Math.sin(ang) * rr, d = Math.hypot(x1 - G.x, z1 - G.z);
+            this.proj.fire({ kind: 'arrow', side: a.side, src: G, target: null, x0: G.x + rand(-2, 2), y0: 2.4, z0: G.z + rand(-2, 2), x1, y1: 0.9, z1, t: -rand(0, 0.25), dur: Math.max(0.5, d / 28), arc: 3 + d * 0.15, power: pw, vsGen: gs.vsGen * GEN_VS_GEN / 6 });
+          }
+          Audio.sfx('arrow', { vol: 0.9 });
+        });
+        return 1.6;
+      }
+      case 'commander':
+        // rally round the banner: the men inside the aura stand fresh and fight harder
+        a.buff.atk = Math.max(a.buff.atk, 1.15); a.buff.t = Math.max(a.buff.t, 10);
+        ev(0.2, () => {
+          for (const c of a.corps) if (c.alive > 0 && (c.auraK || 0) > 0.2 && !(c.rout > 0)) c.morale = Math.max(c.morale, 1 + AURA.commander.cap);
+          inAura((u) => { u.hp = Math.min(u.maxhp, u.hp + u.maxhp * 0.3); if (Math.random() < 0.2) this.fx.glowTrail(u.x, 1, u.z, [col.r, col.g, col.b], 0.6); });
+          this.fx.ring(G.x, G.z, 1, a.auraR, col, 0.8, 0.2, 3);
+          Audio.sfx('drum', { vol: 0.6 });
+        });
+        return 0;
+      case 'rider':
+        // the charge: every rider inside the aura at full momentum, and every man in it lifted
+        a.buff.atk = Math.max(a.buff.atk, 1.1); a.buff.t = Math.max(a.buff.t, 8);
+        ev(0.2, () => { inAura((u) => { if (u.c.T.mount) u.mom = 1; }); this.fx.ring(G.x, G.z, 1, a.auraR, col, 0.6, 0.2, 3); });
+        return 0;
+    }
+    return 0;
+  }
+
+  kindSpecial(a, mv = null) {
     a.spN = 0;
     const G = a.G, e = a.enemy;
     const sp = a.gen.special || { kind: 'sweep', power: 1 };
@@ -4750,7 +5028,7 @@ export class BattleScene {
       G.gm.root.position.set(G.x, G.y || 0, G.z);
       G.gm.root.rotation.y = G.yaw;
       if (G.act && (G.act.left -= dt) <= 0) G.act = null;
-      animateGeneral(G.gm, { moving: G.moving, walk: G.walk, atk: G.atk, special: G.special, dead: G.dead, deadT: G.deadT, act: G.act, back: G.back, cheer: (G.cheer && !G.dead) || (this.mode === 'end' && this.result?.winner === a.side && !G.dead) }, t);
+      animateGeneral(G.gm, { moving: G.moving, walk: G.walk, atk: G.atk, special: G.special, dead: G.dead, deadT: G.deadT, act: G.act, back: G.back, chant: G.chant && !G.dead, cheer: (G.cheer && !G.dead) || (this.mode === 'end' && this.result?.winner === a.side && !G.dead) }, t);
       if (a.heroAura) {
         // in a duel only the ground sigil and a few embers stay: a column of light around a rider reads as a stuck effect up close
         const inDuel = this.mode === 'duel';
@@ -4774,6 +5052,11 @@ export class BattleScene {
       a.aura.visible = !G.dead;
       a.aura.material.opacity = 0.55 + Math.sin(t * 4) * 0.2 + (a.musou >= 100 ? 0.4 : 0);
       a.aura.rotation.z += dt;
+      // the class aura: the circle his men gain by standing in (brighter on the player's side, pulsing when the musou is full)
+      const full = a.musou >= 100;
+      const rk = G.dead || this.mode === 'duel' || this.cfg.duelOnly ? 0 : (a.side === 0 ? 0.6 : 0.46) + (full ? 0.16 + Math.sin(t * 5) * 0.12 : 0);
+      a._rk = (a._rk ?? 0) + (rk - (a._rk ?? 0)) * Math.min(1, dt * 4);
+      a.ring.update(G.x, G.z, a.auraR, a._rk, t * (a.cls === 'mage' ? -0.2 : 0.12));
       if (a.musou >= 100 && !G.dead && Math.random() < 0.5) this.fx.glowTrail(G.x + rand(-0.8, 0.8), rand(0.5, 3), G.z + rand(-0.8, 0.8), SPECIAL_COL[a.gen.special?.kind] || [1, 0.8, 0.3], 0.7);
       if (a.buff.t > 0 && Math.random() < 0.3) {
         const u = a.units[Math.floor(Math.random() * a.units.length)];

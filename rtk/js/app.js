@@ -1,4 +1,5 @@
 import { Engine } from './engine.js';
+import { classBadge, classInfo, CLASSES } from './classes.js';
 import { Audio } from './audio.js';
 import { game, Game, CITY, GEN, ITEM, fac, DAY_SEC, ADJ, difficultyFor, WALL_DEF, DRILL } from './game.js';
 import { C, useScenario, useConquest } from './content.js';
@@ -1461,12 +1462,19 @@ export class App {
     const sub = ov.title || (e.kind === 'siege' ? `${playerAtt ? 'Siege of' : 'Defence of'} ${where.name}` : 'Field Battle');
     const force = (s) => { const list = s === L ? myCorps : foeCorps; return `Lv${s.state.lv} · ${ov.duel ? 'Single combat' : list.length > 1 ? `${men(list)} men in ${list.length} armies` : `${Math.round(s.troops)} ${TROOPS[list[0]?.type || s.type].name}`}`; };
     const side = (s, names) => `<div class="sd" style="--fc:${s.fac.color}"><div class="por" style="background-image:url(${portrait(s.gen, s.fac)})"></div>
-      <div class="nm"><span class="zh">${esc(names ? names.map((n) => GEN[n].zh).join('·') : s.gen.zh)}</span>${esc(names ? names.map((n) => GEN[n].name).join(', ') : s.gen.name)}</div>
-      <div class="info"${s === L ? ' data-men' : ''}>${force(s)}</div><div class="info">HP ${Math.round(s.hp)} · WAR ${s.gen.war}</div></div>`;
+      <div class="nm">${names ? '' : classBadge(s.gen)}<span class="zh">${esc(names ? names.map((n) => GEN[n].zh).join('·') : s.gen.zh)}</span>${esc(names ? names.map((n) => GEN[n].name).join(', ') : s.gen.name)}</div>
+      <div class="info"${s === L ? ' data-men' : ''}>${force(s)}</div><div class="info">HP ${Math.round(s.hp)} · WAR ${s.gen.war}</div>${names ? '' : `<div class="info cl">${classInfo(s.gen).name} · ${classInfo(s.gen).aura.zh} ${classInfo(s.gen).aura.name} aura</div>`}</div>`;
+    // the two officers' classes, what each is for, and the counters (js/classes.js)
+    const clsNote = (me, foe) => {
+      const a = classInfo(me.gen), b = classInfo(foe.gen);
+      const why = (x, y) => (x.beats.includes(y.id) ? ' <span class="tag good">has the edge</span>' : y.beats.includes(x.id) ? ' <span class="tag bad">at a disadvantage</span>' : '');
+      return `<p class="clsnote"><b>${a.zh} ${a.name}</b>${why(a, b)}: ${esc(a.tip)} ${esc(a.aura.desc)}.<br>Theirs, <b>${b.zh} ${b.name}</b>: ${esc(b.tip)}<br><small>${CLASSES.rider.zh} beats ${CLASSES.archer.zh} ${CLASSES.mage.zh} · ${CLASSES.armor.zh} beats ${CLASSES.rider.zh} · ${CLASSES.mage.zh} beats ${CLASSES.armor.zh} · ${CLASSES.archer.zh} beats ${CLASSES.mage.zh}. Send riders round to cut down a weak officer.</small></p>`;
+    };
     const choice = await new Promise((res) => {
       const m = this.modal(`<div class="vs-l"><div class="title2"><span class="zh">${esc(title)}</span>${esc(sub)}</div>
         <div class="sides">${side(L, ov.tag)}<div class="mid">VS</div>${side(R)}</div>
         ${ov.duel ? '' : [[L, 'Your men are starving: they start with less heart for the fight.'], [R, e.kind === 'siege' && R.gen.id === e.def ? `${esc(where.name)} is cut off from supply: its garrison starts with less heart for the fight.` : 'Their men are starving.']].filter(([sd]) => game.starving(sd.gen.id, e)).map(([sd, t]) => `<p class="hunger ${sd === L ? 'bad' : 'good'}"><b class="zh">飢</b> ${t}</p>`).join('')}
+        ${ov.duel ? '' : clsNote(L, R)}
         ${ov.duel ? '' : `<div class="oob">${oob()}</div><p class="obnote">Each army takes its own orders in battle. Tap <b>前 Front / 中 Middle / 後 Rear</b> to place yours: a line never passes the line ahead of it, so shields in front screen bowmen behind.</p>`}</div>
         <div class="vs-r">${ov.duel ? '' : `<div class="fmwrap">${formRow()}</div>`}
         <p style="text-align:center;margin:calc(10px * var(--k)) 0 0">${ov.duel ? (ov.tag ? 'A tag duel: switch heroes between rounds. Drive him back!' : 'A duel of champions. Strike beats Break, Break beats Guard, Guard beats Strike.') : `Your ${TROOPS[L.type].name} vs their ${TROOPS[R.type].name}: <span class="tag ${adv.c}">${adv.t}</span>${e.kind === 'siege' ? ` · Walls ${'★'.repeat(game.s.cities[e.city].fort)}` : ''}`}</p>

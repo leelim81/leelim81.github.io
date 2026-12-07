@@ -126,3 +126,79 @@ export class HeroAura {
     this.group.parent?.remove(this.group);
   }
 }
+
+// An officer's circle of influence on the ground (see js/classes.js): a ring in the class colour with the
+// aura's own sign round the rim, so who stands inside it can be read at a glance from the battle camera.
+// One texture per class, drawn white and tinted by the material; scaled to the aura's radius in metres.
+const RING_TEX = new Map();
+function ringTexture(zh, font) {
+  const key = zh + '|' + font;
+  if (RING_TEX.has(key)) return RING_TEX.get(key);
+  const S = 512, c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d');
+  const C = S / 2;
+  if (g) {
+    // the faintest wash inside, so the ground it covers reads as one place
+    const wash = g.createRadialGradient(C, C, C * 0.2, C, C, C * 0.97);
+    wash.addColorStop(0, 'rgba(255,255,255,0)');
+    wash.addColorStop(0.75, 'rgba(255,255,255,0.05)');
+    wash.addColorStop(1, 'rgba(255,255,255,0.16)');
+    g.fillStyle = wash;
+    g.beginPath(); g.arc(C, C, C * 0.97, 0, Math.PI * 2); g.fill();
+    // the rim: a bright line with a soft glow
+    g.strokeStyle = 'rgba(255,255,255,0.35)'; g.lineWidth = 14;
+    g.beginPath(); g.arc(C, C, C * 0.95, 0, Math.PI * 2); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,1)'; g.lineWidth = 5;
+    g.beginPath(); g.arc(C, C, C * 0.95, 0, Math.PI * 2); g.stroke();
+    // a dashed band inside it, broken where the signs stand
+    g.lineWidth = 4; g.strokeStyle = 'rgba(255,255,255,0.7)';
+    for (let i = 0; i < 4; i++) {
+      const a0 = i * Math.PI / 2 + 0.24;
+      for (let k = 0; k < 6; k++) {
+        const a = a0 + k * 0.19;
+        g.beginPath(); g.arc(C, C, C * 0.86, a, a + 0.11); g.stroke();
+      }
+    }
+    // the aura's sign at the four quarters
+    g.fillStyle = '#fff';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `bold ${Math.round(S * 0.085)}px ${font}`;
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI / 2;
+      g.save();
+      g.translate(C + Math.cos(a) * C * 0.86, C + Math.sin(a) * C * 0.86);
+      g.rotate(a + Math.PI / 2);
+      g.fillText(zh, 0, 0);
+      g.restore();
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  RING_TEX.set(key, tex);
+  return tex;
+}
+
+export class AuraRing {
+  constructor(zh, color, font = 'serif') {
+    this.mat = new THREE.MeshBasicMaterial({ map: ringTexture(zh, font), color: new THREE.Color(color), transparent: true, depthWrite: false, opacity: 0.6, toneMapped: false });
+    this.mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mat);
+    this.mesh.rotation.x = -Math.PI / 2;
+    this.mesh.renderOrder = 3;
+    this.mesh.frustumCulled = false;
+  }
+
+  set(zh, color, font = 'serif') { this.mat.map = ringTexture(zh, font); this.mat.color.set(color); this.mat.needsUpdate = true; }
+
+  // r: radius in metres; k: how strongly it shows (0 hides it); spin: radians
+  update(x, z, r, k, spin) {
+    this.mesh.visible = k > 0.01;
+    this.mesh.position.set(x, 0.08, z);
+    this.mesh.scale.set(r, r, 1);
+    this.mesh.rotation.z = spin;
+    this.mat.opacity = k;
+  }
+
+  dispose() { this.mesh.geometry.dispose(); this.mat.dispose(); this.mesh.parent?.remove(this.mesh); }
+}
