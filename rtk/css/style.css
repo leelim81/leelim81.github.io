@@ -12,7 +12,7 @@
   --muted: #b5a487;
   --good: #7fdc8a;
   --bad: #ff6a5a;
-  --zh: 'Ma Shan Zheng', 'STKaiti', 'KaiTi', 'Kaiti SC', serif;
+  --zh: 'Ma Shan Zheng', 'Noto Serif TC', 'STKaiti', 'KaiTi', 'Kaiti SC', serif;
   --disp: 'Cinzel', 'Trajan Pro', Georgia, serif;
   --ui: 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif;
   --k: 1; /* UI scale: 1 on phones, up to 2.2 on large screens (js/uiscale.js) */
@@ -98,7 +98,7 @@ button:disabled { cursor: default; }
 @media (max-height: 480px) { .menu { flex-direction: row; flex-wrap: wrap; justify-content: center; width: min(720px * var(--k), 94vw); margin-top: 3vh } .menu .btn { width: auto; flex: 1 } .logo { margin-top: 0 } }
 
 /* narration */
-.narr { position: absolute; inset: 0; z-index: 42; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(0, 0, 0, .25), rgba(0, 0, 0, .8)); pointer-events: auto; padding: calc(24px * var(--k)); }
+.narr { position: absolute; inset: 0; z-index: 42; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(0, 0, 0, .5), rgba(0, 0, 0, .85)); pointer-events: auto; padding: calc(24px * var(--k)); }
 .narr .line { font-family: var(--disp); font-size: clamp(18px * var(--k), 3.2vw, 30px * var(--k)); line-height: 1.5; text-align: center; max-width: calc(900px * var(--k)); color: var(--paper); text-shadow: 0 calc(2px * var(--k)) calc(12px * var(--k)) #000; animation: inkin 1.2s both; }
 .narr .skip { position: absolute; right: calc(16px * var(--k) + var(--sar)); bottom: calc(16px * var(--k) + var(--sab)); }
 
@@ -224,6 +224,10 @@ button:disabled { cursor: default; }
 .dom .log div { padding: calc(2px * var(--k)) 0; border-bottom: 1px solid rgba(255, 255, 255, .06); }
 .pickgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(100px * var(--k)), 1fr)); gap: calc(8px * var(--k)); max-height: 50vh; padding: calc(4px * var(--k)); }
 .pickgrid .ocard { width: auto; }
+/* the matchup on a champion's card sits low, over the armour, so the face stays clear */
+.ocard .vtag { position: absolute; left: calc(4px * var(--k)); right: calc(4px * var(--k)); bottom: calc(33px * var(--k)); padding: calc(1px * var(--k)) calc(4px * var(--k)); border-radius: calc(2px * var(--k)); background: rgba(10, 8, 6, .88); border: 1px solid rgba(255, 255, 255, .18); font-size: calc(11px * var(--k)); font-weight: 700; letter-spacing: .04em; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--gold2); }
+.ocard .vtag.good { color: #9ef0a8; border-color: rgba(127, 220, 138, .6); }
+.ocard .vtag.bad { color: #ffb0a4; border-color: rgba(255, 106, 90, .6); }
 .citypick { display: grid; grid-template-columns: repeat(auto-fill, minmax(calc(140px * var(--k)), 1fr)); gap: calc(8px * var(--k)); max-height: 50vh; padding: calc(4px * var(--k)); }
 .citypick button { padding: calc(10px * var(--k)); border: 1px solid rgba(255, 255, 255, .2); border-radius: calc(3px * var(--k)); text-align: left; min-height: calc(48px * var(--k)); font-size: calc(15px * var(--k)); }
 .citypick button small { display: block; color: var(--muted); }
@@ -232,7 +236,7 @@ button:disabled { cursor: default; }
 .vs { width: min(820px * var(--k), 100%); padding: calc(18px * var(--k)); }
 .vs .sides { display: grid; grid-template-columns: 1fr auto 1fr; gap: calc(12px * var(--k)); align-items: center; }
 .vs .sd { display: flex; flex-direction: column; align-items: center; text-align: center; gap: calc(6px * var(--k)); }
-.vs .sd .por { width: min(170px * var(--k), 26vw); aspect-ratio: 4/5; background: center / cover; border-radius: calc(4px * var(--k)); border: calc(2px * var(--k)) solid var(--fc); box-shadow: 0 0 calc(24px * var(--k)) var(--fc); }
+.vs .sd .por { width: min(170px * var(--k), 26vw, 17vh); aspect-ratio: 4/5; background: center / cover; border-radius: calc(4px * var(--k)); border: calc(2px * var(--k)) solid var(--fc); box-shadow: 0 0 calc(24px * var(--k)) var(--fc); }
 .vs .sd .nm { font-family: var(--disp); font-size: calc(18px * var(--k)); }
 .vs .sd .nm .zh { display: block; font-size: calc(26px * var(--k)); color: var(--paper); }
 .vs .sd .info { font-size: calc(14px * var(--k)); color: #ddd; }
@@ -322,6 +326,8 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
 .ub { min-width: calc(84px * var(--k)); height: calc(40px * var(--k)); border-radius: calc(20px * var(--k)); background: rgba(18, 12, 9, .85); border: 1px solid rgba(214, 176, 90, .4); font-size: calc(13px * var(--k)); letter-spacing: .06em; text-transform: uppercase; color: var(--gold2); display: flex; align-items: center; justify-content: center; gap: calc(5px * var(--k)); }
 .ub .zh { font-size: calc(15px * var(--k)); color: var(--paper); }
 .ub:disabled { opacity: .35; }
+.ub.spd b { font-size: calc(15px * var(--k)); color: var(--paper); letter-spacing: 0; }
+.ub.spd.on { border-color: #ffc34a; box-shadow: 0 0 calc(8px * var(--k)) rgba(255, 195, 74, .5); }
 .bhud.spectate .bh-orders, .bhud.spectate .bh-musou, .bhud.spectate .duel, .bhud.spectate .wd { display: none; }
 .bhud.dueling .bh-orders, .bhud.dueling .bh-musou, .bhud.dueling .bh-util { opacity: 0; pointer-events: none; }
 .bh-msgs { position: absolute; top: calc(92px * var(--k) + var(--sat)); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: calc(4px * var(--k)); width: min(640px * var(--k), 92vw); }
@@ -498,6 +504,17 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
 .chc.open:active { transform: scale(.97); }
 .chc.locked { opacity: .45; filter: grayscale(.7); }
 .chsel .row { display: flex; justify-content: center; }
+/* a landscape phone: the title on one line, Back and the Annals in the top corners, so both paths fit the screen */
+@media (max-height: 480px) and (orientation: landscape) {
+  .chsel { gap: calc(6px * var(--k)); }
+  .chsel h1 { font-size: calc(15px * var(--k)); }
+  .chsel h1 .zh { display: inline; font-size: 1.5em; margin-right: calc(10px * var(--k)); }
+  .chsel .row { position: absolute; top: calc(8px * var(--k) + var(--sat)); left: calc(12px * var(--k) + var(--sal)); right: calc(12px * var(--k) + var(--sar)); justify-content: space-between; pointer-events: none; }
+  .chsel .row .btn { pointer-events: auto; padding: calc(6px * var(--k)) calc(14px * var(--k)); min-height: calc(40px * var(--k)); }
+  .chsel .path .ph { margin-bottom: calc(4px * var(--k)); }
+  .chc { min-height: calc(104px * var(--k)); padding: calc(8px * var(--k)) calc(10px * var(--k)); }
+  .chc .zh { font-size: calc(22px * var(--k)); }
+}
 
 /* ---------- dialogue scenes ---------- */
 .dlg { position: absolute; inset: 0; pointer-events: auto; z-index: 40; background: linear-gradient(0deg, rgba(0, 0, 0, .75) 0%, rgba(0, 0, 0, .15) 45%, rgba(0, 0, 0, .25) 100%); animation: fadein .25s; }
@@ -646,6 +663,7 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
 .bh-ord { font-size: calc(11px * var(--k)); color: var(--muted); margin-top: calc(2px * var(--k)); white-space: nowrap; }
 .bh-ord b { font-family: var(--disp); color: var(--paper); font-size: calc(13px * var(--k)); }
 .bh-side.right .bh-ord { text-align: right; }
+.bhud.duelonly .bar.tr, .bhud.duelonly .bar.mu, .bhud.duelonly .bh-ord, .bhud.duelonly .bh-ko { display: none; }
 .ord-hint { position: absolute; left: 0; bottom: calc(100% + 6px * var(--k)); white-space: nowrap; font-size: calc(12px * var(--k)); color: var(--paper); background: rgba(14, 9, 7, .8); border: 1px solid rgba(214, 176, 90, .35); border-radius: calc(6px * var(--k)); padding: calc(3px * var(--k)) calc(9px * var(--k)); pointer-events: none; }
 .ord-hint b { font-family: var(--disp); }
 .ord-hint b.g { color: #9fe07a; }
@@ -870,6 +888,17 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
 .rs-side.l .rs-por .zh { color: #ff8a7a; border-color: #a23a2c; }
 .rs-side b { margin-top: calc(8px * var(--k)); color: var(--paper); font-size: calc(15px * var(--k)); }
 .rs-side small { color: var(--muted); font-size: calc(12px * var(--k)); }
+/* landscape phone: the two commanders on the left, what came of it and Continue on the right, all on one screen */
+@media (max-height: 480px) and (min-width: 700px) and (orientation: landscape) {
+  .modal.results { width: min(calc(800px * var(--k)), 100%); display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); grid-template-rows: auto auto 1fr auto;
+    grid-template-areas: "big lines" "h2 lines" "vs lines" "vs row"; column-gap: calc(18px * var(--k)); align-items: start; }
+  .results .big { grid-area: big; font-size: calc(44px * var(--k)); }
+  .results h2 { grid-area: h2; margin: 0; }
+  .results .rs-vs { grid-area: vs; margin-top: calc(4px * var(--k)); }
+  .results .rs-por { width: calc(64px * var(--k)); height: calc(80px * var(--k)); }
+  .results .lines { grid-area: lines; margin-top: 0; font-size: calc(14px * var(--k)); line-height: 1.45; align-self: center; }
+  .results .row { grid-area: row; justify-content: flex-end !important; margin-top: calc(8px * var(--k)); }
+}
 .rs-side em { font-style: normal; font-size: calc(11px * var(--k)); letter-spacing: .08em; text-transform: uppercase; color: #ff9a8a; }
 .blackout { position: absolute; inset: 0; z-index: 60; background: #000; opacity: 0; pointer-events: auto; transition: opacity .35s; }
 .blackout.on { opacity: 1; }
@@ -1053,6 +1082,38 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
 .vs .row { position: sticky; bottom: calc(-18px * var(--k)); z-index: 2; margin: calc(8px * var(--k)) calc(-18px * var(--k)) calc(-18px * var(--k)); padding: calc(10px * var(--k)) calc(18px * var(--k)) calc(14px * var(--k)); background: linear-gradient(rgba(20, 14, 10, 0), rgba(20, 14, 10, .96) 30%); }
 @media (max-height: 700px) { .vs .row { bottom: calc(-10px * var(--k)); margin: calc(4px * var(--k)) calc(-16px * var(--k)) calc(-10px * var(--k)); padding: calc(8px * var(--k)) calc(16px * var(--k)) calc(10px * var(--k)); } }
 @media (max-height: 480px) { .vs .sd .por { width: calc(56px * var(--k)) } .vs .fmnote small { display: none } }
+/* the two halves of the pre-battle panel: one column everywhere but a landscape phone, where the armies take the
+   left half and the formation, the scouts' report and the buttons the right, so nothing hides behind the buttons */
+.vs-l, .vs-r { display: contents; }
+@media (max-height: 480px) and (min-width: 700px) and (orientation: landscape) {
+  .modal.vs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: calc(16px * var(--k)); align-items: start; }
+  .vs-l, .vs-r { display: flex; flex-direction: column; min-width: 0; }
+  .vs-r { align-self: stretch; justify-content: center; }
+  .vs .sd .por { width: calc(52px * var(--k)) }
+  .vs .mid { font-size: calc(24px * var(--k)) }
+  .vs .forms { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 0; }
+  .vs .forms .fm { flex-direction: row; min-height: calc(34px * var(--k)); gap: calc(6px * var(--k)); }
+  .vs .fmnote { margin-top: calc(6px * var(--k)); text-align: left; }
+  .vs .fmnote small { display: inline; }
+  .vs-r > p { text-align: left !important; }
+  .vs .row { position: static; margin: calc(8px * var(--k)) 0 0; padding: 0; background: none; justify-content: flex-end !important; flex-wrap: nowrap; gap: calc(6px * var(--k)); }
+  .vs .row .btn { padding-left: calc(10px * var(--k)); padding-right: calc(10px * var(--k)); min-width: 0; white-space: nowrap; font-size: calc(13px * var(--k)); letter-spacing: .08em; }
+  .vs .oob { grid-template-columns: 1fr; }
+  .vs .ob-side.foe::before { content: 'Enemy'; font-size: calc(11px * var(--k)); letter-spacing: .12em; text-transform: uppercase; color: #d98; }
+}
+/* wide screens (an open foldable, a desktop): the same two halves at full size, so the scouts' report is not under the buttons */
+@media (min-width: 1000px) and (min-aspect-ratio: 1/1) {
+  .modal.vs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: calc(24px * var(--k)); align-items: start; width: min(1100px * var(--k), 100%); }
+  .vs-l, .vs-r { display: flex; flex-direction: column; min-width: 0; }
+  .vs-r { align-self: stretch; justify-content: center; }
+  .vs .sd .por { width: min(130px * var(--k), 14vh); }
+  .vs .forms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vs-r > p { text-align: left !important; }
+  .vs .fmnote { text-align: left; }
+  .vs .row { position: static; margin: calc(14px * var(--k)) 0 0; padding: 0; background: none; justify-content: flex-end !important; }
+  .vs .oob { grid-template-columns: 1fr; }
+  .vs .ob-side.foe::before { content: 'Enemy'; font-size: calc(11px * var(--k)); letter-spacing: .12em; text-transform: uppercase; color: #d98; }
+}
 
 /* =============================================================================================
    Duel exchanges: who struck whom.
@@ -1403,6 +1464,17 @@ input.vol:focus-visible { outline: calc(2px * var(--k)) solid var(--gold2); outl
 .ending .end-stats b { font-family: var(--disp); font-size: calc(26px * var(--k)); letter-spacing: .02em; color: var(--gold2); line-height: 1.15; }
 .ending .row { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(12px * var(--k)); margin-top: calc(22px * var(--k)); animation: fadein 1.2s 2s both; }
 .ending .row .btn { min-width: calc(180px * var(--k)); }
+/* landscape phone (844 x 390): the big glyphs on the left, the words, stats and button on the right, so the button is on screen without scrolling */
+@media (max-height: 480px) and (orientation: landscape) {
+  .ending { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 5vw; align-content: safe center; justify-content: center; text-align: left; }
+  .ending > * { grid-column: 2; }
+  .ending .zh { grid-column: 1; grid-row: 1 / span 5; align-self: center; font-size: clamp(48px * var(--k), 20vh, 96px * var(--k)); }
+  .ending p { margin: calc(4px * var(--k)) 0; font-size: calc(14px * var(--k)); line-height: 1.45; }
+  .ending .end-stats { justify-content: flex-start; margin: calc(8px * var(--k)) 0 0; gap: calc(8px * var(--k)); }
+  .ending .end-stats span { min-width: calc(64px * var(--k)); padding: calc(4px * var(--k)) calc(10px * var(--k)); }
+  .ending .end-stats b { font-size: calc(20px * var(--k)); }
+  .ending .row { justify-content: flex-start; margin-top: calc(10px * var(--k)); }
+}
 
 /* the troop bar's label drops its least important parts on a narrow bar instead of being cut off */
 .bh-info { container-type: inline-size; }
@@ -1424,9 +1496,10 @@ input.vol:focus-visible { outline: calc(2px * var(--k)) solid var(--gold2); outl
 .cc-act { font-family: var(--disp); letter-spacing: .22em; text-transform: uppercase; font-size: calc(13px * var(--k)); color: var(--gold); animation: fadein .8s .1s both; }
 .cc-act .zh { font-size: calc(18px * var(--k)); letter-spacing: 0; color: var(--paper); margin: 0 calc(4px * var(--k)); text-transform: none; }
 .cc-cols { display: flex; gap: clamp(24px * var(--k), 6vw, 60px * var(--k)); justify-content: center; }
-.cc-col { writing-mode: vertical-rl; text-orientation: upright; font-size: clamp(26px * var(--k), 5.4vh, 46px * var(--k)); line-height: 1.1; letter-spacing: .08em; color: #fff4dc;
+.cc-col { display: flex; flex-direction: column; align-items: center; gap: .08em; font-size: clamp(26px * var(--k), 5.4vh, 46px * var(--k)); line-height: 1.1; color: #fff4dc;
   text-shadow: 0 0 calc(22px * var(--k)) rgba(214, 60, 40, .45), 0 calc(2px * var(--k)) calc(4px * var(--k)) #000; animation: inkin 1.2s cubic-bezier(.2, .8, .2, 1) both; }
 .cc-col:nth-child(2) { animation-delay: .45s; }
+.cc-col span { display: block; }
 .cc-en { font-family: var(--disp); font-style: italic; color: #e5d8bd; font-size: clamp(14px * var(--k), 2vw, 18px * var(--k)); line-height: 1.45; max-width: calc(640px * var(--k)); animation: fadein 1s .9s both; }
 .cc-title { display: flex; align-items: baseline; gap: calc(12px * var(--k)); justify-content: center; flex-wrap: wrap; font-family: var(--disp); font-weight: 700; letter-spacing: .14em; color: var(--gold2); font-size: clamp(16px * var(--k), 2.4vw, 22px * var(--k)); animation: fadein 1s 1.2s both; }
 .cc-title .zh { font-size: 1.5em; color: var(--paper); letter-spacing: 0; }

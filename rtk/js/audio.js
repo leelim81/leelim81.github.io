@@ -635,7 +635,7 @@ const SFX = {
     const T = 0.95, sum = gain(1);
     const lp = filt('lowpass', 350, 7);
     lp.frequency.setValueAtTime(350, t); lp.frequency.exponentialRampToValueAtTime(7000, t + T);
-    const amp = env(t, 0.4 * o.vol, T * 0.9, T + 0.25);
+    const amp = env(t, 0.32 * o.vol, T * 0.9, T + 0.25);
     for (const [type, m, a] of [['sawtooth', 1, 0.5], ['square', 1.498, 0.25], ['sawtooth', 2.005, 0.3]]) {
       const s = osc(type, 98 * m * o.rate, t); s.frequency.exponentialRampToValueAtTime(784 * m * o.rate, t + T);
       const g = gain(a); s.connect(g); g.connect(lp); s.start(t); s.stop(t + T + 0.3);
@@ -649,7 +649,7 @@ const SFX = {
     route(sum, o.dest, 0.3, o.pan);
     const h = t + T;
     gong(h, o.dest, { freq: 92 * o.rate, dur: 4.5, vol: 0.55 * o.vol, bend: -0.04, pan: o.pan });
-    drum(h, o.dest, { freq: 52, decay: 1.1, vol: 0.95 * o.vol, skin: 0.6, wet: 0.35 });
+    drum(h, o.dest, { freq: 52, decay: 1.1, vol: 0.75 * o.vol, skin: 0.6, wet: 0.35 }); // under full scale, so the limiter does not crush the hit
     cymbal(h, o.dest, { vol: 0.3 * o.vol, dur: 2.2, pan: o.pan });
     duckMusic(t, 0.35, T + 1.2);
   },
@@ -724,16 +724,16 @@ const SFX = {
   boom(t, o) {
     const D = 2.4, sum = gain(1);
     const s = osc('sine', 95 * o.rate, t); s.frequency.exponentialRampToValueAtTime(28 * o.rate, t + 1.1);
-    const sg = env(t, 1.1 * o.vol, 0.01, 1.6); s.connect(sg); sg.connect(sum); s.start(t); s.stop(t + 1.7);
+    const sg = env(t, 0.65 * o.vol, 0.01, 1.6); s.connect(sg); sg.connect(sum); s.start(t); s.stop(t + 1.7);
     const n = noise(t, BUF.brown, t + D); const lp = filt('lowpass', 2400, 0.7);
     lp.frequency.setValueAtTime(2400, t); lp.frequency.exponentialRampToValueAtTime(180, t + 1.4);
-    const ng = env(t, 1.2 * o.vol, 0.006, D); n.connect(lp); lp.connect(ng); ng.connect(sum);
-    const w = noise(t, BUF.white, t + 0.25); const wh = filt('highpass', 1500); const wg = perc(t, 0.5 * o.vol, 0.2);
+    const ng = env(t, 0.7 * o.vol, 0.006, D); n.connect(lp); lp.connect(ng); ng.connect(sum);
+    const w = noise(t, BUF.white, t + 0.25); const wh = filt('highpass', 1500); const wg = perc(t, 0.32 * o.vol, 0.2);
     w.connect(wh); wh.connect(wg); wg.connect(sum);
     const c = noise(t + 0.15, BUF.crackle, t + D); const cb = filt('bandpass', 900, 0.7); const cg = env(t + 0.15, 0.35 * o.vol, 0.1, D - 0.2);
     c.connect(cb); cb.connect(cg); cg.connect(sum);
     route(sum, o.dest, 0.45, o.pan);
-    drum(t, o.dest, { freq: 48, decay: 1.3, vol: 0.9 * o.vol, skin: 0.7, wet: 0.4 });
+    drum(t, o.dest, { freq: 48, decay: 1.3, vol: 0.7 * o.vol, skin: 0.7, wet: 0.4 }); // levels kept under full scale so the limiter does not crush it
     duckMusic(t, 0.4, 1.4);
   },
   // war cry of a giant: three stacked voices plus a growl
@@ -872,7 +872,7 @@ const SFX = {
     drum(t, o.dest, { freq: 70, decay: 0.35, vol: 0.5 * o.vol, wet: 0.15, pan: o.pan });
   },
   // the winner closing the distance: a short rush of air
-  duelDash(t, o) { whoosh(t, o.dest, 700 * o.rate, 3600 * o.rate, 0.26, 0.42 * o.vol, { pan: o.pan, peak: 0.7, q: 1.2 }); },
+  duelDash(t, o) { whoosh(t, o.dest, 700 * o.rate, 3600 * o.rate, 0.26, 0.75 * o.vol, { pan: o.pan, peak: 0.7, q: 1.2 }); },
   // ---- the blows of a duel on horseback (js/duel.js RIDE_TECH). Each is recorded weapon and armour sounds
   // layered at the moment of impact (the swing's rush of air is played by the duel as the swing starts), with a
   // mid-range knock so it still lands on a phone speaker. Nothing here swells or rings on: a blow is short. ----

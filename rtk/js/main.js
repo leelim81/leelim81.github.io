@@ -39,7 +39,8 @@ function loadFonts() {
 // After the boot, fetch the brush-font glyphs for every Chinese character the game can show, in the
 // background, so a name or a seal never appears in a fallback font first.
 function warmGlyphs() {
-  const go = () => { try { document.fonts?.load?.('32px "Ma Shan Zheng"', GLYPHS).catch(() => {}); } catch (e) { /* no font loading */ } };
+  // (the brush font lacks some traditional characters, such as 關 and 戰: those come from Noto Serif TC)
+  const go = () => { try { for (const f of ['32px "Ma Shan Zheng"', '700 32px "Noto Serif TC"']) document.fonts?.load?.(f, GLYPHS).catch(() => {}); } catch (e) { /* no font loading */ } };
   if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 1500);
 }
 
