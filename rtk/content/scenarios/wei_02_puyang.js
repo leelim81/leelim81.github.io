@@ -89,9 +89,12 @@ export default {
     ['pengcheng', 'tancheng'], ['pengcheng', 'xiaopei'], ['xiaopei', 'tancheng'],
     // the roads home
     ['pengcheng', 'dingtao'], ['pengcheng', 'qiao'], ['qiao', 'chenliu'],
-    // Yanzhou
-    ['dingtao', 'chenliu'], ['dingtao', 'juancheng'], ['dingtao', 'puyang'], ['juancheng', 'puyang'],
-    ['juancheng', 'fanxian'], ['fanxian', 'donge'], ['puyang', 'fanxian'], ['puyang', 'chenliu'],
+    // Yanzhou. Chen Gong bars every road into Puyang (Lu Bu's own riders pass) until the story lets Cao Cao in:
+    // the east gate at night if he trusts the Tian letter (week 6), or when the six generals ride together
+    // (week 8). The fire shuts them again until the next week. So a fast start cannot skip the letter, the fire
+    // and the six generals: Puyang falls in week 8 at the earliest. Flag puyang_open.
+    ['dingtao', 'chenliu'], ['dingtao', 'juancheng'], ['dingtao', 'puyang', { lock: 'puyang_open', by: 'lubu' }], ['juancheng', 'puyang', { lock: 'puyang_open', by: 'lubu' }],
+    ['juancheng', 'fanxian'], ['fanxian', 'donge'], ['puyang', 'fanxian', { lock: 'puyang_open', by: 'lubu' }], ['puyang', 'chenliu', { lock: 'puyang_open', by: 'lubu' }],
   ],
 
   // Dialogue-only speakers (not officers). Everyone else who speaks is an officer below.
@@ -119,11 +122,12 @@ export default {
     { id: 'caohong', faction: 'wei', city: 'fanxian', lv: 9, name: 'Cao Hong', zh: '曹洪', war: 78, lead: 72, int: 42, troops: ['cavalry', 'shield'], special: { name: 'Loyal Steed', zh: '獻馬救主', kind: 'stampede', power: 1.0 }, look: { body: 'male', skin: '#e3b48c', ...WEI, helm: 'horned', hair: '#1a1410', beard: 'short', weapon: 'sword', mount: 'horse', horse: '#8a5a32', cape: false }, quote: 'The realm can do without Cao Hong, but not without you, my lord!' },
     { id: 'yujin', faction: 'wei', city: 'fanxian', lv: 9, name: 'Yu Jin', zh: '于禁', war: 76, lead: 84, int: 66, troops: ['shield', 'spear'], special: { name: 'Iron Discipline', zh: '毅重軍令', kind: 'rally', power: 1.0 }, look: { body: 'male', skin: '#d9a77f', ...WEI, helm: 'horned', hair: '#1a1410', beard: 'short', weapon: 'glaive', mount: 'horse', horse: '#3a2a1a', cape: false }, quote: 'Discipline is the soul of an army.' },
     { id: 'chengyu', faction: 'wei', city: 'donge', lv: 7, name: 'Cheng Yu', zh: '程昱', war: 50, lead: 70, int: 88, troops: ['archer', 'shield'], special: { name: 'Ten Ambushes', zh: '十面埋伏', kind: 'arrows', power: 1.1 }, look: { body: 'old', skin: '#e3b48c', ...WEI, helm: 'scholar', hair: '#a8a8a0', beard: 'long', weapon: 'sword', mount: 'none', horse: '#6b4a2e', cape: false }, quote: 'Ten ambushes await the reckless.' },
-    // Qiao: the Tiger Fool, found by searching Qiao once it is yours (event tiger_fool)
+    // Qiao: the Mad Tiger, found by searching Qiao once it is yours (event tiger_fool)
     { id: 'xuchu', faction: null, status: 'hidden', city: 'qiao', lv: 11, find: 'always' },
 
     // Lu Bu's Wolves
-    { id: 'lubu', faction: 'lubu', city: 'puyang', lv: 15, items: ['redhare', 'skypiercer'] },
+    // elusive: beaten in the field, he always rides home on Red Hare (he leaves Yanzhou only in the victory scene)
+    { id: 'lubu', faction: 'lubu', city: 'puyang', lv: 15, items: ['redhare', 'skypiercer'], elusive: true },
     { id: 'chengong', faction: 'lubu', city: 'puyang', lv: 8, hold: true },
     { id: 'diaochan', faction: 'lubu', city: 'puyang', lv: 8, hold: true },
     { id: 'zhangliao', faction: 'lubu', city: 'puyang', lv: 11 },
@@ -164,8 +168,17 @@ export default {
     ],
   },
 
+  // This chapter's own numbers per difficulty, on top of js/game.js DIFFICULTY (tools/sim-chapter.mjs, 300 runs,
+  // 7 Dec 2026). The barred Puyang roads give the player seven weeks to gather, which made Normal a sure win,
+  // so Normal and Hard enemies hit a little harder and refill faster here. Sim win (tap player / good player):
+  // Easy 100/100, Normal about 90/96, Hard about 35/48 (it was 29/50 before the roads were barred).
+  difficulty: {
+    normal: { enemyPower: 1.1, enemyRecruit: 1.3 },
+    hard: { enemyPower: 1.35, enemyRecruit: 1.5 },
+  },
+
   story: {
-    victory: 'Yanzhou is Cao Cao\'s again, bought with a burned hand, a year of locusts and a city of graves in Xu. Lu Bu rides east to beg a roof from Liu Bei. Cao Cao has learned that a gate opened from inside can close behind you.',
+    victory: 'Yanzhou is Cao Cao\'s again, bought with a year of locusts and a city of graves in Xu. Lu Bu rides east to beg a roof from Liu Bei. Cao Cao has learned that a gate opened from inside can close behind you.',
     defeat: 'Juancheng falls, and with it the last city that kept faith. History loses the man who would have united the north.',
     teaser: 'Three years on, Zhang Xiu opens the gates of Wan without a fight, and Cao Cao lingers too long in a widow\'s house. Who will hold the gate when the halberds are gone? Listen to the next chapter: Night Raid at Wancheng.',
   },
@@ -203,6 +216,7 @@ export default {
           ['chengong', 'Then do not wait for him. Lu Bu has no home, and Yanzhou has no master while Cao Cao is in Xu.'],
           ['lubu', 'A province for a homeless wolf? Chen Gongtai, you are the first man to make me an offer I like.'],
           ['chengong', 'Do not like it, General. Use it. The man who holds Puyang holds Yanzhou.'],
+          ['chengong', 'Bar every road into Puyang. Let Cao Cao break his teeth on the walls of the small towns first.'],
         ] },
         { do: 'narrate', lines: [
           'In ten days, city after city opens to Lu Bu. Only three keep faith: Juancheng, Fan and Dong\'e.',
@@ -213,6 +227,7 @@ export default {
           ['caoren', 'Send a rider to Lord Cao. Tell him to come home before there is no home to come to.'],
         ] },
         { do: 'objective', text: 'Hold Juancheng, Fan and Dong\'e. Retake Puyang, Dingtao and Chenliu before week 30.' },
+        { do: 'toast', text: 'Lu Bu has barred the roads into Puyang. Take Dingtao and Chenliu while his riders hold them.' },
       ],
     },
 
@@ -233,10 +248,26 @@ export default {
           prompt: 'The Tian clan of Puyang offer to open the east gate.',
           options: [
             { label: 'Trust the letter', zh: '信', history: true, counsel: ['xunyu', 'A gate opened from inside is worth ten thousand men.'],
-              effects: [{ flag: 'trust_tian' }, { flag: 'trap_armed' }, { remember: 'trusted_tian' }, { annal: 'Cao Cao trusted the Tian letter. The next attack on Puyang goes in by the east gate, at night.' }] },
+              effects: [{ flag: 'trust_tian' }, { flag: 'trap_armed' }, { flag: 'puyang_open' }, { remember: 'trusted_tian' }, { annal: 'Cao Cao trusted the Tian letter. The next attack on Puyang goes in by the east gate, at night.' }] },
             { label: 'Burn the letter', zh: '焚', counsel: ['chengyu', 'Lu Bu has Chen Gong. Chen Gong knows you, my lord. He knows you love a clever door.'],
               effects: [{ flag: 'ignore_tian' }, { loyalty: ['chengyu', 5] }, { annal: 'Cao Cao burned the Tian letter unread.' }] },
           ] },
+      ],
+    },
+    // From week 8 the six generals ride together, and Lu Bu's riders cannot hold the roads into Puyang. Repeats,
+    // so the roads open again the week after the fire has shut them.
+    {
+      id: 'puyang_roads_open', trigger: 'week', once: false, when: { weekGte: 8, notFlag: 'puyang_open', owner: { puyang: 'lubu' } },
+      actions: [
+        { do: 'flag', set: 'puyang_open' },
+        { do: 'toast', text: 'Six of Cao Cao\'s generals ride together now. Lu Bu\'s riders fall back from the roads into Puyang.' },
+      ],
+    },
+    // The first time the roads open, Lu Bu rides home to meet the six at his own gate (if he is in a city of his).
+    {
+      id: 'lubu_rides_home', trigger: 'week', when: { weekGte: 8, owner: { puyang: 'lubu' }, status: { lubu: 'active' } },
+      actions: [
+        { do: 'march', officer: 'lubu', dest: 'puyang' },
       ],
     },
     {
@@ -246,6 +277,7 @@ export default {
           ['chengong', 'No army came to the east gate. Take down the white flag and empty the oil jars.'],
           ['lubu', 'He smelled it? Hmph. Then I will have to kill him the plain way.'],
         ] },
+        { do: 'toast', text: 'Lu Bu\'s riders still hold every road into Puyang. In week 8 your generals can force them.' },
       ],
     },
 
@@ -296,6 +328,7 @@ export default {
           ['caocao', 'Tell the camp I died in the fire. Hang the mourning flags. Let Lu Bu come to see the body.'],
           ['xunyu', 'And when he comes, there will be twenty thousand men in the hills at Maling. Yes, my lord.'],
         ] },
+        { do: 'unflag', set: 'puyang_open' },
         { do: 'toast', text: 'Puyang still belongs to Lu Bu. Cao Cao lives, and pretends otherwise.' },
       ],
     },
@@ -310,6 +343,7 @@ export default {
           ['caocao', 'A clever door, and I sent my men through it. Chen Gong always did know me.'],
           ['chengyu', 'Then next time, my lord, we knock on the wall instead.'],
         ] },
+        { do: 'unflag', set: 'puyang_open' },
         { do: 'toast', text: 'Puyang still belongs to Lu Bu. The column is out of the fire.' },
       ],
     },
@@ -321,10 +355,11 @@ export default {
           ['narrator', 'Not every horseman finds the gate. Puyang burns through the night, and at dawn Lu Bu counts his prisoners.'],
           ['chengong', 'One fire will not end Cao Mengde. Do not celebrate, General. Count the walls.'],
         ] },
+        { do: 'unflag', set: 'puyang_open' },
       ],
     },
 
-    // 5. ev_xuchu: the Tiger Fool.
+    // 5. ev_xuchu: the Mad Tiger.
     {
       id: 'tiger_fool', trigger: 'search', when: { city: 'qiao', owner: { qiao: 'player' } },
       actions: [
@@ -345,9 +380,10 @@ export default {
       ],
     },
 
-    // 6. ev_locusts: the year of hunger.
+    // 6. ev_locusts: the year of hunger. Week 7, after the letter and before the roads into Puyang open, so every
+    // path through the chapter meets it and the last push on Puyang is fought hungry.
     {
-      id: 'locust_year', trigger: 'week', when: { week: 12 },
+      id: 'locust_year', trigger: 'week', when: { week: 7 },
       actions: [
         { do: 'narrate', lines: [
           'Summer of 194. A brown cloud rises over the east, and the sky goes dark at noon.',
@@ -397,7 +433,8 @@ export default {
       ],
     },
     {
-      id: 'six_generals_end', trigger: 'battle_end', when: { loser: 'lubu', winnerSide: 'player' },
+      // only after the six generals' battle (week 8 on): an earlier defeat in the field is not this scene
+      id: 'six_generals_end', trigger: 'battle_end', when: { loser: 'lubu', winnerSide: 'player', weekGte: 8 },
       actions: [
         { do: 'dialogue', lines: [
           ['lubu', 'Six men to make me turn my horse. Remember that, Cao Cao. It took six.'],
@@ -514,7 +551,7 @@ export default {
       duelStart: ['Xu Zhongkang of Qiao! Come here, {foe}!', 'You first, {foe}. I like to see what I\'m eating.'],
       duelWin: ['Mmh. Too light, {foe}.'],
       duelHit: ['Ow. Do that again and I get angry.'],
-      musou: ['Tiger Fool! Out of my way!'],
+      musou: ['The Mad Tiger! Out of my way!'],
       vs: { dianwei: { duelStart: ['Mmh. You\'re big.'], duelWin: ['Again tomorrow? I\'m hungry.'] } },
     },
     dianwei: {

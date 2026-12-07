@@ -403,7 +403,7 @@ export class MapScene {
       r.cum = [0];
       for (let i = 1; i < r.pts.length; i++) r.cum.push(r.cum[i - 1] + r.pts[i].distanceTo(r.pts[i - 1]));
       roadGeos.push(this.ribbon(pts, 0.42, null, 0.08, 0, true));
-      if (opt?.lock) this.addRoadLock(pts, opt.lock);
+      if (opt?.lock) this.addRoadLock(pts, opt.lock, opt.by);
     }
     if (!roadGeos.length) return;
     const rm = new THREE.Mesh(mergeGeometries(roadGeos), roadMat);
@@ -411,12 +411,13 @@ export class MapScene {
     this.content.add(rm);
   }
 
-  // Barricade (cheval-de-frise) at the middle of a road that a story flag keeps closed.
-  addRoadLock(pts, flag) {
+  // Barricade (cheval-de-frise) at the middle of a road that a story flag keeps closed, flying the colour of the
+  // faction that put it up (Dong Zhuo's purple when the scenario names none).
+  addRoadLock(pts, flag, by) {
     const i = pts.length >> 1, p = pts[i], q = pts[Math.min(pts.length - 1, i + 1)];
     const g = new THREE.Group();
     const wood = new THREE.MeshStandardMaterial({ color: 0x4a2e1a, roughness: 0.9 });
-    const cloth = new THREE.MeshStandardMaterial({ color: 0x8a3fc2, roughness: 0.8 });
+    const cloth = new THREE.MeshStandardMaterial({ color: (by && C.FACTIONS?.[by]?.color) || 0x8a3fc2, roughness: 0.8 });
     const log = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 1.7, 6), wood);
     log.rotation.z = Math.PI / 2; log.position.y = 0.32; g.add(log);
     for (let k = -2; k <= 2; k++) for (const s of [1, -1]) {

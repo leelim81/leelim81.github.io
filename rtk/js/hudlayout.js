@@ -26,7 +26,7 @@ const bound = (list) => {
  * @param {{t:number,r:number,b:number,l:number}} [o.safe] safe-area insets
  * @param {number} [o.topBar] bottom edge of the portraits bar, measured on the page (estimated if not given)
  * @param {number} [o.nOrd] order buttons (5)
- * @param {number} [o.nUtil] Duel, speed and Withdraw: 3, or 2 when withdrawal is not allowed
+ * @param {number} [o.nUtil] Draw, Duel, speed and Withdraw: 4, or 3 when withdrawal is not allowed
  * @param {number} [o.nCorps] armies on the player's side; above 1 adds a badge for each and one for All
  * @param {boolean} [o.spectate] a battle the player watches: no orders, Musou, Duel or Withdraw
  */
@@ -36,14 +36,16 @@ export function layoutBattleHUD(o) {
   const portrait = H > W;
   const L = 10 + s.l, R = W - 12 - s.r, B = H - 10 - s.b;
   const T = Math.max(o.topBar ?? 0, s.t + (small ? 74 : 90)) + 6;
-  const nOrd = o.nOrd ?? 5, nUtil = o.spectate ? 1 : (o.nUtil ?? 3);
+  const nOrd = o.nOrd ?? 5, nUtil = o.spectate ? 1 : (o.nUtil ?? 4);
   const nChip = !o.spectate && (o.nCorps ?? 1) > 1 ? o.nCorps + 1 : 0;
   const ow = small ? 62 : 74, oh = small ? 58 : 70, mus = small ? 88 : 104, uw = small ? 80 : 92;
   const uColH = nUtil * MIN_TAP + (nUtil - 1) * 6;
   const recW = 148;
 
   const tries = [];
-  const utilArr = o.spectate ? ['row'] : portrait ? ['column', 'row', 'stack'] : ['row', 'column', 'stack'];
+  // (grid: two columns of side buttons above Musou, for small screens where four in a line do not fit; top: the
+  // same two columns at the top right under the portraits, for the narrowest phones with every army badge out)
+  const utilArr = o.spectate ? ['row'] : portrait ? ['column', 'row', 'stack', 'grid', 'top'] : ['row', 'column', 'stack', 'grid', 'top'];
   const colsList = o.spectate ? [0] : [...new Set([nOrd, 3, 2].filter((c) => c <= nOrd))];
   const chipArr = nChip ? (portrait ? ['beside', 'above', 'above2'] : ['above', 'above2', 'beside']) : ['none'];
   for (const scale of [1, 0.85, 0.72])
@@ -82,6 +84,13 @@ export function layoutBattleHUD(o) {
       const x = lay.musou.x - 12 - uw;
       for (let i = 0; i < nUtil; i++) lay.util.push(box(x, B - uColH + i * (MIN_TAP + 6), uw, MIN_TAP));
       rightTop = Math.min(rightTop, B - uColH); rightLeft = x;
+    } else if (ua === 'top') {
+      const w = Math.min(uw, 80);
+      for (let i = 0; i < nUtil; i++) lay.util.push(box(R - (2 - (i % 2)) * w - (1 - (i % 2)) * 6, T + GAP + Math.floor(i / 2) * (MIN_TAP + 6), w, MIN_TAP));
+    } else if (ua === 'grid') {
+      const w = Math.min(uw, 80), rows = Math.ceil(nUtil / 2), top = lay.musou.y - GAP - rows * MIN_TAP - (rows - 1) * 6;
+      for (let i = 0; i < nUtil; i++) lay.util.push(box(R - (2 - (i % 2)) * w - (1 - (i % 2)) * 6, top + Math.floor(i / 2) * (MIN_TAP + 6), w, MIN_TAP));
+      rightTop = top; rightLeft = Math.min(lay.musou.x, R - 2 * w - 6);
     } else if (ua === 'stack') {
       const y = lay.musou.y - GAP - MIN_TAP, w = Math.min(uw, 80);
       for (let i = 0; i < nUtil; i++) lay.util.push(box(R - (nUtil - i) * w - (nUtil - 1 - i) * 6, y, w, MIN_TAP));
@@ -185,7 +194,7 @@ export function controls(lay) {
   const out = [];
   lay.ord.forEach((b, i) => out.push({ name: `order ${i + 1}`, b, tap: true }));
   lay.chips.forEach((b, i) => out.push({ name: i ? `army badge ${i}` : 'All badge', b, tap: true }));
-  lay.util.forEach((b, i) => out.push({ name: ['duel', 'speed', 'withdraw'][i] || `util ${i}`, b, tap: true }));
+  lay.util.forEach((b, i) => out.push({ name: (lay.spectate ? ['speed'] : ['draw', 'duel', 'speed', 'withdraw'])[i] || `util ${i}`, b, tap: true }));
   if (lay.musou) out.push({ name: 'musou', b: lay.musou, tap: true });
   if (lay.map) out.push({ name: 'minimap', b: lay.map, tap: false });
   if (lay.recentre) out.push({ name: 'auto camera', b: lay.recentre, tap: true });

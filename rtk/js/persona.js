@@ -7,7 +7,7 @@
 export const NATURES = {
   righteous: { zh: '義', name: 'Honour-bound', note: 'Keeps every oath and every debt. Will not swear falsely, and is hard to turn while the old lord lives.' },
   fierce: { zh: '猛', name: 'Hot-blooded', note: 'Answers with a roar. Scorns mercy the first time, respects strength.' },
-  proud: { zh: '傲', name: 'Proud', note: 'Will not kneel to a lesser name or to a butcher. Takes pity as an insult.' },
+  proud: { zh: '傲', name: 'Proud', note: 'Will not kneel to a lesser name or to a lord who kills captives. Takes pity as an insult.' },
   cunning: { zh: '謀', name: 'Schemer', note: 'Weighs every offer. More likely than most to swear a false oath.' },
   fickle: { zh: '利', name: 'Opportunist', note: 'Follows the winning side. Quick to join, quick to leave, and forgets a favour.' },
   craven: { zh: '怯', name: 'Faint-hearted', note: 'Fear moves this one more than honour. Begs at the block.' },

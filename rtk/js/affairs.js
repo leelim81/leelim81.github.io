@@ -16,7 +16,7 @@ const LINES = {
   },
   envy: ['Hmph. And what of my service, my lord?', 'Another medal for someone else… I see.', 'Some of us bled just as much.'],
   train: {
-    fierce: ['Again! AGAIN! Faster, you dogs!', 'Ha! Now they hit like real soldiers!'],
+    fierce: ['Again! AGAIN! Faster, men!', 'Ha! Now they hit like real soldiers!'],
     wise: ['Formation drills until they can do it in their sleep.', 'Discipline wins more battles than courage.'],
     steady: ['Shields up! Hold the line! Once more!', 'Good. The men are ready, my lord.'],
   },

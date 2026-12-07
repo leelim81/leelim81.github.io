@@ -1,6 +1,6 @@
 import { Engine } from './engine.js';
 import { Audio } from './audio.js';
-import { game, Game, CITY, GEN, ITEM, fac, DAY_SEC, ADJ, DIFFICULTY, WALL_DEF, DRILL } from './game.js';
+import { game, Game, CITY, GEN, ITEM, fac, DAY_SEC, ADJ, difficultyFor, WALL_DEF, DRILL } from './game.js';
 import { C, useScenario, useConquest } from './content.js';
 import { indexContent } from './game.js';
 import { EventSystem, encounterCtx, battleEndCtx } from './events.js';
@@ -56,10 +56,9 @@ function progress() {
 function markCleared(id) {
   try { const p = progress(); p[id] = 'cleared'; localStorage.setItem('rtk.progress', JSON.stringify(p)); } catch (e) { /* ignore */ }
 }
-const DIFF = DIFFICULTY;
+// the chapter's own numbers for this setting (call after useScenario)
 function applyDifficulty(d) {
-  const k = DIFF[d] || DIFF.normal;
-  game.difficulty = k;
+  game.difficulty = difficultyFor(d);
 }
 const TIMES_BY_SEASON = { Spring: ['day', 'dawn', 'day'], Summer: ['day', 'day', 'dusk'], Autumn: ['dusk', 'day', 'dawn'], Winter: ['storm', 'day', 'dawn'] };
 
