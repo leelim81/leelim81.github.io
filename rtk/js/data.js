@@ -273,7 +273,7 @@ export const GENERALS = [
     'Fools! You were all dancing in my palm.'),
   o('caoren', 'Cao Ren', '曹仁', 'wei', 'qiao', 9, 82, 86, 62, ['shield', 'spear'],
     ['Iron Wall', '鐵壁', 'quake', 1.05],
-    { helm: 'horned', beard: 'short', weapon: 'mace' },
+    { beard: 'full', weapon: 'mace', armor: '#3e4c5e', trim: '#b9c3cc', cape: true }, // Iron Wall: grey steel, set apart from his cousin Xiahou Dun
     'This wall will not fall while I stand!'),
   o('xuhuang', 'Xu Huang', '徐晃', 'wei', 'qiao', 8, 87, 78, 60, ['spear', 'sword'],
     ['Great Axe Cleave', '大斧斷', 'sweep', 1.1],
@@ -285,7 +285,7 @@ export const GENERALS = [
     'How dreary. Let us end this quickly.'),
   o('yuejin', 'Yue Jin', '樂進', 'wei', 'qiao', 6, 80, 68, 50, ['spear', 'sword'],
     ['Vanguard Rush', '先登突擊', 'pierce', 0.95],
-    { weapon: 'spear' },
+    { body: 'slim', beard: 'goatee', weapon: 'spear' },
     'Always first over the wall!'),
 
   // ───────── Shu ─────────

@@ -760,7 +760,8 @@ export class BattleScene {
 
   buildHUD() {
     this.hud?.remove();
-    const h = el('div', 'bhud');
+    // a duel with no armies behind it (a challenge before the gate) shows no troop bars or orders
+    const h = el('div', this.cfg.duelOnly ? 'bhud duelonly' : 'bhud');
     const side = (a, cls) => `
       <div class="bh-side ${cls}" style="--fc:${a.fac.color};--fc2:${a.fac.color2 || '#fff'}">
         <div class="bh-por" style="background-image:url(${portrait(a.gen)})"></div>
@@ -784,7 +785,7 @@ export class BattleScene {
       <button class="bh-musou" disabled><span class="zh">無雙</span><span class="lbl">MUSOU</span><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/></svg></button>
       <div class="bh-util">
         <button class="ub duel"><span class="zh">一騎討</span>Duel<i class="dz"></i></button>
-        <button class="ub spd">×1</button>
+        <button class="ub spd"><span class="zh">速</span><b>×1</b></button>
         ${this.cfg.allowRetreat !== false ? '<button class="ub wd"><span class="zh">撤退</span>Withdraw</button>' : ''}
       </div>
       <div class="bh-msgs"></div>
@@ -836,7 +837,8 @@ export class BattleScene {
     h.querySelector('.duel').addEventListener('click', () => { this.endPlan(); this.requestDuel(0); });
     h.querySelector('.spd').addEventListener('click', (e) => {
       this.speedUp = !this.speedUp;
-      e.currentTarget.textContent = this.speedUp ? '×2' : '×1';
+      e.currentTarget.querySelector('b').textContent = this.speedUp ? '×2' : '×1';
+      e.currentTarget.classList.toggle('on', this.speedUp);
       Audio.sfx('click');
     });
     h.querySelector('.wd')?.addEventListener('click', () => {
@@ -3725,7 +3727,7 @@ export class BattleScene {
       at(-0.4, () => { const G = arm[i].G; D.arcs[i] = this.fx.guardArc(G.x - S[i] * 0.35, chest(G) - 0.1, G.z, -S[i], colOf(arm[i]), G.gm.mounted ? 1.5 : 1.3); Audio.sfx('blade', { vol: 0.35 }); });
     };
     // the aggressor's rush: a trail in their colour from t0 until the blow lands
-    const rush = (i, t0, t1, col) => { P.trail[i] = { t0, t1, col: col || rgb(arm[i]) }; at(t0, () => Audio.sfx('duelDash', { vol: 0.7 })); };
+    const rush = (i, t0, t1, col) => { P.trail[i] = { t0, t1, col: col || rgb(arm[i]) }; at(t0, () => Audio.sfx('duelDash', { vol: 0.9 })); };
     // riders wheel round at the far end to face each other again from the other side
     const wheel = (i, t0, dur) => { P.wheel[i] = { t0, dur, x: X(i, 2 * R) }; return t0 + dur; };
     // on foot the champions re-form where the exchange left them, so a beaten fighter is driven back across the field

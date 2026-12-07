@@ -168,6 +168,7 @@ export class App {
   }
 
   frame(rawDt) {
+    if (this.toastQ?.length && this.modalDepth <= 0 && !this.running) { const q = this.toastQ; this.toastQ = []; for (const [h, ms] of q) this.toast(h, ms); }
     game.paused = this.paused || this.running || this.mode !== 'map' || this.modalDepth > 0 || !!this.marching;
     game.speed = this.speed;
     if (this.mode === 'map' && !game.paused && game.s && !game.pending && !game.s.over) {
@@ -181,6 +182,8 @@ export class App {
 
   // ---------- generic widgets ----------
   toast(html, ms = 3200) {
+    // a toast would sit over an open panel's title or names: hold it until the panel and the events behind it are done
+    if (this.modalDepth > 0) { (this.toastQ ||= []).push([html, ms]); if (this.toastQ.length > 3) this.toastQ.shift(); return; }
     const t = el('div', 'toast', html);
     this.toasts.appendChild(t);
     setTimeout(() => { t.style.transition = 'opacity .5s'; t.style.opacity = 0; }, ms);
@@ -219,6 +222,7 @@ export class App {
   // ---------- title ----------
   title() {
     this.mode = 'title';
+    this.toastQ = [];
     this.clearLayer();
     this.map.cinematic = true;
     this.map.setLabelsVisible(false);
@@ -1363,7 +1367,7 @@ export class App {
         const card = this.ocard(id, () => { m.close(); res(id); });
         if (vsType) {
           const adv = advantageText(game.st(id).type, vsType);
-          card.insertAdjacentHTML('beforeend', `<span class="tag ${adv.c}" style="display:block;margin-top:calc(4px * var(--k));text-align:center">${TROOPS[game.st(id).type].name} vs ${TROOPS[vsType].name}: ${adv.t}</span>`);
+          card.insertAdjacentHTML('beforeend', `<span class="vtag ${adv.c}" title="${TROOPS[game.st(id).type].name} vs ${TROOPS[vsType].name}">vs ${TROOPS[vsType].zh[0]} · ${adv.t}</span>`);
         }
         grid.appendChild(card);
       }
@@ -1461,17 +1465,17 @@ export class App {
       <div class="nm"><span class="zh">${esc(names ? names.map((n) => GEN[n].zh).join('·') : s.gen.zh)}</span>${esc(names ? names.map((n) => GEN[n].name).join(', ') : s.gen.name)}</div>
       <div class="info"${s === L ? ' data-men' : ''}>${force(s)}</div><div class="info">HP ${Math.round(s.hp)} · WAR ${s.gen.war}</div></div>`;
     const choice = await new Promise((res) => {
-      const m = this.modal(`<div class="title2"><span class="zh">${esc(title)}</span>${esc(sub)}</div>
+      const m = this.modal(`<div class="vs-l"><div class="title2"><span class="zh">${esc(title)}</span>${esc(sub)}</div>
         <div class="sides">${side(L, ov.tag)}<div class="mid">VS</div>${side(R)}</div>
         ${ov.duel ? '' : [[L, 'Your men are starving: they start with less heart for the fight.'], [R, e.kind === 'siege' && R.gen.id === e.def ? `${esc(where.name)} is cut off from supply: its garrison starts with less heart for the fight.` : 'Their men are starving.']].filter(([sd]) => game.starving(sd.gen.id, e)).map(([sd, t]) => `<p class="hunger ${sd === L ? 'bad' : 'good'}"><b class="zh">飢</b> ${t}</p>`).join('')}
-        ${ov.duel ? '' : `<div class="oob">${oob()}</div><p class="obnote">Each army takes its own orders in battle. Tap <b>前 Front / 中 Middle / 後 Rear</b> to place yours: a line never passes the line ahead of it, so shields in front screen bowmen behind.</p>`}
-        ${ov.duel ? '' : `<div class="fmwrap">${formRow()}</div>`}
+        ${ov.duel ? '' : `<div class="oob">${oob()}</div><p class="obnote">Each army takes its own orders in battle. Tap <b>前 Front / 中 Middle / 後 Rear</b> to place yours: a line never passes the line ahead of it, so shields in front screen bowmen behind.</p>`}</div>
+        <div class="vs-r">${ov.duel ? '' : `<div class="fmwrap">${formRow()}</div>`}
         <p style="text-align:center;margin:calc(10px * var(--k)) 0 0">${ov.duel ? (ov.tag ? 'A tag duel: switch heroes between rounds. Drive him back!' : 'A duel of champions. Strike beats Break, Break beats Guard, Guard beats Strike.') : `Your ${TROOPS[L.type].name} vs their ${TROOPS[R.type].name}: <span class="tag ${adv.c}">${adv.t}</span>${e.kind === 'siege' ? ` · Walls ${'★'.repeat(game.s.cities[e.city].fort)}` : ''}`}</p>
         <div class="row" style="justify-content:center">
           ${playerAtt ? '<button class="btn ghost" data-v="retreat">Retreat</button>' : ''}
           ${ov.duel ? '' : '<button class="btn" data-v="auto">Auto-resolve</button>'}
           <button class="btn primary" data-v="fight"><span class="zh">戰</span>${ov.duel ? 'Duel!' : 'Fight!'}</button>
-        </div>`, 'vs');
+        </div></div>`, 'vs');
       m.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => { Audio.sfx('confirm'); m.close(); res(b.dataset.v); }));
       const ob = m.querySelector('.oob');
       ob?.addEventListener('click', (ev) => {

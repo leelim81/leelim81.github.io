@@ -43,9 +43,12 @@ export async function chapterCard(app, sc) {
   if (!sc.couplet) return;
   const [a, b] = sc.couplet.zh.split(/[\s　]+/).filter(Boolean);
   const [ea, eb] = (sc.couplet.en || '').split(/\s*[.·]\s+(?=[A-Z])/);
+  // each character stacked in its own box: the brush font gives some traditional characters no height in
+  // vertical writing mode, which piled them on top of each other
+  const col = (t) => [...(t || '')].map((ch) => `<span>${esc(ch)}</span>`).join('');
   const act = sc.act ? `<div class="cc-act">Act ${ROMAN[sc.act.n] || sc.act.n} · <span class="zh">${esc(sc.act.zh)}</span> ${esc(sc.act.en)}</div>` : '';
   const n = el('div', 'chcard', `${act}
-    <div class="cc-cols"><div class="cc-col zh">${esc(b || '')}</div><div class="cc-col zh">${esc(a || '')}</div></div>
+    <div class="cc-cols"><div class="cc-col zh">${col(b)}</div><div class="cc-col zh">${col(a)}</div></div>
     <div class="cc-en">${esc(ea || '')}${ea && eb && !/[.!?]$/.test(ea) ? '.' : ''}${eb ? `<br>${esc(eb.replace(/\.$/, ''))}.` : ''}</div>
     <div class="cc-title"><span class="zh">${esc(sc.zh)}</span>${esc(sc.title)} <small>${sc.year} AD</small></div>
     <div class="cc-tap">Tap to begin</div>`);

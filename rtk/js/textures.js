@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { makeNoise2D, fbm, shade } from './util.js';
 
-export const BRUSH = "'Ma Shan Zheng','Zhi Mang Xing','STKaiti','KaiTi','Kaiti SC','Noto Serif SC','Songti SC',serif";
+export const BRUSH = "'Ma Shan Zheng','Zhi Mang Xing','Noto Serif TC','STKaiti','KaiTi','Kaiti SC','Noto Serif SC','Songti SC',serif";
 
 const bannerCache = new Map();
 export function bannerTexture(fac, char) {
