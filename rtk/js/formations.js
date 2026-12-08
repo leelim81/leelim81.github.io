@@ -12,6 +12,8 @@ export const FORMATIONS = {
   scale: { id: 'scale', zh: '魚鱗', name: 'Fish Scale', atk: 1.04, def: 1.04, speed: 1.0, musou: 1.35, beats: null, desc: 'Layered, balanced ranks. Musou gauge fills 35% faster.' },
 };
 export const FORM_IDS = Object.keys(FORMATIONS);
+// what each formation does, in a few words for its button on the pre-battle panel (the full text is its desc)
+export const FORM_FX = { wedge: '+Atk +Speed', crane: 'Wings flank', square: '+Def, stops arrows', scale: 'Faster musou' };
 export const form = (id) => FORMATIONS[id] || FORMATIONS.scale;
 
 // damage multiplier for an attacker in formation f against defender formation g
