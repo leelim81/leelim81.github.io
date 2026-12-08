@@ -12,6 +12,38 @@ import { uiScaleFor } from './uiscale.js';
 export const MIN_TAP = 44;
 const GAP = 8; // the least space between two controls
 
+// ---- the English words under the buttons ----
+// Each battle button has its Chinese name with the English word under it. The English is sized for each layout:
+// as large as the target size while the longest word still fits the narrowest button, and never under EN_MIN.
+// Widths are estimated from Barlow Condensed (the game's UI face, var(--ui)), in em, a little on the generous
+// side so a word measured to fit does fit.
+export const EN_MIN = 13; // the English under a battle button is never smaller than this (it was 11 before Dec 8)
+export const EN_UTIL = 15; // Manual, Duel, Withdraw (and Done): the size they get when they fit
+export const EN_ORD = 16; // Advance, Charge, Flank, Hold, Fall Back on a phone
+export const EN_ORD_BIG = 18; // the same where the order buttons are full size
+export const UTIL_WORDS = ['Manual', 'Duel', '', 'Withdraw'];
+export const UTIL_EXTRA = ['Done']; // the Manual button reads Done while a single-player battle is paused for it
+export const ORD_WORDS = ['Advance', 'Charge', 'Flank', 'Hold', 'Fall Back'];
+export const EN_STYLE = { util: { upper: true, track: 0.04, pad: 10 }, ord: { upper: false, track: 0.02, pad: 6 } };
+const EM = {
+  A: 0.5, B: 0.5, C: 0.48, D: 0.51, E: 0.43, F: 0.41, G: 0.51, H: 0.53, I: 0.22, J: 0.37, K: 0.49, L: 0.4, M: 0.66, N: 0.54, O: 0.52,
+  P: 0.48, Q: 0.52, R: 0.49, S: 0.46, T: 0.42, U: 0.52, V: 0.49, W: 0.73, X: 0.48, Y: 0.46, Z: 0.43,
+  a: 0.44, b: 0.46, c: 0.4, d: 0.46, e: 0.43, f: 0.27, g: 0.46, h: 0.46, i: 0.2, j: 0.2, k: 0.42, l: 0.21, m: 0.7, n: 0.46, o: 0.45,
+  p: 0.46, q: 0.46, r: 0.3, s: 0.38, t: 0.29, u: 0.46, v: 0.41, w: 0.63, x: 0.41, y: 0.41, z: 0.37, ' ': 0.2,
+};
+/** About how wide a word is at `px`, in the given style ({ upper, track }), in the same pixels as px. */
+export function enWidth(word, px, st) {
+  const w = st.upper ? word.toUpperCase() : word;
+  let em = 0;
+  for (const ch of w) em += EM[ch] ?? 0.55;
+  return px * (em + st.track * w.length);
+}
+/** The largest size from `target` down to EN_MIN (in half pixels) at which every word fits `room`; EN_MIN if none. */
+export function enFit(words, room, target, st) {
+  for (let px = target; px >= EN_MIN; px -= 0.5) if (words.every((w) => !w || enWidth(w, px, st) <= room)) return px;
+  return EN_MIN;
+}
+
 export const overlaps = (a, b, pad = 0) => a.x < b.x + b.w + pad && b.x < a.x + a.w + pad && a.y < b.y + b.h + pad && b.y < a.y + a.h + pad;
 const box = (x, y, w, h) => ({ x: Math.round(x), y: Math.round(y), w: Math.round(w), h: Math.round(h) });
 const bound = (list) => {
@@ -26,7 +58,8 @@ const bound = (list) => {
  * @param {{t:number,r:number,b:number,l:number}} [o.safe] safe-area insets
  * @param {number} [o.topBar] bottom edge of the portraits bar, measured on the page (estimated if not given)
  * @param {number} [o.nOrd] order buttons (5)
- * @param {number} [o.nUtil] Draw, Duel, speed and Withdraw: 4, or 3 when withdrawal is not allowed
+ * @param {number} [o.nUtil] Manual, Duel, speed and Withdraw: 4, or 3 when withdrawal is not allowed
+ * @param {string[]} [o.ordWords] the English names of the orders (ORD_WORDS)
  * @param {number} [o.nCorps] armies on the player's side; above 1 adds a badge for each and one for All
  * @param {boolean} [o.spectate] a battle the player watches: no orders, Musou, Duel or Withdraw
  */
@@ -182,6 +215,12 @@ export function layoutBattleHUD(o) {
       if (free >= Math.min(pw, 200)) { const w = Math.min(pw, free); lay.planCard = { x: R - w, w, y: T + GAP, bottom: B }; }
       else lay.planCard = { x: R - pw, w: pw, y: T + GAP, bottom: left.y - GAP };
     }
+    // ---- the English words under the buttons: as large as fits the narrowest button of each kind ----
+    lay.ordWords = o.ordWords || ORD_WORDS;
+    lay.en = {
+      util: lay.util.length && !o.spectate ? enFit([...UTIL_WORDS.slice(0, nUtil === 3 ? 2 : 4), ...UTIL_EXTRA], Math.min(...lay.util.map((b) => b.w)) - EN_STYLE.util.pad, EN_UTIL, EN_STYLE.util) : EN_UTIL,
+      ord: lay.ord.length ? enFit(lay.ordWords, Math.min(...lay.ord.map((b) => b.w)) - EN_STYLE.ord.pad, small ? EN_ORD : EN_ORD_BIG, EN_STYLE.ord) : EN_ORD,
+    };
     lay.rotateHint = box(W / 2 - Math.min(150, (W - 20) / 2), T + 40, Math.min(300, W - 20), 26);
     lay.arrangement = { util: ua, cols, chips: ca, scale };
     lay.ok = !!((lay.map || noMap) && lay.recentre && checkLayout(lay).length === 0);
@@ -194,7 +233,7 @@ export function controls(lay) {
   const out = [];
   lay.ord.forEach((b, i) => out.push({ name: `order ${i + 1}`, b, tap: true }));
   lay.chips.forEach((b, i) => out.push({ name: i ? `army badge ${i}` : 'All badge', b, tap: true }));
-  lay.util.forEach((b, i) => out.push({ name: (lay.spectate ? ['speed'] : ['draw', 'duel', 'speed', 'withdraw'])[i] || `util ${i}`, b, tap: true }));
+  lay.util.forEach((b, i) => out.push({ name: (lay.spectate ? ['speed'] : ['manual', 'duel', 'speed', 'withdraw'])[i] || `util ${i}`, b, tap: true }));
   if (lay.musou) out.push({ name: 'musou', b: lay.musou, tap: true });
   if (lay.map) out.push({ name: 'minimap', b: lay.map, tap: false });
   if (lay.recentre) out.push({ name: 'auto camera', b: lay.recentre, tap: true });
@@ -217,6 +256,20 @@ export function checkLayout(lay) {
   for (let i = 0; i < all.length; i++)
     for (let j = i + 1; j < all.length; j++)
       if (overlaps(all[i].b, all[j].b, 3)) errs.push(`${all[i].name} touches ${all[j].name}`);
+  // the English under each button fits its button and is EN_MIN or more
+  if (lay.en) {
+    const words = { util: lay.spectate ? [] : [...UTIL_WORDS, ...UTIL_EXTRA], ord: lay.ordWords || ORD_WORDS };
+    for (const kind of ['util', 'ord']) {
+      const list = lay[kind];
+      if (!list.length || !words[kind].length) continue;
+      const room = Math.min(...list.map((b) => b.w)) - EN_STYLE[kind].pad;
+      if (lay.en[kind] < EN_MIN) errs.push(`${kind} button words are ${lay.en[kind]} px, under ${EN_MIN}`);
+      for (const w of words[kind].filter(Boolean)) {
+        if (kind === 'util' && w === 'Withdraw' && list.length < 4) continue;
+        if (enWidth(w, lay.en[kind], EN_STYLE[kind]) > room + 0.01) errs.push(`"${w}" at ${lay.en[kind]} px is wider than its ${Math.round(room)} px button`);
+      }
+    }
+  }
   const pc = lay.planCard;
   if (pc) {
     const card = box(pc.x, pc.y, pc.w, pc.bottom - pc.y);
@@ -300,6 +353,8 @@ export function applyBattleHUD(h, opts) {
   }
   const rot = h.querySelector('.rotate-hint');
   if (rot) { rot.style.top = px(lay.rotateHint.y); rot.style.bottom = 'auto'; }
+  // the English under the buttons, sized for this layout
+  if (lay.en) { h.style.setProperty('--en-ub', px(lay.en.util)); h.style.setProperty('--en-ord', px(lay.en.ord)); }
   h.classList.add('laid');
   h.classList.toggle('hud-fallback', !!lay.fallback);
   return lay;
