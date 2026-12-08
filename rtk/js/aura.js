@@ -202,3 +202,142 @@ export class AuraRing {
 
   dispose() { this.mesh.geometry.dispose(); this.mat.dispose(); this.mesh.parent?.remove(this.mesh); }
 }
+
+// What an officer's class shows round him beyond the ring on the ground.
+//  - Strategist: a bagua sigil turning at his feet and paper talismans circling his chest. Both grow brighter
+//    and faster as his gauge fills, so the other side can see the great spell coming and ride for him.
+//  - Ironclad: a ring of shield plates that rises round the edge of his aura while his Iron Wall stands.
+// Other classes carry nothing here (the Rider's streaks and the Commander's great banner live elsewhere).
+const TRIGRAMS = '乾兌離震巽坎艮坤';
+let SIGIL_TEX = null;
+function sigilTexture(font) {
+  if (SIGIL_TEX) return SIGIL_TEX;
+  const S = 512, c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d');
+  const C = S / 2;
+  if (g) {
+    g.strokeStyle = '#fff'; g.fillStyle = '#fff';
+    g.lineWidth = 6; g.beginPath(); g.arc(C, C, C * 0.94, 0, Math.PI * 2); g.stroke();
+    g.lineWidth = 3; g.beginPath(); g.arc(C, C, C * 0.62, 0, Math.PI * 2); g.stroke();
+    g.beginPath(); g.arc(C, C, C * 0.3, 0, Math.PI * 2); g.stroke();
+    // the eight trigrams between the rims, their bars and their names
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `bold ${Math.round(S * 0.07)}px ${font}`;
+    for (let i = 0; i < 8; i++) {
+      const a = i * Math.PI / 4;
+      g.save();
+      g.translate(C, C); g.rotate(a);
+      for (let b = 0; b < 3; b++) {
+        const y = -C * (0.42 + b * 0.055), bit = (i >> b) & 1;
+        if (bit) g.fillRect(-C * 0.09, y - 4, C * 0.18, 8);
+        else { g.fillRect(-C * 0.09, y - 4, C * 0.07, 8); g.fillRect(C * 0.02, y - 4, C * 0.07, 8); }
+      }
+      g.fillText(TRIGRAMS[i], 0, -C * 0.78);
+      g.restore();
+    }
+    // a taiji at the heart
+    g.beginPath(); g.arc(C, C, C * 0.2, -Math.PI / 2, Math.PI / 2); g.arc(C, C + C * 0.1, C * 0.1, Math.PI / 2, -Math.PI / 2, true); g.arc(C, C - C * 0.1, C * 0.1, Math.PI / 2, -Math.PI / 2); g.fill();
+  }
+  SIGIL_TEX = new THREE.CanvasTexture(c);
+  SIGIL_TEX.colorSpace = THREE.SRGBColorSpace;
+  return SIGIL_TEX;
+}
+
+let TALISMAN_TEX = null;
+function talismanTexture(font) {
+  if (TALISMAN_TEX) return TALISMAN_TEX;
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 160;
+  const g = c.getContext('2d');
+  if (g) {
+    g.fillStyle = '#f3e3b0'; g.fillRect(0, 0, 64, 160);
+    g.strokeStyle = '#a3241c'; g.lineWidth = 4; g.strokeRect(5, 5, 54, 150);
+    g.fillStyle = '#a3241c'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = `bold 40px ${font}`;
+    g.fillText('勅', 32, 46); g.fillText('令', 32, 108);
+  }
+  TALISMAN_TEX = new THREE.CanvasTexture(c);
+  TALISMAN_TEX.colorSpace = THREE.SRGBColorSpace;
+  return TALISMAN_TEX;
+}
+
+export class ClassKit {
+  constructor(cls, color, font = 'serif') {
+    this.cls = cls;
+    this.group = new THREE.Group();
+    this.group.visible = false;
+    this.col = new THREE.Color(color);
+    this.parts = [];
+    if (cls === 'mage') {
+      this.sigilMat = new THREE.MeshBasicMaterial({ map: sigilTexture(font), color: this.col.clone(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.4, toneMapped: false });
+      this.sigil = new THREE.Mesh(new THREE.PlaneGeometry(4.8, 4.8), this.sigilMat);
+      this.sigil.rotation.x = -Math.PI / 2;
+      this.sigil.position.y = 0.1;
+      this.sigil.renderOrder = 4;
+      this.sigil.frustumCulled = false;
+      this.group.add(this.sigil);
+      this.tMat = new THREE.MeshBasicMaterial({ map: talismanTexture(font), transparent: true, side: THREE.DoubleSide, depthWrite: false, toneMapped: false });
+      const geo = new THREE.PlaneGeometry(0.28, 0.7);
+      this.talismans = [];
+      for (let i = 0; i < 5; i++) {
+        const m = new THREE.Mesh(geo, this.tMat);
+        m.frustumCulled = false;
+        this.group.add(m);
+        this.talismans.push(m);
+      }
+      this.spin = 0;
+    } else if (cls === 'armor') {
+      const geo = new THREE.BoxGeometry(1.5, 2.2, 0.16);
+      this.wMat = new THREE.MeshStandardMaterial({ color: 0x8a96a3, metalness: 0.75, roughness: 0.35, emissive: this.col.clone(), emissiveIntensity: 0.35, transparent: true, opacity: 0 });
+      this.plates = [];
+      for (let i = 0; i < 24; i++) {
+        const m = new THREE.Mesh(geo, this.wMat);
+        m.frustumCulled = false;
+        this.group.add(m);
+        this.plates.push(m);
+      }
+      this.wall = 0;
+    }
+  }
+
+  // x, z: the officer; gauge: 0..1 of his musou; on: whether he lives and the field shows it;
+  // r: his aura radius (for the Ironclad's wall); wallOn: whether his Iron Wall stands
+  update(t, dt, x, z, gauge, on, r = 9, wallOn = false) {
+    this.group.visible = on;
+    if (!on) return;
+    if (this.cls === 'mage') {
+      const full = gauge >= 1;
+      this.spin += dt * (0.4 + gauge * 1.6);
+      this.sigil.position.set(x, 0.1, z);
+      this.sigil.rotation.z = -this.spin;
+      const s = 1 + gauge * 0.6 + (full ? Math.sin(t * 6) * 0.08 : 0);
+      this.sigil.scale.set(s, s, 1);
+      this.sigilMat.opacity = 0.25 + gauge * 0.55 + (full ? 0.2 + Math.sin(t * 6) * 0.15 : 0);
+      this.sigilMat.color.copy(this.col).multiplyScalar(1 + gauge * 0.8);
+      const n = this.talismans.length;
+      for (let i = 0; i < n; i++) {
+        const m = this.talismans[i], a = this.spin * 1.5 + i * Math.PI * 2 / n;
+        const R = 1.1 + gauge * 0.5;
+        m.position.set(x + Math.cos(a) * R, 1.3 + Math.sin(t * 2.2 + i) * 0.25 + gauge * 0.4, z + Math.sin(a) * R);
+        m.rotation.set(0, -a, Math.sin(t * 3 + i) * 0.3);
+      }
+    } else if (this.cls === 'armor') {
+      this.wall += ((wallOn ? 1 : 0) - this.wall) * Math.min(1, dt * 5);
+      this.wMat.opacity = this.wall * 0.92;
+      const n = this.plates.length;
+      for (let i = 0; i < n; i++) {
+        const m = this.plates[i], a = i * Math.PI * 2 / n + t * 0.05;
+        m.visible = this.wall > 0.02;
+        m.position.set(x + Math.cos(a) * r, (this.wall - 1) * 2.4 + 1.1, z + Math.sin(a) * r);
+        m.rotation.set(0, Math.PI / 2 - a, 0);
+      }
+    }
+  }
+
+  dispose() {
+    this.group.parent?.remove(this.group);
+    for (const c of this.group.children) c.geometry?.dispose();
+    this.sigilMat?.dispose(); this.tMat?.dispose(); this.wMat?.dispose();
+  }
+}

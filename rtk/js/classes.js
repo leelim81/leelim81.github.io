@@ -3,18 +3,27 @@
 // its own. The point is the choice they force: drive the line forward, or keep it back round a fragile officer
 // whose musou can turn the day, or send fast men round the enemy's line to cut down theirs.
 //
-//   騎 Rider      fast and even-handed. Aura: men inside move and strike harder at a run. Rides down Archers and
-//                 Strategists; blunted by the Ironclad.
-//   重 Ironclad   slow, very hard to kill. Aura: men inside take less harm and hold their nerve when flanked.
-//                 Breaks a Rider's charge; sorcery goes straight through his armour.
-//   弓 Archer     shoots from range and keeps his distance. Aura: men inside land more critical blows.
+//   騎 Rider      fastest officer, always mounted, and he leads: he rides out in front of his army. Lance Charge:
+//                 every few seconds he gallops straight through a line (or into a weak officer, one great blow).
+//                 Aura: men inside move faster and hit harder at a run. Musou: ghost riders sweep a long lane.
+//                 Rides down Archers and Strategists; an Ironclad's shield blunts him.
+//   重 Ironclad   slow, on foot behind a great tower shield, walking in his army's front rank. Shield Bash
+//                 throws the men in front of him flat; his shield turns arrows from in front, and his men turn
+//                 some too. Aura: men inside take less harm and keep their nerve when flanked, but move slower.
+//                 Musou: Iron Wall, a ring of shields and a quake in front. Breaks a Rider; sorcery goes through.
+//   弓 Archer     a bow, from the rear; keeps his distance. Every third shot is a Piercing Shot through a file
+//                 of men. Aura: men inside land more critical blows. Musou: four flights of fire arrows.
 //                 Outranges a Strategist; a Rider who reaches him wins.
-//   術 Strategist cannot fight at all and is fragile, but chants: his gauge fills far faster and his musou is a
-//                 great spell over a wide circle. Aura: enemies inside are slowed and hit softer (an Ironclad's men
-//                 most of all: sorcery goes through armour). Strikes are
-//                 his enemy: every blow he takes breaks the chant and costs gauge.
-//   帥 Commander  an ordinary fighter with the widest aura: men inside keep higher morale, recover it faster
-//                 and strike a little harder.
+//   術 Strategist on foot with a fan or staff, far behind; never strikes and is fragile. A bagua sigil turns at
+//                 his feet and talismans circle him, brighter as his gauge fills (it fills far faster), so both
+//                 sides can see the great spell coming. Aura: enemies inside are slowed and hit softer (an
+//                 Ironclad's men most of all). Every blow he takes breaks the chant and costs gauge.
+//   帥 Commander  an ordinary fighter in the middle of his men under a great banner, with the widest aura: men
+//                 inside keep higher morale and strike harder. Rally Call: when men round him waver or run, they
+//                 stand again. Musou: Royal Host, healing and a long boost to the whole side.
+//
+// Officers look the part in battle whatever their own look says (battleLook below): a Rider rides, an
+// Ironclad walks big behind his shield, an Archer holds a bow, a Strategist goes on foot with a fan or staff.
 //
 // Classes are not stored on the officers in js/data.js: CLASS_OF below names every officer of the Wei
 // chapters (and the other famous names), and classOf() works one out from the look and the numbers for anyone
@@ -23,37 +32,47 @@
 export const CLASSES = {
   rider: {
     id: 'rider', zh: '騎', name: 'Rider', color: '#f2a23a',
-    hp: 1, def: 1, speed: 1,
-    aura: { r: 11, zh: '疾', name: 'Swift', desc: 'Men inside move faster, and hit harder at a run' },
-    tip: 'Fast and balanced. Rides down Archers and Strategists.',
+    hp: 1, def: 0.95, speed: 1.12,
+    aura: { r: 11, zh: '疾', name: 'Swift', desc: 'Men inside move faster and hit harder at a run' },
+    tip: 'Fastest officer. Leads the charge and gallops through lines; runs down Archers and Strategists. Blunted by an Ironclad.',
+    move: { zh: '突', name: 'Lance Charge', desc: 'gallops straight through a line, or into a weak officer' },
+    musou: { zh: '千騎突', name: 'Thousand Riders', desc: 'a long gallop through their ranks with ghost riders at his side' },
     beats: ['archer', 'mage'],
   },
   armor: {
     id: 'armor', zh: '重', name: 'Ironclad', color: '#9fb3c8',
-    hp: 1.4, def: 1.22, speed: 0.78,
-    aura: { r: 9, zh: '堅', name: 'Steadfast', desc: 'Men inside take less harm and keep their nerve when flanked' },
-    tip: 'Slow and very hard to kill. Breaks a Rider\'s charge.',
+    hp: 1.15, def: 1.04, speed: 0.8,
+    aura: { r: 9, zh: '堅', name: 'Steadfast', desc: 'Men inside take less harm, stop arrows with their shields and keep their nerve when flanked' },
+    tip: 'On foot behind a great shield: slow, very hard to kill, turns arrows aside and breaks a Rider\'s charge. Sorcery goes straight through his armour.',
+    move: { zh: '盾撞', name: 'Shield Bash', desc: 'slams the shield forward and knocks the front rank flat' },
+    musou: { zh: '鐵壁', name: 'Iron Wall', desc: 'plants the shield: a quake in front of him and a wall of shields round his men' },
     beats: ['rider'],
   },
   archer: {
     id: 'archer', zh: '弓', name: 'Archer', color: '#7ad06a',
-    hp: 0.85, def: 0.92, speed: 1,
-    aura: { r: 15, zh: '鷹', name: 'Eagle Eye', desc: 'Men inside land more critical blows' },
-    tip: 'Shoots from afar and keeps out of reach. Outranges a Strategist.',
+    hp: 1, def: 0.95, speed: 1,
+    aura: { r: 17, zh: '鷹', name: 'Eagle Eye', desc: 'Men inside land more critical blows' },
+    tip: 'Shoots from far behind the line and steps back from anyone who closes. Outranges a Strategist; a Rider who reaches him wins.',
+    move: { zh: '貫', name: 'Piercing Shot', desc: 'every third shot flies through a whole file of men' },
+    musou: { zh: '火矢雨', name: 'Fire Rain', desc: 'four flights of burning arrows on the thickest knot of them' },
     beats: ['mage'],
   },
   mage: {
     id: 'mage', zh: '術', name: 'Strategist', color: '#b58cff',
-    hp: 0.62, def: 0.78, speed: 0.95,
+    hp: 0.8, def: 0.8, speed: 0.95,
     aura: { r: 14, zh: '咒', name: 'Hex', desc: 'Enemies inside move slower and strike softer' },
-    tip: 'Cannot fight and is fragile, but the musou is a great spell. Keep the Strategist safe.',
+    tip: 'Cannot fight at all and falls fast, but chants behind the line and his musou is a great spell over a wide circle. Every blow he takes breaks the chant.',
+    move: { zh: '結界', name: 'Ward', desc: 'throws back anyone who reaches him, then he runs' },
+    musou: { zh: '天罰', name: 'Wrath of Heaven', desc: 'lightning falls on a wide circle of the enemy' },
     beats: ['armor'],
   },
   commander: {
     id: 'commander', zh: '帥', name: 'Commander', color: '#ffd45a',
-    hp: 1, def: 1.05, speed: 1,
-    aura: { r: 17, zh: '旗', name: 'Banner', desc: 'Men inside keep higher morale and strike harder' },
-    tip: 'The widest aura. The men round the banner hold together.',
+    hp: 1.05, def: 1.05, speed: 1,
+    aura: { r: 18, zh: '旗', name: 'Banner', desc: 'Men inside keep higher morale, strike harder and break later' },
+    tip: 'Rides amid his men under a great banner with the widest aura, and calls them back to their feet. An ordinary fighter: no class is easy prey for him.',
+    move: { zh: '號令', name: 'Rally Call', desc: 'the banner sweeps: shaken men round it stand firm again' },
+    musou: { zh: '王師', name: 'Royal Host', desc: 'the banner is planted: every man round it is healed, steadied and fights harder' },
     beats: [],
   },
 };
@@ -106,12 +125,25 @@ export function classOf(g) {
 }
 export const classInfo = (g) => CLASSES[classOf(g)];
 
+// How each kind of officer looks on the battlefield, whatever he wears on the map: the silhouette tells the
+// class before the badge does. A Rider is always mounted; an Ironclad fights on foot behind a great shield
+// (added by the battle); an Archer carries a bow; a Strategist walks, fan or staff in hand; a Commander keeps
+// his own look and carries a great banner (added by the battle).
+export function battleLook(g, cls = classOf(g)) {
+  const L = { ...(g?.look || {}) };
+  if (cls === 'rider' && (!L.mount || L.mount === 'none')) { L.mount = 'horse'; L.horse ||= '#6b4423'; }
+  if (cls === 'armor') { if (L.mount !== 'elephant') L.mount = 'none'; if (L.body !== 'large' && L.body !== 'female') L.body = 'large'; }
+  if (cls === 'archer') L.weapon = 'bow';
+  if (cls === 'mage') { L.mount = 'none'; if (L.weapon !== 'staff' && L.weapon !== 'fan') L.weapon = 'fan'; }
+  return L;
+}
+
 // Officer against officer: the blow of class `a` on an officer of class `d`, against an even fight.
 const EDGE = {
-  rider: { archer: 1.35, mage: 1.5, armor: 0.72 },
-  armor: { rider: 1.25 },
-  archer: { mage: 1.4 },
-  mage: { armor: 1.5 }, // (a Strategist only ever strikes with his musou)
+  rider: { archer: 1.35, mage: 1.7, armor: 0.9 },
+  armor: { rider: 1.15 },
+  archer: { mage: 1.8 },
+  mage: { armor: 2.2 }, // (a Strategist only ever strikes with his musou)
 };
 export const classEdge = (a, d) => EDGE[a]?.[d] ?? 1;
 

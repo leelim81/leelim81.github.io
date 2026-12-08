@@ -495,6 +495,32 @@ export class CharRig {
   }
 
   idleClip() { return ['glaive', 'halberd', 'spear', 'staff'].includes(this.weaponKind) ? 'Melee_2H_Idle' : this.weaponKind === 'bow' ? 'Ranged_Bow_Idle' : 'Idle_A'; }
+  // Battle kit by officer class (see js/classes.js). An Ironclad carries a great tower shield on his left arm:
+  // a steel board taller than his body, rimmed in the class colour with a gilt boss, so he reads at a glance
+  // as the one who walks in front and takes the blows.
+  addKit(cls, color) {
+    const handL = this.bones.handslotl;
+    if (cls !== 'armor' || !handL || ['bow', 'twin', 'chakram'].includes(this.weaponKind)) return;
+    const g = new THREE.Group();
+    const steel = new THREE.MeshStandardMaterial({ color: 0x7d8792, metalness: 0.8, roughness: 0.35 });
+    const trim = new THREE.MeshStandardMaterial({ color: new THREE.Color(color), metalness: 0.5, roughness: 0.4, emissive: new THREE.Color(color), emissiveIntensity: 0.25 });
+    const gold = new THREE.MeshStandardMaterial({ color: 0xc9a14a, metalness: 0.9, roughness: 0.3 });
+    const face = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.15, 0.05), steel);
+    const rim = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.23, 0.035), trim);
+    rim.position.z = -0.02;
+    const band = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.08, 0.06), trim);
+    band.position.set(0, 0.32, 0.01);
+    const band2 = band.clone(); band2.position.y = -0.32;
+    const boss = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), gold);
+    boss.rotation.x = Math.PI / 2;
+    boss.position.z = 0.03;
+    g.add(face, rim, band, band2, boss);
+    g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+    g.position.set(0, -0.12, 0.08);
+    handL.add(g);
+    this.kitShield = g;
+  }
+
   attackClip() {
     const k = this.weaponKind;
     if (k === 'spear') return 'Melee_2H_Attack_Stab';

@@ -10,8 +10,8 @@ import { TROOPS, mult, genStats, LINES, defaultLine } from './troops.js';
 export { genStats };
 import { skyMaterial, TIMES, grassTexture, bannerTexture, BRUSH } from './textures.js';
 import { Audio } from './audio.js';
-import { HeroAura, AuraRing } from './aura.js';
-import { CLASSES, classEdge, FRAGILE, classBadge } from './classes.js';
+import { HeroAura, AuraRing, ClassKit } from './aura.js';
+import { CLASSES, classEdge, FRAGILE, classBadge, battleLook } from './classes.js';
 import { SUPERS, hitStop, launch, aimSpecial, specialAim, strikeSpot, shockDome, crescentWave, dragonSpirit, roarRing, FIELD_X as FX_X, FIELD_Z as FX_Z } from './supers.js';
 import { form, formMult, slots, defaultForm, scoutAccuracy } from './formations.js';
 import { line as banterLine, duelStyle } from './banter.js';
@@ -119,18 +119,26 @@ const BURST_R = [6, 11];
 const TIDE_ROUT = 0.4, TIDE_T = 4;
 // Officer classes (js/classes.js): what each aura does for the men inside it, and how each kind of officer fights.
 const AURA = {
-  rider: { speed: 1.15, atk: 1.08, mom: 1.6 }, // move faster, hit harder, gather a charge's momentum sooner
-  armor: { taken: 0.85, flank: 0.5 }, // take less harm, and lose half the nerve to blows from the side or behind
-  archer: { crit: 0.2, critX: 1.8 }, // a fifth of their blows land as critical hits
-  mage: { slow: 0.75, weak: 0.88, slowIron: 0.62, weakIron: 0.8 }, // (on the enemy) slowed, and their blows softened; an Ironclad's men most of all
-  commander: { atk: 1.08, taken: 0.94, regen: 0.04, cap: 0.1, rout: 0.08 }, // steadier, recover faster, break later
+  rider: { speed: 1.18, atk: 1.1, mom: 1.8 }, // move faster, hit harder, gather a charge's momentum sooner
+  armor: { taken: 0.86, flank: 0.4, block: 0.25, speed: 0.92 }, // take less harm, turn a quarter of the arrows on their shields, lose little nerve to a flank; they keep a slower, locked step
+  archer: { crit: 0.33, critX: 1.8 }, // a third of their blows land as critical hits
+  mage: { slow: 0.66, weak: 0.78, slowIron: 0.55, weakIron: 0.65 }, // (on the enemy) slowed, and their blows softened; an Ironclad's men most of all
+  commander: { atk: 1.06, taken: 0.95, regen: 0.05, cap: 0.12, rout: 0.1 }, // steadier, recover faster, break later
 };
-const MAGE_CHANT = 1.5; // a Strategist's gauge fills this much faster with time
+// Each class's own way of fighting (its technique, js/classes.js `move`):
+const LANCE_CD = 7, LANCE_MIN = 5, LANCE_MAX = 16, LANCE_DMG = 0.7, LANCE_GEN = 1.5; // a Rider's Lance Charge: when, how far, how hard on men and on an officer
+const BASH_CD = 6, BASH_R = 4.4, BASH_ARC = 0.35, BASH_STUN = 1.3; // an Ironclad's Shield Bash: how often, how far, how wide (cos of the half angle), how long they lie
+const SHIELD_BLOCK = 0.4; // arrows an Ironclad turns on his own shield (from in front)
+const PIERCE_EVERY = 3, PIERCE_MEN = 5, PIERCE_POW = 2, PIERCE_W = 0.9; // an Archer's Piercing Shot: every third shot, through so many men
+const RALLY_CD = 20, RALLY_MORALE = 1.0; // a Commander's Rally Call: how often, and the nerve it gives back
+// a '#rrggbb' class colour as an [r, g, b] list for the particle effects, brightened by k
+const hex3 = (c, k = 1) => { const n = parseInt(String(c).slice(1), 16); return [((n >> 16) & 255) / 255 * k, ((n >> 8) & 255) / 255 * k, (n & 255) / 255 * k]; };
+const MAGE_CHANT = 3; // a Strategist's gauge fills this much faster with time
 const MAGE_BACK = 14, ARCHER_BACK = 9; // how far behind his own men each of them stands
 const MAGE_FLEE = 7, ARCHER_KITE = 4.5; // how close a foe comes before the one runs and the other steps back
-const ARCHER_RANGE = 22, ARCHER_CD = 1.3, ARCHER_POW = 0.75;
-const ARMOR_MOB = 0.7; // a crowd's blows wear an Ironclad down this much slower
-const SPELL_R = 15, SPELL_KILLS = [1.25, 1.9]; // a Strategist's great spell: its radius, and how many more it may cut down (more of an Ironclad's men: sorcery goes through armour)
+const ARCHER_RANGE = 22, ARCHER_CD = 1.1, ARCHER_POW = 0.9;
+const ARMOR_MOB = 0.85; // a crowd's blows wear an Ironclad down this much slower
+const SPELL_R = 15, SPELL_KILLS = [1.35, 2.6]; // a Strategist's great spell: its radius, and how many more it may cut down (more of an Ironclad's men: sorcery goes through armour)
 const CHANT_LOSS = [1.2, 5]; // gauge a Strategist loses to a soldier's blow and to an officer's
 const MUSOU_RATE = 0.5, MUSOU_KILL = 0.35; // how fast the gauge fills with time (scaled by INT) and with each foe cut down
 const CHARGE_SHOCK = 0.9; // extra damage of a mounted blow struck at full momentum (a quarter of it against braced fronts)
@@ -530,7 +538,7 @@ export class BattleScene {
     const home = army.corps.find((c) => c.own) || army.corps[0];
     const T = home.T, count = army.start;
     // general
-    const gm = buildGeneral(sd.gen, sd.fac, { scale: 1.2, aura: true });
+    const gm = this.buildOfficer(sd.gen, sd.fac, gs);
     this.scene.add(gm.root);
     army.heroAura = new HeroAura(auraColor(sd.gen, sd.fac));
     this.scene.add(army.heroAura.group);
@@ -563,9 +571,8 @@ export class BattleScene {
     const fmat = flagMaterial(0xffffff, bannerTexture(sd.fac, (sd.gen.zh || sd.gen.name)[0]));
     const gf = makeFlag(fmat, 1.3, 0.85);
     gm.rider.add(gf);
-    gf.position.set(-0.3, 2.4, -0.45);
-    gf.scale.setScalar(0.85);
     army.genFlag = gf;
+    this.sizeFlag(army);
     army.fmat = fmat;
     void T; void count;
     // with no army left, the officer alone is what the enemy faces
@@ -581,6 +588,32 @@ export class BattleScene {
     army.C = C;
     army.auraR = C.aura.r * (0.92 + army.gs.lead / 600);
     army.ring?.set(C.aura.zh, C.color, BRUSH);
+    // what marks the class on the field besides the officer himself: a Strategist's sigil and talismans, an
+    // Ironclad's wall of shields (his musou), a Commander's great banner
+    army.kit?.dispose();
+    army.kit = this.cfg.duelOnly ? null : new ClassKit(C.id, C.color, BRUSH);
+    if (army.kit) this.scene.add(army.kit.group);
+    this.sizeFlag(army);
+  }
+
+  // The banner on an officer's back: a Commander carries a great one, high over his men.
+  sizeFlag(army) {
+    const f = army.genFlag;
+    if (!f) return;
+    const big = army.cls === 'commander' && !this.cfg.duelOnly;
+    f.scale.setScalar(big ? 1.9 : 0.85);
+    f.position.set(-0.3, big ? 3.1 : 2.4, -0.45);
+  }
+
+  // The officer's figure on the field. Outside the duel-only screens his class decides the silhouette (a Rider on
+  // horseback, an Ironclad on foot behind a great shield, an Archer with his bow, a Strategist walking with fan
+  // or staff: js/classes.js battleLook), whatever he wears on the map.
+  buildOfficer(gen, fac, gs) {
+    const cls = CLASSES[gs.cls] ? gs.cls : 'rider';
+    if (this.cfg.duelOnly) return buildGeneral(gen, fac, { scale: 1.2, aura: true });
+    const gm = buildGeneral({ ...gen, look: battleLook(gen, cls) }, fac, { scale: 1.2, aura: true });
+    gm.addKit?.(cls, CLASSES[cls].color);
+    return gm;
   }
 
   // Each frame: which of the side's men stand inside their officer's aura (u.inA = his class), what share of each
@@ -800,6 +833,7 @@ export class BattleScene {
       freeGeo(a.G.gm.root);
       a.heroAura?.dispose();
       a.ring?.dispose();
+      a.kit?.dispose();
       this.scene.remove(a.aura);
       a.aura.geometry.dispose();
       a.aura.material.dispose();
@@ -956,7 +990,7 @@ export class BattleScene {
       msgs: h.querySelector('.bh-msgs'), stamp: h.querySelector('.bh-stamp'), duel: h.querySelector('.bh-duel'),
     };
     this.labels = this.armies.map((a) => {
-      const l = el('div', 'glabel', `<span>${esc(a.gen.name)}</span><i><b></b></i>`);
+      const l = el('div', 'glabel', `<div class="gn">${this.cfg.duelOnly ? '' : classBadge(a.gen)}<span>${esc(a.gen.name)}</span></div><i><b></b></i>`);
       l.style.setProperty('--fc', a.fac.color);
       h.appendChild(l);
       return l;
@@ -1853,8 +1887,10 @@ export class BattleScene {
     for (const a of this.armies) this.auraScan(a);
     for (const a of this.armies) {
       if (a.buff.t > 0) { a.buff.t -= dt; if (a.buff.t <= 0) { a.buff.atk = 1; a.buff.def = 1; } }
+      if (a.wallT > 0) a.wallT -= dt;
       if (this.mode === 'fight') a.musou = Math.min(100, a.musou + dt * (1.6 + a.gs.int / 40) * MUSOU_RATE * (a.cls === 'mage' ? MAGE_CHANT : 1));
       if (a.ai && this.mode === 'fight') this.aiThink(a, dt);
+      if (a.cls === 'commander' && this.mode === 'fight') this.rallyCall(a, dt);
       for (const c of a.corps) this.updateCorps(c, dt);
       for (const c of a.corps) {
         let n = 0;
@@ -2527,7 +2563,7 @@ export class BattleScene {
     if (u.jeering) { u.jeering = false; u.cheer = false; }
     let gx, gz, engage = false, post = null;
     const t = u.target;
-    let spd = u.speed * (c.order === 'charge' ? 1.15 : 1) * (c.order === 'retreat' ? 0.9 : 1) * Math.min(1, c.morale) * c.F.speed * (u.inA === 'rider' ? AURA.rider.speed : 1) * (u.hexed ? (c.army.cls === 'armor' ? AURA.mage.slowIron : AURA.mage.slow) : 1);
+    let spd = u.speed * (c.order === 'charge' ? 1.15 : 1) * (c.order === 'retreat' ? 0.9 : 1) * Math.min(1, c.morale) * c.F.speed * (u.inA === 'rider' ? AURA.rider.speed : u.inA === 'armor' ? AURA.armor.speed : 1) * (u.hexed ? (c.army.cls === 'armor' ? AURA.mage.slowIron : AURA.mage.slow) : 1);
     if (routing) {
       // broken: run for their own lines, backs to the enemy
       gx = u.x - c.dir * 30; gz = u.z + (u.z >= c.foe.cz ? 6 : -6);
@@ -2801,13 +2837,15 @@ export class BattleScene {
     cur.hp = army.G.hp;
     const nxt = T[idx];
     const old = army.G.gm;
-    const gm = buildGeneral(nxt.gen, army.fac, { scale: 1.2, aura: true });
+    const gm = this.buildOfficer(nxt.gen, army.fac, nxt.gs);
     army.heroAura?.setColor(auraColor(nxt.gen, army.fac));
     gm.root.position.copy(old.root.position);
     this.scene.remove(old.root);
     this.scene.add(gm.root);
     gm.rider.add(army.genFlag);
     freeRig(old.root); // after the banner has changed hands
+    army.G.speed = (gm.mounted ? (gm.mount.kind === 'elephant' ? 5.5 : 8.5) : 5.6) * nxt.gs.speed;
+    army.G.rad = gm.mounted ? 1.0 : 0.6;
     army.G.gm = gm;
     army.G.gen = nxt.gen;
     army.gen = nxt.gen;
@@ -2820,6 +2858,8 @@ export class BattleScene {
     side.querySelector('.bh-por').style.backgroundImage = `url(${portrait(nxt.gen, army.fac)})`;
     side.querySelector('.bh-name').innerHTML = `${classBadge(nxt.gen)}<span class="zh">${esc(nxt.gen.zh || '')}</span> ${esc(nxt.gen.name)} <small>Lv${nxt.gs.lv}</small>`;
     this.labels[army.side].querySelector('span').textContent = nxt.gen.name;
+    const gb = this.labels[army.side].querySelector('.cls');
+    if (gb) gb.outerHTML = classBadge(nxt.gen);
     this.msg(`${esc(nxt.gen.name)} rides in!`, 'good');
     this.fx.ring(army.G.x, army.G.z, 1, 6, army.fac.color, 0.6);
     Audio.sfx('horse');
@@ -2899,27 +2939,41 @@ export class BattleScene {
     const e = a.enemy;
     const lone = a.alive === 0;
     let gx, gz, engage = false;
+    G.lanceCd = (G.lanceCd ?? 3) - dt;
+    G.bashCd = (G.bashCd ?? 3) - dt;
     if (a.cls === 'mage' || a.cls === 'archer') [gx, gz, engage] = this.backPost(G, a, dt);
     else {
+      const rider = a.cls === 'rider' && G.gm.mounted;
       if (G.retarget <= 0 || (G.target && G.target.dead)) {
         G.retarget = 0.3;
         G.target = null;
         if (a.order === 'charge' || lone || e.alive === 0) G.target = e.G.dead ? null : e.G;
+        // a Rider marks a Strategist or an Archer anywhere near and rides for him
+        if (rider && !e.G.dead && FRAGILE.has(e.cls) && a.order !== 'retreat' && a.order !== 'hold' && Math.hypot(e.G.x - G.x, e.G.z - G.z) < 20) G.target = e.G;
         const near = this.nearestEnemy(G, e, a.order === 'retreat' ? 4 : 8);
         if (near && (!G.target || Math.hypot(near.x - G.x, near.z - G.z) < 3)) G.target = near;
       }
       if (G.target) {
         const t = G.target;
         const d = Math.hypot(t.x - G.x, t.z - G.z);
+        // a Rider's Lance Charge: from a few lengths off he gallops straight through them (or into their officer)
+        if (rider && this.mode === 'fight' && G.lanceCd <= 0 && d > LANCE_MIN && d < LANCE_MAX && a.order !== 'hold' && a.order !== 'retreat' && this.lanceCharge(G, a, t, d)) return;
         if (d < 2.4 + (t.rad || 0.5)) {
           engage = true;
           if (!(G.whirl > 0)) G.yaw = angleLerp(G.yaw, Math.atan2(t.x - G.x, t.z - G.z), Math.min(1, dt * 8));
-          if (G.cdT <= 0) this.generalAttack(G, a);
+          // an Ironclad's Shield Bash: with men packed in front of him he drives the shield into them
+          if (a.cls === 'armor' && this.mode === 'fight' && G.bashCd <= 0 && !G.gm.mounted && this.frontCount(G, e, BASH_R - 1) >= 3) this.shieldBash(G, a);
+          else if (G.cdT <= 0) this.generalAttack(G, a);
         } else { gx = t.x; gz = t.z; }
       } else {
-        // command position: with the rear ranks of the army he rides with
+        // command position, by class: a Rider leads the army out in front, an Ironclad walks in its front rank,
+        // a Commander rides in the middle of his men under the banner; anyone else with its rear ranks
         const h = a.home;
-        if (h.alive > 0 && (h.order === 'retreat' || h.order === 'hold')) { gx = h.anchorX + a.dir * 2; gz = h.anchorZ; }
+        const lead = h.order !== 'retreat' && h.order !== 'hold';
+        if (h.alive > 0 && !lead) { gx = h.anchorX + a.dir * 2; gz = h.anchorZ; }
+        else if (h.alive > 0 && a.cls === 'rider') { gx = h.cx + a.dir * (h.hd + 2.5); gz = h.cz; }
+        else if (h.alive > 0 && a.cls === 'armor') { gx = h.cx + a.dir * (h.hd * 0.8); gz = h.cz; }
+        else if (h.alive > 0 && a.cls === 'commander') { gx = h.cx; gz = h.cz; }
         else if (h.alive > 0) { gx = h.cx - a.dir * 6; gz = h.cz; }
         else { gx = e.G.x; gz = e.G.z; }
       }
@@ -2959,6 +3013,72 @@ export class BattleScene {
     G.chant = a.cls === 'mage' && v < 0.8 && this.mode === 'fight';
     if (!engage && v > 0.5) G.yaw = angleLerp(G.yaw, Math.atan2(G.vx, G.vz), Math.min(1, dt * 6));
     if (G.gm.mounted && v > 4 && Math.random() < dt * 4) this.fx.dust(G.x, G.z, 1);
+    // a Rider at the gallop trails streaks of his colour; an Ironclad's every step thuds
+    if (a.cls === 'rider' && v > 6 && Math.random() < dt * 10) { const c = a.C.color; this.fx.glowTrail(G.x - Math.sin(G.yaw) * 1.2 + rand(-0.4, 0.4), rand(0.8, 2), G.z - Math.cos(G.yaw) * 1.2 + rand(-0.4, 0.4), hex3(c, 1.4), 0.6); }
+    if (a.cls === 'armor' && !G.gm.mounted && v > 1) {
+      const step = Math.floor(G.walk / 1.6);
+      if (step !== G._step) { G._step = step; this.fx.dust(G.x, G.z, 1, undefined, 0.9); if (step % 2 === 0) Audio.sfx('step', this.ear(G.x, G.z, 0.35)); }
+    }
+  }
+
+  // Foes standing in front of an officer within r metres.
+  frontCount(G, e, r) {
+    const ax = Math.sin(G.yaw), az = Math.cos(G.yaw);
+    let n = 0;
+    this.grid.query(G.x, G.z, r + 1, (o) => {
+      if (o.side === G.side || o.dead || o.air) return;
+      const dx = o.x - G.x, dz = o.z - G.z, d = Math.hypot(dx, dz) || 1;
+      if (d <= r + (o.rad || 0.5) && (dx * ax + dz * az) / d > BASH_ARC) n++;
+    });
+    void e;
+    return n;
+  }
+
+  // A Rider's Lance Charge: he lowers the lance and gallops straight at them, through the ranks (or into
+  // their officer, whom he strikes once at full tilt), and out the far side. Returns false if the way is blocked.
+  lanceCharge(G, a, t, d) {
+    let ux = (t.x - G.x) / d, uz = (t.z - G.z) / d;
+    const len = Math.min(LANCE_MAX + 4, d + (t.isGen ? 1.5 : 6));
+    if (Math.abs(G.x + ux * len) > FX_X - 3 || Math.abs(G.z + uz * len) > FX_Z - 3) return false;
+    G.lanceCd = LANCE_CD * rand(0.9, 1.15);
+    G.dash = { t: 0, len, went: 0, ux, uz, hit: new Set(), col: new THREE.Color(a.C.color).multiplyScalar(1.5), lance: true, foe: t.isGen ? t : null };
+    G.yaw = Math.atan2(ux, uz);
+    G.atk = 0;
+    this.fx.streak(G.x, 1.8, G.z, G.x + ux * len, 1.8, G.z + uz * len, a.C.color, 1.1, 0.45);
+    this.fx.dust(G.x, G.z, 5, undefined, 1.5);
+    Audio.sfx('charge', this.ear(G.x, G.z, 0.7));
+    Audio.sfx('horse', this.ear(G.x, G.z, 0.6));
+    if (t.isGen && this.mode === 'fight') this.floatText(G, a.C.move.zh, 'tech');
+    return true;
+  }
+
+  // An Ironclad's Shield Bash: he drives the great shield into the men in front of him; they are thrown flat
+  // a few paces back and lie stunned, and the next rank has to come on afresh.
+  shieldBash(G, a) {
+    const gs = a.gs;
+    G.bashCd = BASH_CD * rand(0.9, 1.1);
+    G.cdT = 0.9; G.atk = 0;
+    const ax = Math.sin(G.yaw), az = Math.cos(G.yaw), col = new THREE.Color(a.C.color);
+    this.events.push({ t: 0.18, fn: () => {
+      if (G.dead || this.mode !== 'fight') return;
+      let n = 0;
+      this.grid.query(G.x, G.z, BASH_R + 1.5, (o) => {
+        if (o.side === a.side || o.dead || o.air || o.isGen) return;
+        const dx = o.x - G.x, dz = o.z - G.z, d = Math.hypot(dx, dz) || 1;
+        if (d > BASH_R + (o.rad || 0.5) || (dx * ax + dz * az) / d < BASH_ARC) return;
+        n++;
+        this.dealDamage(G, a, o, gs.atk * genVsTroop(gs.war) * WHIRL_DMG);
+        if (o.dead || o.c?.T.big) return;
+        o.stun = BASH_STUN; o.vx = (dx / d * 0.5 + ax * 0.8) * 9; o.vz = (dz / d * 0.5 + az * 0.8) * 9;
+      });
+      this.fx.slash(G.x + ax * 1.2, 1.1, G.z + az * 1.2, G.yaw, BASH_R, col.clone().multiplyScalar(1.8), Math.PI * 0.75, 0.3, 0);
+      this.fx.burst(G.x + ax * 1.4, 1.0, G.z + az * 1.4, ax, az, 16, [col.r * 1.6, col.g * 1.6, col.b * 1.6], 10, 0.6);
+      this.fx.dust(G.x + ax * 2, G.z + az * 2, 8, undefined, 1.8);
+      this.field.churn(G.x + ax * 1.5, G.z + az * 1.5, 1.6);
+      Audio.sfx('quake', this.ear(G.x, G.z, 0.5));
+      Audio.sfx('duelGuard', this.ear(G.x, G.z, 0.8));
+      if (n) Engine.addShake(0.25);
+    } });
   }
 
   // Where a Strategist or an Archer stands, and whom the Archer shoots: behind the army he rides with, out of
@@ -3032,6 +3152,15 @@ export class BattleScene {
       G.retarget = 0;
       return;
     }
+    if (a.cls === 'armor' && !G.gm.mounted) {
+      // an Ironclad does not whirl: he turns on the thickest of them and drives the shield in
+      let ux = 0, uz = 0;
+      for (const p of G.ring) { ux += p.u.x - G.x; uz += p.u.z - G.z; }
+      if (Math.hypot(ux, uz) > 0.5) G.yaw = Math.atan2(ux, uz);
+      this.shieldBash(G, a);
+      G.breakCd = Math.min(G.breakCd, BASH_CD);
+      return;
+    }
     if (G.gm.mounted && G.gm.mount?.kind !== 'elephant') {
       // out toward his own men if he has any; else straight through the ranks waiting on him; else the thin side
       let ux = 0, uz = 0;
@@ -3078,7 +3207,7 @@ export class BattleScene {
   // are ridden down or thrown aside; he comes out the far side and they have to turn and close with him again.
   rideThrough(G, a, dt) {
     const D = G.dash, gs = a.gs;
-    const sp = Math.max(13, G.speed * 1.7);
+    const sp = Math.max(D.lance ? 16 : 13, G.speed * (D.lance ? 2 : 1.7));
     const step = Math.min(sp * dt, D.len - D.went);
     G.x += D.ux * step; G.z += D.uz * step;
     D.went += step; D.t += dt;
@@ -3092,10 +3221,26 @@ export class BattleScene {
     this.grid.query(G.x, G.z, G.rad + 3, (o) => {
       if (o.side === a.side || o.dead || o.air) return;
       const dx = o.x - G.x, dz = o.z - G.z, d = Math.hypot(dx, dz) || 1;
-      if (o.isGen) { if (d < G.rad + o.rad + 0.8 && dx * D.ux + dz * D.uz > 0) stop = true; return; }
+      if (o.isGen) {
+        if (d < G.rad + o.rad + 0.8 && dx * D.ux + dz * D.uz > 0) {
+          stop = true;
+          // the lance at full tilt: one great blow on the officer he rode for
+          if (D.lance && !D.hit.has(o)) {
+            D.hit.add(o);
+            this.dealDamage(G, a, o, gs.vsGen * GEN_VS_GEN * LANCE_GEN);
+            this.fx.flash(o.x, 1.6, o.z, [1.6, 1.2, 0.6], 6, 0.16);
+            this.fx.sparks(o.x, 1.6, o.z, 22, [1.6, 1.1, 0.4], 10);
+            Engine.addShake(0.45);
+            hitStop(this, 0.08);
+            Audio.sfx('dPierce', this.ear(G.x, G.z, 0.9));
+            if (!o.gm?.mounted) { o.vx = D.ux * 7; o.vz = D.uz * 7; }
+          }
+        }
+        return;
+      }
       if (d > G.rad + o.rad + 0.55 || D.hit.has(o)) return;
       D.hit.add(o);
-      this.dealDamage(G, a, o, gs.atk * genVsTroop(gs.war) * TRAMPLE_DMG);
+      this.dealDamage(G, a, o, gs.atk * genVsTroop(gs.war) * (D.lance ? LANCE_DMG : TRAMPLE_DMG));
       if (o.c?.T.big) { stop = true; return; } // nobody rides through an elephant
       const side = dx * -D.uz + dz * D.ux >= 0 ? 1 : -1, v = rand(5, 8);
       o.air = true; o.y = Math.max(o.y || 0, 0.1); o.vy = rand(4, 7);
@@ -3125,6 +3270,7 @@ export class BattleScene {
       const t = G.target, d = Math.hypot(t.x - G.x, t.z - G.z);
       if (archer) G.cdT = ARCHER_CD * rand(0.9, 1.1);
       const pw = archer ? gs.atk * genVsTroop(gs.war) * ARCHER_POW : gs.atk;
+      if (archer && (G.shotN = (G.shotN || 0) + 1) % PIERCE_EVERY === 0) { this.piercingShot(G, a, t); return; }
       for (let i = 0; i < 3; i++) {
         // three shafts are one blow: against another officer they add up to what a blade would do (vsGen)
         this.proj.fire({ kind: 'arrow', side: a.side, src: G, target: t, x0: G.x, y0: 2.4, z0: G.z, x1: t.x + (t.vx || 0) * d / 30 + rand(-1, 1), y1: 1.2, z1: t.z + (t.vz || 0) * d / 30 + rand(-1, 1), t: -i * 0.08, dur: Math.max(0.4, d / 30), arc: 1 + d * 0.1, power: pw, vsGen: gs.vsGen * GEN_VS_GEN / 3 });
@@ -3164,6 +3310,69 @@ export class BattleScene {
     } });
   }
 
+  // An Archer's Piercing Shot: one heavy shaft loosed flat along a line, through up to PIERCE_MEN men (and
+  // their officer, if he stands in the file). It flies far past the man aimed at.
+  piercingShot(G, a, t) {
+    const gs = a.gs, e = a.enemy;
+    const d0 = Math.hypot(t.x - G.x, t.z - G.z) || 1, ux = (t.x - G.x) / d0, uz = (t.z - G.z) / d0;
+    const L = ARCHER_RANGE + 6;
+    const hit = [];
+    for (let s = 2; s <= L; s += 2) {
+      this.grid.query(G.x + ux * s, G.z + uz * s, 2, (o) => {
+        if (o.side === a.side || o.dead || hit.some((h) => h[1] === o)) return;
+        const dx = o.x - G.x, dz = o.z - G.z, along = dx * ux + dz * uz;
+        if (along < 0 || along > L) return;
+        if (Math.abs(dx * -uz + dz * ux) < PIERCE_W + (o.rad || 0.5) * 0.5) hit.push([along, o]);
+      });
+    }
+    hit.sort((p, q) => p[0] - q[0]);
+    const col = a.C.color, x1 = G.x + ux * L, z1 = G.z + uz * L;
+    this.fx.streak(G.x, 2.2, G.z, x1, 1.3, z1, col, 1.3, 0.4);
+    this.fx.flash(G.x + ux * 1.2, 2.2, G.z + uz * 1.2, hex3(col, 1.6), 3, 0.1);
+    Audio.sfx('arrow', this.ear(G.x, G.z, 1));
+    Audio.sfx('whoosh', this.ear(G.x, G.z, 0.7));
+    let men = 0;
+    for (const [along, o] of hit) {
+      if (!o.isGen && men >= PIERCE_MEN) continue;
+      if (!o.isGen) men++;
+      this.events.push({ t: along / 45, fn: () => {
+        if (o.dead || this.mode !== 'fight') return;
+        if (o.isGen) this.dealDamage(G, a, o, gs.vsGen * GEN_VS_GEN * 0.9);
+        else { this.dealDamage(G, a, o, gs.atk * genVsTroop(gs.war) * ARCHER_POW * PIERCE_POW); if (!o.dead && !o.c?.T.big) { o.stun = 0.35; o.vx = ux * 4; o.vz = uz * 4; } }
+        this.fx.sparks(o.x, 1.3, o.z, 5, hex3(col, 1.5), 5);
+      } });
+    }
+    if (men >= 3 && this.mode === 'fight' && this.time - (a._pierceMsg ?? -99) > 6) { a._pierceMsg = this.time; this.floatText(G, a.C.move.zh, 'tech'); }
+    void e;
+  }
+
+  // A Commander's Rally Call: when men round his banner waver or run, the banner sweeps and they stand again.
+  rallyCall(a, dt) {
+    const G = a.G;
+    if (G.dead) return;
+    a.rallyCd = (a.rallyCd ?? 8) - dt;
+    if (a.rallyCd > 0) return;
+    const R2 = (a.auraR * 1.05) ** 2;
+    const shaken = a.corps.filter((c) => c.alive >= 5 && (c.rout > 0 || c.morale < 0.85) && (c.cx - G.x) ** 2 + (c.cz - G.z) ** 2 < R2 * 1.6);
+    if (!shaken.length) { a.rallyCd = 1.5; return; }
+    a.rallyCd = RALLY_CD;
+    for (const c of shaken) {
+      if (c.rout > 0) this.endRout(c);
+      c.morale = Math.max(c.morale, RALLY_MORALE);
+      c.shockT = 0;
+      for (const u of c.units) if (!u.dead && (u.x - G.x) ** 2 + (u.z - G.z) ** 2 < R2) { u.cheer = true; this.events.push({ t: rand(0.6, 1.1), fn: () => { u.cheer = false; } }); }
+    }
+    G.cheer = true;
+    this.events.push({ t: 1.2, fn: () => { if (this.mode === 'fight') G.cheer = false; } });
+    const col = new THREE.Color(a.C.color);
+    this.fx.ring(G.x, G.z, 1, a.auraR, col, 0.9, 0.2, 3.2);
+    this.fx.ring(G.x, G.z, 0.5, a.auraR * 0.6, 0xffffff, 0.6, 0.25, 2);
+    this.fx.flash(G.x, 3.5, G.z, hex3(a.C.color, 1.4), 5, 0.2);
+    Audio.sfx('drum', this.ear(G.x, G.z, 0.9));
+    Audio.sfx('cheer', this.ear(G.x, G.z, 0.5));
+    if (this.mode === 'fight') { this.floatText(G, a.C.move.zh, 'tech'); if (a.side === 0 && this.time - (a._rallyMsg ?? -99) > 30) { a._rallyMsg = this.time; this.msg(`${esc(a.gen.name)} rallies the men round the banner!`, 'good'); } }
+  }
+
   onProjectileHit(p) {
     const a = this.armies?.[p.side];
     if (!a) return;
@@ -3191,6 +3400,21 @@ export class BattleScene {
         const d = Math.hypot(o.x - p.x1, o.z - p.z1);
         if (d < bd) { bd = d; t = o; }
       });
+    }
+    // an Ironclad's shield turns arrows: his own from in front, and a share of those that reach his men
+    if (t && p.kind === 'arrow' && e.cls === 'armor' && !e.G.dead) {
+      const fx = p.x1 - p.x0, fz = p.z1 - p.z0, fl = Math.hypot(fx, fz) || 1;
+      let block = 0;
+      if (t.isGen && !t.gm?.mounted) block = (fx * Math.sin(t.yaw) + fz * Math.cos(t.yaw)) / fl < -0.2 ? SHIELD_BLOCK : 0;
+      else if (!t.isGen && t.inA === 'armor') block = AURA.armor.block;
+      if (block && Math.random() < block) {
+        this.fx.sparks(t.x, 1.4, t.z, t.isGen ? 7 : 3, [1.3, 1.2, 1], 5);
+        if (t.isGen) {
+          Audio.sfx('clink', this.ear(t.x, t.z, 0.6));
+          if (this.mode === 'fight' && this.time - (t._blockMsg ?? -9) > 2.5) { t._blockMsg = this.time; this.floatText(t, '擋', 'tech'); }
+        } else if (Math.random() < 0.15) Audio.sfx('clink', this.ear(t.x, t.z, 0.35));
+        return;
+      }
     }
     if (t) {
       this.dealDamage(p.src, a, t, t.isGen && p.vsGen !== undefined ? p.vsGen : p.power ?? p.src.atkV ?? 6);
@@ -3418,41 +3642,92 @@ export class BattleScene {
         });
         return 2.6;
       }
-      case 'armor':
-        // an iron wall: the whole side takes far less harm for a while
-        a.buff.def = Math.max(a.buff.def, 1.35); a.buff.t = Math.max(a.buff.t, 10);
-        ev(0.2, () => { this.fx.ring(G.x, G.z, 1, a.auraR, col, 0.7, 0.2, 3); inAura((u) => { if (Math.random() < 0.25) this.fx.glowTrail(u.x, 1, u.z, [col.r, col.g, col.b], 0.7); }); Audio.sfx('gong', { vol: 0.5 }); });
-        return 0;
+      case 'armor': {
+        // Iron Wall: a ring of shields rises round his aura, the whole side takes far less harm for a while, and
+        // the ground in front of him heaves: everyone before him is thrown flat
+        a.buff.def = Math.max(a.buff.def, 1.45); a.buff.t = Math.max(a.buff.t, 10);
+        a.wallT = 10;
+        const ax = Math.sin(G.yaw), az = Math.cos(G.yaw), R = a.auraR;
+        const pw = gs.atk * genVsTroop(gs.war) * 0.6;
+        ev(0.15, () => { Audio.sfx('gong', { vol: 0.8 }); this.fx.ring(G.x, G.z, 1, R, col, 0.7, 0.2, 3); });
+        for (let w = 0; w < 3; w++) ev(0.35 + w * 0.22, () => {
+          const d0 = 2 + w * 3.2;
+          this.fx.ring(G.x + ax * d0, G.z + az * d0, 0.5, 3.8, col, 0.5, 0.2, 3);
+          this.fx.dust(G.x + ax * d0, G.z + az * d0, 10, undefined, 2.2);
+          this.field.churn(G.x + ax * d0, G.z + az * d0, 1.8);
+          Audio.sfx('quake', this.ear(G.x, G.z, 0.8));
+          Engine.addShake(0.4);
+          this.grid.query(G.x + ax * d0, G.z + az * d0, 4.5, (o) => {
+            if (o.side === a.side || o.dead || o.air || o.isGen) return;
+            const dx = o.x - G.x, dz = o.z - G.z, d = Math.hypot(dx, dz) || 1;
+            if ((dx * ax + dz * az) / d < 0.25 || d > d0 + 3.2) return;
+            this.dealDamage(G, a, o, pw, { special: true });
+            if (!o.dead && !o.c?.T.big) { o.stun = Math.max(o.stun || 0, 1.6); o.vx = dx / d * 6; o.vz = dz / d * 6; }
+          });
+        });
+        inAura((u) => { if (Math.random() < 0.25) this.fx.glowTrail(u.x, 1, u.z, [col.r, col.g, col.b], 0.7); });
+        return 1.1;
+      }
       case 'archer': {
-        // a storm of arrows over the thickest knot of them, three flights
-        const t = aimSpecial(this, a, 32, 8, 10);
+        // Fire Rain: four flights of burning arrows over the thickest knot of them, each landing in fire
+        const t = aimSpecial(this, a, 34, 9, 10);
         if (!t.found) return 0;
         const pw = gs.atk * genVsTroop(gs.war) * 0.55;
-        for (let w = 0; w < 3; w++) ev(0.25 + w * 0.4, () => {
+        this.focusCam(() => [t.x, t.z], 2.2, 1.1);
+        for (let w = 0; w < 4; w++) ev(0.25 + w * 0.38, () => {
           for (let k = 0; k < 16; k++) {
-            const ang = rand(0, Math.PI * 2), rr = Math.sqrt(Math.random()) * 8;
+            const ang = rand(0, Math.PI * 2), rr = Math.sqrt(Math.random()) * 9;
             const x1 = t.x + Math.cos(ang) * rr, z1 = t.z + Math.sin(ang) * rr, d = Math.hypot(x1 - G.x, z1 - G.z);
-            this.proj.fire({ kind: 'arrow', side: a.side, src: G, target: null, x0: G.x + rand(-2, 2), y0: 2.4, z0: G.z + rand(-2, 2), x1, y1: 0.9, z1, t: -rand(0, 0.25), dur: Math.max(0.5, d / 28), arc: 3 + d * 0.15, power: pw, vsGen: gs.vsGen * GEN_VS_GEN / 6 });
+            const dur = Math.max(0.5, d / 28);
+            this.proj.fire({ kind: 'arrow', side: a.side, src: G, target: null, x0: G.x + rand(-2, 2), y0: 2.4, z0: G.z + rand(-2, 2), x1, y1: 0.9, z1, t: -rand(0, 0.25), dur, arc: 3 + d * 0.15, power: pw, vsGen: gs.vsGen * GEN_VS_GEN / 6 });
+            if (k % 4 === 0) ev(dur + 0.1, () => this.fx.fireBurst(x1, z1, 0.5));
           }
           Audio.sfx('arrow', { vol: 0.9 });
+          if (w === 1) Audio.sfx('fire', this.ear(t.x, t.z, 0.8));
         });
-        return 1.6;
+        return 2.1;
       }
       case 'commander':
-        // rally round the banner: the men inside the aura stand fresh and fight harder
-        a.buff.atk = Math.max(a.buff.atk, 1.15); a.buff.t = Math.max(a.buff.t, 10);
+        // Royal Host: the banner is raised, a golden light falls on his men; those inside his aura stand fresh,
+        // the running ones turn back, and the whole side fights harder for a while
+        a.buff.atk = Math.max(a.buff.atk, 1.2); a.buff.t = Math.max(a.buff.t, 12);
+        a.rallyCd = 0.5;
         ev(0.2, () => {
-          for (const c of a.corps) if (c.alive > 0 && (c.auraK || 0) > 0.2 && !(c.rout > 0)) c.morale = Math.max(c.morale, 1 + AURA.commander.cap);
-          inAura((u) => { u.hp = Math.min(u.maxhp, u.hp + u.maxhp * 0.3); if (Math.random() < 0.2) this.fx.glowTrail(u.x, 1, u.z, [col.r, col.g, col.b], 0.6); });
-          this.fx.ring(G.x, G.z, 1, a.auraR, col, 0.8, 0.2, 3);
-          Audio.sfx('drum', { vol: 0.6 });
+          for (const c of a.corps) if (c.alive > 0 && (c.auraK || 0) > 0.15) { if (c.rout > 0 && c.alive >= 6) this.endRout(c); c.morale = Math.max(c.morale, 1 + AURA.commander.cap); c.shockT = 0; }
+          inAura((u) => { u.hp = Math.min(u.maxhp, u.hp + u.maxhp * 0.35); u.cheer = true; this.events.push({ t: rand(0.8, 1.4), fn: () => { u.cheer = false; } }); if (Math.random() < 0.25) this.fx.glowTrail(u.x, 1, u.z, [col.r, col.g, col.b], 0.7); });
+          this.fx.pillar(G.x, G.z, 22, 2.5, col, 0.9);
+          this.fx.ring(G.x, G.z, 1, a.auraR, col, 0.9, 0.2, 3.5);
+          this.fx.ring(G.x, G.z, 1, a.auraR * 0.6, 0xffffff, 0.7, 0.25, 2);
+          Audio.sfx('horn', { vol: 0.8 });
+          Audio.sfx('drum', { vol: 0.7 });
+          Audio.sfx('cheer', { vol: 0.6 });
         });
-        return 0;
-      case 'rider':
-        // the charge: every rider inside the aura at full momentum, and every man in it lifted
+        return 1.2;
+      case 'rider': {
+        // Thousand Riders: ghost horsemen in his colour sweep a long lane through their ranks beside him, and
+        // every rider in his aura is at full gallop
         a.buff.atk = Math.max(a.buff.atk, 1.1); a.buff.t = Math.max(a.buff.t, 8);
-        ev(0.2, () => { inAura((u) => { if (u.c.T.mount) u.mom = 1; }); this.fx.ring(G.x, G.z, 1, a.auraR, col, 0.6, 0.2, 3); });
-        return 0;
+        const t = aimSpecial(this, a, 26, 6, 10);
+        const near = this.nearestEnemy(G, e, 999);
+        const tx = t.found ? t.x : near ? near.x : G.x + a.dir * 12, tz = t.found ? t.z : near ? near.z : G.z;
+        const d0 = Math.hypot(tx - G.x, tz - G.z) || 1, ux = (tx - G.x) / d0, uz = (tz - G.z) / d0;
+        const L = Math.max(22, d0 + 10), x0 = G.x - ux * 2, z0 = G.z - uz * 2;
+        const once = new Map(), tD = gs.atk * genVsTroop(gs.war) * 1.6, gD = gs.vsGen * GEN_VS_GEN * 0.8;
+        Audio.sfx('horn', { vol: 0.7 });
+        ev(0.1, () => { inAura((u) => { if (u.c.T.mount) u.mom = 1; }); Audio.sfx('charge', { vol: 0.9 }); Audio.sfx('horse', { vol: 0.8 }); });
+        const N = 8;
+        for (let k = 1; k <= N; k++) ev(0.15 + k * 0.09, () => {
+          const f = k / N, cx = x0 + ux * L * f, cz = z0 + uz * L * f;
+          for (const off of [-2.6, 0, 2.6]) {
+            const px = cx - uz * off, pz = cz + ux * off;
+            this.fx.streak(px - ux * 4, 1.6, pz - uz * 4, px, 1.6, pz, C.color, 1.3, 0.35);
+            this.fx.dust(px, pz, 2, undefined, 1.4);
+          }
+          this.damageArea(a, cx, cz, 4.2, tD, gD, 1.2, cx - ux * 3, cz - uz * 3, once, 1, 0);
+          if (k % 3 === 0) Engine.addShake(0.35);
+        });
+        return 1.1;
+      }
     }
     return 0;
   }
@@ -5084,9 +5359,10 @@ export class BattleScene {
       a.aura.rotation.z += dt;
       // the class aura: the circle his men gain by standing in (brighter on the player's side, pulsing when the musou is full)
       const full = a.musou >= 100;
-      const rk = G.dead || this.mode === 'duel' || this.cfg.duelOnly ? 0 : (a.side === 0 ? 0.6 : 0.46) + (full ? 0.16 + Math.sin(t * 5) * 0.12 : 0);
+      const rk = G.dead || this.mode === 'duel' || this.cfg.duelOnly ? 0 : (a.side === 0 ? 0.74 : 0.58) + (full ? 0.16 + Math.sin(t * 5) * 0.12 : 0);
       a._rk = (a._rk ?? 0) + (rk - (a._rk ?? 0)) * Math.min(1, dt * 4);
       a.ring.update(G.x, G.z, a.auraR, a._rk, t * (a.cls === 'mage' ? -0.2 : 0.12));
+      a.kit?.update(t, dt, G.x, G.z, a.musou / 100, !G.dead && this.mode !== 'duel', a.auraR, a.wallT > 0);
       if (a.musou >= 100 && !G.dead && Math.random() < 0.5) this.fx.glowTrail(G.x + rand(-0.8, 0.8), rand(0.5, 3), G.z + rand(-0.8, 0.8), SPECIAL_COL[a.gen.special?.kind] || [1, 0.8, 0.3], 0.7);
       if (a.buff.t > 0 && Math.random() < 0.3) {
         const u = a.units[Math.floor(Math.random() * a.units.length)];
