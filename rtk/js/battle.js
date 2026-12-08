@@ -834,12 +834,12 @@ export class BattleScene {
   exit() {}
 
   // ---------------- HUD ----------------
-  /** Places every bottom control (orders, badges, minimap, auto camera, Manual, Duel, speed, Withdraw, Musou) so that
+  /** Places every bottom control (orders and Manual, badges, minimap, auto camera, Withdraw, speed, Duel, Musou) so that
    *  none overlap at this screen size. See js/hudlayout.js; tools/ui-check.mjs checks it at phone sizes. */
   layoutHUD() {
     if (!this.hud || !this.armies) return;
     this.hudLayout = applyBattleHUD(this.hud, {
-      nUtil: this.cfg.allowRetreat !== false ? 4 : 3, // Manual, Duel, speed (and Withdraw)
+      nUtil: this.cfg.allowRetreat !== false ? 3 : 2, // (Withdraw,) speed and Duel; Manual sits with the orders
       nCorps: this.armies[0].corps.length,
       ordWords: ORDERS.map((o) => o.name), // the English under the order buttons, sized to fit
       spectate: this.hud.classList.contains('spectate'),
@@ -873,11 +873,11 @@ export class BattleScene {
       </div>
       <div class="bh-orders">${this.armies[0].corps.length > 1 ? `<div class="bh-corps"><button class="cchip all" data-c="all"><b class="zh">全</b><span>All</span></button>${this.armies[0].corps.map((c, i) => `<button class="cchip" data-c="${i}" title="${LINES[c.line].name} line: ${c.T.name}"><b class="zh">${c.T.zh[0]}</b><span>${c.real}</span><em></em><u><i></i></u></button>`).join('')}</div>` : ''}<div class="ord-hint"></div>${ORDERS.map((o) => `<button class="ord" data-o="${o.id}"><span class="zh">${o.zh}</span><span class="en">${o.name}</span><em></em></button>`).join('')}</div>
       <button class="bh-musou" disabled><span class="zh">無雙</span><span class="lbl">MUSOU</span><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/></svg></button>
+      <button class="bh-manual" aria-pressed="false" aria-label="Manual: lead your armies by hand"><span class="zh">行軍</span><span class="en">Manual</span></button>
       <div class="bh-util">
-        <button class="ub draw" aria-pressed="false" aria-label="Manual: lead your armies by hand"><span class="zh">行軍</span><span class="en">Manual</span></button>
-        <button class="ub duel"><span class="zh">一騎討</span><span class="en">Duel</span><i class="dz"></i></button>
-        <button class="ub spd"><span class="zh">速</span><b>×1</b></button>
         ${this.cfg.allowRetreat !== false ? '<button class="ub wd"><span class="zh">撤退</span><span class="en">Withdraw</span></button>' : ''}
+        <button class="ub spd"><span class="zh">速</span><b>×1</b></button>
+        <button class="ub duel"><span class="zh">一騎討</span><span class="en">Duel</span><i class="dz"></i></button>
       </div>
       <div class="bh-msgs"></div>
       <canvas class="bh-map" width="200" height="112"></canvas>
@@ -927,7 +927,7 @@ export class BattleScene {
     h.querySelector('.bh-recentre').addEventListener('click', () => { Audio.sfx('click'); this.camAuto(); });
     h.querySelector('.bh-musou').addEventListener('click', () => this.pressMusou());
     h.querySelector('.duel').addEventListener('click', () => { this.endPlan(); if (this.duelReady(0)) this.toggleDraw(false, true); this.requestDuel(0); });
-    h.querySelector('.ub.draw').addEventListener('click', () => this.toggleDraw(!this.drawMode));
+    h.querySelector('.bh-manual').addEventListener('click', () => this.toggleDraw(!this.drawMode));
     h.querySelector('.spd').addEventListener('click', (e) => {
       this.speedUp = !this.speedUp;
       e.currentTarget.querySelector('b').textContent = this.speedUp ? '×2' : '×1';
@@ -1228,7 +1228,7 @@ export class BattleScene {
     const pause = on && this.manualPauses();
     this.hud.classList.toggle('drawing', on);
     this.hud.classList.toggle('manual-paused', pause);
-    const b = this.hud.querySelector('.ub.draw');
+    const b = this.hud.querySelector('.bh-manual');
     if (b) {
       b.classList.toggle('on', on);
       b.classList.toggle('done', pause);

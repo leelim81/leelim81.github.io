@@ -21,8 +21,13 @@ export const EN_MIN = 13; // the English under a battle button is never smaller 
 export const EN_UTIL = 15; // Manual, Duel, Withdraw (and Done): the size they get when they fit
 export const EN_ORD = 16; // Advance, Charge, Flank, Hold, Fall Back on a phone
 export const EN_ORD_BIG = 18; // the same where the order buttons are full size
-export const UTIL_WORDS = ['Manual', 'Duel', '', 'Withdraw'];
-export const UTIL_EXTRA = ['Done']; // the Manual button reads Done while a single-player battle is paused for it
+// The controls are grouped by what they do (owner's ask, 8 December 2026):
+//  - commands, bottom left: the five orders and 行軍 Manual (lead armies by hand) in the same grid, Manual last
+//  - fighting, bottom right: 無雙 Musou in the corner with 一騎討 Duel right beside it
+//  - the battle itself, above them on the right: 速 speed, then 撤退 Withdraw furthest from the fighting buttons
+// UTIL_WORDS is the side buttons in their order (index 0 is top or left): Withdraw (when allowed), speed, Duel.
+export const UTIL_WORDS = ['Withdraw', '', 'Duel'];
+export const MANUAL_WORDS = ['Manual', 'Done']; // the Manual button reads Done while a single-player battle is paused for it
 export const ORD_WORDS = ['Advance', 'Charge', 'Flank', 'Hold', 'Fall Back'];
 export const EN_STYLE = { util: { upper: true, track: 0.04, pad: 10 }, ord: { upper: false, track: 0.02, pad: 6 } };
 const EM = {
@@ -58,7 +63,8 @@ const bound = (list) => {
  * @param {{t:number,r:number,b:number,l:number}} [o.safe] safe-area insets
  * @param {number} [o.topBar] bottom edge of the portraits bar, measured on the page (estimated if not given)
  * @param {number} [o.nOrd] order buttons (5)
- * @param {number} [o.nUtil] Manual, Duel, speed and Withdraw: 4, or 3 when withdrawal is not allowed
+ * @param {number} [o.nUtil] Withdraw, speed and Duel: 3, or 2 when withdrawal is not allowed (Withdraw left out)
+ * @param {boolean} [o.manual] the Manual button, placed with the orders (default: yes, unless spectating)
  * @param {string[]} [o.ordWords] the English names of the orders (ORD_WORDS)
  * @param {number} [o.nCorps] armies on the player's side; above 1 adds a badge for each and one for All
  * @param {boolean} [o.spectate] a battle the player watches: no orders, Musou, Duel or Withdraw
@@ -69,7 +75,8 @@ export function layoutBattleHUD(o) {
   const portrait = H > W;
   const L = 10 + s.l, R = W - 12 - s.r, B = H - 10 - s.b;
   const T = Math.max(o.topBar ?? 0, s.t + (small ? 74 : 90)) + 6;
-  const nOrd = o.nOrd ?? 5, nUtil = o.spectate ? 1 : (o.nUtil ?? 4);
+  const nOrd = o.nOrd ?? 5, nUtil = o.spectate ? 1 : (o.nUtil ?? 3);
+  const hasManual = !o.spectate && o.manual !== false;
   const nChip = !o.spectate && (o.nCorps ?? 1) > 1 ? o.nCorps + 1 : 0;
   const ow = small ? 62 : 74, oh = small ? 58 : 70, mus = small ? 88 : 104, uw = small ? 80 : 92;
   const uColH = nUtil * MIN_TAP + (nUtil - 1) * 6;
@@ -100,7 +107,7 @@ export function layoutBattleHUD(o) {
   return firstFail;
 
   function attempt({ ua, cols, ca, scale, noMap }) {
-    const lay = { W, H, small, portrait, spectate: !!o.spectate, safe: s, top: T, ord: [], chips: [], util: [], musou: null, map: null, recentre: null, hint: null };
+    const lay = { W, H, small, portrait, spectate: !!o.spectate, safe: s, top: T, ord: [], manual: null, chips: [], util: [], musou: null, map: null, recentre: null, hint: null };
     const S = (v) => Math.max(MIN_TAP, Math.round(v * scale));
     const OW = Math.round(ow * (scale < 1 ? Math.max(scale, 0.86) : 1)), OH = Math.max(MIN_TAP, Math.round(oh * (scale < 1 ? Math.max(scale, 0.86) : 1)));
     // ---- right: Musou in the corner, the utility buttons beside it or stacked above it ----
@@ -139,7 +146,14 @@ export function layoutBattleHUD(o) {
       const rows = Math.ceil(nOrd / cols);
       const top = B - rows * OH - (rows - 1) * GAP;
       for (let i = 0; i < nOrd; i++) lay.ord.push(box(L + (i % cols) * (OW + GAP), top + Math.floor(i / cols) * (OH + GAP), OW, OH));
-      const g = bound(lay.ord);
+      // Manual goes with the orders: in the grid's free cell after the last order, or at the end of the last row
+      if (hasManual) {
+        const i = nOrd;
+        lay.manual = nOrd % cols
+          ? box(L + (i % cols) * (OW + GAP), top + Math.floor(i / cols) * (OH + GAP), OW, OH)
+          : box(L + cols * (OW + GAP), top + (Math.ceil(nOrd / cols) - 1) * (OH + GAP), OW, OH);
+      }
+      const g = bound([...lay.ord, ...(lay.manual ? [lay.manual] : [])]);
       leftTop = g.y; leftRight = g.x + g.w;
       if (nChip) {
         const cw = small ? 76 : 84, aw = 58, ch = MIN_TAP, cg = 6;
@@ -171,9 +185,9 @@ export function layoutBattleHUD(o) {
     // ---- the minimap: in the gap along the bottom, else over the right or the left group, else top right ----
     const mw = Math.round((small ? (portrait && W <= 560 ? 118 : 132) : 150) * scale);
     const mh = Math.round(mw * 0.56);
-    const fixed = [...lay.ord, ...lay.chips, ...lay.util, ...(lay.musou ? [lay.musou] : []), ...(lay.hint ? [lay.hint] : [])];
+    const fixed = [...lay.ord, ...(lay.manual ? [lay.manual] : []), ...lay.chips, ...lay.util, ...(lay.musou ? [lay.musou] : []), ...(lay.hint ? [lay.hint] : [])];
     const fits = (b, others) => b.x >= L - 0.5 && b.y >= T && b.x + b.w <= R + 0.5 && b.y + b.h <= B + 0.5 && others.every((q) => !overlaps(b, q, GAP - 0.5));
-    const gapL = (cols ? Math.max(...lay.ord.map((q) => q.x + q.w), ...lay.chips.filter((q) => q.y + q.h > B - mh).map((q) => q.x + q.w)) : L - 16) + 16;
+    const gapL = (cols ? Math.max(...lay.ord.map((q) => q.x + q.w), ...(lay.manual ? [lay.manual.x + lay.manual.w] : []), ...lay.chips.filter((q) => q.y + q.h > B - mh).map((q) => q.x + q.w)) : L - 16) + 16;
     const mapC = [
       o.spectate ? box(L, B - mh, mw, mh) : null,
       box(gapL, B - mh, mw, mh),
@@ -205,6 +219,7 @@ export function layoutBattleHUD(o) {
     }
     // ---- the plan card: down the right in landscape, across the bottom in portrait, clear of the orders ----
     const pw = small ? 248 : 262;
+    // (Manual hides while a plan is open, so the card may lie over it)
     const left = lay.ord.length ? bound([...lay.ord, ...lay.chips]) : null;
     if (portrait && W <= 560) {
       const bot = (left ? left.y : B) - GAP;
@@ -218,8 +233,8 @@ export function layoutBattleHUD(o) {
     // ---- the English words under the buttons: as large as fits the narrowest button of each kind ----
     lay.ordWords = o.ordWords || ORD_WORDS;
     lay.en = {
-      util: lay.util.length && !o.spectate ? enFit([...UTIL_WORDS.slice(0, nUtil === 3 ? 2 : 4), ...UTIL_EXTRA], Math.min(...lay.util.map((b) => b.w)) - EN_STYLE.util.pad, EN_UTIL, EN_STYLE.util) : EN_UTIL,
-      ord: lay.ord.length ? enFit(lay.ordWords, Math.min(...lay.ord.map((b) => b.w)) - EN_STYLE.ord.pad, small ? EN_ORD : EN_ORD_BIG, EN_STYLE.ord) : EN_ORD,
+      util: lay.util.length && !o.spectate ? enFit(UTIL_WORDS.slice(3 - nUtil), Math.min(...lay.util.map((b) => b.w)) - EN_STYLE.util.pad, EN_UTIL, EN_STYLE.util) : EN_UTIL,
+      ord: lay.ord.length ? enFit([...lay.ordWords, ...(lay.manual ? MANUAL_WORDS : [])], Math.min(...lay.ord.map((b) => b.w)) - EN_STYLE.ord.pad, small ? EN_ORD : EN_ORD_BIG, EN_STYLE.ord) : EN_ORD,
     };
     lay.rotateHint = box(W / 2 - Math.min(150, (W - 20) / 2), T + 40, Math.min(300, W - 20), 26);
     lay.arrangement = { util: ua, cols, chips: ca, scale };
@@ -232,8 +247,9 @@ export function layoutBattleHUD(o) {
 export function controls(lay) {
   const out = [];
   lay.ord.forEach((b, i) => out.push({ name: `order ${i + 1}`, b, tap: true }));
+  if (lay.manual) out.push({ name: 'manual', b: lay.manual, tap: true });
   lay.chips.forEach((b, i) => out.push({ name: i ? `army badge ${i}` : 'All badge', b, tap: true }));
-  lay.util.forEach((b, i) => out.push({ name: (lay.spectate ? ['speed'] : ['manual', 'duel', 'speed', 'withdraw'])[i] || `util ${i}`, b, tap: true }));
+  lay.util.forEach((b, i) => out.push({ name: (lay.spectate ? ['speed'] : ['withdraw', 'speed', 'duel'].slice(3 - lay.util.length))[i] || `util ${i}`, b, tap: true }));
   if (lay.musou) out.push({ name: 'musou', b: lay.musou, tap: true });
   if (lay.map) out.push({ name: 'minimap', b: lay.map, tap: false });
   if (lay.recentre) out.push({ name: 'auto camera', b: lay.recentre, tap: true });
@@ -258,14 +274,13 @@ export function checkLayout(lay) {
       if (overlaps(all[i].b, all[j].b, 3)) errs.push(`${all[i].name} touches ${all[j].name}`);
   // the English under each button fits its button and is EN_MIN or more
   if (lay.en) {
-    const words = { util: lay.spectate ? [] : [...UTIL_WORDS, ...UTIL_EXTRA], ord: lay.ordWords || ORD_WORDS };
+    const words = { util: lay.spectate ? [] : UTIL_WORDS.slice(3 - lay.util.length), ord: [...(lay.ordWords || ORD_WORDS), ...(lay.manual ? MANUAL_WORDS : [])] };
     for (const kind of ['util', 'ord']) {
-      const list = lay[kind];
+      const list = kind === 'ord' && lay.manual ? [...lay.ord, lay.manual] : lay[kind];
       if (!list.length || !words[kind].length) continue;
       const room = Math.min(...list.map((b) => b.w)) - EN_STYLE[kind].pad;
       if (lay.en[kind] < EN_MIN) errs.push(`${kind} button words are ${lay.en[kind]} px, under ${EN_MIN}`);
       for (const w of words[kind].filter(Boolean)) {
-        if (kind === 'util' && w === 'Withdraw' && list.length < 4) continue;
         if (enWidth(w, lay.en[kind], EN_STYLE[kind]) > room + 0.01) errs.push(`"${w}" at ${lay.en[kind]} px is wider than its ${Math.round(room)} px button`);
       }
     }
@@ -274,7 +289,7 @@ export function checkLayout(lay) {
   if (pc) {
     const card = box(pc.x, pc.y, pc.w, pc.bottom - pc.y);
     if (card.h < 120) errs.push('the plan card has under 120 px');
-    for (const c of all.filter((q) => /^order \d/.test(q.name) || q.name.includes('badge')))
+    for (const c of all.filter((q) => /^order \d/.test(q.name) || q.name.includes('badge'))) // Manual hides while planning
       if (overlaps(card, c.b)) errs.push(`the plan card covers ${c.name}`);
   }
   return errs;
@@ -337,6 +352,8 @@ export function applyBattleHUD(h, opts) {
   const ubs = [...h.querySelectorAll('.bh-util .ub')].filter((n) => !(lay.spectate && !n.classList.contains('spd')));
   ubs.forEach((n, i) => { put(n, lay.util[i]); n.style.position = 'absolute'; n.style.minWidth = '0'; });
   put(h.querySelector('.bh-musou'), lay.musou);
+  const man = h.querySelector('.bh-manual');
+  if (man) { put(man, lay.manual); man.style.display = lay.manual ? '' : 'none'; }
   const mapEl = h.querySelector('.bh-map');
   put(mapEl, lay.map);
   if (mapEl) mapEl.style.visibility = lay.map ? '' : 'hidden';
