@@ -12,7 +12,7 @@ import { speakerOf, chapterCard, choiceCard, teaserCard, showLantern, annalsScre
 const HULAO = REG.wei_01_hulao;
 const PUYANG = REG.wei_02_puyang;
 import { TROOPS, advantageText, LINES } from './troops.js';
-import { FORMATIONS, FORM_IDS, formAdvantage, scoutAccuracy, scoutReport, historyDepth } from './formations.js';
+import { FORMATIONS, FORM_IDS, FORM_FX, formAdvantage, scoutAccuracy, scoutReport, historyDepth } from './formations.js';
 import { portrait, prewarm } from './portraits.js';
 import { affairLine, inviteLine } from './affairs.js';
 import { repTitle, captiveLine, warnLine, oddsWord, lordLine, desertLine, betrayLine, battleMood, intercedeLine, afterPleaLine, counselLine } from './court.js';
@@ -231,14 +231,14 @@ export class App {
     Audio.ambience('map');
     const has = Game.hasSave();
     const t = el('div', 'title', `
-      <div class="logo"><div class="zh">三國天下</div><div class="en">RTK FORCE</div><div class="sub">Chronicle · Chapter 1 · The Coalition at Hulao Gate</div></div>
+      <div class="logo"><div class="zh">三國天下</div><div class="en">RTK FORCE</div><div class="sub">Chronicle of the Three Kingdoms</div></div>
       <div class="menu">
         <button class="btn primary" data-a="new"><span class="zh">戰</span>Chronicle</button>
         ${has ? '<button class="btn" data-a="cont"><span class="zh">續</span>Continue</button>' : ''}
         <button class="btn ghost" data-a="set"><span class="zh">設</span>Settings</button>
         <button class="btn ghost" data-a="credits"><span class="zh">謝</span>Credits</button>
       </div>
-      <div class="foot">Vertical slice · Best in landscape · Tap and drag to command</div>`);
+      <div class="foot">Best in landscape</div>`);
     t.style.pointerEvents = 'none';
     t.querySelectorAll('.btn').forEach((b) => b.addEventListener('click', () => {
       Audio.sfx('confirm');
@@ -657,13 +657,13 @@ export class App {
         <span class="role" title="${esc(R.desc)}"><b class="zh">${R.zh}</b>${esc(R.name)}</span>
         <span class="yd"><b class="zh">金</b>${y.cut ? '0' : '+' + y.gold}<small>Markets ${pips(cs.market, 5)}</small></span>
         <span class="yd"><b class="zh">糧</b>${y.cut ? '0' : '+' + y.food}<small>Farms ${pips(cs.farm, 5)}</small></span>
-        <span class="yd"><b class="zh">兵</b>${y.cut ? '0' : '+' + Math.round(y.recruit * 100)}%<small>Troops back / week</small></span>
-        ${y.cut ? '<span class="tag bad"><b class="zh">孤</b> Cut off: no supply, garrison dwindles 10% a week</span>' : `<small class="rd">${esc(R.desc)}${mine ? '' : cs.owner && !game.friendly(cs.owner, game.s.player) ? ' Take it and this is yours each week.' : ''}</small>`}
+        <span class="yd" title="Troops back each week"><b class="zh">兵</b>${y.cut ? '0' : '+' + Math.round(y.recruit * 100)}%<small>Refill</small></span>
+        ${y.cut ? '<span class="tag bad"><b class="zh">孤</b> Cut off: −10% men a week</span>' : ''}
       </div>`;
     const sh = el('div', 'panel sheet', `
       <div class="hd"><span class="seal" style="--fc:${F.color}">${cs.owner ? F.zh : '空'}</span>
         <div class="tt"><div class="a"><span class="zh">${esc(c.zh)}</span>${esc(c.name)} ${isCap ? '<span class="tag even">Capital</span>' : ''}${c.kind === 'gate' ? '<span class="tag">Fortress</span>' : ''}</div>
-        <div class="b">${cs.owner ? esc(F.title || F.name) : 'Unclaimed'} · Walls <span class="fort">${'★'.repeat(cs.fort)}${'☆'.repeat(5 - cs.fort)}</span> · Roads to ${ADJ[id].map((n) => esc(CITY[n].name)).join(', ')}</div></div>
+        <div class="b">${cs.owner ? esc(F.title || F.name) : 'Unclaimed'} · Walls <span class="fort">${'★'.repeat(cs.fort)}${'☆'.repeat(5 - cs.fort)}</span></div></div>
         <button class="x" aria-label="Close">${SVG.x}</button></div>
       ${cinfo}
       <div class="olist scroll"></div>
@@ -691,9 +691,9 @@ export class App {
     } else if (!mine) {
       const adjMine = ADJ[id].filter((n) => game.s.cities[n].owner === game.s.player && game.gensIn(n).length && game.roadOpen(n, id, game.s.player));
       const barred = ADJ[id].filter((n) => !game.roadOpen(n, id, game.s.player));
-      if (game.friendly(cs.owner, game.s.player)) acts.innerHTML = `<span class="note">Allied camp of the Coalition. Your officers cannot garrison here.</span>`;
-      else if (adjMine.length) acts.innerHTML = `<span class="note">Attack from ${adjMine.map((n) => esc(CITY[n].name)).join(' or ')}: open that city, select officers, then March here.</span>`;
-      if (barred.length && !game.friendly(cs.owner, game.s.player)) acts.innerHTML += `<span class="note" style="color:#ffc46a">The road${barred.length > 1 ? 's' : ''} from ${barred.map((n) => esc(CITY[n].name)).join(' and ')} ${barred.length > 1 ? 'are' : 'is'} barred for now.</span>`;
+      if (game.friendly(cs.owner, game.s.player)) acts.innerHTML = `<span class="note">Allied camp: your officers cannot stay here.</span>`;
+      else if (adjMine.length) acts.innerHTML = `<span class="note">Attack from ${adjMine.map((n) => esc(CITY[n].name)).join(' or ')}.</span>`;
+      if (barred.length && !game.friendly(cs.owner, game.s.player)) acts.innerHTML += `<span class="note" style="color:#ffc46a">The road${barred.length > 1 ? 's' : ''} from ${barred.map((n) => esc(CITY[n].name)).join(' and ')} ${barred.length > 1 ? 'are' : 'is'} barred.</span>`;
             if (game.s.burning?.[id]) acts.innerHTML += `<span class="note" style="color:#ff8a5a">Luoyang is burning.</span>`;
     }
     sh.dataset.city = id;
@@ -899,11 +899,11 @@ export class App {
         <div class="ledger"></div>
         <div class="opts">
           <button class="opt" data-a="build"><span class="zh">築</span><b>Build</b><small>Farms, markets, walls · gold</small></button>
-          <button class="opt" data-a="levy"><span class="zh">徵</span><b>Levy</b><small>Raise half the missing men now · gold</small></button>
+          <button class="opt" data-a="levy"><span class="zh">徵</span><b>Levy</b><small>Refill troops · gold</small></button>
           <button class="opt" data-a="search"><span class="zh">探</span><b>Search</b><small>Talent, treasure, volunteers</small></button>
-          <button class="opt" data-a="reward" data-g="${REWARD_GOLD}"><span class="zh">賞</span><b>Reward</b><small>Medal: loyalty, wider command · ${REWARD_GOLD} gold</small></button>
-          <button class="opt" data-a="train"><span class="zh">練</span><b>Train</b><small>XP · +12% attack next battle</small></button>
-          <button class="opt" data-a="feast" data-g="${BANQUET_GOLD}"><span class="zh">宴</span><b>Banquet</b><small>All officers' loyalty up · ${BANQUET_GOLD} gold</small></button>
+          <button class="opt" data-a="reward" data-g="${REWARD_GOLD}"><span class="zh">賞</span><b>Reward</b><small>Medal: +loyalty, +men · ${REWARD_GOLD} gold</small></button>
+          <button class="opt" data-a="train"><span class="zh">練</span><b>Train</b><small>XP, +12% attack</small></button>
+          <button class="opt" data-a="feast" data-g="${BANQUET_GOLD}"><span class="zh">宴</span><b>Banquet</b><small>+Loyalty for all · ${BANQUET_GOLD} gold</small></button>
           <button class="opt" data-a="prison"><span class="zh">俘</span><b>Captives</b><small class="pc"></small></button>
           <button class="opt" data-a="treasure"><span class="zh">寶</span><b>Treasury</b><small class="tc"></small></button>
         </div>
@@ -928,7 +928,7 @@ export class App {
         const was = { g: shown.g ?? Math.round(game.s.gold), f: shown.f ?? Math.round(game.s.food) };
         m.querySelector('.ledger').innerHTML = `
           <span class="lg"><b class="zh">金</b><em class="lg-g">${was.g}</em> gold <i>${sg(ec.gold)} a week</i></span>
-          <span class="lg${ec.net < 0 ? ' neg' : ''}"><b class="zh">糧</b><em class="lg-f">${was.f}</em> food <i>${sg(ec.net)} a week</i><small>harvest ${ec.food} · ${ec.home} men in cities eat ${Math.round(ec.home * UPKEEP)} · ${ec.field} on the march eat ${Math.round(ec.field * UPKEEP * FIELD_UPKEEP)}</small></span>
+          <span class="lg${ec.net < 0 ? ' neg' : ''}"><b class="zh">糧</b><em class="lg-f">${was.f}</em> food <i>${sg(ec.net)} a week</i><small title="${ec.home} men in cities eat ${Math.round(ec.home * UPKEEP)} · ${ec.field} on the march eat ${Math.round(ec.field * UPKEEP * FIELD_UPKEEP)}">harvest +${ec.food} · upkeep −${Math.round(ec.home * UPKEEP + ec.field * UPKEEP * FIELD_UPKEEP)}</small></span>
           <span class="trade"><button class="btn sm" data-t="buy" ${game.s.gold < -TRADE.buy.gold ? 'disabled' : ''}>Buy ${TRADE.buy.food} food · ${-TRADE.buy.gold} gold</button><button class="btn sm" data-t="sell" ${game.s.food < -TRADE.sell.food ? 'disabled' : ''}>Sell ${-TRADE.sell.food} food · +${TRADE.sell.gold} gold</button></span>`;
         countTo(m.querySelector('.lg-g'), game.s.gold); countTo(m.querySelector('.lg-f'), game.s.food);
         shown.g = Math.round(game.s.gold); shown.f = Math.round(game.s.food);
@@ -1437,7 +1437,8 @@ export class App {
     const men = (list) => list.reduce((n, c) => n + c.troops, 0);
     const obRow = (c, mine) => {
       const T = TROOPS[c.type], ln = LINES[c.line];
-      return `<div class="ob"><span class="zh">${T.zh[0]}</span><b>${c.troops}</b><span class="obn">${T.name}${c.gen ? ` <small>${esc(c.gen.name)}</small>` : ''}<i>Speed ${T.speed} · Atk ${T.atk} · Def ${T.def}${T.ranged ? ` · Range ${T.range}` : ''}</i></span>${mine ? `<button class="obl" data-line="${c.key}" title="Where this army forms up">${ln.zh} ${ln.name}</button>` : `<span class="obl ro">${ln.zh} ${ln.name}</span>`}</div>`;
+      const stats = `${T.name}: Speed ${T.speed} · Atk ${T.atk} · Def ${T.def}${T.ranged ? ` · Range ${T.range}` : ''}`;
+      return `<div class="ob"><span class="zh">${T.zh[0]}</span><b>${c.troops}</b><span class="obn" title="${stats}">${T.name}${c.gen ? ` <small>${esc(c.gen.name)}</small>` : ''}</span>${mine ? `<button class="obl" data-line="${c.key}" title="Where this army forms up">${ln.zh} ${ln.name}</button>` : `<span class="obl ro">${ln.zh} ${ln.name}</span>`}</div>`;
     };
     const oob = () => {
       const alt = game.altType(myId), st = game.st(myId);
@@ -1453,34 +1454,45 @@ export class App {
     const seen = scoutReport(R.form, acc);
     const depth = historyDepth(L.gen.int);
     const hist = game.formHistory(R.gen.id, depth);
-    const histTxt = depth === 0 ? `${esc(L.gen.name)} (INT ${L.gen.int}) cannot read their past battles.`
-      : hist.length ? `Their last ${hist.length} formation${hist.length > 1 ? 's' : ''}: ${hist.map((f) => `<b>${FORMATIONS[f].zh}</b>`).join(' → ')} <small>(INT ${L.gen.int} recalls up to ${depth})</small>`
-      : `No record of their formations yet <small>(INT ${L.gen.int} recalls up to ${depth})</small>`;
-    const formRow = () => `<div class="forms">${FORM_IDS.map((id) => { const F = FORMATIONS[id]; return `<button class="fm ${id === myForm ? 'on' : ''}" data-f="${id}" title="${esc(F.desc)}"><span class="zh">${F.zh}</span>${F.name}</button>`; }).join('')}</div>
-      <p class="fmnote">${esc(FORMATIONS[myForm].desc)}<br>Scouts report: <b>${FORMATIONS[seen].zh} ${FORMATIONS[seen].name}</b> <span class="tag ${acc >= 0.7 ? 'good' : acc <= 0.45 ? 'bad' : 'even'}">${Math.round(acc * 100)}% reliable</span> · vs yours: <span class="tag ${formAdvantage(myForm, seen).c}">${formAdvantage(myForm, seen).t}</span><br>${histTxt}<br><small>Arrowhead beats Square, Square beats Crane Wing, Crane Wing beats Arrowhead. Fish Scale is neutral.</small></p>`;
+    // the panel keeps to what a player decides with; the reasons and the rules sit behind the ? button (tips())
+    const word = (c) => ({ good: 'Strong', bad: 'Weak', even: 'Even' }[c] || 'Even');
+    const chip = (zh, label, c) => `<span class="edge"><b class="zh">${zh}</b>${label} <span class="tag ${c}">${word(c)}</span></span>`;
+    const formRow = () => `<div class="forms">${FORM_IDS.map((id) => { const F = FORMATIONS[id]; return `<button class="fm ${id === myForm ? 'on' : ''}" data-f="${id}" title="${esc(F.desc)}"><span class="zh">${F.zh}</span><span class="fn">${F.name}<small>${FORM_FX[id] || ''}</small></span></button>`; }).join('')}</div>
+      <p class="fmnote">Scouts see <b>${FORMATIONS[seen].zh} ${FORMATIONS[seen].name}</b> <span class="tag ${acc >= 0.7 ? 'good' : acc <= 0.45 ? 'bad' : 'even'}">${Math.round(acc * 100)}% sure</span>${hist.length ? `<small class="fmhist">Before: ${hist.map((f) => FORMATIONS[f].zh).join(' → ')}</small>` : ''}</p>`;
+    const edges = () => {
+      if (ov.duel) return '';
+      const a = classInfo(L.gen), b = classInfo(R.gen);
+      const cc = a.beats.includes(b.id) ? 'good' : b.beats.includes(a.id) ? 'bad' : 'even';
+      return `<div class="edges">${chip('兵', 'Troops', adv.c)}${chip(a.zh, `${a.name} v ${b.name}`, cc)}<span class="edge-f">${chip('陣', 'Formation', formAdvantage(myForm, seen).c)}</span>${e.kind === 'siege' ? `<span class="edge"><b class="zh">城</b>Walls ${'★'.repeat(game.s.cities[e.city].fort)}</span>` : ''}</div>`;
+    };
     const title = ov.titleZh || (e.kind === 'siege' ? `${where.zh}之戰` : '遭遇戰');
     const sub = ov.title || (e.kind === 'siege' ? `${playerAtt ? 'Siege of' : 'Defence of'} ${where.name}` : 'Field Battle');
     const force = (s) => { const list = s === L ? myCorps : foeCorps; return `Lv${s.state.lv} · ${ov.duel ? 'Single combat' : list.length > 1 ? `${men(list)} men in ${list.length} armies` : `${Math.round(s.troops)} ${TROOPS[list[0]?.type || s.type].name}`}`; };
     const side = (s, names) => `<div class="sd" style="--fc:${s.fac.color}"><div class="por" style="background-image:url(${portrait(s.gen, s.fac)})"></div>
       <div class="nm">${names ? '' : classBadge(s.gen)}<span class="zh">${esc(names ? names.map((n) => GEN[n].zh).join('·') : s.gen.zh)}</span>${esc(names ? names.map((n) => GEN[n].name).join(', ') : s.gen.name)}</div>
-      <div class="info"${s === L ? ' data-men' : ''}>${force(s)}</div><div class="info">HP ${Math.round(s.hp)} · WAR ${s.gen.war}</div>${names ? '' : `<div class="info cl">${classInfo(s.gen).name} · ${classInfo(s.gen).aura.zh} ${classInfo(s.gen).aura.name} aura</div>`}</div>`;
-    // the two officers' classes, what each is for, and the counters (js/classes.js)
-    const clsNote = (me, foe) => {
-      const a = classInfo(me.gen), b = classInfo(foe.gen);
-      const why = (x, y) => (x.beats.includes(y.id) ? ' <span class="tag good">has the edge</span>' : y.beats.includes(x.id) ? ' <span class="tag bad">at a disadvantage</span>' : '');
-      return `<p class="clsnote"><b>${a.zh} ${a.name}</b>${why(a, b)}: ${esc(a.tip)} ${esc(a.aura.desc)}.<br>Theirs, <b>${b.zh} ${b.name}</b>: ${esc(b.tip)}<br><small>${CLASSES.rider.zh} beats ${CLASSES.archer.zh} ${CLASSES.mage.zh} · ${CLASSES.armor.zh} beats ${CLASSES.rider.zh} · ${CLASSES.mage.zh} beats ${CLASSES.armor.zh} · ${CLASSES.archer.zh} beats ${CLASSES.mage.zh}. Send riders round to cut down a weak officer.</small></p>`;
+      <div class="info"${s === L ? ' data-men' : ''}>${force(s)}</div><div class="info">HP ${Math.round(s.hp)} · WAR ${s.gen.war}</div></div>`;
+    // everything the panel leaves out, one tap away: both classes and their auras, the counters, formations, lines, scouting
+    const tips = () => {
+      const a = classInfo(L.gen), b = classInfo(R.gen);
+      const recall = depth === 0 ? `${esc(L.gen.name)} (INT ${L.gen.int}) cannot recall their past formations.` : `${esc(L.gen.name)} (INT ${L.gen.int}) recalls their last ${depth} formation${depth > 1 ? 's' : ''}.`;
+      return `<div class="vstips">
+        <p><b>${a.zh} ${a.name}</b> (yours): ${esc(a.tip)} <i>${a.aura.zh} ${a.aura.name}</i>: ${esc(a.aura.desc)}.</p>
+        <p><b>${b.zh} ${b.name}</b> (theirs): ${esc(b.tip)} <i>${b.aura.zh} ${b.aura.name}</i>: ${esc(b.aura.desc)}.</p>
+        <p><b>Officers</b>: ${CLASSES.rider.zh} beats ${CLASSES.archer.zh} ${CLASSES.mage.zh} · ${CLASSES.armor.zh} beats ${CLASSES.rider.zh} · ${CLASSES.mage.zh} beats ${CLASSES.armor.zh} · ${CLASSES.archer.zh} beats ${CLASSES.mage.zh}. Send riders round to cut down a weak officer.</p>
+        <p><b>Formations</b>: Arrowhead beats Square, Square beats Crane Wing, Crane Wing beats Arrowhead. Fish Scale is neutral.</p>
+        <p><b>Lines</b>: tap 前 Front, 中 Middle or 後 Rear to place each army. A line never passes the one ahead, so shields in front screen bowmen behind.</p>
+        <p><b>Scouts</b>: right ${Math.round(acc * 100)}% of the time. ${recall}</p></div>`;
     };
+    const hunger = () => (ov.duel ? '' : [[L, 'Your men are starving.'], [R, e.kind === 'siege' && R.gen.id === e.def ? `${esc(where.name)} is cut off: its garrison starts weaker.` : 'Their men are starving.']].filter(([sd]) => game.starving(sd.gen.id, e)).map(([sd, t]) => `<p class="hunger ${sd === L ? 'bad' : 'good'}"><b class="zh">飢</b> ${t}</p>`).join(''));
     const choice = await new Promise((res) => {
-      const m = this.modal(`<div class="vs-l"><div class="title2"><span class="zh">${esc(title)}</span>${esc(sub)}</div>
+      const m = this.modal(`<div class="vs-l"><div class="title2"><span class="zh">${esc(title)}</span>${esc(sub)}${ov.duel ? '' : '<button class="vs-help" aria-label="Battle tips" title="Battle tips">?</button>'}</div>
         <div class="sides">${side(L, ov.tag)}<div class="mid">VS</div>${side(R)}</div>
-        ${ov.duel ? '' : [[L, 'Your men are starving: they start with less heart for the fight.'], [R, e.kind === 'siege' && R.gen.id === e.def ? `${esc(where.name)} is cut off from supply: its garrison starts with less heart for the fight.` : 'Their men are starving.']].filter(([sd]) => game.starving(sd.gen.id, e)).map(([sd, t]) => `<p class="hunger ${sd === L ? 'bad' : 'good'}"><b class="zh">飢</b> ${t}</p>`).join('')}
-        ${ov.duel ? '' : clsNote(L, R)}
-        ${ov.duel ? '' : `<div class="oob">${oob()}</div><p class="obnote">Each army takes its own orders in battle. Tap <b>前 Front / 中 Middle / 後 Rear</b> to place yours: a line never passes the line ahead of it, so shields in front screen bowmen behind.</p>`}</div>
-        <div class="vs-r">${ov.duel ? '' : `<div class="fmwrap">${formRow()}</div>`}
-        <p style="text-align:center;margin:calc(10px * var(--k)) 0 0">${ov.duel ? (ov.tag ? 'A tag duel: switch heroes between rounds. Drive him back!' : 'A duel of champions. Strike beats Break, Break beats Guard, Guard beats Strike.') : `Your ${TROOPS[L.type].name} vs their ${TROOPS[R.type].name}: <span class="tag ${adv.c}">${adv.t}</span>${e.kind === 'siege' ? ` · Walls ${'★'.repeat(game.s.cities[e.city].fort)}` : ''}`}</p>
+        ${hunger()}
+        ${ov.duel ? '' : `<div class="oob">${oob()}</div>`}</div>
+        <div class="vs-r">${ov.duel ? `<p class="duelnote">${ov.tag ? 'Tag duel: switch heroes between rounds.' : 'Strike beats Break · Break beats Guard · Guard beats Strike'}</p>` : `<div class="fmwrap">${formRow()}</div>${edges()}`}
         <div class="row" style="justify-content:center">
           ${playerAtt ? '<button class="btn ghost" data-v="retreat">Retreat</button>' : ''}
-          ${ov.duel ? '' : '<button class="btn" data-v="auto">Auto-resolve</button>'}
+          ${ov.duel ? '' : '<button class="btn" data-v="auto">Auto</button>'}
           <button class="btn primary" data-v="fight"><span class="zh">戰</span>${ov.duel ? 'Duel!' : 'Fight!'}</button>
         </div></div>`, 'vs');
       m.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => { Audio.sfx('confirm'); m.close(); res(b.dataset.v); }));
@@ -1500,6 +1512,7 @@ export class App {
         const info = m.querySelector('[data-men]');
         if (info) info.innerHTML = force(L);
       });
+      m.querySelector('.vs-help')?.addEventListener('click', () => { Audio.sfx('open'); this.ask('<span class="zh">兵法</span>Battle tips', tips(), [{ label: 'Close', v: 1, cls: 'primary' }]); });
       const fw = m.querySelector('.fmwrap');
       fw?.addEventListener('click', (ev) => {
         const b = ev.target.closest('[data-f]');
@@ -1507,6 +1520,8 @@ export class App {
         myForm = b.dataset.f;
         Audio.sfx('select');
         fw.innerHTML = formRow();
+        const ef = m.querySelector('.edge-f');
+        if (ef) ef.innerHTML = chip('陣', 'Formation', formAdvantage(myForm, seen).c);
       });
     });
     L.form = myForm;
@@ -1736,7 +1751,7 @@ export class App {
       <div class="set-row">Music<input class="vol" type="range" min="0" max="1" step="0.05" value="${Audio.musicVolume ?? 0.7}" data-v="music" aria-label="Music volume"></div>
       <div class="set-row">Effects<input class="vol" type="range" min="0" max="1" step="0.05" value="${Audio.sfxVolume ?? 0.8}" data-v="sfx" aria-label="Effects volume"></div>
       <div class="set-row">Sound<div class="seg"><button data-m="0" class="${Audio.muted ? '' : 'on'}">On</button><button data-m="1" class="${Audio.muted ? 'on' : ''}">Off</button></div></div>
-      <p style="font-size:calc(14px * var(--k));color:var(--muted)">Graphics changes to terrain detail and forests apply fully after reloading.</p>
+      <p style="font-size:calc(14px * var(--k));color:var(--muted)">Some graphics changes need a reload.</p>
       <div class="row"><button class="btn primary">Done</button></div>`, '', { dismiss: true });
     m.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => {
       Engine.setQuality(b.dataset.q);

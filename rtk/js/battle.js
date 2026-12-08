@@ -4409,10 +4409,10 @@ export class BattleScene {
     const lead = A.G.hp / A.G.maxhp - Bv.G.hp / Bv.G.maxhp;
     const edge = Math.abs(lead) > 0.18 ? ` · <em>${esc((lead > 0 ? A : Bv).gen.name)} has the upper hand</em>` : '';
     const n = esc(Bv.gen.name);
-    const foeSig = (Bv.spirit || 0) >= SPIRIT_MAX ? ` · <em>${n}'s spirit is full: ${esc(signatureOf(Bv.gen).en)} (a Guard holds most of it back)</em>` : '';
+    const foeSig = (Bv.spirit || 0) >= SPIRIT_MAX ? ` · <em>${n}'s spirit is full: ${esc(signatureOf(Bv.gen).en)} (Guard blunts it)</em>` : '';
     box.querySelector('.dl-read').innerHTML = A.ai ? '' : `<div class="tell"><b>${D.tell === 'sig' ? esc(signatureOf(Bv.gen).zh) : MOVE[D.tell].zh}</b><span>${MOVE[D.tell].tell(n)}</span></div>
-      <div class="rp">${D.insight[0] ? '<em>Insight: you read them for certain</em>' : `Your read: <b>${Math.round(D.tellP * 100)}%</b> reliable <small>(your INT ${A.gen.int} vs ${Bv.gen.int})</small>`}</div>
-      <div class="sty"><b>${st.zh}</b> ${st.name}: ${st.note}${last ? ` · their last moves: ${last}` : ''}${D.streak.n > 1 ? ` · <em>${esc(this.armies[D.streak.side].gen.name)} on a ${D.streak.n}-win combo</em>` : ''}${edge}${foeSig}</div>`;
+      <div class="rp">${D.insight[0] ? '<em>Insight: you read them for certain</em>' : `<b>${Math.round(D.tellP * 100)}%</b> sure`}</div>
+      <div class="sty"><b>${st.zh}</b> ${st.name}: ${st.note}${last ? ` · last: ${last}` : ''}${D.streak.n > 1 ? ` · <em>${esc(this.armies[D.streak.side].gen.name)} on a ${D.streak.n}-win combo</em>` : ''}${edge}${foeSig}</div>`;
     this.renderTag();
     this.renderSpirit();
     if (Math.random() < 0.55) setTimeout(() => this.duel === D && D.phase === 'choose' && this.say(Math.random() < 0.6 ? 1 : 0, 'duelTaunt'), 400);
