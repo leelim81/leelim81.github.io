@@ -352,10 +352,13 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
 .glabel { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: calc(2px * var(--k)); font-family: var(--disp); font-size: calc(12px * var(--k)); text-shadow: 0 1px calc(3px * var(--k)) #000, 0 0 calc(6px * var(--k)) #000; white-space: nowrap; will-change: transform; transition: opacity .2s; }
 .glabel i { width: calc(54px * var(--k)); height: calc(4px * var(--k)); background: rgba(0, 0, 0, .6); border-radius: calc(2px * var(--k)); overflow: hidden; border: 1px solid rgba(255, 255, 255, .2); }
 .glabel i b { display: block; height: 100%; background: var(--fc); transform-origin: left; }
+.glabel .gn { display: flex; align-items: center; gap: calc(1px * var(--k)); }
+.glabel .gn .cls { font-size: calc(12px * var(--k)); }
 .ftext { position: absolute; font-family: var(--disp); font-weight: 900; font-size: calc(20px * var(--k)); color: #fff; text-shadow: 0 calc(2px * var(--k)) calc(4px * var(--k)) #000, 0 0 calc(8px * var(--k)) rgba(255, 120, 40, .8); animation: floatup .9s ease-out forwards; pointer-events: none; }
 .ftext.gen { color: #ffd77a; }
 .ftext.big { font-size: calc(30px * var(--k)); }
 .ftext.crit { color: #b9ff8a; font-size: calc(17px * var(--k)); text-shadow: 0 calc(2px * var(--k)) calc(4px * var(--k)) #000, 0 0 calc(8px * var(--k)) rgba(90, 220, 80, .8); }
+.ftext.tech { color: #fff3c4; font-size: calc(22px * var(--k)); text-shadow: 0 calc(2px * var(--k)) calc(4px * var(--k)) #000, 0 0 calc(10px * var(--k)) rgba(255, 200, 90, .9); }
 /* officer class badge (js/classes.js): the class's character on its colour */
 .cls { display: inline-grid; place-items: center; width: 1.35em; height: 1.35em; margin-right: .3em; border-radius: 50%; vertical-align: -.2em; font-family: var(--disp); font-weight: 700; font-size: calc(13px * var(--k)); line-height: 1; color: #1b140c; background: var(--cc); box-shadow: 0 0 0 calc(1.5px * var(--k)) rgba(0, 0, 0, .55), 0 0 calc(6px * var(--k)) var(--cc); text-shadow: none; }
 @keyframes floatup { from { transform: translate(-50%, 0) scale(1.4); opacity: 1 } to { transform: translate(-50%, calc(-60px * var(--k))) scale(1); opacity: 0 } }
