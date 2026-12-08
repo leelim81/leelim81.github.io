@@ -98,7 +98,7 @@ const FOE_SHARED = 14; // how much further off an enemy army seems when another 
 // Walking a drawn path, a man turns on a foe only this close (he fights what blocks him, not what he passes),
 // and the army stops walking while more than PATH_BUSY of its men are fighting.
 const PATH_REACH = 4, PATH_BUSY = 0.3;
-const DRAW_SLOW = 0.25; // the battle's pace while a finger is drawing a path
+const DRAW_SLOW = 0.25; // the battle's pace while a finger is drawing a path (multiplayer only: single player pauses)
 const DRAW_PICK = 38; // how close (screen px) a finger must come to one of an army's men to pick that army
 // Officers who can beat an army on their own: the enemy throws everything at them, because nothing less stops them.
 export const PEERLESS = new Set(['lubu']);
@@ -476,6 +476,9 @@ export class BattleScene {
     this.pathMarks = [];
     this.drawMode = false;
     this.stroke = null;
+    // Manual mode pauses the battle only in single player. In multiplayer (cfg.multiplayer, not in the game yet)
+    // the other player's clock cannot be stopped, so Manual works without a pause, as it first did.
+    this.multiplayer = !!cfg.multiplayer;
     this.buildSiege(cfg.siege);
     this.setPlace(cfg.siege ? null : cfg.place);
     this.buildHUD();
@@ -831,13 +834,14 @@ export class BattleScene {
   exit() {}
 
   // ---------------- HUD ----------------
-  /** Places every bottom control (orders, badges, minimap, auto camera, Draw, Duel, speed, Withdraw, Musou) so that
+  /** Places every bottom control (orders, badges, minimap, auto camera, Manual, Duel, speed, Withdraw, Musou) so that
    *  none overlap at this screen size. See js/hudlayout.js; tools/ui-check.mjs checks it at phone sizes. */
   layoutHUD() {
     if (!this.hud || !this.armies) return;
     this.hudLayout = applyBattleHUD(this.hud, {
-      nUtil: this.cfg.allowRetreat !== false ? 4 : 3, // Draw, Duel, speed (and Withdraw)
+      nUtil: this.cfg.allowRetreat !== false ? 4 : 3, // Manual, Duel, speed (and Withdraw)
       nCorps: this.armies[0].corps.length,
+      ordWords: ORDERS.map((o) => o.name), // the English under the order buttons, sized to fit
       spectate: this.hud.classList.contains('spectate'),
     });
     this._safe = null; // the camera's safe frame follows the controls
@@ -861,24 +865,25 @@ export class BattleScene {
         <div class="bh-alert"></div>
       </div>`;
     h.innerHTML = `
+      <div class="manual-dim"></div>
       <div class="bh-top">
         ${side(this.armies[0], 'left')}
         <div class="bh-center"><div class="bh-timer">3:00</div><div class="bh-ko"><b>0</b> KO</div></div>
         ${side(this.armies[1], 'right')}
       </div>
-      <div class="bh-orders">${this.armies[0].corps.length > 1 ? `<div class="bh-corps"><button class="cchip all" data-c="all"><b class="zh">全</b><span>All</span></button>${this.armies[0].corps.map((c, i) => `<button class="cchip" data-c="${i}" title="${LINES[c.line].name} line: ${c.T.name}"><b class="zh">${c.T.zh[0]}</b><span>${c.real}</span><em></em><u><i></i></u></button>`).join('')}</div>` : ''}<div class="ord-hint"></div>${ORDERS.map((o) => `<button class="ord" data-o="${o.id}"><span class="zh">${o.zh}</span><span>${o.name}</span><em></em></button>`).join('')}</div>
+      <div class="bh-orders">${this.armies[0].corps.length > 1 ? `<div class="bh-corps"><button class="cchip all" data-c="all"><b class="zh">全</b><span>All</span></button>${this.armies[0].corps.map((c, i) => `<button class="cchip" data-c="${i}" title="${LINES[c.line].name} line: ${c.T.name}"><b class="zh">${c.T.zh[0]}</b><span>${c.real}</span><em></em><u><i></i></u></button>`).join('')}</div>` : ''}<div class="ord-hint"></div>${ORDERS.map((o) => `<button class="ord" data-o="${o.id}"><span class="zh">${o.zh}</span><span class="en">${o.name}</span><em></em></button>`).join('')}</div>
       <button class="bh-musou" disabled><span class="zh">無雙</span><span class="lbl">MUSOU</span><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/></svg></button>
       <div class="bh-util">
-        <button class="ub draw" aria-pressed="false" aria-label="Draw paths for your armies"><span class="zh">行軍</span>Draw</button>
-        <button class="ub duel"><span class="zh">一騎討</span>Duel<i class="dz"></i></button>
+        <button class="ub draw" aria-pressed="false" aria-label="Manual: lead your armies by hand"><span class="zh">行軍</span><span class="en">Manual</span></button>
+        <button class="ub duel"><span class="zh">一騎討</span><span class="en">Duel</span><i class="dz"></i></button>
         <button class="ub spd"><span class="zh">速</span><b>×1</b></button>
-        ${this.cfg.allowRetreat !== false ? '<button class="ub wd"><span class="zh">撤退</span>Withdraw</button>' : ''}
+        ${this.cfg.allowRetreat !== false ? '<button class="ub wd"><span class="zh">撤退</span><span class="en">Withdraw</span></button>' : ''}
       </div>
       <div class="bh-msgs"></div>
       <canvas class="bh-map" width="200" height="112"></canvas>
       <button class="bh-recentre" aria-label="Automatic camera"><b>${SVG.aim}</b><span>Auto camera</span></button>
       <div class="plan-banner"><b>作戰</b> Planning · battle paused</div>
-      <div class="draw-banner"><b>行軍</b><span></span></div>
+      <div class="draw-banner"><b>行軍</b><em>Battle paused</em><span></span></div>
       <div class="plan-card hidden"></div>
       <div class="dare-card hidden"></div>
       ${window.innerHeight > window.innerWidth ? '<div class="rotate-hint">Rotate your device for the full battlefield</div>' : ''}
@@ -921,7 +926,7 @@ export class BattleScene {
     });
     h.querySelector('.bh-recentre').addEventListener('click', () => { Audio.sfx('click'); this.camAuto(); });
     h.querySelector('.bh-musou').addEventListener('click', () => this.pressMusou());
-    h.querySelector('.duel').addEventListener('click', () => { this.endPlan(); this.requestDuel(0); });
+    h.querySelector('.duel').addEventListener('click', () => { this.endPlan(); if (this.duelReady(0)) this.toggleDraw(false, true); this.requestDuel(0); });
     h.querySelector('.ub.draw').addEventListener('click', () => this.toggleDraw(!this.drawMode));
     h.querySelector('.spd').addEventListener('click', (e) => {
       this.speedUp = !this.speedUp;
@@ -1199,19 +1204,40 @@ export class BattleScene {
 
 
   // ---------------- drawn paths (js/pathdraw.js) ----------------
-  // Draw mode: the Draw button turns it on and off. In it, a finger that touches one of your armies and drags
-  // draws the path that army will march; a tap on an army picks it (again: lets it go), and with an army picked
-  // a tap on open ground sends it straight there, and a drag that starts anywhere draws its path. Two fingers
-  // still move and zoom the view. Your other buttons keep working as ever.
+  // Manual mode (the 行軍 Manual button; the code still calls it draw mode). In it, a finger that touches one of
+  // your armies and drags draws the path that army will march; a tap on an army picks it (again: lets it go), and
+  // with an army picked a tap on open ground sends it straight there, and a drag that starts anywhere draws its
+  // path. Two fingers still move and zoom the view. Your other buttons keep working as ever.
+  //
+  // Single player: Manual pauses the battle. The clock stops, a light dark tint lies over the field, and the
+  // Manual button becomes Done; the player lays out as many paths as they like and taps Done to go on. Musou and
+  // Duel also end the pause, since they need the battle running.
+  // Multiplayer (cfg.multiplayer): there is no pause, because the other player's battle cannot be stopped. Manual
+  // works as it did before the pause was added: the battle runs on, slowing to DRAW_SLOW only while a finger draws.
+  manualPauses() { return !this.multiplayer; }
+
+  /** The battle is stopped for Manual orders (single player only). */
+  get manualPaused() { return this.drawMode && this.mode === 'fight' && this.manualPauses(); }
+
   toggleDraw(on, quiet = false) {
     if (!this.hud) return;
     if (on && (this.mode !== 'fight' || this.armies[0].ai || this.dare)) return;
     this.drawMode = on;
     this.dropStroke();
     if (on) this.endPlan();
+    const pause = on && this.manualPauses();
     this.hud.classList.toggle('drawing', on);
+    this.hud.classList.toggle('manual-paused', pause);
     const b = this.hud.querySelector('.ub.draw');
-    if (b) { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+    if (b) {
+      b.classList.toggle('on', on);
+      b.classList.toggle('done', pause);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.setAttribute('aria-label', pause ? 'Done: end Manual and go on with the battle' : 'Manual: lead your armies by hand');
+      const zh = b.querySelector('.zh'), en = b.querySelector('.en');
+      if (zh) zh.textContent = pause ? '完畢' : '行軍';
+      if (en) en.textContent = pause ? 'Done' : 'Manual';
+    }
     if (!quiet) Audio.sfx(on ? 'select' : 'click');
     if (on && this.sel && this.sel.alive > 0) this.select(this.sel, false);
     else if (!on && this.planView?.active && !this.plan) this.planView.fade(0.8);
@@ -1223,9 +1249,10 @@ export class BattleScene {
     const b = this.hud?.querySelector('.draw-banner span');
     if (!b || !this.drawMode) return;
     const c = this.sel && this.sel.alive > 0 ? this.sel : null;
+    const done = this.manualPauses() ? ', then tap Done' : '';
     b.textContent = c
-      ? `Drag a path for your ${c.T.name.toLowerCase()}, or tap the ground to send them there`
-      : 'Touch one of your armies and drag the path it will march';
+      ? `Drag a path for your ${c.T.name.toLowerCase()}, or tap the ground to send them there${done}`
+      : `Touch one of your armies and drag the path it will march${done}`;
   }
 
   // the point on the ground under screen point (x, y), or null when the view does not meet the ground there
@@ -1693,9 +1720,11 @@ export class BattleScene {
     WIND.value += rawDt;
     this.sky.material.uniforms.uTime.value += rawDt;
     if (this.plan && this.mode !== 'fight') this.endPlan();
-    let sdt = this.plan || this.dare ? 0 : dt; // the clock stops while an order, or a challenge, is being considered
+    // the clock stops while an order, or a challenge, is being considered, and in Manual mode in single player
+    let sdt = this.plan || this.dare || this.manualPaused ? 0 : dt;
     if (this.speedUp && this.mode === 'fight') sdt *= 2;
-    // while a finger draws a path the battle slows right down, so the line can be drawn with care
+    // while a finger draws a path the battle slows right down, so the line can be drawn with care (this matters in
+    // multiplayer, where Manual does not pause; in single player the clock is already stopped)
     if (this.stroke && this.mode !== 'fight') this.dropStroke();
     if (this.stroke?.live) sdt *= DRAW_SLOW;
     if (this.pathMarks.length) this.pathMarks = this.pathMarks.filter((m) => m.update(rawDt));
@@ -1787,8 +1816,8 @@ export class BattleScene {
         // the first few battles: where to find the drawn paths
         if (!A.ai && A.alive && B.alive) {
           let seen = 0;
-          try { seen = +(localStorage.getItem('rtk.drawTip') || 0); localStorage.setItem('rtk.drawTip', String(seen + 1)); } catch (e) { /* private mode */ }
-          if (seen < 3) setTimeout(() => this.armies && this.mode === 'fight' && !this.drawMode && this.msg('<b>行軍 Draw</b>: tap it, then drag a path from one of your armies to lead them by hand.'), 5200);
+          try { seen = +(localStorage.getItem('rtk.manualTip') || 0); localStorage.setItem('rtk.manualTip', String(seen + 1)); } catch (e) { /* private mode */ }
+          if (seen < 3) setTimeout(() => this.armies && this.mode === 'fight' && !this.drawMode && this.msg(this.manualPauses() ? '<b>行軍 Manual</b>: tap it to pause the battle, drag paths from your armies, then tap Done.' : '<b>行軍 Manual</b>: tap it, then drag a path from one of your armies to lead them by hand.'), 5200);
         }
         if (A.alive && B.alive) setTimeout(() => this.armies && this.msg(fm > 1 ? `Your ${A.F.zh} ${A.F.name} counters their ${B.F.name}!` : fm < 1 ? `Their ${B.F.zh} ${B.F.name} counters your ${A.F.name}…` : `${A.F.zh} ${A.F.name} vs ${B.F.zh} ${B.F.name}`, fm > 1 ? 'good' : fm < 1 ? 'bad' : ''), 600);
       }
@@ -3232,6 +3261,7 @@ export class BattleScene {
         return;
       }
     }
+    if (this.drawMode) this.toggleDraw(false, true); // Musou needs the battle running: it ends a Manual pause
     this.triggerMusou(0);
   }
 

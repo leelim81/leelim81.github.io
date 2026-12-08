@@ -1,7 +1,8 @@
 // Drawn paths: the line a finger draws for one of the player's armies, and the march it becomes.
 //
-// In draw mode (the Draw button in battle) the player touches one of their armies and drags a path over the
-// field; when the finger lifts, the army marches along it in its ranks, wheeling to face the way it walks.
+// In Manual mode (the 行軍 Manual button in battle; the code calls it draw mode) the player touches one of their
+// armies and drags a path over the field. In single player Manual pauses the battle until the player taps Done; in
+// multiplayer it does not pause (see toggleDraw in js/battle.js); when the finger lifts, the army marches along it in its ranks, wheeling to face the way it walks.
 // On the way it fights only what blocks it (anything within arm's reach), and stops while the press is heavy;
 // at the end of the path it holds the ground it reached (a braced Hold) until it is given another order.
 // The path stays on the ground while the army walks it: a gold band with arrows running along it, the part
