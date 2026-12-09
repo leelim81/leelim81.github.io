@@ -11,6 +11,7 @@ import * as SU from 'three/addons/utils/SkeletonUtils.js';
 import { buildWeapon, mat, metal, cloth, box, cyl, sph, cone, dome, xf, tube } from './models.js';
 import { shade } from './util.js';
 import { buildHan, retargetClips, heroOptions, TROOP_KIT, factionColors, addRim, auraColor } from './hanchar.js';
+import { awakeLook, METALS } from './awakelook.js';
 
 const BASE = new URL('../assets/models/', import.meta.url).href;
 const CHAR_FILES = {
@@ -398,6 +399,77 @@ function saddleGeo(u, clothCol, trimCol) {
   return g;
 }
 
+// An awakened officer's weapon is larger and burns with his colour (its materials become his own).
+function glowWeapon(w, color) {
+  const seen = new Map();
+  w.traverse((o) => {
+    if (!o.isMesh || !o.material) return;
+    if (!seen.has(o.material)) {
+      const m = o.material.clone();
+      if (m.emissive) { m.emissive = new THREE.Color(color); m.emissiveIntensity = 0.6 * Math.min(1, Math.max(0.08, ((m.metalness ?? 0.5) - 0.45) / 0.45)); } // the metal glows, the shaft keeps its wood
+      seen.set(o.material, m);
+    }
+    o.material = seen.get(o.material);
+  });
+}
+
+// An awakened officer's god-weapon: its own ornament on the head of the weapon (js/awakelook.js `weapon`), in his
+// metal and glowing: a dragon coiling up the shaft, flames round the head, rings of light, a long tassel, or the
+// blade itself grown longer. Built round the weapon's own bounds, so it fits every kind.
+function godWeapon(w, kind, look, metalC, glowC, accent) {
+  w.updateMatrixWorld(true);
+  const bb = new THREE.Box3().setFromObject(w);
+  if (bb.isEmpty()) return;
+  bb.applyMatrix4(w.matrixWorld.clone().invert()); // (in the weapon's own frame: a model may come scaled or turned)
+  const top = bb.max.y, bot = bb.min.y, h = top - bot, cx = (bb.min.x + bb.max.x) / 2, cz = (bb.min.z + bb.max.z) / 2;
+  const long = h > 1.6;
+  const shine = mat(metalC, { r: 0.25, m: 0.85, e: glowC, ei: 0.9 });
+  const fire = mat(glowC, { r: 0.4, e: glowC, ei: 2.2 });
+  const cord = mat(accent, { r: 0.7, e: accent, ei: 0.25 });
+  const put = (geo, m) => { const o = new THREE.Mesh(geo, m); o.castShadow = false; w.add(o); return o; };
+  const head = long ? top - h * 0.22 : top - h * 0.3; // where the shaft meets the business end
+  switch (look) {
+    case 'coil': { // a dragon of metal winding up the shaft to the head
+      const y0 = long ? head - h * 0.35 : bot + h * 0.15, y1 = head, turns = long ? 3 : 2.2, r = long ? 0.07 : 0.06;
+      const pts = [];
+      for (let i = 0; i <= 48; i++) { const t = i / 48, an = t * turns * Math.PI * 2; pts.push(new THREE.Vector3(cx + Math.cos(an) * r, y0 + (y1 - y0) * t, cz + Math.sin(an) * r)); }
+      put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 64, long ? 0.022 : 0.016, 5), shine);
+      put(new THREE.SphereGeometry(long ? 0.05 : 0.04, 8, 6).translate(pts[48].x, pts[48].y, pts[48].z), shine);
+      break;
+    }
+    case 'flame': // tongues of flame standing round the head
+      for (let i = 0; i < 7; i++) {
+        const an = (i / 7) * Math.PI * 2, r = long ? 0.09 : 0.06, hh = (long ? 0.32 : 0.2) * (i % 2 ? 0.75 : 1);
+        const g = new THREE.ConeGeometry(long ? 0.04 : 0.03, hh, 5);
+        g.rotateZ(Math.cos(an) * 0.35); g.rotateX(-Math.sin(an) * 0.35);
+        g.translate(cx + Math.cos(an) * r, head + hh * 0.4, cz + Math.sin(an) * r);
+        put(g, fire);
+      }
+      break;
+    case 'rings': // rings of light round the head
+      for (let k = 0; k < 3; k++) {
+        const g = new THREE.TorusGeometry((long ? 0.13 : 0.09) - k * 0.02, 0.012, 4, 20);
+        g.rotateX(Math.PI / 2 + (k - 1) * 0.35);
+        g.translate(cx, head + (k - 1) * (long ? 0.1 : 0.07), cz);
+        put(g, fire);
+      }
+      break;
+    case 'tassel': // a long tassel of cord in his colour, hanging from below the head, with a knot of metal
+      put(new THREE.SphereGeometry(0.035, 8, 6).translate(cx, head - 0.02, cz + 0.03), shine);
+      for (let i = 0; i < 5; i++) {
+        const g = new THREE.CylinderGeometry(0.004, 0.016, long ? 0.42 : 0.28, 4);
+        g.rotateX(0.25 + i * 0.05); g.rotateZ((i - 2) * 0.12);
+        g.translate(cx + (i - 2) * 0.012, head - (long ? 0.24 : 0.17), cz + 0.08);
+        put(g, cord);
+      }
+      break;
+    case 'blade': // the blade grown longer, and shining
+    default:
+      w.scale.multiplyScalar(1.1);
+      w.traverse((o) => { if (o.isMesh && o.material?.emissive) o.material.emissiveIntensity = 1.0; });
+  }
+}
+
 export class CharRig {
   constructor(gen, fac, opts = {}) {
     this.isRig = true;
@@ -410,10 +482,11 @@ export class CharRig {
     this.modelKey = modelKey;
     let body, hanRes = null;
     if (han) {
-      hanRes = buildHan(Lib.chars.Ninja.scene, heroOptions(gen, fac));
+      hanRes = buildHan(Lib.chars.Ninja.scene, heroOptions(gen, fac, !!opts.awake));
       body = hanRes.scene;
       // rim glow in the officer's aura colour (battle drives its strength; 0 elsewhere)
       this.rim = addRim(hanRes.mesh.material, auraColor(gen, fac), opts.aura ? 0.7 : 0);
+      this.awake = !!opts.awake;
     } else body = SU.clone(Lib.chars[modelKey].scene);
     const recolorOn = modelKey !== 'BlackKnight';
     const mats = new Map();
@@ -433,15 +506,18 @@ export class CharRig {
     this.headCenter = han ? hanRes.headCenter : headInfo(modelKey).cy;
     this.weaponKind = L.weapon || 'sword';
     const hand = this.bones.handslotr, handL = this.bones.handslotl;
-    const w = weaponFor(this.weaponKind, { trim: L.trim });
-    w.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-    if (han) w.scale.multiplyScalar(HAN_WEAPON);
+    // awakened 覺醒: the weapon takes his metal, glows, and carries the ornament of his god-weapon
+    const AW = opts.awake ? awakeLook(gen) : null, AM = AW ? METALS[AW.metal] || METALS.gold : null;
+    const arm = () => {
+      const w = weaponFor(this.weaponKind, { trim: AM ? AM[0] : L.trim });
+      w.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+      if (AW) { glowWeapon(w, AM[2]); godWeapon(w, this.weaponKind, AW.weapon, AM[0], AM[2], auraColor(gen, fac)); }
+      if (han) w.scale.multiplyScalar(HAN_WEAPON * (AW ? 1.12 : 1));
+      return w;
+    };
+    const w = arm();
     if (this.weaponKind === 'bow' && handL) handL.add(w); else if (hand) hand.add(w);
-    if ((this.weaponKind === 'twin' || this.weaponKind === 'chakram') && handL) {
-      const w2 = weaponFor(this.weaponKind, { trim: L.trim });
-      if (han) w2.scale.multiplyScalar(HAN_WEAPON);
-      handL.add(w2);
-    }
+    if ((this.weaponKind === 'twin' || this.weaponKind === 'chakram') && handL) handL.add(arm());
     this.rider = new THREE.Group();
     this.rider.add(body);
     this.root = new THREE.Group();

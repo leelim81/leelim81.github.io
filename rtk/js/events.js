@@ -189,6 +189,9 @@ export class EventSystem {
     if (opt.annal) list.push({ annal: opt.annal });
     const notes = applyEffects(list, id);
     for (const n of notes) pres.push({ do: 'toast', text: n, story: true });
+    // an option may carry story actions of its own (men given or withheld, grain spent): they act with the answer
+    for (const act of opt.actions || []) { if (PRESENT.has(act.do)) pres.push(act); else this.apply(act, {}, {}, pres, ev); }
+    game.checkObjectives(); // a choice may be the last thing an objective waits for (a `flag` objective)
   }
 
   // Chapter start: effects remembered from earlier chapters on the same path, and lines from any path.
@@ -239,14 +242,20 @@ export class EventSystem {
     if (w.weekGte !== undefined && s.week < w.weekGte) return false;
     if (w.flag && !s.flags[w.flag]) return false;
     if (w.notFlag && s.flags[w.notFlag]) return false;
+    // since: { flag: weeks } the flag was set at least that many weeks ago (Zhou Yu crosses some weeks after the fire)
+    if (w.since) for (const [f, n] of Object.entries(w.since)) if (!s.flags[f] || s.week - (s.flagAt?.[f] ?? s.week) < n) return false;
     if (w.owner) for (const [c, f] of Object.entries(w.owner)) if (!facIs(f, s.cities[c]?.owner)) return false;
     if (w.status) for (const [o, st] of Object.entries(w.status)) if (s.gens[o]?.status !== st) return false;
+    // serves: { officer: faction | 'player' } he is active and under that banner (a captive or a dead man serves no one)
+    if (w.serves) for (const [o, f] of Object.entries(w.serves)) if (s.gens[o]?.status !== 'active' || !facIs(f, s.gens[o].faction)) return false;
+    if (w.notServes) for (const [o, f] of Object.entries(w.notServes)) if (s.gens[o]?.status === 'active' && facIs(f, s.gens[o].faction)) return false;
     if (w.city && ctx.city !== w.city) return false;
     if (w.kind && ctx.kind !== w.kind) return false;
     if (w.att && ctx.att !== w.att) return false;
     if (w.def && ctx.def !== w.def) return false;
     if (w.officer && ctx.att !== w.officer && ctx.def !== w.officer) return false;
     if (w.notOfficer && (ctx.att === w.notOfficer || ctx.def === w.notOfficer)) return false;
+    if (w.fights && !(ctx.in || [ctx.att, ctx.def]).includes(w.fights)) return false; // on the field, leading or beside the leader
     if (w.escaped !== undefined && !!ctx.escaped !== w.escaped) return false;
     if (w.player !== undefined && !!ctx.player !== w.player) return false;
     if (w.through && !(ctx.path || []).includes(w.through)) return false;
@@ -259,6 +268,14 @@ export class EventSystem {
     if (w.memory && !recalls(w.memory)) return false;
     if (w.notMemory && recalls(w.notMemory)) return false;
     if (w.choice) for (const [id, i] of Object.entries(w.choice)) if (s.choices?.[id] !== i) return false;
+    // an officer's health as a share of his full health (after a battle: what he came out with)
+    const hpOf = (id) => { const st = s.gens[id]; return st && GEN[id] && st.status === 'active' ? st.hp / genStats(GEN[id], st).maxhp : 0; };
+    if (w.hpGte) for (const [id, f] of Object.entries(w.hpGte)) if (hpOf(id) < f) return false;
+    if (w.hpLt) for (const [id, f] of Object.entries(w.hpLt)) if (hpOf(id) >= f) return false;
+    if (w.hungryGte !== undefined && (s.hungry || 0) < w.hungryGte) return false; // weeks in a row the army has gone without grain
+    // at: { officer: city } he is active and standing in that city, not on the march (Cao Cao aboard the fleet at Wulin)
+    if (w.at) for (const [o, c] of Object.entries(w.at)) if (!game.standsIn(o, c)) return false;
+    if (w.any && !w.any.some((x) => this.check(x, ctx))) return false; // any: [conditions, ...] at least one holds
     return true;
   }
 
@@ -267,6 +284,7 @@ export class EventSystem {
     const facId = (f) => (f === 'player' ? s.player : f);
     switch (a.do) {
       case 'flag':
+        if (!s.flags[a.set]) (s.flagAt ||= {})[a.set] = s.week; // the week it was first set (read by `since`)
         s.flags[a.set] = true;
         game.emit('flag', a.set, true);
         break;
@@ -293,19 +311,111 @@ export class EventSystem {
         const st = s.gens[a.officer];
         if (!st) break;
         if (a.status !== 'active') { game.removeArmy(a.officer); st.city = null; }
+        if (a.status !== 'captive') delete st.captor; // a prisoner the story sets free (Liu Bei gone south from Runan)
         st.status = a.status;
         game.emit('roster', a.officer);
         break;
       }
       case 'item': {
+        if (a.remove) { // a treasure is lost for good (Shadow Runner is shot at the Yu river)
+          (s.lost ||= {})[a.item] = true;
+          s.treasury = s.treasury.filter((x) => x !== a.item);
+          for (const st of Object.values(s.gens)) if (st.items?.includes(a.item)) { st.items = st.items.filter((x) => x !== a.item); st.bonus = gearBonus(st); }
+          game.emit('roster');
+          break;
+        }
+        if (a.take) { // a treasure changes hands: it leaves whoever holds it (Red Hare is led out of Xiapi by night)
+          s.treasury = s.treasury.filter((x) => x !== a.item);
+          for (const st of Object.values(s.gens)) if (st.items?.includes(a.item)) { st.items = st.items.filter((x) => x !== a.item); st.bonus = gearBonus(st); }
+        }
         const owned = new Set([...s.treasury, ...Object.values(s.gens).flatMap((g) => g.items || [])]);
         if (owned.has(a.item)) break;
         if (a.to && s.gens[a.to]) { s.gens[a.to].items.push(a.item); s.gens[a.to].bonus = gearBonus(s.gens[a.to]); }
         else s.treasury.push(a.item);
+        if (a.take) game.emit('roster');
         break;
       }
       case 'march':
         game.march(a.officer, a.dest);
+        break;
+      case 'move': { // officers are set down in a city without marching there (a column that got away in the night)
+        for (const id of a.officers || [a.officer]) {
+          const st = s.gens[id];
+          if (!st || st.status !== 'active') continue;
+          game.removeArmy(id);
+          st.city = a.city;
+        }
+        game.emit('roster');
+        break;
+      }
+      case 'owner': // a city changes hands without a battle; anyone of another side still inside is put out
+        if (s.cities[a.city] && s.cities[a.city].owner !== facId(a.faction)) game.capture(a.city, facId(a.faction));
+        break;
+      case 'losses': { // a story costs men and blood: { officers, troops: share kept, hp: share kept }
+        // or everyone standing in one city: { in: city, faction?: whose men (default: the city's owner) }
+        const who = a.in ? game.gensIn(a.in, a.faction ? facId(a.faction) : undefined) : a.officers || [a.officer];
+        for (const id of who) {
+          const st = s.gens[id];
+          if (!st || st.status !== 'active') continue;
+          if (a.troops !== undefined) st.troops = Math.max(1, Math.round(st.troops * a.troops));
+          if (a.hp !== undefined) st.hp = Math.max(1, Math.round(st.hp * a.hp));
+        }
+        game.emit('roster');
+        break;
+      }
+      case 'rally': { // stragglers come back: { in: city or [cities], faction?, troops: share of full strength added (capped at full) }
+        // to the officers standing there and to those marching on a road into or out of them (a city taken by
+        // storm is taken before its army is set down in it, and the men beside him are still on the road)
+        const at = [].concat(a.in), f = a.faction ? facId(a.faction) : null;
+        const marching = s.armies.filter((ar) => (!f || ar.fac === f) && [ar.path[ar.i], ar.path[ar.i + 1]].some((c) => at.includes(c))).map((ar) => ar.gen);
+        const who = [...new Set([...at.flatMap((c) => game.gensIn(c, f ?? undefined)), ...marching])];
+        for (const id of who) {
+          const st = s.gens[id];
+          if (!st || st.status !== 'active') continue;
+          const mx = maxTroops(GEN[id], st);
+          st.troops = Math.min(mx, Math.round(st.troops + mx * (a.troops ?? 0.25)));
+        }
+        game.emit('roster');
+        break;
+      }
+      case 'seize': { // officers are taken by the player without a battle: { officers } or { faction } (all of them), optionally { in: city }
+        const f = a.faction && facId(a.faction);
+        const who = a.officers || Object.keys(s.gens).filter((id) => s.gens[id].faction === f);
+        for (const id of who) {
+          const st = s.gens[id];
+          if (!st || st.status !== 'active' || st.faction === s.player || (f && st.faction !== f)) continue;
+          if (a.in && st.city !== a.in) continue;
+          game.captureGen(id, s.player);
+        }
+        game.emit('roster');
+        break;
+      }
+      case 'look': // an officer is changed from now on: { officer, set: { eyepatch: true }, special?: {...}, quote? }
+        game.setLook(a.officer, { look: a.set || {}, ...(a.special ? { special: a.special } : {}), ...(a.quote ? { quote: a.quote } : {}) });
+        break;
+      case 'flood': // a city is drowned: its walls count for `fort` (default 0), its garrison thins each week and fights hungry
+        if (!s.cities[a.city]) break;
+        (s.flooded ||= {})[a.city] = true;
+        s.cities[a.city].fort = Math.max(0, Math.min(5, a.fort ?? 0));
+        game.emit('flood', a.city, true);
+        break;
+      case 'supply': // gold and grain come in (or go out)
+        s.gold = Math.max(0, Math.round(s.gold + (a.gold || 0)));
+        s.food = Math.max(0, Math.round(s.food + (a.food || 0)));
+        break;
+      case 'level': { // an officer rises: { officer, add } levels, or { officer, to } at least that level (Guan Yu at Baima)
+        const st = s.gens[a.officer];
+        // through game.setLevel, so a level the story gives can awaken him (覺醒) as one he earned would
+        // it also lifts a chapter's hold on him (`capLv`); { officer, free: true } only lifts it
+        if (st && st.status === 'active') {
+          st.uncapped = true;
+          if (!a.free) game.setLevel(a.officer, a.to !== undefined ? Math.max(st.lv, a.to) : st.lv + (a.add || 1));
+          game.emit('roster', a.officer);
+        }
+        break;
+      }
+      case 'fight': // a battle the story starts itself; in play it waits its turn behind the scene before it
+        if (this.syncFight) this.startFight(a); else pres.push(a);
         break;
       case 'battle': {
         const { do: _d, ...rest } = a;
@@ -334,9 +444,10 @@ export class EventSystem {
         s.burning[a.city] = true;
         game.emit('burn', a.city);
         break;
-      case 'ai': // a faction changes its mind: { faction, aggression?, rulerRides? } (read by Game.aiMilitary)
+      case 'ai': // a faction changes its mind: { faction, aggression?, rulerRides?, graceWeeks? } (read by Game.aiMilitary)
         s.aiMods ||= {};
-        s.aiMods[facId(a.faction)] = { ...s.aiMods[facId(a.faction)], ...(a.aggression !== undefined ? { aggression: a.aggression } : {}), ...(a.rulerRides !== undefined ? { rulerRides: a.rulerRides } : {}) };
+        // (graceWeeks: a side that kept to its own bank until now may march from this week: Wu after the fire)
+        s.aiMods[facId(a.faction)] = { ...s.aiMods[facId(a.faction)], ...(a.aggression !== undefined ? { aggression: a.aggression } : {}), ...(a.rulerRides !== undefined ? { rulerRides: a.rulerRides } : {}), ...(a.graceWeeks !== undefined ? { graceWeeks: a.graceWeeks } : {}) };
         break;
       case 'famine': // a hard season for everyone: { weeks, recovery (troop refill multiplier), orders (per week) }
         s.famine = { until: s.week + (a.weeks || 4), recovery: a.recovery ?? 0.5, orders: a.orders ?? -1 };
@@ -362,6 +473,21 @@ export class EventSystem {
       default:
         console.warn('unknown event action', a);
     }
+  }
+
+  // A battle the story starts (action `fight`): { att, def, road: [cityA, cityB], sup: { officerId: [supporters] } }.
+  // It is a field battle on that road between two officers wherever they stand, with the armies named in `sup`
+  // (none when left out). The battle_start events that match it give the rest (endure, hunt, title, ...).
+  startFight(a) {
+    const s = game.s;
+    if (!s || s.over || game.pending) return;
+    const ok = (id) => s.gens[id]?.status === 'active';
+    if (!ok(a.att) || !ok(a.def)) return;
+    const sup = {};
+    // supIn: only supporters standing in the same city as their officer come (the men aboard the fleet with Cao Cao)
+    const near = (x, id) => !a.supIn || (s.gens[x].city && s.gens[x].city === s.gens[id]?.city && !s.gens[x].army);
+    for (const [id, list] of Object.entries(a.sup || {})) sup[id] = list.filter((x) => x !== id && ok(x) && s.gens[x].faction === s.gens[id]?.faction && near(x, id)); // (a list such as 'every Wei officer' holds the man himself)
+    game.encounter({ kind: 'field', att: a.att, def: a.def, road: a.road, forced: true, sup, armyA: game.armyOf(a.att)?.id, armyB: game.armyOf(a.def)?.id });
   }
 
   async play(list) {
@@ -390,6 +516,7 @@ export class EventSystem {
           break;
         case 'toast': app.toast(a.text, a.story ? 3000 : 4200); if (a.objective) app.updateHud(true); if (a.story) await new Promise((r) => setTimeout(r, 450)); break;
         case 'tutorial': app.tutorial?.start(a.step, a); break;
+        case 'fight': this.startFight(a); break;
         default: break;
       }
     }
@@ -399,7 +526,9 @@ export class EventSystem {
 // Build the condition context for a campaign encounter.
 export function encounterCtx(e) {
   const s = game.s;
-  return { kind: e.kind, city: e.city, att: e.att, def: e.def, player: e.attFac === s.player || e.defFac === s.player, attFac: e.attFac, defFac: e.defFac };
+  // in: every officer on the field, commanders and the officers who stand with them (condition `fights`)
+  const inField = [e.att, e.def].filter(Boolean).flatMap((id) => [id, ...game.supporters(id, e)]);
+  return { kind: e.kind, city: e.city, att: e.att, def: e.def, player: e.attFac === s.player || e.defFac === s.player, attFac: e.attFac, defFac: e.defFac, in: inField };
 }
 export function battleEndCtx(res) {
   const s = game.s;

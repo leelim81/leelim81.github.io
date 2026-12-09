@@ -4,7 +4,7 @@ import { BattleScene } from './battle.js';
 import { Audio } from './audio.js';
 import { App } from './app.js';
 import { loadLibrary, CharRig } from './chars.js';
-import { loadEnvironment, Env, triplanar } from './materials.js';
+import { loadEnvironment, rebuildEnvironment, Env, triplanar } from './materials.js';
 import { setCastleTextures } from './models.js';
 import { setRigFactory } from './models.js';
 import { game, indexContent } from './game.js';
@@ -70,6 +70,7 @@ async function main() {
   progress(0.04, 'Painting the sky…');
   if (await loadEnvironment(Engine.renderer, (p) => progress(0.04 + p * 0.08))) {
     Engine.envMap = Env.hdr.golden || Env.hdr.day;
+    Engine.restoreHooks.push((swap, r) => rebuildEnvironment(r, swap));
     setCastleTextures((b) => ({
       stone: triplanar(b.stone, Env.tex.wall, 0.9, '#c9b8a0'),
       top: triplanar(b.top, Env.tex.wall, 0.9, '#d8cbb4'),

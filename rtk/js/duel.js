@@ -109,6 +109,13 @@ export const SIGNATURES = {
   gaoshun: { zh: '陷陣營', en: 'Formation Breaker', line: 'His seven hundred never failed to break a line.', arche: 'dragon', hits: 4, mul: 1.55, effect: 'pierce', col: '#ff7060' },
   diaochan: { zh: '閉月', en: 'Moon-Hiding Dance', line: 'So lovely that the moon hid behind the clouds.', arche: 'feint', hits: 4, mul: 1.3, effect: 'insight', col: '#ffa0c8' },
   chengong: { zh: '中牟去意', en: 'Parting at Zhongmou', line: 'He freed Cao Cao on the road at Zhongmou, and then left him.', arche: 'feint', hits: 3, mul: 1.25, effect: 'insight', col: '#e0b0b0' },
+  // Wan and Jing (Wei chapter 3)
+  zhangxiu: { zh: '百鳥朝鳳', en: 'Hundred Birds Spear', line: 'The spear art of the north: a hundred birds bow to the phoenix.', arche: 'dragon', hits: 5, mul: 1.6, effect: 'pierce', col: '#e0b890' },
+  jiaxu: { zh: '算無遺策', en: 'No Plan Left Out', line: 'He never once laid a plan that left something out.', arche: 'feint', hits: 3, mul: 1.35, effect: 'insight', col: '#b8a8d0' },
+  hucheer: { zh: '盜戟', en: 'Halberd Thief', line: 'He could carry five hundred jin and walk seven hundred li in a day.', arche: 'quake', hits: 3, mul: 1.4, effect: 'drain', col: '#d8a060' },
+  caoang: { zh: '捨馬救父', en: 'My Horse, Father', line: 'At the Yu river he gave his father his horse, and stayed on the bank.', arche: 'charge', hits: 3, mul: 1.35, effect: 'ward', col: '#9ab8e8' },
+  guojia: { zh: '十勝十敗', en: 'Ten Victories', line: 'He named ten ways Cao Cao would win and ten ways Yuan Shao would lose.', arche: 'feint', hits: 3, mul: 1.3, effect: 'insight', col: '#b0b8ff' },
+  wenpin: { zh: '江夏之盾', en: 'Shield of Jiangxia', line: 'He wept for his fallen lord, and then held the river for thirty years.', arche: 'dragon', hits: 3, mul: 1.45, effect: 'ward', col: '#e8a0d0' },
   zangba: { zh: '泰山寇', en: 'Bandit of Mount Tai', line: 'Lord of the Mount Tai outlaws, and loyal to Lu Bu to the end.', arche: 'quake', hits: 3, mul: 1.45, effect: 'drain', col: '#e08060' },
 };
 // The technique an officer without a signature of his own uses: named for his weapon.

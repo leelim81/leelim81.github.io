@@ -2,7 +2,7 @@ import { C } from './content.js';
 import { addAnnal } from './profile.js';
 import { REP0, persuadeOdds, reaction, charisma, begs, keepsDebt, releaseRep, executeRep } from './court.js';
 import { nature, bond, bondWord, closeTo, face, isTyrant, RUN } from './persona.js';
-import { TROOPS, mult, genStats, maxTroops, power, defaultLine } from './troops.js';
+import { TROOPS, mult, genStats, maxTroops, power, defaultLine, AWAKE_LV } from './troops.js';
 import { toX, toZ } from './geo.js';
 import { formMult, defaultForm, aiForm, historyDepth, habit } from './formations.js';
 import { rand, chance, pick, clamp } from './util.js';
@@ -12,9 +12,10 @@ export const DAY_SEC = 2.0;
 // Difficulty: enemyTroops scales enemy soldiers in hand-fought battles, enemyPower scales every blow the enemy
 // lands in a hand-fought battle and the enemy side in auto-resolve, ai scales enemy aggression (and shortens its
 // opening grace period, and sharpens its battle AI), enemyRecruit scales how fast enemy officers refill their
-// ranks each week. Set via game.difficulty. Tuned with tools/campaign-battles.cjs and tools/sim-chapter.mjs.
+// ranks each week; lordEscapes (Easy) lets the player's ruler always get away from a lost battle while he has a
+// city to run to (a story capture still takes him). Set via game.difficulty. Tuned with tools/campaign-battles.cjs and tools/sim-chapter.mjs.
 export const DIFFICULTY = {
-  easy: { enemyTroops: 0.8, enemyPower: 0.85, ai: 0.8, enemyRecruit: 0.8 },
+  easy: { enemyTroops: 0.8, enemyPower: 0.85, ai: 0.8, enemyRecruit: 0.8, lordEscapes: true },
   normal: { enemyTroops: 1, enemyPower: 1, ai: 1, enemyRecruit: 1 },
   hard: { enemyTroops: 1.15, enemyPower: 1.2, ai: 1.3, enemyRecruit: 1.3 },
 };
@@ -32,12 +33,17 @@ export const ADJ = {};
 export const ROAD_LEN = {};
 // Roads that stay closed until a story flag is set: scenario road entry ['a', 'b', { lock: 'flag' }], or
 // ['a', 'b', { lock: 'flag', by: 'faction' }] for a barricade that faction put up and its own armies pass.
+// ['a', 'b', { shut: 'flag', by }] is the other way round: open until the flag is set (the fire cuts the river road).
+// The rule for the side that holds both ends applies to `lock` only: a road the story shut stays shut.
 export const ROAD_LOCK = {};
 const rk = (a, b) => (a < b ? a + '|' + b : b + '|' + a);
 const clear = (o) => { for (const k of Object.keys(o)) delete o[k]; };
 // Rebuild lookup tables from the active content (call after useScenario/useConquest).
+// officer id -> the look the chapter gave him, before the story changed it (events.js `look`)
+const LOOK0 = new Map();
 export function indexContent() {
   for (const o of [CITY, GEN, ITEM, ADJ, ROAD_LEN, ROAD_LOCK]) clear(o);
+  LOOK0.clear();
   for (const c of C.CITIES) { CITY[c.id] = c; ADJ[c.id] = []; }
   for (const g of C.GENERALS) GEN[g.id] = g;
   for (const i of C.ITEMS) ITEM[i.id] = i;
@@ -45,6 +51,7 @@ export function indexContent() {
     ADJ[a].push(b);
     ADJ[b].push(a);
     if (opt?.lock) ROAD_LOCK[rk(a, b)] = { flag: opt.lock, by: opt.by || null };
+    else if (opt?.shut) ROAD_LOCK[rk(a, b)] = { shut: opt.shut, by: opt.by || null };
     const A = CITY[a], B = CITY[b];
     ROAD_LEN[rk(a, b)] = Math.hypot(toX(A.lon) - toX(B.lon), toZ(A.lat) - toZ(B.lat)) * 1.08;
   }
@@ -64,6 +71,7 @@ const SUPPORT_W = 0.6; // in an auto-resolved battle, the weight of a supporting
 // the way the fight went, against 69% before.
 const AUTO_OFFICER = 0.35, AUTO_TYPE = 0.3, AUTO_WALL = 0.04;
 const GRUDGE_POWER = 1.08;
+const FLOOD_DESERT = 0.15; // share of its men a garrison loses each week in a flooded city
 const NO_ORDERS = () => ({ ok: false, msg: 'No orders left this week.' });
 const NO_GOLD = (n) => ({ ok: false, msg: `Not enough gold: that costs ${n}.` });
 const SAVE_PREFIX = 'rtk.save.';
@@ -90,6 +98,7 @@ class Game {
   // ---------- setup ----------
   newGame(player) {
     const sc = C.scenario;
+    this.restoreLooks();
     const s = { v: 5, scenario: sc?.id || null, player, gold: sc?.resources?.gold ?? START_RES.gold, food: sc?.resources?.food ?? START_RES.food, cut: {}, day: 0, week: 1, year: C.START_YEAR, cities: {}, gens: {}, armies: [], nextId: 1, treasury: [...(sc?.treasury || [])], over: null, overText: '', orders: 0, domesticWeek: 0, stats: { battles: 0, wins: 0, captured: 0 }, rep: { ...REP0 }, flags: {}, fired: {}, rel: {}, burning: {}, formHist: {}, choices: {}, bonds: {}, odds: {}, lantern: null, talkWeek: -99 };
     for (const c of C.CITIES) s.cities[c.id] = { owner: c.owner, fort: c.fort ?? (c.size === 3 ? 2 : 1), ...cityStart(c) };
     for (const g of C.GENERALS) {
@@ -120,6 +129,9 @@ class Game {
     // save version 5: story choices, run bonds, persuasion odds and the Night Talk lantern (docs/STORY_ENGINE.md)
     s.choices ||= {}; s.bonds ||= {}; s.odds ||= {}; s.lantern ??= null; s.talkWeek ??= -99;
     RUN.bonds = s.bonds;
+    // what the story did to an officer's look (Xiahou Dun's eye at Xiapi) is worn again
+    this.restoreLooks();
+    for (const [id, ch] of Object.entries(s.looks || {})) this.wearLook(id, ch);
     // saves from before cities had roles and the realm had gold and food
     const sc = C.scenario;
     s.gold ??= sc?.resources?.gold ?? START_RES.gold;
@@ -178,6 +190,27 @@ class Game {
     return out.sort((a, b) => (b.savedAt || '').localeCompare(a.savedAt || ''));
   }
 
+  // The story changes an officer from now on: ch = { look: {..laid over his look}, special: {..}, quote }. Kept in the save.
+  setLook(id, ch) {
+    if (!GEN[id] || !this.s) return;
+    const was = (this.s.looks ||= {})[id] || {};
+    this.s.looks[id] = { ...was, ...ch, look: { ...was.look, ...ch.look } };
+    this.wearLook(id, ch);
+    this.emit('look', id);
+  }
+  wearLook(id, ch) {
+    const g = GEN[id];
+    if (!g) return;
+    if (!LOOK0.has(id)) LOOK0.set(id, { look: g.look, special: g.special, quote: g.quote });
+    if (ch.look) g.look = { ...g.look, ...ch.look };
+    if (ch.special) g.special = ch.special;
+    if (ch.quote) g.quote = ch.quote;
+  }
+  restoreLooks() {
+    for (const [id, o] of LOOK0) if (GEN[id]) Object.assign(GEN[id], o);
+    LOOK0.clear();
+  }
+
   // ---------- queries ----------
   get player() { return this.s.player; }
   st(id) { return this.s.gens[id]; }
@@ -204,15 +237,20 @@ class Game {
   setRel(a, b, r) { this.s.rel[a < b ? a + '|' + b : b + '|' + a] = r; }
   hostile(a, b) { return this.rel(a, b) === 'hostile'; }
   friendly(a, b) { const r = this.rel(a, b); return r === 'self' || r === 'ally'; }
+  // A chapter may open in another season (scenario `season: 'Autumn'`): its week 1 is the first week of that season.
+  seasonShift() { return Math.max(0, SEASONS.indexOf(C.scenario?.season)) * 12; }
   date() {
-    const w = this.s.week - 1;
+    const w = this.s.week - 1 + this.seasonShift();
     return { year: this.s.year, season: SEASONS[Math.floor((w % 48) / 12)], week: (w % 12) + 1, day: Math.floor(this.s.day % WEEK_DAYS) + 1 };
   }
   isRuler(id) { const st = this.s.gens[id]; return st && C.FACTIONS[st.faction]?.ruler === id; }
+  // an officer is active and standing in this city, not marching (events `at`, objective `reach`)
+  standsIn(id, c) { const st = this.s?.gens[id]; return !!st && st.status === 'active' && st.city === c && !this.armyOf(id); }
 
   // A locked road is shut to everyone but the side that holds both of its ends, and the side that barred it.
   roadOpen(a, b, f) {
     const L = ROAD_LOCK[rk(a, b)];
+    if (L?.shut) return !this.s?.flags?.[L.shut] || (!!f && L.by === f);
     if (!L || this.s?.flags?.[L.flag]) return true;
     if (f && L.by === f) return true;
     return !!f && this.s.cities[a].owner === f && this.s.cities[b].owner === f;
@@ -358,6 +396,8 @@ class Game {
     st.army = null;
     this.s.armies = this.s.armies.filter((x) => x !== a);
     this.emit('army', a, 'end');
+    this.emit('stand', a.gen, c); // the march is over and he stands in the city (events: trigger 'stand')
+    if (C.scenario?.objectives?.win?.some((o) => o.type === 'reach' && o.officer === a.gen)) this.checkObjectives(); // home at last
   }
 
   removeArmy(genId) {
@@ -412,7 +452,7 @@ class Game {
     if (e.kind === 'siege') {
       e.defFac = s.cities[e.city].owner;
       e.def = this.bestDefender(e.city, e.att);
-      if (!e.def) { this.capture(e.city, attF, e.att); this.garrison(this.armyOf(e.att), e.city); return; }
+      if (!e.def) { this.capture(e.city, attF, e.att); const a = this.armyOf(e.att); if (a) this.garrison(a, e.city); return; }
     } else e.defFac = s.gens[e.def].faction;
     e.attFac = attF;
     const involves = attF === s.player || e.defFac === s.player;
@@ -444,6 +484,8 @@ class Game {
   // rest of a garrison when he defends its city. The two largest armies come.
   supporters(id, e) {
     if (!e) return [];
+    // a battle the story set up names who stands with each officer (events.js `fight`)
+    if (e.sup) return (e.sup[id] || []).filter((x) => x !== id && this.s.gens[x]?.status === 'active' && this.s.gens[x].troops >= 5).slice(0, 2);
     const list = e.kind === 'siege' && id === e.def ? this.gensIn(e.city) : this.companions(id);
     const s = this.s.gens;
     return list.filter((x) => x !== id && s[x] && s[x].faction === s[id].faction && s[x].troops >= 5)
@@ -553,7 +595,8 @@ class Game {
     let fate;
     const lRuler = this.isRuler(L);
     const fleeTo = this.nearestOwnCity(L, e.kind === 'siege' && r.winner === 0 ? e.city : null);
-    const captureChance = r.withdraw ? 0 : r.timeout ? 0.1 : lRuler ? 0.35 : 0.55;
+    const lordEscapes = lRuler && lSt.faction === s.player && this.difficulty?.lordEscapes;
+    const captureChance = r.withdraw || lordEscapes ? 0 : r.timeout ? 0.1 : lRuler ? 0.35 : 0.55;
     if (r.fate === 'slain') {
       fate = 'slain';
       this.removeArmy(L);
@@ -586,7 +629,7 @@ class Game {
       if (fate === 'captured' && !this.storyOfficer(L) && chance(rp.dread / 170)) {
         s.gens[L].status = 'dead'; s.gens[L].captor = null; s.gens[L].city = null;
         fate = 'defiant';
-      } else if (fate === 'fled' && chance(rp.virtue / 350)) {
+      } else if (fate === 'fled' && !GEN[L].elusive && chance(rp.virtue / 350)) { // an elusive officer never gives himself up
         this.captureGen(L, wSt.faction, W);
         fate = 'surrendered';
       }
@@ -598,7 +641,7 @@ class Game {
     else if (fate === 'captured') {
       lines.push({ t: `${GEN[L].name} was captured by ${fac(wSt.faction).name}!`, c: wSt.faction === s.player ? 'good' : 'bad' });
       if (wSt.faction === s.player) s.stats.captured++;
-    } else if (fate === 'fled') lines.push({ t: `${GEN[L].name} fled to ${CITY[fleeTo].name}.`, c: '' });
+    } else if (fate === 'fled') lines.push(r.escaped && r.heldLine ? { t: r.heldLine, c: 'good' } : { t: `${GEN[L].name} fled to ${CITY[fleeTo].name}.`, c: '' });
     // siege continuation
     if (e.kind === 'siege') {
       if (r.winner === 0) {
@@ -618,7 +661,7 @@ class Game {
     } else {
       // field: winner continues marching
     }
-    this.emit('log', this.describe(res), involves ? (wSt.faction === s.player ? 'good' : 'bad') : '', wSt.faction);
+    this.emit('log', this.describe(res), involves ? (wSt.faction === s.player || (r.escaped && r.heldLog) ? 'good' : 'bad') : '', wSt.faction);
     this.emit('battle', res);
     this.checkFactions();
     return res;
@@ -627,6 +670,7 @@ class Game {
   describe(res) {
     const { e, W, L } = res;
     const wn = GEN[W].name, ln = GEN[L].name;
+    if (res.r?.escaped && res.r.heldLog) return res.r.heldLog; // a story stand that held, in the story's words
     if (e.kind === 'siege') {
       if (res.cityTaken) return `${wn} took ${CITY[e.city].name} from ${fac(e.defFac).name}.`;
       if (res.W === e.def) return `${wn} repelled ${ln} at ${CITY[e.city].name}.`;
@@ -637,6 +681,8 @@ class Game {
 
   // continue siege with next defender (AI or after player choice)
   continueSiege(prev) {
+    // a story event may have handed the city over when the last defender fell (White Gate Tower at Xiapi)
+    if (this.s.cities[prev.e.city]?.owner !== prev.e.defFac) return;
     const e = { kind: 'siege', att: prev.W, city: prev.e.city, armyA: this.armyOf(prev.W)?.id };
     this.encounter(e);
   }
@@ -644,14 +690,30 @@ class Game {
   nearestOwnCity(genId, exclude) {
     const st = this.s.gens[genId];
     const f = st.faction;
-    const own = this.citiesOf(f).filter((c) => c !== exclude);
+    let own = this.citiesOf(f).filter((c) => c !== exclude);
     if (!own.length) return null;
     let from = st.city;
     const a = this.armyOf(genId);
     if (a) from = a.path[a.t > 0.5 ? a.i + 1 : a.i];
     if (!from) return own[0];
-    const C = CITY[from];
-    own.sort((x, y) => Math.hypot(CITY[x].lon - C.lon, CITY[x].lat - C.lat) - Math.hypot(CITY[y].lon - C.lon, CITY[y].lat - C.lat));
+    // An officer running a gauntlet home (a `reach` objective whose flag is set: Cao Cao after the fire) can only
+    // fall back along roads open to him through his own ground; he is never carried past the ambushes to safety.
+    const run = C.scenario?.objectives?.win?.find((o) => o.type === 'reach' && o.officer === genId && (!o.flag || this.s.flags[o.flag]));
+    if (run) {
+      const seen = new Set([from]), q = [from], ok = new Set(own);
+      own = [];
+      while (q.length) {
+        const c = q.shift();
+        if (ok.has(c)) own.push(c);
+        for (const n of ADJ[c] || []) {
+          if (seen.has(n) || !this.roadOpen(c, n, f) || this.s.cities[n].owner !== f || n === exclude) continue;
+          seen.add(n); q.push(n);
+        }
+      }
+      if (!own.length) return null;
+    }
+    const F = CITY[from];
+    own.sort((x, y) => Math.hypot(CITY[x].lon - F.lon, CITY[x].lat - F.lat) - Math.hypot(CITY[y].lon - F.lon, CITY[y].lat - F.lat));
     return own[0];
   }
 
@@ -671,6 +733,7 @@ class Game {
     const old = s.cities[c].owner;
     s.cities[c].owner = f;
     s.cities[c].fort = Math.max(1, s.cities[c].fort - 1);
+    if (s.flooded?.[c]) { delete s.flooded[c]; this.emit('flood', c, false); } // the new master mends the dykes
     if (f === s.player) {
       const pl = plunder(CITY[c], s.cities[c]);
       s.gold += pl.gold; s.food += pl.food;
@@ -736,6 +799,8 @@ class Game {
       case 'deadline': return s.week > o.week;
       case 'flag': return !!s.flags[o.flag];
       case 'faction_fallen': return !s.facs[o.faction]?.alive;
+      case 'hungry': return (s.hungry || 0) >= (o.weeks || 1); // the army has gone this many weeks in a row without grain
+      case 'reach': return this.standsIn(o.officer, o.city) && s.gens[o.officer].faction === s.player && (!o.flag || !!s.flags[o.flag]); // he is home
       default: return false;
     }
   }
@@ -748,22 +813,45 @@ class Game {
     if ((ob.win || []).length && ob.win.every((o) => this.objectiveMet(o))) { s.over = 'victory'; s.overText = ''; this.emit('over', 'victory'); }
   }
 
-  addXp(id, xp) {
-    const st = this.s.gens[id];
+  addXp(id, xp, upTo = 40) {
+    const st = this.s.gens[id], lv0 = st.lv;
+    // a chapter may hold an officer at a level (`capLv`) until the story lifts it (the `level` action sets
+    // `uncapped`): Guan Yu stays at 19 until Baima, so his awakening comes with Yan Liang's head, not a drill.
+    // `upTo` is a ceiling for this experience alone (drill stops at the eve of the awakening).
+    const cap = Math.min(upTo, GEN[id]?.capLv && !st.uncapped ? Math.max(st.lv, GEN[id].capLv) : 40);
     st.xp += xp;
     let need = 80 + st.lv * 30;
-    while (st.xp >= need && st.lv < 40) {
+    while (st.xp >= need && st.lv < cap) {
       st.xp -= need;
       st.lv++;
       need = 80 + st.lv * 30;
     }
+    if (st.lv >= cap) st.xp = Math.min(st.xp, need - 1); // held: the experience waits, it does not pile up
+    if (st.lv !== lv0) this.leveled(id, lv0);
+  }
+  // An officer's level has changed (by experience, or by the story: setLevel). Crossing AWAKE_LV he awakens 覺醒:
+  // the step in his numbers is his at once (his wounds close with it), and the game says so ('awaken').
+  leveled(id, lv0) {
+    const st = this.s.gens[id];
+    if (lv0 < AWAKE_LV && st.lv >= AWAKE_LV) {
+      st.hp = Math.max(st.hp || 0, genStats(GEN[id], st).maxhp);
+      this.emit('awaken', id, lv0);
+    }
+  }
+  setLevel(id, lv) {
+    const st = this.s.gens[id];
+    if (!st) return;
+    const lv0 = st.lv;
+    st.lv = Math.max(1, Math.min(40, Math.round(lv)));
+    st.xp = 0;
+    this.leveled(id, lv0);
   }
 
   // ---------- week ----------
   newWeek() {
     const s = this.s;
     s.week++;
-    if ((s.week - 1) % 48 === 0) s.year++;
+    if ((s.week - 1 + this.seasonShift()) % 48 === 0) s.year++; // the year turns with the spring
     // the realm's ledger: taxes and harvest come in, the soldiers eat
     this.supply();
     const ec = this.economy();
@@ -783,6 +871,8 @@ class Game {
       if (mine && hungry) st.troops = Math.max(0, Math.round(st.troops * (1 - HUNGER_DESERT)));
       if (st.city && s.cities[st.city].owner === st.faction) {
         if (s.cut[st.city]) st.troops = Math.max(0, Math.round(st.troops * (1 - CUT_DESERT)));
+        // a flooded city (events.js `flood`) feeds no one: its garrison thins week by week
+        else if (s.flooded?.[st.city]) st.troops = Math.max(0, Math.round(st.troops * (1 - FLOOD_DESERT)));
         else if (!(mine && hungry)) st.troops = Math.min(mx, st.troops + mx * recruitOf(CITY[st.city], this.isCapital(st.city)) * (mine ? 1 : this.difficulty?.enemyRecruit ?? 1) * (famine?.recovery ?? 1));
         st.hp = genStats(GEN[id], st).maxhp;
       } else st.hp = Math.min(genStats(GEN[id], st).maxhp, st.hp + 100);
@@ -836,7 +926,7 @@ class Game {
   starving(id, e) {
     const s = this.s, st = s.gens[id];
     if (st.faction === s.player && s.hungry > 0) return true;
-    return e?.kind === 'siege' && id === e.def && !!s.cut?.[e.city];
+    return e?.kind === 'siege' && id === e.def && (!!s.cut?.[e.city] || !!s.flooded?.[e.city]);
   }
   pay(n) { if (this.s.gold < n) return false; this.s.gold -= n; return true; }
 
@@ -927,7 +1017,7 @@ class Game {
     const role = roleId(CITY[c]);
     if (chance(role === 'market' || role === 'metro' ? 0.45 : 0.3)) {
       const owned = new Set([...s.treasury, ...Object.values(s.gens).flatMap((st) => st.items || [])]);
-      const left = C.ITEMS.filter((it) => !owned.has(it.id));
+      const left = C.ITEMS.filter((it) => !owned.has(it.id) && !it.story && !s.lost?.[it.id]); // story treasures come from their events; a lost one stays lost
       if (left.length) {
         const it = pick(left);
         s.treasury.push(it.id);
@@ -1004,13 +1094,17 @@ class Game {
     const lv0 = st.lv, xp0 = st.xp, need0 = 80 + lv0 * 30, hp0 = genStats(g, st).maxhp, cap0 = maxTroops(g, st);
     // a garrison town has the yards and the veterans: drill there teaches half as much again
     const yard = st.city && roleId(CITY[st.city]) === 'barracks' && this.s.cities[st.city].owner === st.faction;
-    this.addXp(id, (60 + st.lv * 25) * (yard ? 1.5 : 1));
+    // drill takes an officer to the eve of his awakening and no further: the awakening 覺醒 is earned in battle
+    // (before, three drills in a row awakened anyone). Once awake, drill teaches him as before.
+    const eve = st.lv < AWAKE_LV;
+    this.addXp(id, (60 + st.lv * 25) * (yard ? 1.5 : 1), eve ? AWAKE_LV - 1 : 40);
+    const held = eve && st.lv === AWAKE_LV - 1 && st.xp >= 80 + st.lv * 30 - 1;
     st.drilled = true;
     this.spend();
     const up = st.lv > lv0;
     if (up) st.hp = genStats(g, st).maxhp;
     return { ok: true, id, lv0, lv: st.lv, xp0, need0, xp: st.xp, need: 80 + st.lv * 30, hp0, hp: genStats(g, st).maxhp, cap0, cap: maxTroops(g, st),
-      msg: `${g.name} drills the troops${up ? ` and reaches level ${st.lv}` : ''}. Drilled: +${Math.round((DRILL - 1) * 100)}% troop attack next battle.` };
+      msg: `${g.name} drills the troops${up ? ` and reaches level ${st.lv}` : ''}. Drilled: +${Math.round((DRILL - 1) * 100)}% troop attack next battle.${held ? ' The yard has nothing more to teach him: only battle will awaken him.' : ''}` };
   }
   // 宴 Banquet: every officer's loyalty rises, the wounded recover; the least loyal are moved most
   actBanquet() {
@@ -1032,6 +1126,7 @@ class Game {
     const g = GEN[id];
     this.spend();
     if (C.FACTIONS[g.faction]?.ruler === id && s.facs[g.faction]?.alive) return { ok: false, msg: `${g.name} is a lord and will never kneel.` };
+    if (g.steadfast && st.faction && s.facs[st.faction]?.alive) return { ok: false, msg: `${g.name} will swear to no one while his lord still holds a city.` };
     const ch = clamp(0.75 - (st.loyalty - 50) / 120 + (st.faction && !s.facs[st.faction]?.alive ? 0.25 : 0), 0.15, 0.95);
     if (chance(ch)) {
       st.status = 'active';
