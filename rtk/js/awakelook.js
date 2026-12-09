@@ -1,6 +1,6 @@
 // What an awakened officer 覺醒 wears: the look js/hanchar.js builds and js/chars.js arms. Every officer has his
 // own, so that no two legends look alike and gold is only one metal among many:
-//   metal   the metal of his gilt (trim, shoulder pieces, collar, the mark): METALS
+//   metal   the metal of his gilt (trim, shoulder pieces, collar, the mark) and what it is set with: METALS
 //   mark    what rises from his head or back: four back flags, a pair of pheasant plumes, a wheel of light,
 //           a fan crest, great horns, a lord's crown with its bead fringe, a mane, a pair of wings, one tall
 //           banner, a great horsehair tassel, the eight trigrams, the seven stars of the Dipper
@@ -12,17 +12,21 @@
 // HAND holds the famous by hand; tools/awake-looks.mjs chooses the rest, checks that no two are alike, and writes
 // AWAKE_LOOK. An officer missing from both (a new one) gets a look from his name until the tool is run again.
 
+// Each is a real metal, never a painted colour: the metal parts are drawn as metal (fully metallic, polished, the
+// colour only the metal's own tint, js/hanchar.js FINISH), so they shine and mirror the world round them. What
+// makes nine of them is what the metal is set with: a lacquer for the plates and a stone for the jewels, after the
+// gilt-and-lacquer armour of the guardian kings and door gods and the polished breast mirrors of the Han general.
+//   [metal, dark metal, glow (light behind his portrait, his weapon's fire), gem (glowing jewels), lacquer]
 export const METALS = {
-  // [bright, dark, glow]
-  gold: ['#ffd257', '#a8781e', '#ffcf4a'],
-  silver: ['#e8eef6', '#8692a4', '#cfe6ff'],
-  bronze: ['#e48a4c', '#7a3a18', '#ff9a50'],
-  jade: ['#86e6b8', '#2a7a56', '#5dffb0'],
-  obsidian: ['#62627a', '#18181f', '#b07aff'],
-  crimson: ['#ff5e48', '#7a1410', '#ff4a30'],
-  azure: ['#8cc4ff', '#2a5a9a', '#5ab0ff'],
-  violet: ['#cc96ff', '#52307e', '#c070ff'],
-  ivory: ['#f6ecd2', '#a39370', '#fff4d8'],
+  gold: ['#f2c25a', '#9a6a22', '#ffcf4a', '#ff3b3b', '#8e1a14'], // gold on crimson lacquer, rubies
+  silver: ['#e2e7ee', '#8a93a3', '#cfe6ff', '#4aa8ff', '#1b2846'], // silver on night-blue lacquer, sapphires
+  bronze: ['#dd9558', '#7a4420', '#ff9a50', '#ffb238', '#2a1810'], // bronze on black-brown lacquer, amber
+  jade: ['#e9c46a', '#8a6a28', '#5dffb0', '#3dffa8', '#14553c'], // gold on green lacquer, jade
+  obsidian: ['#5a5c68', '#24252c', '#b07aff', '#9a5cff', '#111116'], // black steel on black lacquer, amethyst
+  crimson: ['#f0b04e', '#8e4a1c', '#ff4a30', '#ff5a2a', '#a01812'], // red gold on vermilion lacquer, embers
+  azure: ['#dbe3ee', '#6c7c94', '#5ab0ff', '#56c8ff', '#1c3c8c'], // silver on lapis lacquer, sapphires
+  violet: ['#e0dbe8', '#3a3446', '#b070ff', '#9a4cff', '#3a1d5e'], // platinum on royal purple lacquer, amethysts
+  ivory: ['#efdcae', '#a08850', '#fff4d8', '#fff2c8', '#efe8d8'], // champagne gold on white porcelain, pearls
 };
 export const MARKS = ['flags', 'plumes', 'halo', 'crest', 'horns', 'crown', 'mane', 'wings', 'banner', 'tassel', 'bagua', 'stars'];
 export const ARMORS = ['beast', 'scale', 'spikes', 'mirror', 'fur', 'lotus'];

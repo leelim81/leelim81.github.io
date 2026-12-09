@@ -213,7 +213,9 @@ export function buildHan(template, o = {}) {
   const line = new THREE.Line3(), cp = V3();
   const distTo = (bn, p) => { line.set(J[bn], segEnd[bn] || J[bn]); line.closestPointToPoint(p, true, cp); return cp.distanceTo(p); };
 
-  const P = [], N = [], COL = [], FM = [], SI = [], SW = [], IDX = [];
+  const P = [], N = [], COL = [], FM = [], SI = [], SW = [], IDX = [], PB = [];
+  // what each part is made of (awakened only: o.finish maps a colour to FINISH): metal, roughness, glow
+  const FIN = o.finish || null;
   let vcount = 0;
   const tmp = V3();
   let xf = null; // { p, k }: scale what is being added about point p (used for a hero's larger head)
@@ -221,7 +223,9 @@ export function buildHan(template, o = {}) {
   function add(g, color, weight, fmask = -1) {
     if (!g.attributes.normal) g.computeVertexNormals();
     const pos = g.attributes.position, nor = g.attributes.normal, gc = g.attributes.color;
+    const fin = FIN ? (!gc && (color.fin || FIN[color.getHexString()])) || FINISH.cloth : null;
     for (let i = 0; i < pos.count; i++) {
+      if (fin) PB.push(fin[0], fin[1], fin[2]);
       tmp.fromBufferAttribute(pos, i);
       if (xf) tmp.sub(xf.p).multiplyScalar(xf.k).add(xf.p);
       P.push(tmp.x, tmp.y, tmp.z);
@@ -721,9 +725,12 @@ export function buildHan(template, o = {}) {
   // o.awakeLook (js/awakelook.js): the metal of his gilt, the mark that rises from his head or back, the dress of
   // his shoulders and the piece on his breast. Every officer has his own; gold is one metal among nine.
   if (o.awake) {
-    const A = o.awakeLook || { metal: ['#ffd257', '#a8781e', '#ffcf4a'], mark: o.awake, dress: cuirass0(o) ? 'beast' : 'mantle', chest: 'sun' };
-    const gold = C(A.metal[0]), gold2 = C(A.metal[1]), glow = C(A.metal[2]), acc = C(o.awakeColor || o.capeColor || '#c8261d');
-    const accD = acc.clone().multiplyScalar(0.55), accL = acc.clone().lerp(C('#ffffff'), 0.3), jewel = glow.clone().lerp(C('#ffffff'), 0.35);
+    const A = o.awakeLook || { metal: METALS.gold, mark: o.awake, dress: cuirass0(o) ? 'beast' : 'mantle', chest: 'sun' };
+    // gold: his metal; gold2: the darker metal; jewel: his glowing stones; lac: his lacquer (FINISH, by colour)
+    const gold = C(A.metal[0]), gold2 = C(A.metal[1]), jewel = C(A.metal[3] || A.metal[2]), lac = C(A.metal[4] || '#1a1414'), acc = C(o.awakeColor || o.capeColor || '#c8261d');
+    const accD = acc.clone().multiplyScalar(0.55), accL = acc.clone().lerp(C('#ffffff'), 0.3);
+    const fin = (c, f) => { c.fin = f; return c; };
+    const ink = fin(C('#120e0b'), [0, 0.55, 0]); // black lacquer (a lord's crown), soft enough to stay black
     const tri = (a, b, c) => {
       const g = new THREE.BufferGeometry();
       g.setAttribute('position', new THREE.Float32BufferAttribute([a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z], 3));
@@ -737,40 +744,64 @@ export function buildHan(template, o = {}) {
       const sh = J['upperarm' + s], out = sh.clone().sub(V3(0, sh.y, 0)).normalize(), w = ['chest', 'upperarm' + s];
       const c0 = sh.clone().addScaledVector(out, 0.075).add(V3(0, 0.055, 0));
       const at = (o2, up, fz = 0) => c0.clone().addScaledVector(out, o2).add(V3(0, up, fz));
+      // 披膊: plates of his lacquer hanging down the upper arm, each rimmed in his metal; the armoured dresses sit
+      // on them, as the layered shoulders of the guardian kings do
+      const guard = (n = 3) => {
+        for (let k = 0; k < n; k++) {
+          const cc = at(0.018 * k, -0.045 - 0.04 * k);
+          add(ell(cc, 0.12 + 0.007 * k, 0.026, 0.126 + 0.007 * k, sides(12), 5), lac, w);
+          add(ell(cc.clone().add(V3(0, -0.015, 0)), 0.124 + 0.007 * k, 0.009, 0.13 + 0.007 * k, sides(12), 3), gold, w);
+        }
+      };
       switch (A.dress) {
-        case 'beast': // a gilt beast over each shoulder guard: brow, snout and an upswept horn
-          add(ell(c0, 0.125, 0.07, 0.13, sides(12), 8), gold2, w);
-          add(ell(at(0, 0.035, 0.01), 0.09, 0.05, 0.1, sides(10), 6), gold, w);
-          add(ell(at(0.085, -0.005, 0.02), 0.05, 0.04, 0.07, 8, 6), gold, w);
-          add(seg(at(0.04, 0.05, -0.02), at(0.2, 0.2, -0.05), 0.032, 0.004, 6), gold, w);
-          add(seg(at(0.04, 0.05, 0.05), at(0.15, 0.13, 0.08), 0.02, 0.004, 5), gold, w);
+        case 'beast': // a beast's head of bright metal over the guard (吞肩): skull, dark brow, glowing eyes, snout,
+          // swept horns, and a coloured fringe from its jaw, as the door gods wear it
+          guard();
+          add(ell(c0, 0.112, 0.074, 0.118, sides(12), 8), gold, w);
+          add(ell(at(0.072, 0.036), 0.046, 0.022, 0.088, 8, 5), gold2, w);
+          add(ell(at(0.098, -0.008), 0.05, 0.04, 0.058, 8, 6), gold, w);
+          add(ell(at(0.138, -0.02), 0.018, 0.022, 0.028, 6, 4), gold2, w);
+          for (const ez of [-0.034, 0.034]) {
+            add(ell(at(0.104, 0.02, ez), 0.013, 0.013, 0.012, 6, 4), jewel, w);
+            add(seg(at(0.02, 0.06, ez * 1.2), at(-0.05, 0.2, ez * 2.6), 0.022, 0.003, 5), gold, w);
+          }
+          for (let i = 0; i < 7; i++) {
+            const fz = (i - 3) * 0.032, b0 = at(0.05 - Math.abs(i - 3) * 0.01, -0.055, fz);
+            add(seg(b0, b0.clone().add(V3(out.x * 0.02, -0.085, 0)), 0.014, 0.006, 4), i % 2 ? acc : accL, w);
+          }
           break;
-        case 'scale': // plates laid one over the next down the arm, metal and lacquer by turns
-          add(ell(at(0, 0.01), 0.12, 0.06, 0.125, sides(12), 6), gold, w);
-          for (let k = 1; k <= 3; k++) add(ell(at(0.022 * k, -0.042 * k), 0.125 + 0.008 * k, 0.03, 0.13 + 0.008 * k, sides(12), 5), k % 2 ? accD : gold2, w);
+        case 'scale': // plates laid one over the next down the arm, his metal and his lacquer by turns
+          add(ell(at(0, 0.01), 0.118, 0.06, 0.124, sides(12), 6), gold, w);
+          for (let k = 1; k <= 4; k++) add(ell(at(0.02 * k, -0.036 * k), 0.122 + 0.007 * k, 0.026, 0.128 + 0.007 * k, sides(12), 5), k % 2 ? lac : gold, w);
           break;
-        case 'spikes': // a guard of dark metal and a crown of spikes
-          add(ell(c0, 0.125, 0.075, 0.13, sides(12), 7), gold2, w);
+        case 'spikes': // a guard of his lacquer rimmed in metal, and a crown of metal spikes
+          guard();
+          add(ell(c0, 0.118, 0.072, 0.124, sides(12), 7), lac, w);
+          add(ell(at(0, -0.02), 0.124, 0.018, 0.13, sides(12), 3), gold, w);
           for (let i = 0; i < 5; i++) {
             const an = -0.5 + i * 0.4, dir = out.clone().multiplyScalar(Math.cos(an)).add(V3(0, Math.sin(an) + 0.45, (i - 2) * 0.22)).normalize();
             const b0 = c0.clone().addScaledVector(dir, 0.07);
             add(seg(b0, b0.clone().addScaledVector(dir, 0.14), 0.026, 0.002, 5), gold, w);
           }
           break;
-        case 'mirror': // a round mirror on the outside of each shoulder
-          add(ell(c0, 0.115, 0.06, 0.12, sides(12), 6), gold2, w);
-          add(ell(at(0.105, -0.025), 0.016, 0.078, 0.078, sides(12), 6), gold, w);
-          add(ell(at(0.118, -0.025), 0.01, 0.032, 0.032, 8, 5), jewel, w);
+        case 'mirror': // a polished round mirror on the outside of each shoulder, on a guard of lacquer
+          guard();
+          add(ell(c0, 0.11, 0.06, 0.116, sides(12), 6), lac, w);
+          add(ell(at(0.1, -0.025), 0.018, 0.084, 0.084, sides(14), 6), gold2, w);
+          add(ell(at(0.108, -0.025), 0.016, 0.074, 0.074, sides(14), 6), gold, w);
+          add(ell(at(0.122, -0.025), 0.01, 0.03, 0.03, 8, 5), jewel, w);
           break;
-        case 'fur': // a guard under a fur stole
-          add(ell(c0, 0.12, 0.06, 0.125, sides(12), 6), gold2, w);
+        case 'fur': // a guard of metal under a fur stole
+          guard(2);
+          add(ell(c0, 0.116, 0.06, 0.122, sides(12), 6), gold, w);
           for (let i = 0; i < 7; i++) {
             const an = (i / 6) * Math.PI - Math.PI / 2, dir = out.clone().multiplyScalar(0.55).add(V3(0, 0.25, Math.sin(an) * 0.8)).normalize();
             const b0 = at(0.0, 0.04, Math.sin(an) * 0.08);
             add(seg(b0, b0.clone().addScaledVector(dir, 0.11), 0.035, 0.004, 5), i % 2 ? furC : furC.clone().lerp(gold, 0.25), w);
           }
           break;
-        case 'lotus': { // petals opening over the shoulder, lacquer outside and metal within
+        case 'lotus': { // petals opening over the shoulder round a boss of metal, on a guard of lacquer
+          guard(2);
           for (let i = 0; i < 5; i++) {
             const an = (i - 2) * 0.42, dir = V3(out.x * Math.cos(an), 0, Math.sin(an)).normalize();
             const cen = at(0, 0.0).addScaledVector(dir, 0.07);
@@ -843,6 +874,17 @@ export function buildHan(template, o = {}) {
         add(ell(V3(0, cy + 0.04, mz + 0.012), 0.032, 0.032, 0.016, 8, 5), jewel, 'chest');
         for (let i = 0; i < 8; i++) { const an = i * Math.PI / 4; add(coneg(V3(Math.cos(an) * 0.085, cy + 0.04 + Math.sin(an) * 0.085, mz), 0.014, 0.045, 4, [0, 0, an - Math.PI / 2]), gold, 'chest'); }
     }
+    if (cuirass0(o)) { // the beast's face on his belt (吞腰): brow horns, glowing eyes, a ring in its jaws
+      const by = J.hips.y + 0.06, bz = torsoAt(by).rz + 0.075;
+      add(ell(V3(0, by + 0.005, bz), 0.075, 0.062, 0.02, sides(12), 5), gold, 'hips');
+      for (const sx of [-1, 1]) {
+        add(coneg(V3(sx * 0.05, by + 0.06, bz - 0.004), 0.018, 0.045, 4, [0, 0, -sx * 0.5]), gold2, 'hips');
+        add(ell(V3(sx * 0.026, by + 0.022, bz + 0.016), 0.012, 0.009, 0.008, 6, 4), jewel, 'hips');
+      }
+      const g = new THREE.TorusGeometry(0.026, 0.007, 4, sides(12));
+      g.translate(0, by - 0.035, bz + 0.016);
+      add(g, gold2, 'hips');
+    }
     // a band of metal at the hem of the skirt
     add(loft([{ y: hemY - 0.004, rx: W(0.219), rz: 0.194, cz: 0 }, { y: hemY + 0.03, rx: W(0.217), rz: 0.192, cz: 0 }], sides(16)), gold, skirtW);
 
@@ -899,17 +941,22 @@ export function buildHan(template, o = {}) {
         xf = null;
         break;
       }
-      case 'crown': { // a lord's crown: a tall cap of metal with a band of jewels, a board on top, a fringe of beads
+      case 'crown': { // a lord's crown (冕): a cap of black lacquer on a band of metal set with stones, a board on
+        // top (black above, his lacquer beneath, edged in metal), a fringe of beads before and behind, a pin across
         headXf();
         const cr = hr.x * 1.05, cz0 = hc.z - 0.01;
-        add(loft([{ y: top - 0.035, rx: cr, rz: cr * 1.05, cz: cz0 }, { y: top + 0.085, rx: cr * 0.9, rz: cr * 0.96, cz: cz0 - 0.01 }], sides(12), { capTop: true }), gold, 'head');
-        for (let i = 0; i < 5; i++) { const an = -1.0 + i * 0.5; add(ell(V3(Math.sin(an) * cr * 1.01, top + 0.02, cz0 + Math.cos(an) * cr * 1.06), 0.016, 0.016, 0.012, 6, 4), jewel, 'head'); }
-        add(boxg(V3(0, top + 0.105, cz0), 0.17, 0.016, 0.32, [0.12, 0, 0]), gold2, 'head');
-        add(boxg(V3(0, top + 0.114, cz0), 0.15, 0.01, 0.3, [0.12, 0, 0]), accD, 'head');
+        add(loft([{ y: top - 0.035, rx: cr, rz: cr * 1.05, cz: cz0 }, { y: top + 0.085, rx: cr * 0.88, rz: cr * 0.95, cz: cz0 - 0.01 }], sides(12), { capTop: true }), ink, 'head');
+        add(loft([{ y: top - 0.042, rx: cr * 1.035, rz: cr * 1.085, cz: cz0 }, { y: top + 0.012, rx: cr * 1.0, rz: cr * 1.05, cz: cz0 }], sides(12)), gold, 'head');
+        for (let i = 0; i < 3; i++) { const an = -0.7 + i * 0.7; add(ell(V3(Math.sin(an) * cr * 1.04, top - 0.014, cz0 + Math.cos(an) * cr * 1.09), 0.01, 0.01, 0.008, 6, 4), jewel, 'head'); }
+        add(ell(V3(0, top + 0.05, cz0 + cr * 0.99), 0.03, 0.03, 0.012, 8, 5, [-0.2, 0, 0]), gold, 'head'); // the ornament on its brow
+        add(ell(V3(0, top + 0.05, cz0 + cr * 1.01), 0.013, 0.013, 0.01, 6, 4, [-0.2, 0, 0]), jewel, 'head');
+        add(boxg(V3(0, top + 0.103, cz0), 0.182, 0.02, 0.334, [0.12, 0, 0]), gold, 'head');
+        add(boxg(V3(0, top + 0.112, cz0), 0.168, 0.012, 0.322, [0.12, 0, 0]), ink, 'head');
+        add(boxg(V3(0, top + 0.094, cz0), 0.168, 0.008, 0.322, [0.12, 0, 0]), lac, 'head');
         for (const end of [1, -1]) for (let i = -3; i <= 3; i++) {
           const x = i * 0.023, z = cz0 + end * 0.158, y0 = top + 0.105 - end * 0.019;
           const nb = end > 0 ? 3 : 4;
-          for (let k = 1; k <= nb; k++) add(ell(V3(x, y0 - k * 0.027, z), 0.008, 0.008, 0.008, 5, 4), k === nb ? jewel : gold, 'head');
+          for (let k = 1; k <= nb; k++) add(ell(V3(x, y0 - k * 0.026, z), k === nb ? 0.007 : 0.0065, k === nb ? 0.007 : 0.0065, k === nb ? 0.007 : 0.0065, 5, 4), k === nb ? jewel : gold, 'head');
         }
         add(seg(V3(-cr * 1.25, top + 0.04, cz0 - 0.01), V3(cr * 1.25, top + 0.04, cz0 - 0.01), 0.008, 0.008, 5), gold, 'head');
         xf = null;
@@ -1025,6 +1072,12 @@ export function buildHan(template, o = {}) {
   geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(SW, 4));
   geo.setIndex(IDX);
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.68, metalness: 0.08 });
+  if (FIN) {
+    geo.setAttribute('pbr', new THREE.Float32BufferAttribute(PB, 3));
+    material.onBeforeCompile = finishPatch;
+    material.customProgramCacheKey = () => 'hanfin';
+    material.userData.finish = true;
+  }
   const mesh = new THREE.SkinnedMesh(geo, material);
   mesh.name = 'Han_Body';
   mesh.castShadow = true;
@@ -1101,14 +1154,17 @@ export function heroOptions(gen, fac, awake = false) {
   const aura = auraColor(gen, fac), A = awakeLook(gen), M = METALS[A.metal] || METALS.gold;
   const robe = base.armorStyle === 'robe';
   const dress = robe ? (['mantle', 'stole', 'lotus', 'mirror'].includes(A.dress) ? A.dress : 'mantle') : (['mantle', 'stole'].includes(A.dress) ? 'beast' : A.dress);
+  // (mixed as the eye sees it, so his house colour stays his: green stays green, blue stays blue)
+  const armor = mixSrgb(base.armor, aura, 0.08), helmColor = mixSrgb(base.helmColor, M[1], 0.3);
+  const hx = (h) => h.slice(1).toLowerCase();
+  // what each colour is made of (FINISH): his metal shines as metal, his lacquer is glossy, his stones glow; his
+  // plates and helm are blued steel in his house colour
+  const finish = { [hx(armor)]: FINISH.plate, [hx(helmColor)]: FINISH.helm, [hx(M[4])]: FINISH.lacquer, [hx(M[3])]: FINISH.gem, [hx(M[1])]: FINISH.dark, [hx(M[0])]: FINISH.metal };
   return {
     ...base,
     awake: A.mark, awakeLook: { metal: M, mark: A.mark, dress, chest: A.chest },
     awakeColor: mixHex(aura, base.capeColor || base.robe || '#c8261d', 0.45),
-    trim: M[0],
-    // (mixed as the eye sees it, so his house colour stays his: green stays green, blue stays blue)
-    armor: mixSrgb(base.armor, aura, 0.1),
-    helmColor: mixSrgb(base.helmColor, M[1], 0.35),
+    trim: M[0], armor, helmColor, finish,
     robe: mixSrgb(base.robe, aura, 0.1),
     cape: true, capeColor: base.capeColor || fac?.color || L.cloth || '#7a2420',
     sash: base.sash || mixHex(M[0], '#ffffff', 0.4),
@@ -1125,10 +1181,31 @@ export function auraColor(gen, fac) {
   return mixHex(fac?.color2 || fac?.color || '#ffd070', '#ffffff', 0.25);
 }
 
+// What the parts of an awakened officer are made of: [metalness, roughness, glow]. Metal is drawn as metal (fully
+// metallic, polished, its colour only the metal's tint), so it takes its light from the world round it as gilt
+// does; painted on a matte surface the same colour reads as plastic. Lacquer is glossy and not metal; a gem glows.
+export const FINISH = {
+  cloth: [0.08, 0.68, 0], metal: [1, 0.24, 0], dark: [1, 0.4, 0], gem: [0.1, 0.15, 0.9], lacquer: [0, 0.26, 0],
+  helm: [0.9, 0.32, 0], plate: [0.55, 0.42, 0], horn: [0, 0.35, 0],
+};
+// MeshStandardMaterial reading the finish of each vertex (the 'pbr' attribute) instead of one for the whole mesh.
+function finishPatch(sh) {
+  sh.vertexShader = sh.vertexShader
+    .replace('#include <common>', '#include <common>\nattribute vec3 pbr;\nvarying vec3 vPbr;')
+    .replace('#include <begin_vertex>', '#include <begin_vertex>\nvPbr = pbr;');
+  sh.fragmentShader = sh.fragmentShader
+    .replace('#include <common>', '#include <common>\nvarying vec3 vPbr;')
+    .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vPbr.y;')
+    .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vPbr.x;')
+    .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vPbr.z;');
+}
+
 // Fresnel rim glow on a MeshStandardMaterial so heroes read against the crowd. Returns the uniforms.
 export function addRim(material, color, strength = 0.9) {
   const u = { uRimColor: { value: new THREE.Color(color) }, uRimK: { value: strength } };
+  const fin = !!material.userData.finish;
   material.onBeforeCompile = (sh) => {
+    if (fin) finishPatch(sh);
     Object.assign(sh.uniforms, u);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', '#include <common>\nuniform vec3 uRimColor; uniform float uRimK;')
@@ -1136,7 +1213,7 @@ export function addRim(material, color, strength = 0.9) {
         float rimF = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.6);
         totalEmissiveRadiance += uRimColor * rimF * uRimK;`);
   };
-  material.customProgramCacheKey = () => 'hanrim';
+  material.customProgramCacheKey = () => (fin ? 'hanrim+fin' : 'hanrim');
   return u;
 }
 function mixHex(a, b, k) { return '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString(); }
