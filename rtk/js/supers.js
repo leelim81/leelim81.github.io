@@ -12,8 +12,8 @@ import { Audio } from './audio.js';
 const rand = (a, b) => a + Math.random() * (b - a);
 // Half-size of the battlefield in metres (x runs between the two armies, z across the lines).
 export const FIELD_X = 100, FIELD_Z = 54;
-const clampX = (x) => Math.max(-FIELD_X, Math.min(FIELD_X, x));
-const clampZ = (z) => Math.max(-FIELD_Z, Math.min(FIELD_Z, z));
+export const clampX = (x) => Math.max(-FIELD_X, Math.min(FIELD_X, x));
+export const clampZ = (z) => Math.max(-FIELD_Z, Math.min(FIELD_Z, z));
 
 // ---------- aiming ----------
 // How far from the caster each move may land (0 = it strikes around him), the radius of the knot of enemies
@@ -24,7 +24,9 @@ export const SPECIAL_AIM = {
   fire: [46, 9], lightning: [46, 10], arrows: [50, 10],
   guanyu: [34, 7], lubu: [30, 8], zhangfei: [22, 8], zhaoyun: [28, 8], caocao: [46, 8],
 };
-export const specialAim = (gen) => SPECIAL_AIM[SUPERS[gen.id] ? gen.id : gen.special?.kind] || [0, 9];
+export const specialAim = (gen) => SUPERS[gen.id]?.aim || SPECIAL_AIM[SUPERS[gen.id] && SPECIAL_AIM[gen.id] ? gen.id : gen.special?.kind] || [0, 9];
+// A move that lifts the caster's own men is worth firing with no enemy near.
+export const selfMove = (gen) => (SUPERS[gen.id] ? !!SUPERS[gen.id].self : gen.special?.kind === 'rally');
 
 // Where a special should land: the thickest knot of enemies within `reach` of the caster (never the centre of
 // everything they have, which can be empty ground between two groups). Nearer knots are preferred to farther
@@ -190,13 +192,13 @@ export function hitStop(b, dur = 0.12, scale = 0.06) {
   Engine.timeScale = scale;
   b.realEvents.push({ t: dur, fn: () => { if (b._hitStop === own && Engine.timeScale === scale) Engine.timeScale = 1; } });
 }
-function flash(color, k = 0.45) {
+export function flash(color, k = 0.45) {
   Engine.grade.uniforms.uFlash.value = k;
   Engine.grade.uniforms.uFlashColor.value.copy(new THREE.Color(color));
 }
 
 // ---------- VFX primitives ----------
-const additive = (extra) => ({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, ...extra });
+export const additive = (extra) => ({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, ...extra });
 
 // Standing crescent blade wave that flies forward. Returns the mesh; the caller moves it.
 function crescentGeo(w, h, thick = 0.38, seg = 40) {
@@ -267,7 +269,8 @@ export function shockDome(b, x, z, R, color, life = 0.7) {
 }
 
 // Glowing serpent of light that flies along a path, with a horned head.
-export function dragonSpirit(b, pts, color, { life = 1.2, radius = 1.1, tail = 0.45 } = {}) {
+// head: 'dragon' (horns and whiskers), 'bird' (a beak and beating wings), 'beast' (ears and a broad jaw), 'none'.
+export function dragonSpirit(b, pts, color, { life = 1.2, radius = 1.1, tail = 0.45, head: headKind = 'dragon' } = {}) {
   const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
   const geo = new THREE.TubeGeometry(curve, 120, radius, 10, false);
   const u = { uColor: { value: new THREE.Color(color) }, uHead: { value: 0 }, uTail: { value: tail }, uR: { value: radius }, uO: { value: 1 } };
@@ -300,7 +303,30 @@ export function dragonSpirit(b, pts, color, { life = 1.2, radius = 1.1, tail = 0
   const skull = new THREE.Mesh(new THREE.ConeGeometry(radius * 1.1, radius * 3.2, 8), hm);
   skull.rotation.x = Math.PI / 2;
   head.add(skull);
-  for (const s of [-1, 1]) {
+  const wings = [];
+  if (headKind === 'none') skull.visible = false;
+  for (const s of headKind === 'none' ? [] : [-1, 1]) {
+    if (headKind === 'bird') {
+      const wg = new THREE.BufferGeometry();
+      wg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, s * radius * 6.5, radius * 0.6, -radius * 2.2, s * radius * 1.2, 0, -radius * 4.2, 0, 0, 0, s * radius * 4, radius * 0.3, -radius * 5, s * radius * 1.2, 0, -radius * 4.2], 3));
+      const wing = new THREE.Mesh(wg, hm);
+      wing.position.set(0, 0, -radius * 1.2);
+      wing.userData.s = s;
+      wings.push(wing);
+      head.add(wing);
+      continue;
+    }
+    if (headKind === 'beast') {
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.45, radius * 1.1, 4), hm);
+      ear.position.set(s * radius * 0.75, radius * 0.95, -radius * 1.1);
+      ear.rotation.set(-0.3, 0, -s * 0.35);
+      head.add(ear);
+      const fang = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.14, radius * 0.9, 4), hm);
+      fang.position.set(s * radius * 0.4, -radius * 0.55, radius * 0.9);
+      fang.rotation.x = Math.PI;
+      head.add(fang);
+      continue;
+    }
     const horn = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.25, radius * 2.4, 5), hm);
     horn.position.set(s * radius * 0.6, radius * 0.9, -radius * 0.9);
     horn.rotation.set(-1.0, 0, s * 0.4);
@@ -310,9 +336,12 @@ export function dragonSpirit(b, pts, color, { life = 1.2, radius = 1.1, tail = 0
     whisk.rotation.set(1.2, 0, s * 0.9);
     head.add(whisk);
   }
+  if (headKind === 'beast') skull.scale.set(1.5, 1, 1.2);
+  if (headKind === 'bird') skull.scale.set(0.6, 1.1, 0.6);
   m.add(head);
   const tmp = new THREE.Vector3(), tan = new THREE.Vector3();
-  return b.fx.spawn(m, life, (k) => {
+  return b.fx.spawn(m, life, (k, o, dt, t) => {
+    for (const w of wings) w.rotation.z = w.userData.s * Math.sin(t * 16) * 0.55;
     const h = Math.min(1, k / 0.7);
     u.uHead.value = h * (1 + tail * 0.2);
     u.uO.value = k < 0.8 ? 1 : (1 - k) / 0.2;
@@ -382,14 +411,14 @@ export function roarRing(b, x, z, ux, uz, color, { speed = 26, life = 0.9, r0 = 
   });
 }
 
-function converge(b, x, z, color, n = 40, r = 6, y = 1.5) {
+export function converge(b, x, z, color, n = 40, r = 6, y = 1.5) {
   const c = new THREE.Color(color);
   for (let i = 0; i < n; i++) {
     const ang = rand(0, Math.PI * 2), h = rand(0, 5);
     b.fx.add.emit({ x: x + Math.cos(ang) * r, y: y + h, z: z + Math.sin(ang) * r, vx: -Math.cos(ang) * r * 2.4, vy: -h * 2, vz: -Math.sin(ang) * r * 2.4, life: 0.4, size: 0.9, size1: 0.2, r: c.r * 3, g: c.g * 3, b: c.b * 3 });
   }
 }
-function burst(b, x, z, color, n = 60, spd = 16) {
+export function burst(b, x, z, color, n = 60, spd = 16) {
   const c = new THREE.Color(color);
   for (let i = 0; i < n; i++) {
     const ang = rand(0, Math.PI * 2), u = rand(0.3, 1);
@@ -397,7 +426,7 @@ function burst(b, x, z, color, n = 60, spd = 16) {
   }
   b.fx.dust(x, z, 14, [0.55, 0.48, 0.38], 2.4);
 }
-function slam(b, x, z, color, R, shake = 1.2) {
+export function slam(b, x, z, color, R, shake = 1.2) {
   Engine.addShake(shake);
   flash(color, 0.3);
   shockDome(b, x, z, R, color, 0.75);
@@ -410,11 +439,11 @@ function slam(b, x, z, color, R, shake = 1.2) {
   Audio.sfx('quake', { vol: 0.5 });
 }
 // straight up: whatever push the crowd last gave him must not carry him sideways through the air (and off the field)
-const leap = (G, vy = 12) => { G.air = true; G.vy = vy; G.vx = G.vz = 0; G.y = Math.max(G.y || 0, 0.1); };
+export const leap = (G, vy = 12) => { G.air = true; G.vy = vy; G.vx = G.vz = 0; G.y = Math.max(G.y || 0, 0.1); };
 // Carry the caster to (x, z) over T seconds: up to height h, then a plunge. The path is fixed, so where and
 // when he lands does not depend on the frame rate. If the move is cut short he stops being carried and the
 // move's end() lets him drop where he is.
-function leapTo({ b, G, ok }, x, z, T, h, onLand) {
+export function leapTo({ b, G, ok }, x, z, T, h, onLand) {
   const x0 = G.x, z0 = G.z;
   let done = false;
   G.air = false;
@@ -580,6 +609,7 @@ export const SUPERS = {
 
   caocao: {
     zh: '霸王之劍', name: "Hegemon's Judgement",
+    self: true,
     run({ b, a, G, aim, tD, gD, ev, ok }) {
       const col = 0x9a7aff;
       // keep his rally buff and add the blade from the heavens

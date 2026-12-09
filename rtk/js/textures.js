@@ -107,7 +107,7 @@ export function skyMaterial(preset) {
       uCover: { value: preset.cover ?? 0.45 },
       uTime: { value: 0 },
     },
-    vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = p.xyww; }`,
+    vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); vec4 p = projectionMatrix * modelViewMatrix * vec4(position,1.0); gl_Position = vec4(p.xy, p.w * 0.99999, p.w); }`,
     fragmentShader: `
       uniform vec3 uTop, uHorizon, uBottom, uSun, uSunDir, uCloud; uniform float uCover, uTime;
       varying vec3 vDir;
@@ -138,5 +138,7 @@ export const TIMES = {
   dawn: { top: '#3d5f95', horizon: '#f2b07a', bottom: '#8a7a6a', sunColor: '#ffb070', sunDir: [-0.7, 0.18, -0.6], sun: '#ffc48a', sunI: 2.6, hemiSky: '#9fb4d8', hemiGround: '#5a4a38', hemiI: 0.9, fog: '#d8a988', cloud: '#ffd8c0', exposure: 1.05, cover: 0.42 },
   day: { top: '#2f65b8', horizon: '#bcd4ea', bottom: '#8a8f86', sunColor: '#fff3da', sunDir: [0.5, 0.56, -0.5], sun: '#fff0d6', sunI: 3.1, hemiSky: '#bcd4ff', hemiGround: '#6a5a40', hemiI: 1.0, fog: '#b9cbdc', cloud: '#ffffff', exposure: 1.0, cover: 0.48 },
   dusk: { top: '#2a2350', horizon: '#ee7a4a', bottom: '#5a3a3a', sunColor: '#ff7a3a', sunDir: [0.75, 0.12, -0.55], sun: '#ff9a5a', sunI: 2.5, hemiSky: '#8a74b0', hemiGround: '#4a3028', hemiI: 0.8, fog: '#c47a62', cloud: '#ffb08a', exposure: 1.1, cover: 0.5 },
+  // a moonlit night: the "sun" is the moon, cold and low, and the land stays readable (day for night)
+  night: { top: '#060a18', horizon: '#1b2946', bottom: '#0b0f18', sunColor: '#cfdcff', sunDir: [-0.45, 0.5, -0.6], sun: '#9db4ff', sunI: 1.7, hemiSky: '#6176a8', hemiGround: '#221f28', hemiI: 1.05, fog: '#131b2e', cloud: '#27324c', exposure: 0.9, cover: 0.32, env: 0.12 },
   storm: { top: '#3a4250', horizon: '#8d939c', bottom: '#4a4c4e', sunColor: '#c8d0e0', sunDir: [0.3, 0.6, -0.5], sun: '#c9d3e6', sunI: 1.6, hemiSky: '#9aa6ba', hemiGround: '#4a4a44', hemiI: 1.1, fog: '#8b929b', cloud: '#a8b0bc', exposure: 1.1, cover: 0.8 },
 };

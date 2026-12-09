@@ -529,8 +529,12 @@ export function persuadeOdds(c) {
   p = Math.max(0.05, Math.min(0.9, p));
   f = Math.max(0.03, Math.min(0.7, f));
   if (c.blood) { p = 0; why.unshift({ d: -1, text: `You put ${c.n.dead} to death. This one will never serve you.` }); }
+  // a chapter may mark an officer `steadfast`: he swears to no one while his own lord's banner still flies
+  // (Gao Shun, Zhang Liao and Chen Gong at Xiapi, whose story is settled at White Gate Tower)
+  const steadfast = !!g.steadfast && c.oldAlive;
+  if (steadfast) { p = 0; why.unshift({ d: -1, text: `Will swear to no one while ${c.n.old} still holds a city.` }); }
   // taken a third time after two releases: the captive gives in for good (see YIELD)
-  const yields = !c.blood && !c.lordOfOld && c.spared >= 2 && !['fickle', 'cunning', 'craven'].includes(n);
+  const yields = !c.blood && !steadfast && !c.lordOfOld && c.spared >= 2 && !['fickle', 'cunning', 'craven'].includes(n);
   if (yields) { p = 0.95; f = 0; why.unshift({ d: 1, text: 'Spared twice already: ready to yield.' }); }
   return { p, feign: f, cha, why, yields };
 }

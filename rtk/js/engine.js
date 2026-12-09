@@ -99,7 +99,8 @@ export const Engine = {
     r.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer = r;
     this.buildComposer();
-    this.envMap = this.makeEnvMap();
+    this.envMap = this.procEnv = this.makeEnvMap();
+    this.watchGPU(canvas);
     window.addEventListener('resize', () => this.resize());
     window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 200));
     this.resize();
@@ -182,7 +183,9 @@ export const Engine = {
   setScene(s) {
     if (this.current && this.current !== s) this.current.exit?.();
     this.current = s;
+    this.sceneT = this.time;
     if (s) {
+      this.scenes.add(s);
       this.renderPass.scene = s.scene;
       this.renderPass.camera = s.camera;
       s.camera.aspect = window.innerWidth / window.innerHeight;
@@ -265,11 +268,75 @@ export const Engine = {
         this.punchK *= Math.pow(0.004, rawDt);
       }
       this.composer.render(rawDt);
+      if (!this.lost && this.time - this.blackT > 2.3 && this.time - this.sceneT > 4) { this.blackT = this.time; this.checkBlack(); }
       if (fov0) { cam.fov = fov0; cam.updateProjectionMatrix(); }
       cam.rotateZ(-roll);
       cam.position.x -= ox;
       cam.position.y -= oy;
     }
+  },
+
+  // ---- when the graphics card gives up ----
+  // A desktop at high quality draws at twice the screen's pixels with four samples, half-float buffers and 2048
+  // shadow maps. Some graphics cards drop the WebGL context under that load (the screen flashes black), or draw
+  // the lit world black while the flat overlays still show (the owner's desktop Chrome, 9 December 2026). Two
+  // guards: a lost context is restored with its lighting rebuilt (three.js keeps no copy of the prefiltered
+  // environment maps), and twice in two minutes steps the quality down; and a frame that comes out black for about
+  // seven seconds while a scene is up steps it down too. The step is saved, as if chosen in Settings.
+  scenes: new Set(),
+  restoreHooks: [],
+  losses: [],
+  lost: false,
+  blackT: 0,
+  blackN: 0,
+  sceneT: 0,
+  watchGPU(canvas) {
+    if (!canvas?.addEventListener) return;
+    canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault(); // ask the browser to give the context back
+      this.lost = true;
+      const now = performance.now();
+      this.losses = this.losses.filter((t) => now - t < 120000).concat(now);
+      console.warn('WebGL context lost');
+    });
+    canvas.addEventListener('webglcontextrestored', () => { this.lost = false; this.afterRestore(); });
+  },
+  async afterRestore() {
+    const swap = new Map(), old = this.procEnv;
+    this.procEnv = this.makeEnvMap();
+    swap.set(old, this.procEnv);
+    for (const fn of this.restoreHooks) { try { await fn(swap, this.renderer); } catch (e) { console.warn('restore', e); } }
+    if (swap.has(this.envMap)) this.envMap = swap.get(this.envMap);
+    for (const s of this.scenes) if (s.scene && swap.has(s.scene.environment)) s.scene.environment = swap.get(s.scene.environment);
+    if (this.losses.length >= 2 && this.stepDown('the graphics card dropped the picture')) return;
+    this.composer.dispose?.();
+    this.buildComposer();
+    this.setScene(this.current);
+    this.resize();
+  },
+  // A few pixels of the finished frame, read straight after it is drawn. Pure black at nearly all of them, three
+  // checks running, means the card is failing at this quality.
+  checkBlack() {
+    const r = this.renderer, gl = r.getContext?.();
+    if (!gl?.readPixels || gl.isContextLost()) return;
+    r.setRenderTarget(null);
+    const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, px = new Uint8Array(4);
+    let black = 0;
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+      gl.readPixels(Math.floor(W * (0.15 + i * 0.233)), Math.floor(H * (0.15 + j * 0.233)), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      if (Math.max(px[0], px[1], px[2]) <= 8) black++; // the grade lifts pure black to about (0, 1, 6)
+    }
+    this.blackN = black >= 14 ? this.blackN + 1 : 0;
+    if (this.blackN >= 3) { this.blackN = 0; this.stepDown('the picture came out black'); }
+  },
+  stepDown(why) {
+    const next = { high: 'medium', medium: 'low' }[this.qualityName];
+    if (!next) return false;
+    console.warn(`Graphics ${this.qualityName} -> ${next}: ${why}`);
+    this.setQuality(next);
+    this.setScene(this.current);
+    window.dispatchEvent(new CustomEvent('rtk:quality', { detail: { name: next, why } }));
+    return true;
   },
 
   addShake(v) {
