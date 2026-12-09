@@ -7,7 +7,7 @@ import { shade, rgba, mulberry32 } from './util.js';
 
 export const NEUTRAL = { id: 'none', name: 'Free', zh: '野', color: '#7d6b52', color2: '#e0cfa8' };
 const W = 360, H = 450, K = W / 240; // K: sizes below were drawn for a 240-wide card
-let R = null, scene, cam, key, rim, fill;
+let R = null, scene, cam, key, rim, fill, studio;
 const cache = new Map();
 let facOf = (g) => FACTIONS[g.faction] || NEUTRAL;
 export function setPortraitFactionResolver(fn) { facOf = fn; }
@@ -29,6 +29,26 @@ function init() {
   es.add(bright);
   scene.environment = pm.fromScene(es, 0.04).texture;
   scene.environmentIntensity = 0.6;
+  // a studio for an awakened officer's metal to mirror (js/hanchar.js FINISH): warm light above, dark ground below,
+  // a soft key panel before him and a cool strip behind. Polished metal shows what is round it, and in the flat
+  // room above it would read as brown.
+  const st = new THREE.Scene(), sg = new THREE.SphereGeometry(10, 32, 16), sp = sg.attributes.position, sc = [];
+  const ground = new THREE.Color('#0c0907'), mid = new THREE.Color('#5c4a3a'), sky = new THREE.Color('#f2e2c4'), c = new THREE.Color();
+  for (let i = 0; i < sp.count; i++) {
+    const t = sp.getY(i) / 10;
+    if (t < 0) c.copy(mid).lerp(ground, Math.min(1, -t * 2.2)); else c.copy(mid).lerp(sky, Math.pow(t, 0.7));
+    sc.push(c.r, c.g, c.b);
+  }
+  sg.setAttribute('color', new THREE.Float32BufferAttribute(sc, 3));
+  st.add(new THREE.Mesh(sg, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide })));
+  for (const [w, h, x, y, z, r, g2, b] of [[6, 3, -4, 5, 6, 3.2, 3.0, 2.6], [1.4, 7, 5, 2, -5, 2.2, 2.6, 3.4], [8, 1, 0, -1.5, 7, 0.9, 0.8, 0.7]]) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }));
+    m.material.color.setRGB(r, g2, b);
+    m.position.set(x, y, z);
+    m.lookAt(0, 1.5, 0);
+    st.add(m);
+  }
+  studio = pm.fromScene(st, 0.02).texture;
   cam = new THREE.PerspectiveCamera(26, W / H, 0.1, 50);
   key = new THREE.DirectionalLight(0xffe2c0, 2.2);
   key.position.set(-2, 2.5, 4);
@@ -113,6 +133,10 @@ export function portrait(gen, facOverride, awakeOverride) {
   }
   // 3D bust
   const gm = buildGeneral(gen, fac, { mount: false, scale: 1, awake });
+  // (his metal mirrors the studio for this picture only: some of these materials are shared, js/models.js mat(),
+  // and they go back as they were once it is drawn)
+  const lent = new Map();
+  if (awake) gm.root.traverse((o) => { const m = o.isMesh && o.material; if (m && !lent.has(m) && (m.userData?.finish || m.metalness > 0.5)) { lent.set(m, [m.envMap, m.envMapIntensity]); m.envMap = studio; m.envMapIntensity = 1; } });
   animateGeneral(gm, { moving: 0, walk: 0, atk: -1, special: -1 }, 0.3);
   if (!gm.isRig && (gm.weaponKind === 'fan' || gm.weaponKind === 'sword' || gm.weaponKind === 'twin')) {
     gm.armR.sh.rotation.set(-1.1, 0, -0.3);
@@ -138,10 +162,22 @@ export function portrait(gen, facOverride, awakeOverride) {
     cam.position.set(-0.42, headY + 0.06, 1.95);
     cam.lookAt(0.04, headY - 0.2, 0);
   }
-  rim.color.set(fac.color2 || '#ffffff');
+  // (an awakened officer is lit from behind in his own glow)
+  rim.color.set(awake ? metalOf(gen)[2] : fac.color2 || '#ffffff');
+  rim.intensity = awake ? 8 : 6;
   scene.updateMatrixWorld(true);
   R.render(scene, cam);
+  for (const [m, [e, i]] of lent) { m.envMap = e; m.envMapIntensity = i; }
   g.drawImage(R.domElement, 0, 0);
+  if (awake) {
+    // and his polished metal and his stones give off light: the bright parts of the picture, blurred, laid over it
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    g.globalAlpha = 0.5;
+    g.filter = `blur(${Math.round(6 * K)}px) brightness(0.55) contrast(3.2)`;
+    g.drawImage(R.domElement, 0, 0);
+    g.restore();
+  }
   scene.remove(gm.root);
   if (!gm.isRig) gm.root.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
   void top;
