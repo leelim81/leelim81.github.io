@@ -4,6 +4,7 @@ import { clear, h } from "./dom.js";
 import { homeView } from "./home.js";
 import { learnView, lessonView } from "./learn.js";
 import { recallView, roundView } from "./recall.js";
+import { drillsView } from "./drills.js";
 import { libraryView } from "./library.js";
 import { mockView } from "./mock.js";
 import { startOffline } from "./offline.js";
@@ -34,6 +35,7 @@ function route() {
   else if ((m = hash.match(/^#\/learn\/([\w-]+)$/))) cleanup = lessonView(view, m[1]);
   else if (hash === "#/learn") cleanup = learnView(view);
   else if (hash === "#/library") cleanup = libraryView(view);
+  else if (hash === "#/drills") cleanup = drillsView(view);
   else if (hash === "#/settings") cleanup = settingsView(view);
   else cleanup = homeView(view);
   renderHeader(top);

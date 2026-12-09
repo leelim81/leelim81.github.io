@@ -1,7 +1,7 @@
 // The plan page: what is next, how ready you are for each of the four questions, and the sessions.
 import { ninetyBar } from "./bar.js";
 import { FILES } from "./build.js";
-import { B, X, courseProgress, nextUp, recallProgress, sessionView } from "./content.js";
+import { B, X, courseProgress, drillList, nextUp, recallProgress, sessionView, taskPassed } from "./content.js";
 import { clear, clock, dateLabel, h, icon, plural } from "./dom.js";
 import { S, dayKey, daysUntil, isPracticeDay, save, streak, subscribe } from "./store.js";
 
@@ -61,7 +61,7 @@ function nextCard(up, sessions) {
       { class: "next" },
       h("p", { class: "next-where" }, "The plan is done"),
       h("h2", { class: "next-title" }, "Every session is ticked off"),
-      h("p", { class: "next-meta" }, "Redo any task from a blank file, or take a mock again."),
+      h("p", { class: "next-meta" }, "Run the drills, redo any task from a blank file, or take a mock again."),
       h("a", { class: "btn btn-go", href: "#/library" }, "Open the library"),
     );
   }
@@ -138,6 +138,8 @@ function build() {
   const run = streak();
   const course = courseProgress();
   const lines = recallProgress();
+  const drills = drillList();
+  const drilled = drills.filter((e) => taskPassed(e.id)).length;
 
   const list = h("ol", { class: "sessions" });
   for (const s of sessions) {
@@ -197,8 +199,14 @@ function build() {
               ? h("p", null, `${course.done} of ${course.total} lessons done. `, h("a", { href: `#/learn/${course.next.id}` }, `Next: ${course.next.title}`), ".")
               : h("p", null, `All ${course.total} lessons done. `, h("a", { href: "#/learn" }, "Reread one"), "."),
           lines.total === lines.new
-            ? h("p", null, h("a", { href: "#/learn/recall" }, "Code recall"), ` drills the imports and arguments for the four questions, ${lines.total} lines in 4-minute rounds.`)
+            ? h("p", null, h("a", { href: "#/learn/recall" }, "Code recall"), ` covers the imports and arguments for the four questions, ${lines.total} lines in 4-minute rounds.`)
             : h("p", null, h("a", { href: "#/learn/recall" }, "Code recall"), `: ${lines.known} of ${lines.total} lines known.`),
+        ),
+        h(
+          "section",
+          null,
+          h("h2", { class: "h-note" }, "Drills"),
+          h("p", null, drilled ? `${drilled} of ${drills.length} drills solved. ` : `${drills.length} short tasks, one pattern each, 3 to 6 minutes. Good for a warm-up or a weak question type. `, h("a", { href: "#/drills" }, "Open the drills"), "."),
         ),
         h("section", null, h("h2", { class: "h-note" }, "Cheatsheet"), h("p", null, h("a", { href: FILES.pdf, target: "_blank", rel: "noopener" }, "Open the 6-page PDF"), ". Keep it open in session 1, then close it.")),
         h(

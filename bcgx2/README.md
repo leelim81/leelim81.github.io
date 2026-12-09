@@ -7,9 +7,10 @@ It is a personal practice tool. It is not affiliated with or endorsed by CodeSig
 ## What is in it
 
 - **42 coding tasks** with realistic data files, grouped by the four questions of the test: exact summaries and charts, joins and window-style queries in pandas, leak-free preprocessing, and models that have to clear a metric bar. Each task has visible checks, hidden checks, three hints, and a reference solution.
+- **26 drills** for the four questions: short tasks of 3 to 6 minutes that each practice one pattern, such as a left join that keeps the zeros, one-hot encoding with train's levels, or the lowest threshold that clears a precision bar. They have the same checks as a full task and sit on their own page, outside the plan and the module targets.
 - **3 mock tests**: four linked coding questions on one story, on a 90-minute clock. Submit shows how many checks pass, hidden ones included, without the reasons. The stories, the data, and the wording are this site's own.
 - **Charts.** Tasks that ask for a chart run matplotlib, and the file preview shows the saved picture.
-- **A code recall drill** for the four questions: 69 one-line cards on the imports, method names, and arguments that are easy to blank on. You type the missing piece. A round is 10 cards, a card you miss comes back before the round ends, and a line counts as known after two first tries in a row are right.
+- **Code recall** for the four questions: 69 one-line cards on the imports, method names, and arguments that are easy to blank on. You type the missing piece. A round is 10 cards, a card you miss comes back before the round ends, and a line counts as known after two first tries in a row are right.
 - **A 4-lesson refresher** on the machine learning behind the model question: fit, trees and boosting, metrics and thresholds, and validation and leakage.
 - **A nine-session plan** that orders the tasks and mocks, a library for free practice, and a 6-page cheatsheet.
 
@@ -36,7 +37,7 @@ It is a personal practice tool. It is not affiliated with or endorsed by CodeSig
 
 ## Change the content
 
-The tasks and lessons are written in Python under `dev/`. The build runs every reference solution, compares it with an independent second implementation, runs a set of known-wrong solutions to make sure the checks catch them, and then writes `content/`. The querying tasks in `dev/ex_query.py` use an SQL query run in SQLite as their second implementation. The analysis and querying tasks share one table check, in `dev/tabletask.py`, which records the checks that catch each wrong solution and stops the build if one passes.
+The tasks and lessons are written in Python under `dev/`. The build runs every reference solution, compares it with an independent second implementation, runs a set of known-wrong solutions to make sure the checks catch them, and then writes `content/`. The querying tasks in `dev/ex_query.py` use an SQL query run in SQLite as their second implementation. The drills are in `dev/ex_drills.py`. The analysis and querying tasks share one table check, in `dev/tabletask.py`, which records the checks that catch each wrong solution and stops the build if one passes.
 
 The refresher lessons are in `dev/course.py`. The build recomputes the results in the worked examples and the answer to every check, and runs every snippet.
 

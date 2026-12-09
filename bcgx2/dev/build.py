@@ -32,7 +32,7 @@ sys.path.insert(0, str(DEV))
 sys.path.insert(0, str(ROOT / "py"))
 import ninety_check  # noqa: E402
 
-EX_MODULES = ["ex_eda", "ex_houses", "ex_shop", "ex_query", "ex_cars", "ex_models", "ex_mock1", "ex_mock2", "ex_mock3", "ex_mockeda"]
+EX_MODULES = ["ex_eda", "ex_houses", "ex_shop", "ex_query", "ex_cars", "ex_models", "ex_mock1", "ex_mock2", "ex_mock3", "ex_mockeda", "ex_drills"]
 
 
 def write_files(folder, files):
@@ -184,6 +184,8 @@ def build_exercise(ex, tmp):
     meta["files"] = [{"path": rel, "bytes": len(text.encode())} for rel, text in ex["inputs"].items()]
     meta["checks"] = [{"name": i["name"], "hidden": i["hidden"]} for i in res["items"]]
     meta["notes"] = ex.get("notes", "")
+    if ex.get("drill"):
+        meta["drill"] = True
     size = len(json.dumps(payload)) / 1024
     print(f"  ok  {eid:24s} {len(names):2d} checks, {len(ex.get('variants', [])):2d} variants, {size:7.0f} KB, {time.time() - t0:5.1f}s"
           + (f"   stdout: {out.strip()[:70]!r}" if out.strip() else ""))

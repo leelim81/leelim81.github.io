@@ -4,7 +4,7 @@ import { B, X, moduleProgress, unlocked } from "./content.js";
 import { add, clear, clock, h, icon } from "./dom.js";
 import { S } from "./store.js";
 
-function row({ href, state, title, meta, detail, locked }) {
+export function row({ href, state, title, meta, detail, locked }) {
   const mark = locked ? icon("lock", "Locked") : state === "done" ? icon("check", "Done") : state === "doing" ? icon("half", "In progress") : icon("ring", "Not started");
   const inner = [h("span", { class: "it-mark" }, mark), h("span", { class: "it-main" }, h("span", { class: "it-title" }, title), h("span", { class: "it-meta" }, meta)), h("span", { class: "it-end" }, detail)];
   return h("li", { class: `it is-${locked ? "locked" : state}` }, locked ? h("span", { class: "it-row" }, inner) : h("a", { class: "it-row", href }, inner));
@@ -13,11 +13,11 @@ function row({ href, state, title, meta, detail, locked }) {
 export function libraryView(root) {
   const st = S();
   const prog = moduleProgress();
-  const page = h("div", { class: "library" }, h("h1", { class: "display" }, "Library"), h("p", { class: "hero-sub" }, "Every task, grouped by the four questions of the test. Use it to repeat anything outside the plan. The lines the tasks lean on are in ", h("a", { href: "#/learn/recall" }, "code recall"), ", and the machine learning behind question 4 is in the ", h("a", { href: "#/learn" }, "refresher"), "."), ninetyBar({ progress: prog }));
+  const page = h("div", { class: "library" }, h("h1", { class: "display" }, "Library"), h("p", { class: "hero-sub" }, "Every task, grouped by the four questions of the test. Use it to repeat anything outside the plan. Short one-pattern tasks are in ", h("a", { href: "#/drills" }, "Drills"), ", the lines the tasks lean on are in ", h("a", { href: "#/learn/recall" }, "code recall"), ", and the machine learning behind question 4 is in the ", h("a", { href: "#/learn" }, "refresher"), "."), ninetyBar({ progress: prog }));
 
   for (const m of B().modules) {
     const list = h("ul", { class: "items" });
-    for (const e of B().exercises.filter((x) => x.module === m.id)) {
+    for (const e of B().exercises.filter((x) => x.module === m.id && !x.drill)) {
       const t = st.tasks[e.id];
       const open = unlocked(e);
       list.append(

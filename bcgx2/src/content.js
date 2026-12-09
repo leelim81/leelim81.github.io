@@ -67,10 +67,20 @@ export function moduleProgress() {
   const out = {};
   for (const m of bank.modules) {
     let done = 0;
-    for (const e of bank.exercises) if (e.module === m.id && taskPassed(e.id)) done++;
+    for (const e of bank.exercises) if (e.module === m.id && !e.drill && taskPassed(e.id)) done++;
     out[m.id] = { done, target: m.target, frac: Math.min(1, done / m.target) };
   }
   return out;
+}
+
+// ---- drills: short tasks outside the plan and the module targets ----------------------------
+export const drillList = () => bank.exercises.filter((e) => e.drill);
+
+// The next unsolved drill after this one, in page order, wrapping round. null when every drill is solved.
+export function nextDrill(id) {
+  const list = drillList();
+  const i = list.findIndex((e) => e.id === id);
+  return [...list.slice(i + 1), ...list.slice(0, Math.max(0, i))].find((e) => !taskPassed(e.id)) || null;
 }
 
 // ---- the refresher ------------------------------------------------------------------------

@@ -388,7 +388,7 @@ export function recallView(root) {
             { class: "rc-row" },
             dots(cards),
             h("span", { class: "rc-count" }, `${n.known} of ${n.total} known`),
-            rec.round ? null : h("button", { class: "btn btn-small", type: "button", onclick: () => go(g.id) }, `Drill ${lower(g.title)}`),
+            rec.round ? null : h("button", { class: "btn btn-small", type: "button", onclick: () => go(g.id) }, `Practice ${lower(g.title)}`),
           ),
           ref,
         ),

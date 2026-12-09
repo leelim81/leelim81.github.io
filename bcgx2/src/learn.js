@@ -79,7 +79,7 @@ export function learnView(root) {
         h("h1", { class: "display" }, "Refresher"),
         h("p", { class: "hero-sub" }, `${prog.total} short lessons on the machine learning behind question 4, about ${Math.round(minutes / 10) * 10} minutes in all: why a model misses its bar, and what to change.`),
         pace ? h("p", { class: "hero-sub" }, pace) : null,
-        h("p", { class: "hero-sub" }, "For all four questions, ", h("a", { href: "#/learn/recall" }, "code recall"), " drills the imports and arguments in 4-minute rounds."),
+        h("p", { class: "hero-sub" }, "For all four questions, ", h("a", { href: "#/learn/recall" }, "code recall"), " covers the imports and arguments in 4-minute rounds."),
       ),
       card,
     ),
@@ -104,7 +104,7 @@ export function learnView(root) {
         ),
       );
     }
-    const tasks = B().exercises.filter((e) => e.module === part.id && !e.mock);
+    const tasks = B().exercises.filter((e) => e.module === part.id && !e.mock && !e.drill);
     add(
       page,
       h(
