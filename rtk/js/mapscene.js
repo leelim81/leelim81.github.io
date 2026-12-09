@@ -367,6 +367,15 @@ export class MapScene {
       // keep rivers flowing monotonic-ish downhill
       for (let i = pts.length - 2; i >= 0; i--) pts[i].y = Math.max(pts[i].y, pts[i + 1].y - 0.02);
       for (let i = 1; i < pts.length; i++) pts[i].y = Math.min(pts[i].y, pts[i - 1].y + 0.01);
+      // ...but never under the ground as it is drawn, at the middle or at either bank: the downhill rule above and
+      // the terrain mesh (coarser at lower graphics settings, its triangles bridging the narrow valleys) both put
+      // stretches of water under the land, and the river showed in broken pieces
+      const half = rv.w * 1.15 * 0.5;
+      for (let i = 0; i < pts.length; i++) {
+        const q = pts[Math.min(pts.length - 1, i + 1)], r = pts[Math.max(0, i - 1)], p = pts[i];
+        const l = Math.hypot(q.x - r.x, q.z - r.z) || 1, nx = -(q.z - r.z) / l * half, nz = (q.x - r.x) / l * half;
+        p.y = Math.max(p.y, this.terrainAt(p.x, p.z), this.terrainAt(p.x + nx, p.z + nz), this.terrainAt(p.x - nx, p.z - nz));
+      }
       rgeos.push(this.ribbon(pts, rv.w * 1.15, null, 0.12, 0.25, true));
     }
     const rm = new THREE.Mesh(mergeGeometries(rgeos), this.riverMat);
@@ -377,7 +386,7 @@ export class MapScene {
       g.rotateX(-Math.PI / 2);
       const m = new THREE.Mesh(g, this.riverMat);
       const x = toX(lk.lon), z = toZ(lk.lat);
-      m.position.set(x, this.hAt(x, z) + 0.15, z);
+      m.position.set(x, Math.max(this.hAt(x, z), this.terrainAt(x, z)) + 0.15, z);
       m.scale.set(lk.r * 10, 1, lk.rz * 11.5);
       this.scene.add(m);
     }
