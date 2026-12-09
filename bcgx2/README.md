@@ -13,7 +13,7 @@ It is a personal practice tool. It is not affiliated with or endorsed by CodeSig
 - **3 mock tests**: four linked coding questions on one story, on a 90-minute clock, scored by your best submission on each question. The stories, the data, and the wording are this site's own.
 - **Charts.** matplotlib draws inline in the notebook, and a saved chart opens from the file browser.
 - **Code recall** for the four questions: 69 one-line cards on the imports, method names, and arguments that are easy to blank on. You type the missing piece. A round is 10 cards, a card you miss comes back before the round ends, and a line counts as known after two first tries in a row are right.
-- **A 4-lesson refresher** on the machine learning behind the model question: fit, trees and boosting, metrics and thresholds, and validation and leakage.
+- **A 13-lesson refresher** with a part for each question: clean numbers, groups and bands, and outliers and charts; reading files, joins, and SQL patterns in pandas; learning from train, encoding, and tidying text and dates; and fit, trees and boosting, metrics and thresholds, and validation and leakage.
 - **A nine-session plan** that orders the tasks and mocks, a library for free practice, and a 6-page cheatsheet.
 
 ## How it works

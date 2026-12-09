@@ -1,4 +1,4 @@
-// The refresher: short lessons on the machine learning behind the model question, and code recall.
+// The refresher: short lessons for each of the four questions, and code recall.
 // A lesson is text, a few checks with the reasoning, one Python snippet to run, and the lines to keep.
 import { B, X, courseProgress, lessonState } from "./content.js";
 import { add, clear, h, icon, plural, toast } from "./dom.js";
@@ -32,7 +32,7 @@ function lessonDetail(st) {
 function pacing(left, days) {
   if (!left || days < 0) return "";
   const perDay = days > 1 ? Math.ceil(left / (days - 1)) : 99;
-  if (perDay > 4) return `${plural(left, "lesson")} left and the test is close, so start with Metrics and thresholds.`;
+  if (perDay > 4) return `${plural(left, "lesson")} left and the test is close, so start with the part for the question you find hardest.`;
   const spare = days - Math.ceil(left / perDay);
   return `${plural(left, "lesson")} left and ${days} days to your test: ${perDay === 1 ? "one" : perDay} a day finishes the refresher with ${plural(spare, "day")} to spare.`;
 }
@@ -62,7 +62,7 @@ export function learnView(root) {
       { class: "next" },
       h("p", { class: "next-where" }, "The refresher is done"),
       h("h2", { class: "next-title" }, `All ${prog.total} lessons are checked off`),
-      h("p", { class: "next-meta" }, "Reread any lesson below, or put it to work in a model task."),
+      h("p", { class: "next-meta" }, "Reread any lesson below, or put it to work in a task."),
       h("a", { class: "btn btn-go", href: "#/" }, "Back to the plan"),
     );
   }
@@ -77,7 +77,7 @@ export function learnView(root) {
         "div",
         null,
         h("h1", { class: "display" }, "Refresher"),
-        h("p", { class: "hero-sub" }, `${prog.total} short lessons on the machine learning behind question 4, about ${Math.round(minutes / 10) * 10} minutes in all: why a model misses its bar, and what to change.`),
+        h("p", { class: "hero-sub" }, `${prog.total} short lessons, a part for each of the four questions, about ${Math.round(minutes / 10) * 10} minutes in all. Each one ends with a snippet to run and the lines to keep.`),
         pace ? h("p", { class: "hero-sub" }, pace) : null,
         h("p", { class: "hero-sub" }, "For all four questions, ", h("a", { href: "#/learn/recall" }, "code recall"), " covers the imports and arguments in 4-minute rounds."),
       ),
@@ -113,7 +113,7 @@ export function learnView(root) {
         h("h2", { class: "h-sec" }, h("span", { class: "nb-n" }, part.id), part.title),
         h("p", { class: "muted sec-note" }, `${part.blurb} About ${mine.reduce((n, les) => n + les.minutes, 0)} minutes.`),
         list,
-        h("p", { class: "muted les-then" }, "Then put it to work in a model task:"),
+        h("p", { class: "muted les-then" }, "Then put it to work in a task:"),
         h("ul", { class: "link-row" }, tasks.map((e) => h("li", null, h("a", { href: `#/task/${e.id}` }, e.title)))),
       ),
     );

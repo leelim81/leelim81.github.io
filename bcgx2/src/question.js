@@ -14,7 +14,8 @@ export function judge(q, value) {
   if (q.type === "numeric") {
     const x = parseNumber(value);
     if (x == null) return { answered: false, correct: false };
-    const tol = 0.5 * 10 ** -q.decimals + 1e-9;
+    // a count is a whole number, so it has to be exact; a measure is right to the places asked for
+    const tol = q.decimals === 0 ? 1e-9 : 0.5 * 10 ** -q.decimals + 1e-9;
     const off = Math.abs(x - q.exact);
     return { answered: true, correct: off <= tol, close: off > tol && off <= 20 * tol };
   }
@@ -62,7 +63,7 @@ export function questionCard({ q, mode, value, seed = "", onChange, onSubmit }) 
       inputMode: "decimal",
       autocomplete: "off",
       spellcheck: false,
-      placeholder: "0.000",
+      placeholder: (0).toFixed(q.decimals ?? 3),
       value: current,
       id: "answer-" + q.id,
       disabled: locked,
