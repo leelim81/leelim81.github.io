@@ -73,6 +73,13 @@ const CHAPTERS = [
 function progress() {
   try { return JSON.parse(localStorage.getItem('rtk.progress') || '{}'); } catch (e) { return {}; }
 }
+// What a stand or a break-out asked of the player, said back to him when he has done it: the bold first words of
+// the battle's own order ('<b>Reach the far bank.</b> Hold out ...'), or the plain break-out words.
+function goalMet(held) {
+  const m = /<b>([^<]+)<\/b>/.exec(held?.msg || '');
+  const t = m ? m[1].trim().replace(/\.$/, '') : '';
+  return t ? `${t[0].toLowerCase()}${t.slice(1)}. Held until the clock ran out.` : 'break out. The enemy could not stop him.';
+}
 function markCleared(id) {
   try { const p = progress(); p[id] = 'cleared'; localStorage.setItem('rtk.progress', JSON.stringify(p)); } catch (e) { /* ignore */ }
 }
@@ -902,7 +909,7 @@ export class App {
             ${bar('HP', st.hp, gs.maxhp)}${bar('TROOPS', st.troops, game.maxTroops(id))}${bar('EXP', st.xp, need)}
           </div>
           <p style="margin:calc(8px * var(--k)) 0 0;font-size:calc(15px * var(--k))">Lv <b>${st.lv}</b> · ${esc(fac(st.faction || st.captor).name)} · Medals ${st.medals || 0}${st.status === 'active' && st.faction === game.s.player ? ` · Loyalty ${Math.round(st.loyalty)}` : ''}${st.drilled ? ' · <b style="color:var(--gold2)">練 Drilled</b>' : ''}</p>
-          <p style="margin:calc(4px * var(--k)) 0;font-size:calc(15px * var(--k))">Musou: <b class="zh" style="font-size:calc(20px * var(--k))">${esc(artName(g, gs.awake).zh)}</b> ${esc(artName(g, gs.awake).name)}${gs.awake ? '' : st.lv >= AWAKE_LV - 3 && mine ? ` <small class="aw-soon">awakens at Lv ${AWAKE_LV}</small>` : ''}</p>
+          <p style="margin:calc(4px * var(--k)) 0;font-size:calc(15px * var(--k))">Musou: <b class="zh" style="font-size:calc(20px * var(--k))">${esc(artName(g, gs.awake).zh)}</b> ${esc(artName(g, gs.awake).name)}${gs.awake ? '' : mine && game.awakeReady(id) ? ` <small class="aw-soon">ready: awakens after his next battle</small>` : st.lv >= AWAKE_LV - 3 && mine ? ` <small class="aw-soon">awakens at Lv ${AWAKE_LV}</small>` : ''}</p>
           <p class="court-nature" title="${esc(N.note)}"><b class="zh">${N.zh}</b> ${esc(N.name)}<small>${esc(N.note)}${ties.length ? ` Ties: ${ties.join(', ')}.` : ''}${mem.length ? ` <em class="omem">${mem.join(' · ')}.</em>` : ''}</small></p>
           ${items ? `<p style="margin:calc(4px * var(--k)) 0">${items}</p>` : ''}
           <div class="tsel">${g.troops.map((t) => `<button data-t="${t}" class="${st.type === t ? 'on' : ''}" ${mine ? '' : 'disabled'}><span class="zh">${TROOPS[t].zh}</span> ${TROOPS[t].name}</button>`).join('')}</div>
@@ -1043,7 +1050,11 @@ export class App {
           }
         }
         if (a === 'reward') { const g = await this.pickGen('Reward which officer?', game.gensOf(p)); if (g) await fx(game.actReward(g)); }
-        if (a === 'train') { const g = await this.pickGen('Train which officer?', game.gensOf(p)); if (g) await fx(game.actTrain(g)); }
+        if (a === 'train') {
+          const ready = (id) => game.awakeReady(id) ? '<span class="vtag good aw-ready" title="Experience full: he awakens after his next battle">覺 Ready to awaken</span>' : '';
+          const g = await this.pickGen('Train which officer?', game.gensOf(p), null, ready);
+          if (g) await fx(game.actTrain(g));
+        }
         if (a === 'feast') await fx(game.actBanquet());
         if (a === 'prison') {
           const g = await this.pickGen('Which captive?', game.captivesOf(p));
@@ -1214,16 +1225,17 @@ export class App {
       const xpTo = up ? r.xp / r.need : r.xp / r.need0;
       const row = soldier.repeat(3);
       return this.ceremony({
-        kind, zh: '練', title: up ? `${esc(g.name)} reaches level ${r.lv}!` : `${esc(g.name)} drills the troops`, sub: up ? 'The drill yard rings with one voice.' : 'Sweat in the yard saves blood on the field.',
+        kind, zh: '練', title: up ? `${esc(g.name)} reaches level ${r.lv}!` : r.held ? `${esc(g.name)} is ready to awaken` : `${esc(g.name)} drills the troops`,
+        sub: r.held ? 'The yard has taught him all it can. Battle will do the rest.' : up ? 'The drill yard rings with one voice.' : 'Sweat in the yard saves blood on the field.',
         visual: `<div class="cv-train ${up ? 'up' : ''}" style="--fc:${fac(p).color}">${por(r.id, 'big')}
           <div class="cv-yard"><div class="yd-row back">${row}</div><div class="yd-row">${row}</div>
             <i class="yd-dust d1"></i><i class="yd-dust d2"></i><b class="yd-ha h1 zh">哈!</b><b class="yd-ha h2 zh">哈!</b></div>
           ${up ? `<div class="cv-lvup">LEVEL UP<b>Lv ${r.lv0} → ${r.lv}</b></div>` : ''}</div>`,
         stats: [
-          { label: up ? `XP (Lv ${r.lv})` : 'XP', from: up ? 0 : (r.xp0 / r.need0) * 100, to: xpTo * 100, fmt: (v) => `${Math.round(v)}%` },
+          { label: up || r.held ? `XP (Lv ${r.lv})` : 'XP', from: up ? 0 : (r.xp0 / r.need0) * 100, to: xpTo * 100, fmt: (v) => `${Math.round(v)}%` },
           ...(up ? [{ label: 'Max HP', from: r.hp0, to: r.hp, max: r.hp * 1.1 }, { label: 'Command', from: r.cap0, to: r.cap, max: 100 }] : []),
         ],
-        note: `<b class="cer-buff">練 Drilled</b> +${Math.round((DRILL - 1) * 100)}% troop attack in their next battle.`,
+        note: `<b class="cer-buff">練 Drilled</b> +${Math.round((DRILL - 1) * 100)}% troop attack in their next battle.${r.held ? `<br><b class="cer-buff zh">覺</b> <b>Ready to awaken:</b> Lv ${AWAKE_LV} comes with his next battle. More drill adds only the attack.` : ''}`,
         quote: { id: r.id, text: affairLine(up ? 'levelup' : 'train', g) },
         // drum, drum, "Ha!" twice over: the times match the cerDrill keyframes in style.css
         sfx: [['drum', 300, { vol: 0.5, rate: 1.3, dur: 0.22 }], ['drum', 520, { vol: 0.5, rate: 1.3, dur: 0.22 }], ['drill', 740],
@@ -1446,7 +1458,7 @@ export class App {
       m.querySelector('.row .btn').addEventListener('click', () => { m.close(); res(null); });
     });
   }
-  pickGen(title, list, vsType) {
+  pickGen(title, list, vsType, tag) {
     return new Promise((res) => {
       const m = this.modal(`<h2>${title}</h2><div class="pickgrid scroll"></div><div class="row"><button class="btn ghost">Cancel</button></div>`);
       const grid = m.querySelector('.pickgrid');
@@ -1456,6 +1468,8 @@ export class App {
           const adv = advantageText(game.st(id).type, vsType);
           card.insertAdjacentHTML('beforeend', `<span class="vtag ${adv.c}" title="${TROOPS[game.st(id).type].name} vs ${TROOPS[vsType].name}">vs ${TROOPS[vsType].zh[0]} · ${adv.t}</span>`);
         }
+        const t = tag?.(id);
+        if (t) card.insertAdjacentHTML('beforeend', t);
         grid.appendChild(card);
       }
       m.querySelector('.row .btn').addEventListener('click', () => { m.close(); res(null); });
@@ -1769,13 +1783,13 @@ export class App {
         const out = !w && res.escaped; // the officer who broke out of an escape lost the field, not himself
         const checked = w && res.escaped && res.held; // a stand that held: the side that came for him did not win
         return `<div class="rs-side ${(w && !checked) || out ? 'w' : 'l'}"><div class="rs-por" style="background-image:url(${portrait(g, fac(i === 0 ? res.e.attFac : res.e.defFac))})"><span class="zh">${out ? res.held?.zh1 || '脫' : w && !checked ? '勝' : '敗'}</span></div>
-          <b>${esc(g.name)}</b><small>${sd.troops ?? Math.round(st?.troops || 0)} troops left${sd.kos ? ` · ${sd.kos} KO` : ''}</small>${fate ? `<em>${fate}</em>` : ''}</div>`;
+          <b>${esc(g.name)}</b><small>${sd.troops ?? Math.round(st?.troops || 0)} troops left${sd.kos ? ` · ${sd.kos} KO` : ''}</small>${fate ? `<em${out ? ' class="ok"' : ''}>${fate}</em>` : ''}</div>`;
       };
       const vs = res.e ? `<div class="rs-vs">${card(res.e.att, 0)}<i>VS</i>${card(res.e.def, 1)}</div>` : '';
       const m = this.modal(`<div class="big ${won ? 'win' : 'lose'}">${res.escaped ? res.held?.zh1 || '脫' : won ? '勝' : '敗'}</div>
-        <h2 style="justify-content:center">${res.escaped ? res.held?.done || 'Escaped' : won ? 'Victory' : 'Defeat'}</h2>
+        <h2 style="justify-content:center">${res.escaped ? `Victory: ${esc(res.held?.done || 'Escaped')}` : won ? 'Victory' : 'Defeat'}</h2>
         ${vs}
-        <div class="lines">${lines}</div>
+        <div class="lines">${res.escaped ? `<div class="goal" style="--i:0"><b>Objective met:</b> ${esc(goalMet(res.held))}</div>` : ''}${lines}</div>
         <div class="row" style="justify-content:center"><button class="btn primary">Continue</button></div>`, 'results');
       Audio.sfx(won ? 'victory' : 'defeat'); // skipped by the audio engine if the battle scene has just played it
       setTimeout(() => m.isConnected && Audio.sfx('stamp'), 250);

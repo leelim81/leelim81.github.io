@@ -954,6 +954,9 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
   .results .row { grid-area: row; justify-content: flex-end !important; margin-top: calc(8px * var(--k)); }
 }
 .rs-side em { font-style: normal; font-size: calc(11px * var(--k)); letter-spacing: .08em; text-transform: uppercase; color: #ff9a8a; }
+.rs-side em.ok { color: #9ef0a8; }
+.results .lines .goal { color: var(--gold2); }
+.results .lines .goal b { color: #ffd77a; }
 .blackout { position: absolute; inset: 0; z-index: 60; background: #000; opacity: 0; pointer-events: auto; transition: opacity .35s; }
 .blackout.on { opacity: 1; }
 

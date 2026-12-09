@@ -708,12 +708,12 @@ export default {
     {
       id: 'fire_battle', trigger: 'battle_start', once: false, when: { att: 'huanggai', def: 'caocao', flag: 'fire_fight', choice: { ruse: 0 } },
       actions: [{ do: 'battle', endure: 75, hunt: true, hero: NOT_DONE, time: 'night', weather: 'embers', place: 'fleetfire', loseFate: 'fled', title: 'Fire on the River', titleZh: '火燒赤壁', music: 'duel',
-        held: { gen: 0.4, zh: '脫出', en: 'OFF THE DECKS', zh1: '脫', done: 'Ashore', line: 'Cao Cao is off the burning decks and ashore at Wulin.', log: 'Cao Cao got off the burning fleet at Red Cliffs.', msg: '<b>Get off the decks.</b> The fleet is burning and Wu is coming aboard. Last until the clock runs out.' } }],
+        held: { gen: 0.4, zh: '脫出', en: 'OFF THE DECKS', zh1: '脫', done: 'Safe ashore', line: 'Cao Cao is off the burning decks and ashore at Wulin.', log: 'Cao Cao got off the burning fleet at Red Cliffs.', msg: '<b>Get off the decks.</b> The fleet is burning and Wu is coming aboard. Last until the clock runs out.' } }],
     },
     {
       id: 'fire_battle_r', trigger: 'battle_start', once: false, when: { att: 'huanggai', def: 'caocao', flag: 'fire_fight', choice: { ruse: 1 } },
       actions: [{ do: 'battle', endure: 80, hunt: true, hero: NOT_DONE, foePower: 1.1, time: 'night', weather: 'embers', place: 'fleetfire', loseFate: 'fled', title: 'Fire on the River', titleZh: '火燒赤壁', music: 'duel',
-        held: { gen: 0.4, zh: '脫出', en: 'OFF THE DECKS', zh1: '脫', done: 'Ashore', line: 'Cao Cao is off the burning decks and ashore at Wulin.', log: 'Cao Cao got off the burning fleet at Red Cliffs.', msg: '<b>Get off the decks.</b> The fire is lighter, but all of Wu has come aboard to fight for it. Last until the clock runs out.' } }],
+        held: { gen: 0.4, zh: '脫出', en: 'OFF THE DECKS', zh1: '脫', done: 'Safe ashore', line: 'Cao Cao is off the burning decks and ashore at Wulin.', log: 'Cao Cao got off the burning fleet at Red Cliffs.', msg: '<b>Get off the decks.</b> The fire is lighter, but all of Wu has come aboard to fight for it. Last until the clock runs out.' } }],
     },
     {
       id: 'fire_out', trigger: 'battle_end', when: { att: 'huanggai', def: 'caocao', flag: 'fire_fight' },
