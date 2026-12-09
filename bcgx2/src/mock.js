@@ -1,16 +1,17 @@
-// A mock test: one clock, no hints, and the full marking at the end.
+// A mock test: one clock, no hints, and scoring by your best submission on each question.
 // Four linked coding questions on one story in 90 minutes, one for each skill on the invite, as on the real test.
 import { partAt, runBar } from "./bar.js";
 import { B, X, nextLink, payload } from "./content.js";
 import { ask, clear, clock, h, icon, plural } from "./dom.js";
 import { highlight } from "./editor.js";
-import { runCode, startRuntime } from "./runtime.js";
-import { notice, runtimeChip, themeButton } from "./shell.js";
+import { workspace } from "./ide.js";
+import { notebookChanged } from "./notebook.js";
+import { startRuntime } from "./runtime.js";
+import { notice, themeButton } from "./shell.js";
 import { S, dropCode, getCode, logDay, save, saveNow, setCode, task } from "./store.js";
-import { workspace } from "./workspace.js";
+import { POINTS } from "./unittests.js";
 
 const draftKey = (mockId, exId) => `mock:${mockId}:${exId}`;
-const slotOf = (key) => key.replace(/[^\w-]/g, "_");
 const GAP = 90; // a gap this long between clock ticks means the computer slept, so it is not counted
 
 export function mockView(root, id) {
@@ -19,11 +20,11 @@ export function mockView(root, id) {
   const rec = (S().mocks[id] ||= { status: "new" });
   const total = mock.minutes * 60;
   const items = mock.questions.map((qid) => ({ kind: "code", id: qid, ex: X.ex[qid], module: X.ex[qid].module }));
-  // The report and the points are split by question. Each question has the budget of its module.
+  // The report is split by question. Each question has the budget of its module.
   const groups = items.map((it, i) => ({ key: it.id, n: i + 1, name: it.ex.title, minutes: it.ex.minutes, module: it.module, items: [it] }));
   const rest = mock.minutes - groups.reduce((n, g) => n + g.minutes, 0); // minutes left for a last check
   let cleanup = null;
-  let here = true; // false once you leave this page: scoring may still finish, but it must not draw
+  let here = true;
 
   function show() {
     if (!here) return;
@@ -56,20 +57,19 @@ export function mockView(root, id) {
           { class: "rules" },
           h("li", null, "Four coding questions on one story, one for each skill on the invite: an analysis, then querying, cleaning, and a model. There is no quiz."),
           h("li", null, "There are no hints and no solutions. As on the real test, you may look up syntax in the official pandas, scikit-learn, and matplotlib documentation, in one other tab, and nothing else."),
-          h("li", null, "You can move between questions in any order. Code saves as you type."),
-          h("li", null, "One candidate reports that the real test opens in a Jupyter notebook. Here you write a script, so run it often, and use the prompt under the console to look at your tables between runs."),
-          h("li", null, "Test runs the visible checks. Submit runs every check and shows how many pass, hidden ones included, as on the real platform. A hidden check never says why it fails."),
-          h("li", null, "Press Submit on every coding question before you finish. On the real platform, work that is not submitted may not count."),
+          h("li", null, "Each question opens in a Jupyter notebook, as on the real platform. Run your cells so that they save the files the question asks for. Move between questions in any order: Back to questions lists them, and the menu at the top jumps to one."),
+          h("li", null, "Run Tests runs the sample tests and shows why each one fails. Submit runs every test and records a score out of 300. Your best submission on each question counts, so submit early and again after each fix."),
+          h("li", null, "A question you never submit scores nothing, as on the real platform."),
           h("li", null, "The clock stops if you close this page, so a dropped connection costs nothing. The real test does not stop."),
         ),
-        h("p", { class: "muted" }, `A good order: take the questions as they come, and read each one's output spec before its story. Save a working file before you improve it, and keep ${groups.at(-1).minutes} minutes for the model.`),
+        h("p", { class: "muted" }, `A good order: take the questions as they come, and read each one's output spec before its story. Submit a working answer before you improve it, and keep ${groups.at(-1).minutes} minutes for the model.`),
         h(
           "button",
           {
             class: "btn btn-go btn-big",
             type: "button",
             onclick: () => {
-              Object.assign(rec, { status: "running", started: Date.now(), remaining: total, at: 0, answers: {}, time: {}, submitted: {} });
+              Object.assign(rec, { status: "running", started: Date.now(), remaining: total, at: 0, answers: {}, time: {}, submitted: {}, best: {} });
               save();
               show();
             },
@@ -84,111 +84,160 @@ export function mockView(root, id) {
   function running() {
     startRuntime();
     items.forEach((it) => payload(it.id).catch(() => {}));
+    rec.best ||= {};
+    rec.submitted ||= {};
+    rec.time ||= {};
     let child = null;
     let last = Date.now();
     let ticks = 0;
     let finishing = false;
-    const chip = runtimeChip();
-    const count = h("span", { class: "mock-clock", role: "timer" });
-    const pace = h("span", { class: "mock-pace" });
-    const nav = h("ol", { class: "mock-nav" });
-    const stage = h("div", { class: "mock-stage" });
-    const bar = runBar({ parts: groups, rest, size: "slim" });
+    const stage = h("div", { class: "mock-stage is-ide" });
+    const clockEl = h("span", { class: "mock-clock", role: "timer" });
+    let menuEl = null;
 
-    const answered = (it) => !!rec.submitted[it.id];
-
-    function paintNav() {
-      clear(nav);
-      items.forEach((it, i) => {
-        const state = answered(it) ? "answered" : (getCode(draftKey(id, it.id)) ?? it.ex.starter) !== it.ex.starter ? "started" : "open";
-        nav.append(
-          h(
-            "li",
-            null,
-            h(
-              "button",
-              {
-                class: `mock-pill is-${state}`,
-                type: "button",
-                "aria-current": i === rec.at ? "true" : null,
-                title: `${it.ex.title} (${X.mod[it.module].short}): ${state === "answered" ? "submitted" : state === "started" ? "started, not submitted" : "no answer yet"}`,
-                onclick: () => open(i),
-              },
-              i + 1,
-            ),
-          ),
-        );
-      });
-    }
+    const bestOf = (it) => rec.best[it.id]?.score.points ?? null;
+    const state = (it) => (rec.submitted[it.id] ? "submitted" : notebookChanged(getCode(draftKey(id, it.id)), it.ex.starter) ? "started" : "open");
+    const stateLabel = (it) => ({ submitted: `Submitted, ${bestOf(it)}/${POINTS}`, started: "Not submitted", open: "Not started" })[state(it)];
 
     function paintClock() {
       const left = Math.ceil(rec.remaining);
-      count.textContent = `${clock(left)} left`;
-      count.classList.toggle("is-late", left <= 300);
-      bar.setNeedle((total - rec.remaining) / total);
+      clockEl.replaceChildren(icon("clock"), `${Math.ceil(left / 60)}m left`);
+      clockEl.title = `${clock(left)} left on the clock`;
+      clockEl.classList.toggle("is-late", left <= 300);
+    }
+
+    function closeMenu() {
+      menuEl?.remove();
+      menuEl = null;
+    }
+
+    function questionMenu(btn) {
+      if (menuEl) return closeMenu();
+      const r = btn.getBoundingClientRect();
+      menuEl = h(
+        "div",
+        { class: "lab-menu mock-qmenu", role: "menu" },
+        items.map((it, i) =>
+          h(
+            "button",
+            { class: "lab-menu-item", type: "button", role: "menuitem", onclick: () => (closeMenu(), open(i)) },
+            h("span", { class: "lab-menu-check" }, i === rec.at ? "✓" : ""),
+            h("span", { class: "lab-menu-label" }, `Question ${i + 1}: ${it.ex.title}`),
+            h("span", { class: "lab-menu-key" }, stateLabel(it)),
+          ),
+        ),
+        h("div", { class: "lab-menu-sep" }),
+        h("button", { class: "lab-menu-item", type: "button", role: "menuitem", onclick: () => (closeMenu(), list()) }, h("span", { class: "lab-menu-check" }), h("span", { class: "lab-menu-label" }, "Back to questions"), h("span")),
+      );
+      document.body.append(menuEl);
+      menuEl.style.left = Math.max(4, Math.min(window.innerWidth - menuEl.offsetWidth - 4, r.left)) + "px";
+      menuEl.style.top = r.bottom + 4 + "px";
+      menuEl.querySelector("button")?.focus();
+      setTimeout(() => document.addEventListener("mousedown", away, true), 0);
+    }
+    const away = (e) => {
+      if (menuEl && !menuEl.contains(e.target) && !e.target.closest(".mock-qbtn")) {
+        closeMenu();
+        document.removeEventListener("mousedown", away, true);
+      }
+    };
+
+    // the question list: where Back to questions goes, and where you finish the test
+    function list() {
+      child?.destroy();
+      child = null;
+      rec.at = -1;
+      save();
+      clear(stage);
+      stage.className = "mock-stage is-list";
+      const bar = runBar({ parts: groups, rest, size: "slim" });
+      bar.setNeedle?.((total - rec.remaining) / total);
       const part = partAt(groups, total - rec.remaining);
-      pace.textContent = part ? `By the clock, you would be on question ${part.n}: ${X.mod[part.module].short.toLowerCase()}.` : rec.remaining > 0 ? "By the clock, this is time for a last check." : "By the clock, time is up.";
+      stage.append(
+        h(
+          "div",
+          { class: "mock-list" },
+          h("div", { class: "mock-list-head" }, h("h1", { class: "display-2" }, mock.title), h("span", { class: "mock-list-clock" }, clockEl), themeButton()),
+          h("p", { class: "muted" }, part ? `By the clock, you would be on question ${part.n}: ${X.mod[part.module].short.toLowerCase()}.` : "By the clock, this is time for a last check."),
+          bar,
+          h(
+            "ol",
+            { class: "mock-qs" },
+            items.map((it, i) =>
+              h(
+                "li",
+                null,
+                h(
+                  "button",
+                  { class: "mock-q is-" + state(it), type: "button", onclick: () => open(i) },
+                  h("span", { class: "mock-q-n" }, i + 1),
+                  h("span", { class: "mock-q-body" }, h("span", { class: "mock-q-title" }, it.ex.title), h("span", { class: "mock-q-meta" }, `${X.mod[it.module].name}, about ${it.ex.minutes} minutes`)),
+                  h("span", { class: "mock-q-state" }, stateLabel(it)),
+                ),
+              ),
+            ),
+          ),
+          h("div", { class: "mock-list-actions" }, h("button", { class: "btn btn-go", type: "button", onclick: () => open(0) }, "Go to question 1"), h("button", { class: "btn", type: "button", onclick: confirmFinish }, "Finish the test")),
+        ),
+      );
     }
 
     function open(i) {
+      closeMenu();
       child?.destroy();
       child = null;
       rec.at = i;
       save();
       clear(stage);
+      stage.className = "mock-stage is-ide";
       const it = items[i];
-      stage.className = "mock-stage is-code";
+      const qbtn = h("button", { class: "mock-qbtn", type: "button", "aria-haspopup": "menu", onclick: (e) => questionMenu(e.currentTarget) }, `Question ${i + 1} of ${items.length}`, rec.submitted[it.id] ? h("span", { class: "mock-qsub" }, " Submitted") : null, icon("caret"));
       child = workspace({
         ex: it.ex,
         key: draftKey(id, it.id),
         mode: "mock",
-        heading: `${i + 1}. ${it.ex.title}`,
+        heading: `Question ${i + 1} of ${items.length}`,
         progress: { hints: 0, peeked: false, solved: false },
         onProgress() {},
-        onSubmit: () => {
-          rec.submitted[it.id] = Date.now();
+        best: bestOf(it),
+        header: { back: { label: "Back to questions", onClick: () => list() }, title: it.ex.title, center: qbtn, extras: [h("button", { class: "ide-btn mock-finish", type: "button", onclick: confirmFinish }, "Finish test")] },
+        clock: clockEl,
+        onSkip: () => open((i + 1) % items.length),
+        onSubmit: (sub) => {
+          rec.submitted[it.id] = sub.at;
+          const prev = rec.best[it.id];
+          if (!prev || sub.score.points >= prev.score.points) rec.best[it.id] = { score: sub.score, items: sub.items, notes: sub.notes, at: sub.at };
           save();
-          paintNav();
+          if (!qbtn.querySelector(".mock-qsub")) qbtn.insertBefore(h("span", { class: "mock-qsub" }, " Submitted"), qbtn.lastChild);
         },
       });
       stage.append(child.el);
-      paintNav();
     }
 
     async function confirmFinish() {
-      const open = items.filter((it) => !answered(it)).length;
+      closeMenu();
+      const unsent = items.filter((it) => !rec.submitted[it.id]).length;
       const yes = await ask({
         title: "Finish the test?",
-        body: h("p", null, open ? `${plural(open, "question")} ${open === 1 ? "has" : "have"} no answer or no submitted code. ` : "", `You have ${clock(rec.remaining)} left, and you can't change anything after this.`),
+        body: h("p", null, unsent ? `${plural(unsent, "question")} ${unsent === 1 ? "has" : "have"} no submission and will score 0. ` : "", `You have ${clock(rec.remaining)} left, and you can't change anything after this.`),
         actions: [{ label: "Keep working", value: false, focus: true }, { label: "Finish and see my results", value: true, kind: "btn-go" }],
       });
       if (yes) finish(false);
     }
 
-    async function finish(timeUp) {
+    function finish(timeUp) {
       if (finishing) return;
       finishing = true;
       clearInterval(iv);
       child?.destroy();
       child = null;
+      closeMenu();
       document.querySelectorAll("dialog.dlg:not(.dlg-lock)").forEach((d) => {
         d.close();
         d.remove();
       });
-      clear(stage);
-      stage.className = "mock-stage is-scoring";
-      nav.querySelectorAll("button").forEach((b) => (b.disabled = true));
-      finishBtn.disabled = true;
-      const log = h("ul", { class: "scoring" });
-      stage.append(h("div", { class: "notice" }, h("h2", { class: "display-2" }, timeUp ? "Time is up" : "Scoring your test"), h("p", null, "Each coding task now runs in a fresh folder against every check, hidden ones included."), log));
       const rep = { ts: Date.now(), used: Math.round(total - rec.remaining), timeUp, code: {}, modules: {}, points: 0, outOf: 100 };
-      for (const it of items) {
-        const row = h("li", null, icon("ring"), `${it.ex.title}: running your code`);
-        log.append(row);
-        rep.code[it.id] = await score(it);
-        const r = rep.code[it.id];
-        row.replaceChildren(icon(r.ok ? "check" : "cross"), `${it.ex.title}: ${r.unscored ? "not scored" : `${r.passed} of ${r.total} checks pass`}`);
-      }
+      for (const it of items) rep.code[it.id] = scored(it);
       tally(rep);
       Object.assign(rec, { status: "done", report: rep });
       credit(rep);
@@ -196,15 +245,7 @@ export function mockView(root, id) {
       show();
     }
 
-    const finishBtn = h("button", { class: "btn btn-small", type: "button", onclick: confirmFinish }, "Finish test");
-    root.append(
-      h(
-        "div",
-        { class: "mock-page" },
-        h("header", { class: "mock-bar" }, h("div", { class: "mock-bar-row" }, h("strong", { class: "mock-name" }, mock.title), nav, h("div", { class: "ws-bar-end" }, count, finishBtn, chip.el, themeButton())), h("div", { class: "mock-pacing" }, bar, pace)),
-        stage,
-      ),
-    );
+    root.append(h("div", { class: "mock-page" }, stage));
 
     const iv = setInterval(() => {
       const now = Date.now();
@@ -213,8 +254,8 @@ export function mockView(root, id) {
       if (finishing) return;
       if (dt > 0 && dt < GAP) {
         rec.remaining = Math.max(0, rec.remaining - dt);
-        const cur = items[rec.at].id;
-        rec.time[cur] = (rec.time[cur] || 0) + dt;
+        const cur = items[rec.at]?.id;
+        if (cur) rec.time[cur] = (rec.time[cur] || 0) + dt;
       }
       paintClock();
       if (++ticks % 5 === 0) logDay({ s: 5 });
@@ -222,53 +263,37 @@ export function mockView(root, id) {
     }, 1000);
 
     paintClock();
-    open(Math.min(rec.at || 0, items.length - 1));
+    if (rec.at === -1) list();
+    else open(Math.max(0, Math.min(rec.at || 0, items.length - 1)));
     return () => {
       clearInterval(iv);
+      closeMenu();
+      document.removeEventListener("mousedown", away, true);
       child?.destroy();
-      chip.destroy();
       save();
     };
   }
 
-  // ---- scoring ------------------------------------------------------------------------------
-  async function score(it) {
-    const key = draftKey(id, it.id);
-    const code = getCode(key) ?? it.ex.starter;
-    let out;
-    try {
-      const data = await payload(it.id);
-      const res = await runCode({ slot: slotOf(key), files: data.inputs, hidden: data.hidden, code, grader: it.ex.grader });
-      const list = res.result?.items || [];
-      out = { passed: list.filter((x) => x.status === "pass").length, total: list.length || it.ex.checks.length, error: res.error?.summary || null, items: list, notes: res.result?.notes || [] };
-    } catch (err) {
-      out = { passed: 0, total: it.ex.checks.length, error: null, items: [], notes: [], unscored: err.message || "Python did not run" };
-    }
-    out.ok = !out.error && !out.unscored && out.passed === out.total;
-    out.submitted = !!rec.submitted?.[it.id];
-    return out;
+  // ---- scoring: the best submission of each question ----------------------------------------
+  function scored(it) {
+    const b = rec.best?.[it.id];
+    if (!b) return { passed: 0, total: it.ex.checks.length, points: 0, items: [], notes: [], ok: false, submitted: false };
+    return { passed: b.score.passed, total: b.score.total, points: b.score.points, scoredTests: b.score.scored, items: b.items, notes: b.notes || [], ok: b.score.all, submitted: true };
   }
 
-  // Points weight each question by its share of the test's minutes.
   function tally(rep) {
     let sum = 0;
-    let weight = 0;
     for (const g of groups) {
-      let got = 0;
-      let of = 0;
-      for (const it of g.items) {
-        of += rep.code[it.id].total;
-        got += rep.code[it.id].passed;
-      }
-      const frac = of ? got / of : 0;
-      rep.modules[g.key] = { got, of, frac, seconds: Math.round(g.items.reduce((n, it) => n + (rec.time[it.id] || 0), 0)) };
-      sum += frac * g.minutes;
-      weight += g.minutes;
+      const r = rep.code[g.key];
+      rep.modules[g.key] = { got: r.passed, of: r.total, points: r.points, frac: r.points / POINTS, seconds: Math.round(rec.time?.[g.key] || 0) };
+      sum += r.points;
     }
-    rep.points = Math.round((sum / weight) * 100);
+    rep.sum = sum;
+    rep.max = POINTS * groups.length;
+    rep.points = Math.round((sum / rep.max) * 100);
   }
 
-  // A coding task that passes in the mock counts as solved everywhere else too.
+  // A question that passes every test in the mock counts as solved everywhere else too.
   function credit(rep) {
     let solved = 0;
     for (const [exId, r] of Object.entries(rep.code)) {
@@ -278,10 +303,11 @@ export function mockView(root, id) {
       t.started ||= rec.started;
       t.passed ||= Date.now();
       t.solved = true;
-      t.seconds = Math.round(rec.time[exId] || 0);
+      t.seconds = Math.round(rec.time?.[exId] || 0);
       t.best = t.best ? Math.min(t.best, t.seconds) : t.seconds;
       t.submits ||= 1;
       t.checks = { passed: r.passed, total: r.total };
+      t.points = Math.max(t.points || 0, r.points);
       if (getCode(exId) == null) setCode(exId, getCode(draftKey(id, exId)) ?? X.ex[exId].starter);
     }
     if (solved) logDay({ t: solved });
@@ -292,17 +318,19 @@ export function mockView(root, id) {
     const rep = rec.report;
     const code = items;
     const clean = code.filter((it) => rep.code[it.id].ok).length;
-    const unscored = code.filter((it) => rep.code[it.id].unscored);
     const longest = Math.max(...groups.map((g) => Math.max(g.minutes * 60, rep.modules[g.key].seconds)));
+    const sum = rep.sum ?? Math.round((rep.points / 100) * POINTS * groups.length);
+    const max = rep.max ?? POINTS * groups.length;
 
     const rows = groups.map((g) => {
       const r = rep.modules[g.key];
+      const c = rep.code[g.key];
       const over = r.seconds - g.minutes * 60;
       return h(
         "tr",
         null,
         h("th", { scope: "row" }, h("span", { class: "nb-n" }, g.n), g.name),
-        h("td", null, `${r.got} of ${r.of} checks`),
+        h("td", null, c.submitted === false ? "Not submitted" : `${r.points ?? Math.round(r.frac * POINTS)}/${POINTS}, ${r.got} of ${r.of} tests`),
         h("td", { class: "num" }, `${clock(r.seconds)} of ${g.minutes} min`),
         h("td", { class: "mod-time" }, h("span", { class: "tbar", "aria-hidden": "true" }, h("span", { class: "tbar-budget", vars: { "--w": (g.minutes * 60) / longest } }), h("span", { class: "tbar-used", vars: { "--w": r.seconds / longest } })), over > 60 ? h("span", { class: "muted" }, `${Math.round(over / 60)} min over`) : null),
       );
@@ -315,7 +343,7 @@ export function mockView(root, id) {
     const advice = weak.map((g) => {
       const tasks = B().exercises.filter((e) => e.module === g.module && !e.mock && !e.drill).slice(0, 3);
       const drills = B().exercises.filter((e) => e.module === g.module && e.drill).length;
-      return h("li", null, `${g.name}: open the failed checks below, then redo `, tasks.flatMap((e, i) => [i ? ", " : "", h("a", { href: `#/task/${e.id}` }, e.title)]), " from a blank file. For speed, work through its ", h("a", { href: "#/drills" }, `${drills} drills`), ". If the syntax held you up, a round of ", h("a", { href: "#/learn/recall" }, "code recall"), " takes 4 minutes.");
+      return h("li", null, `${g.name}: open the failed tests below, then redo `, tasks.flatMap((e, i) => [i ? ", " : "", h("a", { href: `#/task/${e.id}` }, e.title)]), " from a blank notebook. For speed, work through its ", h("a", { href: "#/drills" }, `${drills} drills`), ". If the syntax held you up, a round of ", h("a", { href: "#/learn/recall" }, "code recall"), " takes 4 minutes.");
     });
 
     const list = h("ol", { class: "res-list" });
@@ -328,7 +356,7 @@ export function mockView(root, id) {
             "li",
             { class: "chk is-" + c.status },
             h("span", { class: "chk-mark" }, icon(c.status === "pass" ? "check" : c.status === "fail" ? "cross" : "ring")),
-            h("div", { class: "chk-body" }, h("div", { class: "chk-name" }, c.name, c.hidden ? h("span", { class: "muted" }, " (hidden)") : null), c.status !== "pass" && c.msg ? h("div", { class: "chk-msg" }, c.msg) : null, c.status === "fail" && c.hint ? h("div", { class: "chk-hint" }, h("b", null, "Try this: "), c.hint) : null),
+            h("div", { class: "chk-body" }, h("div", { class: "chk-name" }, c.name, h("span", { class: "muted" }, c.hidden ? " (scored)" : " (sample)")), c.status !== "pass" && c.msg ? h("div", { class: "chk-msg" }, c.msg) : null, c.status === "fail" && c.hint ? h("div", { class: "chk-hint" }, h("b", null, "Try this: "), c.hint) : null),
           ),
         ),
       );
@@ -339,16 +367,14 @@ export function mockView(root, id) {
           h(
             "details",
             null,
-            h("summary", null, h("span", { class: "res-mark" }, icon(r.ok ? "check" : "cross", r.ok ? "Every check passes" : "Some checks fail")), h("span", { class: "res-title" }, it.ex.title), h("span", { class: "res-ans muted" }, r.unscored ? "not scored" : r.error ? "stopped with an error" : `${r.passed} of ${r.total} checks`)),
+            h("summary", null, h("span", { class: "res-mark" }, icon(r.ok ? "check" : "cross", r.ok ? "Every test passes" : "Some tests fail")), h("span", { class: "res-title" }, it.ex.title), h("span", { class: "res-ans muted" }, r.submitted === false ? "not submitted" : `${r.points ?? 0}/${POINTS}, ${r.passed} of ${r.total} tests`)),
             h(
               "div",
               { class: "res-code" },
-              r.unscored ? h("p", null, `Python did not run this task (${r.unscored}). Use "Score the coding tasks again" above.`) : null,
-              r.error ? h("p", null, "Your code stopped with an error, so no check could pass: ", h("code", null, r.error)) : null,
-              !r.submitted && !r.unscored ? h("p", { class: "muted" }, "You had not pressed Submit, so this is scored from the code that was in the editor. On the real platform, work that is not submitted may not count.") : null,
-              r.notes.map((n) => h("p", { class: "chk-note" }, n)),
+              r.submitted === false ? h("p", { class: "muted" }, "You did not submit this question, so it scored 0. On the real platform, an answer counts only once you press Submit.") : h("p", { class: "muted" }, "From your best submission."),
+              (r.notes || []).map((n) => h("p", { class: "chk-note" }, n)),
               checks,
-              h("p", null, h("a", { href: `#/task/${it.id}` }, "Open this task in practice mode"), " to fix it with hints and all checks visible."),
+              h("p", null, h("a", { href: `#/task/${it.id}` }, "Open this task in practice mode"), " to fix it with hints and every reason shown."),
               h("details", { class: "ref" }, h("summary", null, "Reference solution"), h("pre", { class: "code" }, h("code", { html: highlight(it.ex.solution) }))),
             ),
           ),
@@ -362,32 +388,13 @@ export function mockView(root, id) {
         "div",
         { class: "quiz quiz-results mock-report" },
         h("header", { class: "quiz-head" }, h("a", { class: "back", href: "#/" }, icon("back"), "Plan"), h("h1", { class: "quiz-title" }, `${mock.title}: results`)),
-        h("h2", { class: "display" }, `${rep.points} of 100 points`),
-        h("p", { class: "res-line" }, `${clean} of ${code.length} questions pass every check. Time used: ${clock(rep.used)} of ${mock.minutes} minutes.`),
-        h("p", { class: "muted" }, "Points weight each question by its share of the minutes. The real test reports a score from 200 to 600 and does not publish its formula, so read this as a measure of what to fix, not a prediction."),
+        h("h2", { class: "display" }, `${sum.toLocaleString("en")} of ${max.toLocaleString("en")} points`),
+        h("p", { class: "res-line" }, `${clean} of ${code.length} questions pass every test. Time used: ${clock(rep.used)} of ${mock.minutes} minutes.`),
+        h("p", { class: "muted" }, `Each question scores up to ${POINTS} points from its scored tests, and your best submission counts. The real test reports its own score and does not publish the formula, so read this as a measure of what to fix, not a prediction.`),
         h(
           "div",
           { class: "res-actions" },
           h("a", { class: "btn btn-go", href: next.href }, next.label),
-          unscored.length
-            ? h(
-                "button",
-                {
-                  class: "btn",
-                  type: "button",
-                  onclick: async (e) => {
-                    e.target.disabled = true;
-                    e.target.textContent = "Scoring";
-                    for (const it of unscored) rep.code[it.id] = await score(it);
-                    tally(rep);
-                    credit(rep);
-                    save();
-                    show();
-                  },
-                },
-                "Score the coding tasks again",
-              )
-            : null,
           h(
             "button",
             {
@@ -414,7 +421,7 @@ export function mockView(root, id) {
         h("table", { class: "mods" }, h("thead", null, h("tr", null, h("th", null, "Question"), h("th", null, "Result"), h("th", null, "Time"), h("th", null, h("span", { class: "vh" }, "Time against budget")))), h("tbody", null, rows)),
         advice.length ? [h("h3", { class: "h-sec" }, "Where the next points are"), h("ul", { class: "advice" }, advice)] : h("p", { class: "res-line" }, "A full score. Keep the routine and rest before the test."),
         h("h3", { class: "h-sec" }, "Question by question"),
-        h("p", { class: "muted sec-note" }, "Open a row for the failed checks and the reference solution."),
+        h("p", { class: "muted sec-note" }, "Open a row for the failed tests and the reference solution."),
         list,
       ),
     );

@@ -124,7 +124,7 @@ export function itemView(item) {
     const t = st.tasks[key];
     return {
       title: e.title,
-      tag: item.again ? "Second pass, from a blank file" : "",
+      tag: item.again ? "Second pass, from a blank notebook" : "",
       meta: `${X.mod[e.module].short}, ${e.minutes} min`,
       minutes: e.minutes,
       href: `#/task/${key}`,

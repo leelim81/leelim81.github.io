@@ -54,7 +54,7 @@ PLAN = [
     dict(id="s7", title="Mock test 2", goal="Test conditions: one sitting, no notes, no breaks.",
          items=[dict(kind="mock", id="m2"),
                 dict(kind="todo", id="kit-check", text="Check your photo ID, camera, microphone, charger, and the rules on your invite", minutes=10)]),
-    dict(id="s8", title="Mock test 3", goal="The last full run. Then redo your weakest question type from a blank file.",
+    dict(id="s8", title="Mock test 3", goal="The last full run. Then redo your weakest question type from a blank notebook.",
          items=[dict(kind="mock", id="m3"), C("shop-running"), C("q-latest")]),
     dict(id="s9", title="Test day", goal="Warm up for 15 minutes, then sit the test rested.",
          items=[C("eda-metrics", True), C("shop-top3", True),
