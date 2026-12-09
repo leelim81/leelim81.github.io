@@ -61,6 +61,14 @@ PLAN = [
                 dict(kind="todo", id="sit-test", text="Sit the test. Take the four questions in order, and save a file before you improve it", minutes=90)]),
 ]
 
+# Drills: short tasks, one pattern each, on their own page. What each module's drills practice.
+DRILL_NOTES = {
+    1: "Shares, numbers stored as text, group summaries, bands, cross tabs, and a saved chart.",
+    2: "Date windows, filters after a groupby, left joins that keep the zeros, anti joins, ranks inside groups, and running totals.",
+    3: "Imputing, encoding, scaling, capping, and binning with train statistics, then duplicates and text typed by hand.",
+    4: "Stratified splits, metrics from scores, thresholds, cross-validation, pipelines, and a log target.",
+}
+
 MATH = re.compile(r"\\\((.+?)\\\)", re.S)
 
 
@@ -82,6 +90,13 @@ def assemble(exercises):
         assert [ex[i]["minutes"] for i in m["questions"]] == [mod["minutes"] for mod in MODULES], m["id"]
         assert m["minutes"] == 90
     in_mocks = {i for m in MOCKS for i in m["questions"]}
+    drills = [e for e in exercises if e.get("drill")]
+    for e in drills:
+        assert e["id"].startswith("d-") and e["id"] not in in_mocks and e["minutes"] <= 6, e["id"]
+    for m in MODULES:
+        assert sum(e["module"] == m["id"] for e in drills) >= 5, f"module {m['id']} needs at least 5 drills"
+    in_plan = {it["id"] for sess in PLAN for it in sess["items"] if it["kind"] == "code"}
+    assert not in_plan & {e["id"] for e in drills}, "drills stay out of the plan"
     for sess in PLAN:
         for it in sess["items"]:
             assert it["kind"] in ("code", "mock", "todo"), it
@@ -91,7 +106,7 @@ def assemble(exercises):
                 assert it["id"] in {m["id"] for m in MOCKS}, it
     text = " ".join(e["desc"] + " ".join(e["hints"]) + e["title"] + e.get("notes", "") for e in exercises) + " ".join(
         m["title"] + m["story"] + m.get("note", "") for m in MOCKS) + " ".join(
-        m["name"] + m["blurb"] for m in MODULES) + " ".join(
+        m["name"] + m["blurb"] for m in MODULES) + " ".join(DRILL_NOTES.values()) + " ".join(
         s["title"] + s["goal"] + " ".join(i.get("text", "") for i in s["items"]) for s in PLAN)
     for bad, name in (("–", "en dash"), ("—", "em dash"), ("!", "exclamation mark"), ("$", "dollar sign")):
         assert bad not in text, f"{name} found in content near: {text[max(0, text.index(bad) - 60):text.index(bad) + 20]!r}"
@@ -99,4 +114,5 @@ def assemble(exercises):
         assert not re.search(rf"\b{word}\b", re.sub(r"<[^>]+>", " ", text), re.I), f"filler word: {word}"
     assert "BCG" not in text, "the site keeps the company name out of the tasks"
     return dict(version=4, modules=MODULES, review=REVIEW_MINUTES, questions=[], sets=[], mocks=MOCKS, plan=PLAN, exercises=exercises,
+                drills=[dict(module=k, note=v) for k, v in sorted(DRILL_NOTES.items())],
                 course=course.build(render), recall=recall.build())

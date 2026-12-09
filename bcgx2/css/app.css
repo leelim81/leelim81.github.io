@@ -224,6 +224,8 @@ a.it-row:hover, .it-check:hover { background: var(--paper); color: var(--ink); }
 /* ---- library and settings ------------------------------------------------------------------ */
 .library, .settings { padding-top: 34px; }
 .library .nb { margin-top: 28px; }
+.drills-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: 18px 0 6px; }
+.drills .hero-sub { max-width: 70ch; }
 .settings { max-width: 760px; }
 .field { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 18px; padding: 16px 0; border-bottom: 1px solid var(--rule); }
 .settings .h-sec { padding-bottom: 8px; border-bottom: 1.5px solid var(--ink); }

@@ -313,8 +313,9 @@ export function mockView(root, id) {
       .sort((a, b) => rep.modules[a.key].frac - rep.modules[b.key].frac)
       .slice(0, 2);
     const advice = weak.map((g) => {
-      const drills = B().exercises.filter((e) => e.module === g.module && !e.mock).slice(0, 3);
-      return h("li", null, `${g.name}: open the failed checks below, then redo `, drills.flatMap((e, i) => [i ? ", " : "", h("a", { href: `#/task/${e.id}` }, e.title)]), " from a blank file. If the syntax held you up, a round of ", h("a", { href: "#/learn/recall" }, "code recall"), " takes 4 minutes.");
+      const tasks = B().exercises.filter((e) => e.module === g.module && !e.mock && !e.drill).slice(0, 3);
+      const drills = B().exercises.filter((e) => e.module === g.module && e.drill).length;
+      return h("li", null, `${g.name}: open the failed checks below, then redo `, tasks.flatMap((e, i) => [i ? ", " : "", h("a", { href: `#/task/${e.id}` }, e.title)]), " from a blank file. For speed, work through its ", h("a", { href: "#/drills" }, `${drills} drills`), ". If the syntax held you up, a round of ", h("a", { href: "#/learn/recall" }, "code recall"), " takes 4 minutes.");
     });
 
     const list = h("ol", { class: "res-list" });
