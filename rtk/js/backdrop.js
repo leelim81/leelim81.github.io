@@ -176,13 +176,65 @@ const BUILD = {
     return [{ x0: -L - 14, x1: L + 14, z0: z - 70, z1: z + 16, keep: 0 }];
   },
   metro(M, hz, G, own) { return BUILD.walls(M, hz, G, own, true); },
+  // the northern fleet at its moorings (Wulin, 208): great warships side by side on the Yangzi, bow to stern, the
+  // chains between them. `burning`: the night of the east wind, every deck alight and the sails gone to cinders.
+  fleet(M, hz, G, own, burning = false) {
+    const zc = -hz - 50, w = 70;
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(1100, w), new THREE.MeshStandardMaterial({ color: burning ? 0x3a3a44 : 0x46697a, roughness: 0.1, metalness: 0.4, envMapIntensity: 2.2 }));
+    water.rotation.x = -Math.PI / 2; water.position.set(0, 0.06, zc); water.receiveShadow = true;
+    G.add(water); own.push(water.geometry, water.material);
+    const SAND = [0.62, 0.57, 0.44], HULL = burning ? [0.2, 0.15, 0.12] : [0.36, 0.24, 0.15], SAIL = burning ? [0.16, 0.13, 0.11] : [0.84, 0.78, 0.62];
+    for (let i = 0; i < 26; i++) M.box(rand(36, 60), 0.12, rand(5, 9), -520 + i * 42 + rand(-8, 8), -0.02, zc + w / 2 + rand(0, 2.5), tint(SAND, rand(0.9, 1.06)));
+    const flames = [];
+    // two rows of ships, the near row closer and larger; the chains run between neighbours in a row
+    for (const [row, zr, k] of [[0, zc + 14, 1], [1, zc - 12, 0.85]]) {
+      let prev = null;
+      for (let i = 0; i < 13; i++) {
+        const x = -192 + i * 32 + row * 16 + rand(-2, 2), L = 22 * k, B = 6.4 * k, ry = rand(-0.04, 0.04);
+        // hull, raised stern castle and bow, deck house with its roof, a rail of shields
+        M.box(L, 2.6 * k, B, x, 0, zr, tint(HULL, rand(0.9, 1.1)), { ry });
+        M.box(L * 0.24, 3.2 * k, B * 0.95, x - L * 0.38, 2.6 * k, zr, tint(HULL, 1.15), { ry });
+        M.box(L * 0.14, 1.6 * k, B * 0.8, x + L * 0.43, 2.6 * k, zr, tint(HULL, 1.05), { ry });
+        M.box(L * 0.3, 2.8 * k, B * 0.6, x - L * 0.02, 2.6 * k, zr, tint(WOOD, burning ? 0.5 : 1.15), { ry });
+        M.cone(L * 0.24, 1.6 * k, 4, x - L * 0.02, 5.4 * k, zr, burning ? [0.12, 0.1, 0.09] : TILE, { ry: Math.PI / 4 + ry, sz: 0.6 });
+        for (let j = 0; j < 7; j++) M.box(1.4 * k, 1 * k, 0.3, x - L * 0.3 + j * L * 0.09, 2.6 * k, zr + B / 2, burning ? [0.18, 0.12, 0.1] : [0.55, 0.16, 0.12]);
+        // two masts with square sails (burnt: a few ragged strips)
+        for (const mx of [-0.16, 0.2]) {
+          const h = (mx < 0 ? 17 : 14) * k;
+          M.box(0.45, h, 0.45, x + L * mx, 2.6 * k, zr, tint(WOOD, 0.8), { ry });
+          if (!burning) M.box(0.25, h * 0.55, B * 1.25, x + L * mx + 0.4, 2.6 * k + h * 0.38, zr, tint(SAIL, rand(0.92, 1.05)), { ry });
+          else if (Math.random() < 0.6) M.box(0.25, h * rand(0.15, 0.3), B * rand(0.4, 0.8), x + L * mx + 0.4, 2.6 * k + h * 0.6, zr + rand(-1, 1), SAIL, { ry });
+          flames.push([x + L * mx, 2.6 * k + h * rand(0.3, 0.8), zr, rand(1, 1.8) * k]);
+        }
+        flames.push([x - L * 0.38, 6 * k, zr, rand(1.6, 2.6) * k], [x + rand(-L / 3, L / 3), 3 * k, zr + rand(-1, 1), rand(1.2, 2.2) * k]);
+        // the chains: three heavy links bridge the gap to the ship before (the boards Pang Tong said to lay over them)
+        if (prev !== null) {
+          const gx0 = prev + L / 2, gx1 = x - L / 2, n = Math.max(2, Math.round((gx1 - gx0) / 1.4));
+          for (const dz of [-B * 0.3, B * 0.3]) for (let c = 0; c < n; c++) M.box(1.1, 0.35, 0.5, gx0 + (c + 0.5) * (gx1 - gx0) / n, 1.9 * k, zr + dz, [0.18, 0.18, 0.2], { ry: c % 2 ? 0.6 : -0.6 });
+          M.box(gx1 - gx0, 0.3, B * 0.5, (gx0 + gx1) / 2, 2.3 * k, zr, tint(WOOD, burning ? 0.5 : 0.95));
+        }
+        prev = x;
+      }
+    }
+    if (burning) {
+      // the fire: bright enough to bloom against the night, on every ship and drifting on the water between
+      for (let i = 0; i < 16; i++) flames.push([rand(-220, 220), 0.6, zc + rand(-28, 28), rand(0.8, 1.6)]);
+      const fg = new THREE.IcosahedronGeometry(1, 0), fm = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.6, 1.2, 0.25), toneMapped: false });
+      const fires = new THREE.InstancedMesh(fg, fm, flames.length);
+      const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3();
+      flames.forEach(([x, y, z, r], i) => fires.setMatrixAt(i, m4.compose(v.set(x, y, z), q, sc.set(r, r * 1.8, r))));
+      G.add(fires); own.push(fg, fm);
+    }
+    return [{ x0: -600, x1: 600, z0: zc - w / 2 - 9, z1: zc + w / 2 + 10, keep: 0 }];
+  },
+  fleetfire(M, hz, G, own) { return BUILD.fleet(M, hz, G, own, true); },
 };
 
 export const PLACES = Object.keys(BUILD);
 // which backdrop a place of this role gives a battle fought near it
-export const PLACE_OF = { gate: 'pass', ford: 'river', camp: 'camp', granary: 'granary', farm: 'fields', village: 'fields', metro: 'metro', city: 'walls', market: 'walls', barracks: 'walls' };
+export const PLACE_OF = { gate: 'pass', ford: 'river', camp: 'camp', granary: 'granary', farm: 'fields', village: 'fields', metro: 'metro', city: 'walls', market: 'walls', barracks: 'walls', port: 'fleet' };
 // of the two ends of a road, the one whose country is the more distinctive names the ground
-const RANK = ['pass', 'river', 'camp', 'granary', 'fields', 'metro', 'walls'];
+const RANK = ['fleet', 'pass', 'river', 'camp', 'granary', 'fields', 'metro', 'walls'];
 export function placeFor(...roles) {
   const got = roles.map((r) => PLACE_OF[r]).filter(Boolean);
   got.sort((a, b) => RANK.indexOf(a) - RANK.indexOf(b));

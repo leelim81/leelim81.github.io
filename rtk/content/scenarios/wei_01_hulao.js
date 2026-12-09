@@ -70,7 +70,8 @@ export default {
   officers: [
     // Cao Cao's vanguard (player)
     { id: 'caocao', faction: 'coalition_cao', city: 'chenliu', lv: 8, items: ['sevenstar'], quote: 'Ride with me, and the realm will remember your names!' },
-    { id: 'xiahoudun', faction: 'coalition_cao', city: 'chenliu', lv: 7 },
+    // he has both eyes until Xiapi (198): the patch, and the name of his art, come in chapter 4
+    { id: 'xiahoudun', faction: 'coalition_cao', city: 'chenliu', lv: 7, look: { eyepatch: false }, special: { name: 'Vanguard Fury', zh: '先鋒怒斬', kind: 'sweep', power: 1.2 }, quote: 'Where my lord points, I am already riding.' },
     { id: 'xiahouyuan', faction: 'coalition_cao', city: 'chenliu', lv: 6 },
     { id: 'caoren', faction: 'coalition_cao', city: 'chenliu', lv: 6 },
     { id: 'yuejin', faction: 'coalition_cao', city: 'chenliu', lv: 4 },

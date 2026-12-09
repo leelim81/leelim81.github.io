@@ -515,6 +515,12 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
 .chc.open:active { transform: scale(.97); }
 .chc.locked { opacity: .45; filter: grayscale(.7); }
 .chsel .row { display: flex; justify-content: center; }
+/* a portrait phone: two cards fill the width exactly, so a sideways row would hide chapters three and four with
+   nothing to say they are there. The cards wrap instead, two to a row, and the paths scroll down. */
+@media (max-width: 560px) and (orientation: portrait) {
+  .chsel .chs { flex-wrap: wrap; overflow-x: visible; }
+  .chc { width: calc(50% - 5px * var(--k)); min-height: calc(104px * var(--k)); }
+}
 /* a landscape phone: the title on one line, Back and the Annals in the top corners, so both paths fit the screen */
 @media (max-height: 480px) and (orientation: landscape) {
   .chsel { gap: calc(6px * var(--k)); }
@@ -763,6 +769,43 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
 .cv-stars b { color: rgba(255, 255, 255, .15); }
 .cv-stars b.on { color: var(--gold2); }
 .cv-stars b.new { color: #ffe08a; text-shadow: 0 0 calc(12px * var(--k)) #ffcc55; display: inline-block; animation: cerStar .6s 1s cubic-bezier(.3, 1.8, .5, 1) both; }
+/* Awakening 覺醒: the old likeness burns away to the new one */
+.cer-awaken .cer-rays { opacity: .5; background: repeating-conic-gradient(from 0deg, rgba(255, 214, 110, .5) 0deg 5deg, transparent 5deg 15deg); animation: cerSpin 40s linear infinite, awRays 2.6s backwards; }
+.cer-awaken .cer-card { border-color: #ffd66e; box-shadow: 0 0 calc(40px * var(--k)) rgba(255, 205, 100, .35), inset 0 0 calc(30px * var(--k)) rgba(255, 205, 100, .12); }
+.cer-awaken .cer-stamp { color: #2a1606; background: radial-gradient(circle at 40% 35%, #fff3c0, #ffd257 55%, #b8862a); border-color: #fff0b0; }
+.cer-awaken .cer-sub { color: var(--gold2); font-style: normal; font-size: calc(15px * var(--k)); letter-spacing: .04em; animation: cerRow .5s 1.9s both; }
+.cer-awaken .cer-sub .zh { font-size: calc(22px * var(--k)); margin-right: calc(6px * var(--k)); color: #fff0b0; text-shadow: 0 0 calc(10px * var(--k)) rgba(255, 200, 90, .8); }
+.cer-awaken .cer-stage { min-height: calc(190px * var(--k)); }
+.cv-awaken { position: relative; width: calc(150px * var(--k)); height: calc(186px * var(--k)); }
+.cv-awaken .cv-por.big { position: absolute; inset: 0; width: 100%; height: 100%; }
+.cv-awaken .aw-old { animation: awOld 1.7s .3s both; }
+.cv-awaken .aw-new { border-color: #ffe9a0; box-shadow: 0 0 calc(26px * var(--k)) rgba(255, 210, 110, .75), 0 calc(6px * var(--k)) calc(24px * var(--k)) rgba(0, 0, 0, .6); animation: awNew 1.1s 1.5s both; }
+.cv-awaken .aw-ring { position: absolute; left: 50%; top: 50%; width: calc(60px * var(--k)); height: calc(60px * var(--k)); margin: calc(-30px * var(--k)) 0 0 calc(-30px * var(--k)); border-radius: 50%; border: calc(3px * var(--k)) solid #ffe9a0; opacity: 0; animation: awRing 1.1s 1.45s both; pointer-events: none; }
+.cv-awaken .aw-ring.b { animation-delay: 1.75s; border-color: #fff; }
+.cv-awaken .aw-zh { position: absolute; left: 0; right: 0; bottom: calc(-10px * var(--k)); font-size: calc(34px * var(--k)); color: #fff0b0; text-shadow: 0 0 calc(12px * var(--k)) #ffb030, 0 calc(2px * var(--k)) calc(3px * var(--k)) #000; letter-spacing: .2em; padding-left: .2em; animation: awZh .7s 1.9s both; pointer-events: none; }
+@keyframes awRays { 0% { opacity: 0; } 60% { opacity: .1; } 100% { opacity: .5; } }
+@keyframes awOld { 0% { opacity: 1; filter: none; } 60% { opacity: 1; filter: brightness(1.2) saturate(.6); transform: scale(1); } 85% { opacity: 1; filter: brightness(4) saturate(0); transform: scale(1.04); } 100% { opacity: 0; filter: brightness(6) saturate(0); transform: scale(1.08); } }
+@keyframes awNew { 0% { opacity: 0; filter: brightness(5); transform: scale(1.12); } 40% { opacity: 1; filter: brightness(2.4); } 100% { opacity: 1; filter: none; transform: scale(1); } }
+@keyframes awRing { 0% { opacity: .9; transform: scale(.4); } 100% { opacity: 0; transform: scale(6); } }
+@keyframes awZh { 0% { opacity: 0; transform: scale(2.2); } 100% { opacity: 1; transform: scale(1); } }
+/* on a phone held sideways the likeness stands to the left and the words to the right, so nothing is below the fold */
+@media (orientation: landscape) and (max-height: 560px) {
+  .cer-awaken .cer-card { width: min(700px * var(--k), 100%); display: grid; grid-template-columns: auto 1fr; column-gap: calc(20px * var(--k)); align-items: center; text-align: left; padding: calc(12px * var(--k)) calc(20px * var(--k)); }
+  .cer-awaken .cer-stamp { display: none; }
+  .cer-awaken .cer-stage { grid-column: 1; grid-row: 1 / span 6; margin: 0 0 calc(10px * var(--k)); min-height: 0; }
+  .cer-awaken .cer-title, .cer-awaken .cer-sub, .cer-awaken .cer-stats, .cer-awaken .cer-note, .cer-awaken .cer-quote, .cer-awaken .cer-tap { grid-column: 2; }
+  .cer-awaken .cer-title { margin-top: 0; font-size: calc(21px * var(--k)); }
+  .cer-awaken .cer-tap { text-align: right; margin-top: calc(2px * var(--k)); }
+  .cv-awaken { width: calc(168px * var(--k)); height: calc(208px * var(--k)); }
+}
+.aw-tag { margin-left: calc(10px * var(--k)); padding: calc(2px * var(--k)) calc(8px * var(--k)); border-radius: calc(4px * var(--k)); font-family: var(--body, inherit); font-size: calc(12px * var(--k)); letter-spacing: .04em; color: #2a1606; background: linear-gradient(180deg, #fff0b0, #ffd257 60%, #c8962e); white-space: nowrap; }
+.aw-tag .zh { font-size: calc(15px * var(--k)); margin-right: calc(3px * var(--k)); }
+.cutin.awake .ci-band { box-shadow: 0 0 calc(30px * var(--k)) rgba(255, 210, 110, .8), inset 0 calc(3px * var(--k)) 0 #ffe9a0, inset 0 calc(-3px * var(--k)) 0 #ffe9a0; }
+.cutin.awake .ci-txt .zh { color: #fff0b0; text-shadow: 0 0 calc(14px * var(--k)) #ffb030, 0 calc(2px * var(--k)) calc(4px * var(--k)) #000; }
+.bh-awake { display: inline-block; margin-left: calc(4px * var(--k)); padding: 0 calc(3px * var(--k)); border-radius: calc(3px * var(--k)); font-size: calc(12px * var(--k)); line-height: 1.35; color: #2a1606; background: linear-gradient(180deg, #fff0b0, #ffd257 60%, #c8962e); box-shadow: 0 0 calc(6px * var(--k)) rgba(255, 205, 100, .7); vertical-align: middle; }
+.bh-name.awake { text-shadow: 0 0 calc(8px * var(--k)) rgba(255, 205, 100, .55); }
+.aw-soon { color: var(--gold2); font-style: italic; }
+.odetail.awake .por { border-color: #ffd66e; box-shadow: 0 0 calc(14px * var(--k)) rgba(255, 205, 100, .55); }
 .cer-fort .cer-stage { padding-bottom: calc(28px * var(--k)); }
 
 /* search: a lens sweeps the map, then the find is revealed */
@@ -1728,3 +1771,48 @@ input.vol:focus-visible { outline: calc(2px * var(--k)) solid var(--gold2); outl
   .vs .vs-help { width: calc(32px * var(--k)); height: calc(32px * var(--k)); }
 }
 @media (min-width: 1000px) and (min-aspect-ratio: 1/1) { .vs .edges { justify-content: flex-start; } }
+
+/* Manual is handed over in chapter 2 (js/battle.js teachManual): hidden before, with a ghost finger in the lesson */
+.bhud.nomanual .bh-manual { display: none !important; }
+.tut-hand { position: absolute; left: 0; top: 0; z-index: 34; width: 0; height: 0; pointer-events: none; }
+.tut-hand i { position: absolute; left: calc(-17px * var(--k)); top: calc(-17px * var(--k)); width: calc(34px * var(--k)); height: calc(34px * var(--k)); border-radius: 50%; background: rgba(255, 246, 220, .85); border: calc(3px * var(--k)) solid #ffd866; box-shadow: 0 0 calc(14px * var(--k)) rgba(255, 216, 102, .9); animation: tutdrag 2s ease-in-out infinite; }
+@keyframes tutdrag { 0% { transform: translate(0, 0) scale(1.25); opacity: 0; } 12% { transform: translate(0, 0) scale(1); opacity: 1; } 75% { transform: translate(var(--dx), var(--dy)) scale(1); opacity: 1; } 100% { transform: translate(var(--dx), var(--dy)) scale(.8); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tut-hand i { animation-duration: 4s; } }
+/* narrow portrait phones: four formation buttons to a row left about 80 px each, and "Arrowhead" in capitals ran out
+   of its button. Two to a row, the name beside the character, as the landscape panel has them. */
+@media (max-width: 560px) and (orientation: portrait) {
+  .vs .forms { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vs .forms .fm { flex-direction: row; justify-content: flex-start; min-height: calc(42px * var(--k)); gap: calc(6px * var(--k)); padding: calc(4px * var(--k)) calc(8px * var(--k)); }
+  .vs .forms .fm .fn { align-items: flex-start; min-width: 0; text-align: left; letter-spacing: .02em; }
+  .vs .forms .fm .zh { flex: none; white-space: nowrap; font-size: calc(18px * var(--k)); }
+}
+.forms .fm .fn { min-width: 0; }
+/* small portrait phones (320 to 360 wide, 640 tall) meet the short-screen rule above, which sets the picture beside
+   the name: there is no room for that side by side, so the picture goes back over the name, a little smaller */
+@media (max-height: 700px) and (orientation: portrait) {
+  .vs .sd, .vs .sides > .sd:last-child { display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .vs .sd .por { width: min(76px * var(--k), 22vw); }
+  /* Retreat, Auto and Fight on one line, so the sticky row hides as little of the panel as it can */
+  .vs .row { flex-wrap: nowrap; justify-content: center !important; gap: calc(6px * var(--k)); }
+  .vs .row .btn { min-width: 0; white-space: nowrap; padding: calc(8px * var(--k)) calc(10px * var(--k)); font-size: calc(13px * var(--k)); letter-spacing: .06em; }
+}
+/* the narrowest phones: the formation name under its character again, in two columns */
+@media (max-width: 340px) and (orientation: portrait) {
+  .vs .forms .fm { flex-direction: column; justify-content: center; padding: calc(4px * var(--k)); gap: calc(1px * var(--k)); }
+  .vs .forms .fm .fn { align-items: center; text-align: center; }
+}
+/* portrait phones: the top bar has room for the name in Chinese and the level, not the English as well (it was cut
+   to "X..." and took the level with it); the wall and drill chips keep their words on one line */
+@media (max-width: 560px) and (orientation: portrait) {
+  .bh-name .en { display: none; }
+  .bh-name .zh { font-size: calc(15px * var(--k)); letter-spacing: 0; }
+  .bh-name { letter-spacing: 0; }
+  /* the class badge moves onto the corner of the officer's picture: the name and the level keep the line */
+  .bh-name .cls { position: absolute; top: calc(2px * var(--k)); z-index: 1; }
+  .bh-side.left .bh-name .cls { left: calc(2px * var(--k)); }
+  .bh-side.right .bh-name .cls { right: calc(2px * var(--k)); }
+}
+.bh-tag { white-space: nowrap; display: inline-block; }
+/* a short portrait phone: a city sheet reaches up past the map's side buttons (its Close went under Capital, 320 by
+   568). The sheet sits above them while it is open. */
+.sheet { z-index: 6; }

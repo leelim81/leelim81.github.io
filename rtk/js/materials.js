@@ -16,6 +16,18 @@ const SETS = {
   plaster: ['white_plaster_02', ['diff']],
 };
 
+// After the graphics card drops and restores the WebGL context: the prefiltered sky lights are gone from the card.
+// Build them again from the loaded HDR images (kept in memory) and note old -> new in `swap` (js/engine.js).
+const HDRS = [['day', 'day_1k.hdr'], ['golden', 'golden_1k.hdr'], ['overcast', 'overcast_1k.hdr']];
+export async function rebuildEnvironment(renderer, swap) {
+  for (const [k, f] of HDRS) {
+    const old = Env.hdr[k];
+    if (!old) continue;
+    const e = await Assets.envFromHdr(renderer, A('hdri/' + f));
+    if (e) { Env.hdr[k] = e; swap.set(old, e); }
+  }
+}
+
 export async function loadEnvironment(renderer, onProgress = () => {}) {
   const jobs = [];
   let n = 0;
@@ -34,7 +46,7 @@ export async function loadEnvironment(renderer, onProgress = () => {}) {
   for (const [k, f] of [['day', 'day.jpg'], ['morning', 'morning.jpg']]) {
     jobs.push(Assets.texture(A('sky/' + f)).then(step).then((t) => { if (t) { t.mapping = THREE.EquirectangularReflectionMapping; Env.sky[k] = t; } }));
   }
-  for (const [k, f] of [['day', 'day_1k.hdr'], ['golden', 'golden_1k.hdr'], ['overcast', 'overcast_1k.hdr']]) {
+  for (const [k, f] of HDRS) {
     jobs.push(Assets.envFromHdr(renderer, A('hdri/' + f)).then(step).then((e) => { if (e) Env.hdr[k] = e; }));
   }
   // Han architecture from 0 A.D. (CC BY-SA 3.0, Wildfire Games) for siege backdrops

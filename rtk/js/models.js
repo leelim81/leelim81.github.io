@@ -547,7 +547,14 @@ const BODY = {
 let rigFactory = null;
 export function setRigFactory(f) { rigFactory = f; }
 
+// Whether an officer is awakened 覺醒 (js/troops.js AWAKE_LV). Outside a campaign it is read from the level in his
+// own entry; the game sets a resolver that reads the level he has reached. A caller may say so outright (opts.awake).
+let awakeOf = (gen) => (gen.lv || 1) >= 20;
+export function setAwakeResolver(fn) { awakeOf = fn; }
+export const genAwake = (gen) => !!awakeOf(gen);
+
 export function buildGeneral(gen, fac, opts = {}) {
+  if (opts.awake === undefined) opts = { ...opts, awake: genAwake(gen) };
   if (rigFactory && !opts.procedural) {
     const r = rigFactory(gen, fac, opts);
     if (r) return r;

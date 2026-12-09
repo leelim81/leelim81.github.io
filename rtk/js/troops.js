@@ -35,17 +35,25 @@ export function advantageText(a, d) {
   return { t: 'Even', c: 'even' };
 }
 
+// An officer awakens 覺醒 at this level: a grander look, the true form of his art, and a step in his numbers.
+// It is read from his level alone, so nothing has to be saved and nobody is awake by accident.
+export const AWAKE_LV = 20;
+export const isAwake = (g, st) => (st?.lv ?? g?.lv ?? 1) >= AWAKE_LV;
+// The step in an awakened officer's numbers (both sides): a little more to him, never a second officer's worth.
+export const AWAKE = { hp: 1.08, atk: 2.5, vsGen: 1.5, def: 1.04, power: 40 };
+
 export function genStats(g, st) {
   const lv = st?.lv ?? g.lv;
   const war = (g.war + (st?.bonus?.war || 0)), lead = g.lead + (st?.bonus?.lead || 0), int = g.int + (st?.bonus?.int || 0);
   // the officer's class (js/classes.js) sets how much punishment he takes and how fast he moves
   const C = CLASSES[classOf(g)];
+  const aw = lv >= AWAKE_LV;
   return {
-    war, lead, int, lv, cls: C.id,
-    maxhp: Math.round((300 + war * 5 + lv * 22) * C.hp + (st?.bonus?.hp || 0)),
-    atk: 14 + war * 0.32 + lv * 0.7,
-    vsGen: 8 + war * 0.24 + lv * 0.4,
-    def: (1 + lead / 220 + lv * 0.01) * C.def,
+    war, lead, int, lv, cls: C.id, awake: aw,
+    maxhp: Math.round((300 + war * 5 + lv * 22) * C.hp * (aw ? AWAKE.hp : 1) + (st?.bonus?.hp || 0)),
+    atk: 14 + war * 0.32 + lv * 0.7 + (aw ? AWAKE.atk : 0),
+    vsGen: 8 + war * 0.24 + lv * 0.4 + (aw ? AWAKE.vsGen : 0),
+    def: (1 + lead / 220 + lv * 0.01) * C.def * (aw ? AWAKE.def : 1),
     speed: (1 + (st?.bonus?.speed || 0)) * C.speed,
   };
 }
@@ -60,5 +68,5 @@ export function power(g, st, officerW = 1) {
   const gs = genStats(g, st);
   const T = TROOPS[st.type] || TROOPS.spear;
   const tp = (st.troops || 0) * (T.hp / 34) * (T.atk / 6.5) * (0.7 + gs.lead / 160 + gs.lv * 0.015);
-  return tp * 1.0 + (gs.war * 2.2 + gs.lv * 6 + (st.hp / gs.maxhp) * 60) * officerW;
+  return tp * 1.0 + (gs.war * 2.2 + gs.lv * 6 + (st.hp / gs.maxhp) * 60 + (gs.awake ? AWAKE.power : 0)) * officerW;
 }

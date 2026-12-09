@@ -10,6 +10,7 @@
 //   recoloured per army without a texture: colour = faction colour × fmask (fmask < 0 keeps the vertex colour).
 import * as THREE from 'three';
 import * as SU from 'three/addons/utils/SkeletonUtils.js';
+import { awakeLook, METALS } from './awakelook.js';
 
 export const HAN = { leg: 1.62, hipX: 0.1, shoulderX: 0.19, neck: 0.25 };
 let restHipsY = 0.406;
@@ -716,6 +717,304 @@ export function buildHan(template, o = {}) {
     for (let i = 0; i < 3; i++) add(seg(V3(0.06 + i * 0.012, cy + 0.18, -0.165), V3(0.09 + i * 0.012, cy + 0.27, -0.165), 0.006, 0.006, 4), C('#e8e0d0'), 'chest');
   }
 
+  // ===== awakened 覺醒: what an officer wears once his name is a legend =====
+  // o.awakeLook (js/awakelook.js): the metal of his gilt, the mark that rises from his head or back, the dress of
+  // his shoulders and the piece on his breast. Every officer has his own; gold is one metal among nine.
+  if (o.awake) {
+    const A = o.awakeLook || { metal: ['#ffd257', '#a8781e', '#ffcf4a'], mark: o.awake, dress: cuirass0(o) ? 'beast' : 'mantle', chest: 'sun' };
+    const gold = C(A.metal[0]), gold2 = C(A.metal[1]), glow = C(A.metal[2]), acc = C(o.awakeColor || o.capeColor || '#c8261d');
+    const accD = acc.clone().multiplyScalar(0.55), accL = acc.clone().lerp(C('#ffffff'), 0.3), jewel = glow.clone().lerp(C('#ffffff'), 0.35);
+    const tri = (a, b, c) => {
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute([a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z], 3));
+      return doubleSide(g);
+    };
+    const headXf = () => { xf = hs !== 1 ? { p: J.head.clone(), k: hs } : null; };
+    const furC = accD.clone().lerp(C('#3a2a1c'), 0.45);
+    const ct = torsoAt(cy + 0.17);
+    // --- the shoulders ---
+    for (const s of ['l', 'r']) {
+      const sh = J['upperarm' + s], out = sh.clone().sub(V3(0, sh.y, 0)).normalize(), w = ['chest', 'upperarm' + s];
+      const c0 = sh.clone().addScaledVector(out, 0.075).add(V3(0, 0.055, 0));
+      const at = (o2, up, fz = 0) => c0.clone().addScaledVector(out, o2).add(V3(0, up, fz));
+      switch (A.dress) {
+        case 'beast': // a gilt beast over each shoulder guard: brow, snout and an upswept horn
+          add(ell(c0, 0.125, 0.07, 0.13, sides(12), 8), gold2, w);
+          add(ell(at(0, 0.035, 0.01), 0.09, 0.05, 0.1, sides(10), 6), gold, w);
+          add(ell(at(0.085, -0.005, 0.02), 0.05, 0.04, 0.07, 8, 6), gold, w);
+          add(seg(at(0.04, 0.05, -0.02), at(0.2, 0.2, -0.05), 0.032, 0.004, 6), gold, w);
+          add(seg(at(0.04, 0.05, 0.05), at(0.15, 0.13, 0.08), 0.02, 0.004, 5), gold, w);
+          break;
+        case 'scale': // plates laid one over the next down the arm, metal and lacquer by turns
+          add(ell(at(0, 0.01), 0.12, 0.06, 0.125, sides(12), 6), gold, w);
+          for (let k = 1; k <= 3; k++) add(ell(at(0.022 * k, -0.042 * k), 0.125 + 0.008 * k, 0.03, 0.13 + 0.008 * k, sides(12), 5), k % 2 ? accD : gold2, w);
+          break;
+        case 'spikes': // a guard of dark metal and a crown of spikes
+          add(ell(c0, 0.125, 0.075, 0.13, sides(12), 7), gold2, w);
+          for (let i = 0; i < 5; i++) {
+            const an = -0.5 + i * 0.4, dir = out.clone().multiplyScalar(Math.cos(an)).add(V3(0, Math.sin(an) + 0.45, (i - 2) * 0.22)).normalize();
+            const b0 = c0.clone().addScaledVector(dir, 0.07);
+            add(seg(b0, b0.clone().addScaledVector(dir, 0.14), 0.026, 0.002, 5), gold, w);
+          }
+          break;
+        case 'mirror': // a round mirror on the outside of each shoulder
+          add(ell(c0, 0.115, 0.06, 0.12, sides(12), 6), gold2, w);
+          add(ell(at(0.105, -0.025), 0.016, 0.078, 0.078, sides(12), 6), gold, w);
+          add(ell(at(0.118, -0.025), 0.01, 0.032, 0.032, 8, 5), jewel, w);
+          break;
+        case 'fur': // a guard under a fur stole
+          add(ell(c0, 0.12, 0.06, 0.125, sides(12), 6), gold2, w);
+          for (let i = 0; i < 7; i++) {
+            const an = (i / 6) * Math.PI - Math.PI / 2, dir = out.clone().multiplyScalar(0.55).add(V3(0, 0.25, Math.sin(an) * 0.8)).normalize();
+            const b0 = at(0.0, 0.04, Math.sin(an) * 0.08);
+            add(seg(b0, b0.clone().addScaledVector(dir, 0.11), 0.035, 0.004, 5), i % 2 ? furC : furC.clone().lerp(gold, 0.25), w);
+          }
+          break;
+        case 'lotus': { // petals opening over the shoulder, lacquer outside and metal within
+          for (let i = 0; i < 5; i++) {
+            const an = (i - 2) * 0.42, dir = V3(out.x * Math.cos(an), 0, Math.sin(an)).normalize();
+            const cen = at(0, 0.0).addScaledVector(dir, 0.07);
+            add(ell(cen, 0.1, 0.018, 0.055, sides(8), 5, [0, -Math.atan2(dir.z, dir.x), 0.35 * Math.sign(dir.x || 1)]), i % 2 ? acc : accL, w);
+          }
+          add(ell(at(0, 0.03), 0.07, 0.045, 0.075, sides(10), 6), gold, w);
+          break;
+        }
+        case 'stole':
+        case 'mantle':
+        default: // a scholar's mantle: broad gilt shoulder pieces with hanging tabs
+          add(ell(at(0, -0.02), 0.12, 0.045, 0.13, sides(12), 6), gold2, w);
+          add(ell(c0, 0.095, 0.04, 0.105, sides(10), 6), gold, w);
+          if (A.dress !== 'stole') {
+            add(boxg(at(0.07, -0.11), 0.012, 0.16, 0.1, [0, 0, 0]), acc, w);
+            add(boxg(at(0.075, -0.195), 0.014, 0.02, 0.105), gold, w);
+          }
+      }
+    }
+    if (A.dress === 'stole') {
+      // a long stole over both shoulders, falling down the front to the knees, with metal ends
+      for (const sx of [-1, 1]) {
+        const fz = (y) => torsoAt(y).rz + torsoAt(y).cz + 0.03;
+        const pts = new THREE.CatmullRomCurve3([V3(sx * 0.13, cy + 0.2, -0.07), V3(sx * 0.15, cy + 0.21, 0.04), V3(sx * 0.13, cy + 0.06, fz(cy + 0.06)), V3(sx * 0.12, hy + 0.02, fz(hy) + 0.02), V3(sx * 0.13, hemY + 0.06, 0.22)]).getPoints(10);
+        for (let i = 0; i < 10; i++) add(seg(pts[i], pts[i + 1], 0.034, 0.034, 5, 1, 0.35), i % 3 === 2 ? accL : acc, ['chest', 'spine', 'hips']);
+        add(boxg(pts[10].clone().add(V3(0, -0.02, 0)), 0.08, 0.04, 0.02), gold, ['hips']);
+      }
+    }
+    if (A.dress === 'fur' || A.mark === 'mane') {
+      // fur round the neck
+      for (let i = 0; i < 16; i++) {
+        const an = (i / 16) * Math.PI * 2;
+        if (Math.cos(an) > 0.75) continue; // (not over the chin)
+        const dir = V3(Math.sin(an), 0.45, Math.cos(an) * 0.9).normalize(), b0 = V3(Math.sin(an) * (ct.rx + 0.01), cy + 0.17, ct.cz + Math.cos(an) * (ct.rz + 0.01));
+        add(seg(b0, b0.clone().addScaledVector(dir, A.mark === 'mane' ? 0.17 : 0.1), 0.04, 0.004, 5), i % 3 === 0 ? furC.clone().lerp(gold, 0.35) : furC, 'chest');
+      }
+    }
+    // --- a collar of metal, and the piece on his breast ---
+    add(loft([{ y: cy + 0.14, rx: ct.rx + 0.035, rz: ct.rz + 0.04, cz: ct.cz }, { y: cy + 0.2, rx: ct.rx * 0.8, rz: ct.rz * 0.85, cz: ct.cz }], sides(14)), gold, 'chest');
+    const mz = torsoAt(cy + 0.04).rz + 0.036 + torsoAt(cy).cz;
+    switch (A.chest) {
+      case 'mirror': // the heart-guard mirror
+        add(ell(V3(0, cy + 0.03, mz - 0.004), 0.1, 0.1, 0.014, sides(14), 4), gold2, 'chest');
+        add(ell(V3(0, cy + 0.03, mz + 0.004), 0.084, 0.084, 0.014, sides(14), 4), gold, 'chest');
+        add(ell(V3(0, cy + 0.03, mz + 0.014), 0.03, 0.03, 0.014, 8, 5), jewel, 'chest');
+        break;
+      case 'beast': { // a beast's face with a ring in its jaws
+        add(ell(V3(0, cy + 0.03, mz), 0.085, 0.075, 0.02, sides(12), 5), gold, 'chest');
+        for (const sx of [-1, 1]) {
+          add(coneg(V3(sx * 0.06, cy + 0.1, mz - 0.004), 0.024, 0.05, 4, [0, 0, -sx * 0.4]), gold, 'chest');
+          add(ell(V3(sx * 0.03, cy + 0.05, mz + 0.017), 0.014, 0.01, 0.008, 6, 4), jewel, 'chest');
+        }
+        const g = new THREE.TorusGeometry(0.03, 0.008, 4, sides(12));
+        g.translate(0, cy - 0.025, mz + 0.022);
+        add(g, gold2, 'chest');
+        break;
+      }
+      case 'knot': // four rings of cord tied in a knot, and two tassels hanging from it
+        for (const [dx, dy] of [[-0.025, 0], [0.025, 0], [0, 0.025], [0, -0.025]]) {
+          const g = new THREE.TorusGeometry(0.028, 0.008, 4, sides(10));
+          g.translate(dx, cy + 0.04 + dy, mz + 0.008);
+          add(g, acc, 'chest');
+        }
+        add(ell(V3(0, cy + 0.04, mz + 0.016), 0.02, 0.02, 0.012, 8, 5), jewel, 'chest');
+        for (const sx of [-1, 1]) add(seg(V3(sx * 0.02, cy - 0.0, mz + 0.01), V3(sx * 0.035, cy - 0.14, mz + 0.02), 0.012, 0.004, 4), acc, ['chest', 'spine']);
+        break;
+      case 'sun':
+      default: // a jewel set in a sun
+        add(ell(V3(0, cy + 0.04, mz), 0.068, 0.068, 0.012, sides(12), 4), gold, 'chest');
+        add(ell(V3(0, cy + 0.04, mz + 0.012), 0.032, 0.032, 0.016, 8, 5), jewel, 'chest');
+        for (let i = 0; i < 8; i++) { const an = i * Math.PI / 4; add(coneg(V3(Math.cos(an) * 0.085, cy + 0.04 + Math.sin(an) * 0.085, mz), 0.014, 0.045, 4, [0, 0, an - Math.PI / 2]), gold, 'chest'); }
+    }
+    // a band of metal at the hem of the skirt
+    add(loft([{ y: hemY - 0.004, rx: W(0.219), rz: 0.194, cz: 0 }, { y: hemY + 0.03, rx: W(0.217), rz: 0.192, cz: 0 }], sides(16)), gold, skirtW);
+
+    // --- the mark ---
+    switch (A.mark) {
+      case 'flags': {
+        // four flags on poles from a harness between the shoulder blades, fanned behind the head
+        const root = V3(0, cy + 0.08, -0.15);
+        add(boxg(V3(0, cy + 0.1, -0.135), 0.2, 0.12, 0.04), gold2, 'chest');
+        for (const [an, len] of [[-0.95, 0.66], [-0.36, 0.8], [0.36, 0.8], [0.95, 0.66]]) {
+          const dir = V3(Math.sin(an), Math.cos(an), -0.22).normalize(), side = V3(Math.cos(an), -Math.sin(an), 0).multiplyScalar(an < 0 ? -1 : 1);
+          const base = root.clone().add(V3(Math.sin(an) * 0.07, 0, 0)), tip = base.clone().addScaledVector(dir, len);
+          add(seg(base, tip, 0.011, 0.009, 5), C('#3b2616'), 'chest');
+          add(coneg(tip.clone().addScaledVector(dir, 0.03), 0.02, 0.07, 5, [0, 0, -an]), gold, 'chest');
+          const h0 = base.clone().addScaledVector(dir, len * 0.4), h1 = base.clone().addScaledVector(dir, len * 0.97);
+          const fly = base.clone().addScaledVector(dir, len * 0.6).addScaledVector(side, 0.3).add(V3(0, 0, -0.04));
+          add(tri(h0, h1, fly), acc, 'chest');
+          const e0 = h0.clone().lerp(fly, 0.86), e1 = h1.clone().lerp(fly, 0.86);
+          add(tri(e0.clone().add(V3(0, 0, 0.004)), fly.clone().add(V3(0, 0, 0.004)), e1.clone().add(V3(0, 0, 0.004))), gold, 'chest');
+          add(tri(e0.clone().add(V3(0, 0, -0.004)), e1.clone().add(V3(0, 0, -0.004)), fly.clone().add(V3(0, 0, -0.004))), gold, 'chest');
+          add(ell(h0.clone().add(h1).add(fly).multiplyScalar(1 / 3), 0.035, 0.035, 0.008, 8, 4), gold, 'chest');
+        }
+        break;
+      }
+      case 'plumes': // a pair of pheasant tail feathers, each longer than the man's arm, swept up and back from the helm
+        headXf();
+        for (const sx of [-1, 1]) {
+          add(ell(V3(sx * 0.06, top + 0.0, hc.z - 0.02), 0.026, 0.026, 0.026, 6, 5), gold, 'head');
+          strand([V3(sx * 0.06, top, hc.z - 0.02), V3(sx * 0.17, top + 0.3, hc.z - 0.1), V3(sx * 0.3, top + 0.5, hc.z - 0.28), V3(sx * 0.38, top + 0.47, hc.z - 0.55), V3(sx * 0.42, top + 0.3, hc.z - 0.74)],
+            0.036, 0.012, 16, (i) => (i % 4 === 3 ? accD : i % 4 === 1 ? gold : acc), 0.55, 5);
+        }
+        xf = null;
+        break;
+      case 'crest': { // a fan crest rising from the brow of the helm, blades of metal and lacquer spread like a sun
+        headXf();
+        const b0 = V3(0, top - 0.025, hc.z + 0.075);
+        [[-1.05, 0.15], [-0.62, 0.21], [-0.21, 0.26], [0.21, 0.26], [0.62, 0.21], [1.05, 0.15]].forEach(([an, len], i) => {
+          add(seg(b0, b0.clone().add(V3(Math.sin(an) * len, Math.cos(an) * len, -0.02)), 0.05, 0.006, 4, 1, 0.22), i % 2 ? gold : acc, 'head');
+        });
+        add(seg(b0, b0.clone().add(V3(0, 0.33, -0.03)), 0.04, 0.004, 4, 1, 0.22), gold, 'head');
+        add(ell(b0.clone().add(V3(0, 0.0, 0.012)), 0.046, 0.046, 0.014, 10, 5), gold2, 'head');
+        add(ell(b0.clone().add(V3(0, 0.0, 0.024)), 0.022, 0.022, 0.012, 6, 4), jewel, 'head');
+        xf = null;
+        break;
+      }
+      case 'horns': { // great horns sweeping up and back from the helm, tipped in metal
+        headXf();
+        const hornC = C('#efe4cc').lerp(gold, 0.25);
+        for (const sx of [-1, 1]) {
+          add(ell(V3(sx * 0.08, top - 0.03, hc.z + 0.01), 0.032, 0.032, 0.032, 6, 5), gold, 'head');
+          strand([V3(sx * 0.075, top - 0.035, hc.z + 0.015), V3(sx * 0.165, top + 0.02, hc.z), V3(sx * 0.235, top + 0.14, hc.z - 0.05), V3(sx * 0.24, top + 0.3, hc.z - 0.13), V3(sx * 0.2, top + 0.41, hc.z - 0.2)],
+            0.036, 0.004, 12, (i, n) => (i < n * 0.2 ? gold2 : i < n * 0.78 ? hornC : gold), 1, 6);
+        }
+        xf = null;
+        break;
+      }
+      case 'crown': { // a lord's crown: a tall cap of metal with a band of jewels, a board on top, a fringe of beads
+        headXf();
+        const cr = hr.x * 1.05, cz0 = hc.z - 0.01;
+        add(loft([{ y: top - 0.035, rx: cr, rz: cr * 1.05, cz: cz0 }, { y: top + 0.085, rx: cr * 0.9, rz: cr * 0.96, cz: cz0 - 0.01 }], sides(12), { capTop: true }), gold, 'head');
+        for (let i = 0; i < 5; i++) { const an = -1.0 + i * 0.5; add(ell(V3(Math.sin(an) * cr * 1.01, top + 0.02, cz0 + Math.cos(an) * cr * 1.06), 0.016, 0.016, 0.012, 6, 4), jewel, 'head'); }
+        add(boxg(V3(0, top + 0.105, cz0), 0.17, 0.016, 0.32, [0.12, 0, 0]), gold2, 'head');
+        add(boxg(V3(0, top + 0.114, cz0), 0.15, 0.01, 0.3, [0.12, 0, 0]), accD, 'head');
+        for (const end of [1, -1]) for (let i = -3; i <= 3; i++) {
+          const x = i * 0.023, z = cz0 + end * 0.158, y0 = top + 0.105 - end * 0.019;
+          const nb = end > 0 ? 3 : 4;
+          for (let k = 1; k <= nb; k++) add(ell(V3(x, y0 - k * 0.027, z), 0.008, 0.008, 0.008, 5, 4), k === nb ? jewel : gold, 'head');
+        }
+        add(seg(V3(-cr * 1.25, top + 0.04, cz0 - 0.01), V3(cr * 1.25, top + 0.04, cz0 - 0.01), 0.008, 0.008, 5), gold, 'head');
+        xf = null;
+        break;
+      }
+      case 'mane': { // a lion's mane: the fur round his neck (above), and more of it rising behind the head
+        headXf();
+        for (let i = 0; i < 9; i++) {
+          const an = (i - 4) * 0.32, b0 = V3(Math.sin(an) * 0.09, top - 0.04 - Math.abs(i - 4) * 0.012, hc.z - 0.07);
+          add(seg(b0, b0.clone().add(V3(Math.sin(an) * 0.16, 0.1 - Math.abs(an) * 0.05, -0.16)), 0.045, 0.004, 5), i % 3 === 1 ? furC.clone().lerp(gold, 0.35) : furC, 'head');
+        }
+        add(ell(V3(0, top - 0.005, hc.z + 0.085), 0.04, 0.03, 0.012, 8, 5), gold, 'head');
+        xf = null;
+        break;
+      }
+      case 'wings': { // two wings of long feathers spread from his back
+        const root = V3(0, cy + 0.12, -0.16);
+        add(boxg(V3(0, cy + 0.12, -0.15), 0.16, 0.1, 0.04), gold2, 'chest');
+        for (const sx of [-1, 1]) for (let i = 0; i < 6; i++) {
+          const an = 0.28 + i * 0.25, len = 0.62 - i * 0.055;
+          const dir = V3(sx * Math.sin(an), Math.cos(an), -0.25).normalize(), base = root.clone().add(V3(sx * 0.05, 0, -0.01));
+          const tip = base.clone().addScaledVector(dir, len);
+          add(seg(base, tip, 0.052, 0.01, 5, 1, 0.25), i % 2 ? acc : accL, 'chest');
+          add(ell(tip, 0.022, 0.022, 0.01, 6, 4), gold, 'chest');
+        }
+        break;
+      }
+      case 'banner': { // one tall banner on a pole at his back, edged in metal
+        const z0 = -0.17;
+        add(seg(V3(0, cy - 0.12, z0), V3(0, cy + 1.0, z0 - 0.04), 0.012, 0.011, 5), C('#3b2616'), 'chest');
+        add(seg(V3(-0.21, cy + 0.93, z0 - 0.04), V3(0.21, cy + 0.93, z0 - 0.04), 0.009, 0.009, 4), gold2, 'chest');
+        add(coneg(V3(0, cy + 1.06, z0 - 0.045), 0.026, 0.11, 5), gold, 'chest');
+        add(boxg(V3(0, cy + 0.66, z0 - 0.06), 0.4, 0.54, 0.008), gold, 'chest');
+        add(boxg(V3(0, cy + 0.66, z0 - 0.052), 0.355, 0.495, 0.01), acc, 'chest');
+        add(ell(V3(0, cy + 0.72, z0 - 0.044), 0.075, 0.075, 0.006, sides(12), 4), gold, 'chest');
+        add(ell(V3(0, cy + 0.72, z0 - 0.04), 0.03, 0.03, 0.006, 8, 4), jewel, 'chest');
+        for (const sx of [-1, 1]) add(seg(V3(sx * 0.21, cy + 0.93, z0 - 0.04), V3(sx * 0.23, cy + 0.5, z0 - 0.05), 0.014, 0.004, 4, 1, 0.4), accL, 'chest');
+        break;
+      }
+      case 'tassel': { // a great horsehair tassel falling from a spike on the helm, down over the shoulders
+        headXf();
+        add(seg(V3(0, top + 0.02, hc.z - 0.01), V3(0, top + 0.19, hc.z - 0.02), 0.015, 0.003, 5), gold, 'head');
+        add(ell(V3(0, top + 0.075, hc.z - 0.015), 0.032, 0.024, 0.032, 8, 5), gold2, 'head');
+        for (let i = 0; i < 9; i++) {
+          const sx = (i - 4) * 0.018;
+          strand([V3(sx * 0.5, top + 0.085, hc.z - 0.02), V3(sx, top + 0.12, hc.z - 0.12), V3(sx * 1.7, top + 0.02, hc.z - 0.26), V3(sx * 2.3, top - 0.18, hc.z - 0.32), V3(sx * 2.7, hc.y - 0.3, hc.z - 0.3)],
+            0.017, 0.006, 8, i % 3 === 1 ? accL : acc, 1, 4);
+        }
+        xf = null;
+        break;
+      }
+      case 'bagua': { // the eight trigrams round a disc of dark and light, behind his shoulders
+        const hcY = cy + 0.42, hz = -0.2, R = 0.3;
+        const ring = new THREE.TorusGeometry(R, 0.018, 4, 8);
+        ring.rotateZ(Math.PI / 8); ring.translate(0, hcY, hz);
+        add(ring, gold, 'chest');
+        add(ell(V3(0, hcY, hz - 0.004), R * 0.42, R * 0.42, 0.006, sides(16), 4), accD, 'chest');
+        add(ell(V3(0, hcY + R * 0.18, hz + 0.002), R * 0.2, R * 0.2, 0.006, sides(12), 4), jewel, 'chest');
+        add(ell(V3(0, hcY - R * 0.18, hz + 0.002), R * 0.07, R * 0.07, 0.006, 8, 4), jewel, 'chest');
+        for (let i = 0; i < 8; i++) {
+          const an = i * Math.PI / 4, t = V3(-Math.sin(an), Math.cos(an), 0);
+          for (let k = 0; k < 3; k++) {
+            const r = R * 0.56 + k * 0.045, c = V3(Math.cos(an) * r, hcY + Math.sin(an) * r, hz);
+            if ((i >> k) & 1) for (const sgn of [-1, 1]) add(boxg(c.clone().addScaledVector(t, sgn * 0.03), 0.042, 0.016, 0.01, [0, 0, an + Math.PI / 2]), gold, 'chest');
+            else add(boxg(c, 0.1, 0.016, 0.01, [0, 0, an + Math.PI / 2]), gold, 'chest');
+          }
+        }
+        add(seg(V3(0, cy + 0.1, -0.13), V3(0, hcY - R, hz), 0.012, 0.01, 5), gold2, 'chest');
+        break;
+      }
+      case 'stars': { // the seven stars of the Dipper hung behind him, joined by threads of metal
+        const S7 = [[-0.36, 0.2], [-0.22, 0.25], [-0.08, 0.2], [0.05, 0.16], [0.1, 0.02], [0.28, 0.03], [0.33, 0.18]].map(([x, dy]) => V3(x, cy + 0.42 + dy, -0.21));
+        for (let i = 0; i < 7; i++) {
+          add(ell(S7[i], 0.038, 0.038, 0.038, 8, 6), jewel, 'chest');
+          const g = new THREE.TorusGeometry(0.058, 0.006, 4, sides(12));
+          g.translate(S7[i].x, S7[i].y, S7[i].z);
+          add(g, gold, 'chest');
+          if (i < 6) add(seg(S7[i], S7[i + 1], 0.005, 0.005, 4), gold2, 'chest');
+        }
+        break;
+      }
+      case 'halo':
+      default: {
+        // a wheel of light behind the shoulders: a ring of metal, eight flames on its rim, a smaller ring inside
+        const hcY = cy + 0.4, hz = -0.19, R0 = 0.36;
+        for (const [R, th] of [[R0, 0.02], [R0 * 0.62, 0.011]]) {
+          const g = new THREE.TorusGeometry(R, th, 5, sides(28));
+          g.translate(0, hcY, hz);
+          add(g, gold, 'chest');
+        }
+        for (let i = 0; i < 8; i++) {
+          const an = i * Math.PI / 4 + Math.PI / 8;
+          add(coneg(V3(Math.cos(an) * (R0 + 0.05), hcY + Math.sin(an) * (R0 + 0.05), hz), 0.028, 0.11, 4, [0, 0, an - Math.PI / 2]), i % 2 ? gold : jewel, 'chest');
+          add(seg(V3(Math.cos(an) * R0 * 0.62, hcY + Math.sin(an) * R0 * 0.62, hz), V3(Math.cos(an) * R0, hcY + Math.sin(an) * R0, hz), 0.005, 0.005, 4), gold, 'chest');
+        }
+        add(seg(V3(0, cy + 0.1, -0.13), V3(0, hcY - R0 * 0.62, hz), 0.012, 0.01, 5), gold2, 'chest');
+        // two long ribbons from the cap
+        headXf();
+        for (const sx of [-1, 1]) strand([V3(sx * 0.05, top - 0.03, hc.z - 0.1), V3(sx * 0.1, hc.y - 0.1, hc.z - 0.2), V3(sx * 0.13, hc.y - 0.34, hc.z - 0.2)], 0.022, 0.016, 6, acc, 0.25, 4);
+        add(coneg(V3(0, top + 0.07, hc.z + 0.0), 0.035, 0.12, 5), gold, 'head');
+        xf = null;
+      }
+    }
+  }
+
   // ===== assemble =====
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
@@ -773,15 +1072,18 @@ export const SIGNATURE = {
   ganning: { aura: '#ff9a3a' },
   zhouyu: { aura: '#ff6a6a' },
   sunshangxiang: { aura: '#ff8a8a' },
+  zhangxiu: { aura: '#ffc070', fierce: true, capeColor: '#6a3a1a' },
+  jiaxu: { aura: '#b8a0e0' },
+  caoang: { aura: '#9ac8ff' },
 };
 
 // Officer look (js/data.js `look`) → builder options.
-export function heroOptions(gen, fac) {
+export function heroOptions(gen, fac, awake = false) {
   const L = gen.look || {};
-  const sig = SIGNATURE[gen.id] || {};
+  const { awake: _kind, ...sig } = SIGNATURE[gen.id] || {}; // (the awakened mark is read by awakeKind, and only when he is awake)
   const armorC = L.armor || fac?.color || '#5a4a3a';
   const scholar = L.helm === 'scholar' || L.weapon === 'fan';
-  return {
+  const base = {
     detail: 'hero',
     skin: L.skin, hair: L.hair, beard: L.beard, body: L.body, helm: L.helm, plume: L.plume,
     robe: L.cloth || armorC, robe2: '#efe6d2',
@@ -789,11 +1091,32 @@ export function heroOptions(gen, fac) {
     helmColor: mixHex(shadeHex(armorC, -0.15), '#34343a', 0.45),
     armorStyle: scholar ? 'robe' : 'lamellar', longRobe: scholar || L.body === 'old',
     cape: !!L.cape, capeColor: fac?.color || L.cloth,
-    fierce: (gen.war || 0) >= 85, eyepatch: gen.id === 'xiahoudun', mirror: true,
+    fierce: (gen.war || 0) >= 85, eyepatch: !!L.eyepatch, mirror: true,
     seed: [...gen.id].reduce((a, c) => (a * 33 + c.charCodeAt(0)) >>> 0, 5381),
     ...sig,
   };
+  if (!awake) return base;
+  // Awakened 覺醒: the same man in the dress of a legend. His colours deepen, every edge takes his metal, a cape
+  // hangs from his shoulders, and he wears his own mark (js/awakelook.js: no two alike, and not all gold).
+  const aura = auraColor(gen, fac), A = awakeLook(gen), M = METALS[A.metal] || METALS.gold;
+  const robe = base.armorStyle === 'robe';
+  const dress = robe ? (['mantle', 'stole', 'lotus', 'mirror'].includes(A.dress) ? A.dress : 'mantle') : (['mantle', 'stole'].includes(A.dress) ? 'beast' : A.dress);
+  return {
+    ...base,
+    awake: A.mark, awakeLook: { metal: M, mark: A.mark, dress, chest: A.chest },
+    awakeColor: mixHex(aura, base.capeColor || base.robe || '#c8261d', 0.45),
+    trim: M[0],
+    // (mixed as the eye sees it, so his house colour stays his: green stays green, blue stays blue)
+    armor: mixSrgb(base.armor, aura, 0.1),
+    helmColor: mixSrgb(base.helmColor, M[1], 0.35),
+    robe: mixSrgb(base.robe, aura, 0.1),
+    cape: true, capeColor: base.capeColor || fac?.color || L.cloth || '#7a2420',
+    sash: base.sash || mixHex(M[0], '#ffffff', 0.4),
+  };
 }
+
+// The mark an awakened officer carries (js/awakelook.js).
+export function awakeKind(gen) { return awakeLook(gen).mark; }
 
 // Aura colour for an officer: signature colour, else a bright version of the faction colour.
 export function auraColor(gen, fac) {
@@ -817,6 +1140,12 @@ export function addRim(material, color, strength = 0.9) {
   return u;
 }
 function mixHex(a, b, k) { return '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString(); }
+// mixHex blends in linear light, which drags a dark colour far toward a bright one; this blends the hex values
+function mixSrgb(a, b, k) {
+  const p = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const A = p(a), B = p(b);
+  return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join('');
+}
 function shadeHex(hex, k) {
   const c = new THREE.Color(hex);
   if (k < 0) c.multiplyScalar(1 + k); else c.lerp(new THREE.Color('#ffffff'), k);

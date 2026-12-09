@@ -111,7 +111,8 @@ export default {
   officers: [
     // Cao Cao's field army, abroad in Xu
     { id: 'caocao', faction: 'wei', city: 'pengcheng', lv: 14, items: ['shadowrunner'] },
-    { id: 'xiahoudun', faction: 'wei', city: 'pengcheng', lv: 12 },
+    // he has both eyes until Xiapi (198): the patch, and the name of his art, come in chapter 4
+    { id: 'xiahoudun', faction: 'wei', city: 'pengcheng', lv: 12, look: { eyepatch: false }, special: { name: 'Vanguard Fury', zh: '先鋒怒斬', kind: 'sweep', power: 1.2 }, quote: 'Where my lord points, I am already riding.' },
     { id: 'dianwei', faction: 'wei', city: 'pengcheng', lv: 11 },
     { id: 'xiahouyuan', faction: 'wei', city: 'pengcheng', lv: 10 },
     { id: 'yuejin', faction: 'wei', city: 'pengcheng', lv: 7 },
@@ -297,7 +298,6 @@ export default {
         ] },
         { do: 'burn', city: 'puyang' },
         { do: 'battle', def: 'lubu', time: 'night', endure: 75, hunt: true, titleZh: '濮陽大火', title: 'Escape from Puyang' },
-        { do: 'toast', text: 'Escape from Puyang: there is no withdrawing. Hold out until the clock runs out and the column breaks free.' },
       ],
     },
     {
@@ -507,7 +507,7 @@ export default {
       id: 'night_xiahoudun_heard', trigger: 'week', when: { flag: 'xu_answered', weekGte: 4 },
       actions: [
         { do: 'nighttalk', pair: ['caocao', 'xiahoudun'], effects: [{ deed: ['xiahoudun', 'Stood between Cao Cao and the Si river'] }], lines: [
-          ['narrator', 'Night. Xiahou Dun sits by the fire with his good eye on the dark.'],
+          ['narrator', 'Night. Xiahou Dun sits by the fire with his eyes on the dark.'],
           ['caocao', 'You stopped me at the river, Yuanrang.'],
           ['xiahoudun', 'You stopped yourself. I only stood where you would have to walk around me.'],
           ['caocao', 'My father is still dead.'],
