@@ -6,12 +6,11 @@ import { learnView, lessonView } from "./learn.js";
 import { recallView, roundView } from "./recall.js";
 import { libraryView } from "./library.js";
 import { mockView } from "./mock.js";
-import { reviewView, setView } from "./quiz.js";
 import { startOffline } from "./offline.js";
 import { startRuntime, startServiceWorker } from "./runtime.js";
 import { settingsView } from "./settings.js";
 import { applyTheme, renderHeader } from "./shell.js";
-import { freeze, load, storageWorks, subscribe } from "./store.js";
+import { freeze, load, storageWorks } from "./store.js";
 import { taskView } from "./task.js";
 
 const view = document.getElementById("view");
@@ -29,13 +28,11 @@ function route() {
   view.focus({ preventScroll: true });
   let m;
   if ((m = hash.match(/^#\/task\/([\w@-]+)$/))) cleanup = taskView(view, m[1]);
-  else if ((m = hash.match(/^#\/set\/(\w+)$/))) cleanup = setView(view, m[1]);
   else if ((m = hash.match(/^#\/mock\/(\w+)$/))) cleanup = mockView(view, m[1]);
   else if (hash === "#/learn/recall") cleanup = recallView(view);
   else if (hash === "#/learn/recall/round") cleanup = roundView(view);
   else if ((m = hash.match(/^#\/learn\/([\w-]+)$/))) cleanup = lessonView(view, m[1]);
   else if (hash === "#/learn") cleanup = learnView(view);
-  else if (hash === "#/review") cleanup = reviewView(view);
   else if (hash === "#/library") cleanup = libraryView(view);
   else if (hash === "#/settings") cleanup = settingsView(view);
   else cleanup = homeView(view);
@@ -86,14 +83,6 @@ async function boot() {
   if (!storageWorks()) {
     document.body.prepend(h("p", { class: "banner", role: "alert" }, "This browser is not saving progress, which happens in private windows or when site data is blocked. You can practice, but nothing is kept after you close the tab."));
   }
-  let misses = -1;
-  subscribe((st) => {
-    const n = Object.keys(st.misses).length;
-    if (n !== misses && !document.body.classList.contains("focus")) {
-      misses = n;
-      renderHeader(top);
-    }
-  });
   window.addEventListener("hashchange", route);
   route();
 }

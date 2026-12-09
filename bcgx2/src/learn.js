@@ -1,4 +1,4 @@
-// The refresher: twelve short lessons on the theory behind the two quiz modules.
+// The refresher: short lessons on the machine learning behind the model question, and code recall.
 // A lesson is text, a few checks with the reasoning, one Python snippet to run, and the lines to keep.
 import { B, X, courseProgress, lessonState } from "./content.js";
 import { add, clear, h, icon, plural, toast } from "./dom.js";
@@ -32,7 +32,7 @@ function lessonDetail(st) {
 function pacing(left, days) {
   if (!left || days < 0) return "";
   const perDay = days > 1 ? Math.ceil(left / (days - 1)) : 99;
-  if (perDay > 4) return `${plural(left, "lesson")} left and the test is close, so start with the lessons behind the questions you miss.`;
+  if (perDay > 4) return `${plural(left, "lesson")} left and the test is close, so start with Metrics and thresholds.`;
   const spare = days - Math.ceil(left / perDay);
   return `${plural(left, "lesson")} left and ${days} days to your test: ${perDay === 1 ? "one" : perDay} a day finishes the refresher with ${plural(spare, "day")} to spare.`;
 }
@@ -62,7 +62,7 @@ export function learnView(root) {
       { class: "next" },
       h("p", { class: "next-where" }, "The refresher is done"),
       h("h2", { class: "next-title" }, `All ${prog.total} lessons are checked off`),
-      h("p", { class: "next-meta" }, "Reread any lesson below, or put the theory to work in the question sets."),
+      h("p", { class: "next-meta" }, "Reread any lesson below, or put it to work in a model task."),
       h("a", { class: "btn btn-go", href: "#/" }, "Back to the plan"),
     );
   }
@@ -77,9 +77,9 @@ export function learnView(root) {
         "div",
         null,
         h("h1", { class: "display" }, "Refresher"),
-        h("p", { class: "hero-sub" }, `${prog.total} short lessons on the theory behind the quiz questions, about ${Math.round(minutes / 10) * 10} minutes in all. Read a lesson before the question set that tests it. When you miss a question later, its feedback links back to the lesson.`),
+        h("p", { class: "hero-sub" }, `${prog.total} short lessons on the machine learning behind question 4, about ${Math.round(minutes / 10) * 10} minutes in all: why a model misses its bar, and what to change.`),
         pace ? h("p", { class: "hero-sub" }, pace) : null,
-        h("p", { class: "hero-sub" }, "For the three coding tasks, ", h("a", { href: "#/learn/recall" }, "code recall"), " drills the imports and arguments in 4-minute rounds."),
+        h("p", { class: "hero-sub" }, "For all four questions, ", h("a", { href: "#/learn/recall" }, "code recall"), " drills the imports and arguments in 4-minute rounds."),
       ),
       card,
     ),
@@ -104,7 +104,7 @@ export function learnView(root) {
         ),
       );
     }
-    const sets = B().sets.filter((s) => s.module === part.id);
+    const tasks = B().exercises.filter((e) => e.module === part.id && !e.mock);
     add(
       page,
       h(
@@ -113,12 +113,12 @@ export function learnView(root) {
         h("h2", { class: "h-sec" }, h("span", { class: "nb-n" }, part.id), part.title),
         h("p", { class: "muted sec-note" }, `${part.blurb} About ${mine.reduce((n, les) => n + les.minutes, 0)} minutes.`),
         list,
-        h("p", { class: "muted les-then" }, "Then practice with the question sets:"),
-        h("ul", { class: "link-row" }, sets.map((s) => h("li", null, h("a", { href: `#/set/${s.id}` }, s.title)))),
+        h("p", { class: "muted les-then" }, "Then put it to work in a model task:"),
+        h("ul", { class: "link-row" }, tasks.map((e) => h("li", null, h("a", { href: `#/task/${e.id}` }, e.title)))),
       ),
     );
   }
-  // the imports and arguments for the three coding tasks have a drill of their own
+  // the imports and arguments for the four questions have a drill of their own
   const tease = recallTeaser();
   add(
     page,
@@ -126,7 +126,7 @@ export function learnView(root) {
       "section",
       { class: "learn-part" },
       h("h2", { class: "h-sec" }, B().recall.groups.map((g) => h("span", { class: "nb-n" }, g.id)), "Code recall"),
-      h("p", { class: "muted sec-note" }, `For the three coding tasks: ${tease.total} lines with a gap to fill, on the imports, method names, and arguments that are easy to blank on. No reading first. You type, and the card shows the line.`),
+      h("p", { class: "muted sec-note" }, `For the four questions: ${tease.total} lines with a gap to fill, on the imports, method names, and arguments that are easy to blank on. No reading first. You type, and the card shows the line.`),
       h(
         "div",
         { class: "lessons" },
@@ -353,7 +353,6 @@ export function lessonView(root, id) {
     else line = `Answer the ${st.total} checks to finish the lesson.`;
 
     const next = lessons.slice(les.n).find((x) => !lessonState(x).done) || lessons.find((x) => x !== les && !lessonState(x).done);
-    const sets = B().sets.filter((s) => s.questions.some((qid) => X.q[qid]?.see === les.id));
     clear(foot);
     add(
       foot,
@@ -364,7 +363,6 @@ export function lessonView(root, id) {
         next ? h("a", { class: "btn" + (st.done ? " btn-go" : ""), href: `#/learn/${next.id}` }, `Next lesson: ${next.title}`) : h("a", { class: "btn btn-go", href: "#/" }, "Back to the plan"),
         h("a", { class: "btn", href: "#/learn" }, "All lessons"),
       ),
-      sets.length ? [h("p", { class: "muted les-then" }, "Question sets that test this lesson:"), h("ul", { class: "link-row" }, sets.map((s) => h("li", null, h("a", { href: `#/set/${s.id}` }, s.title))))] : null,
     );
   }
 

@@ -1,10 +1,9 @@
-// The 90-minute bar: the test's five modules drawn to scale, filled in as practice adds up.
+// The 90-minute bar: the test's four questions drawn to scale, filled in as practice adds up.
 import { B, moduleProgress } from "./content.js";
 import { h, icon } from "./dom.js";
 
 function progressText(m, p) {
-  const what = m.kind === "quiz" ? "right" : "solved";
-  return p.done >= p.target ? `${p.done} ${what}, target met` : `${p.done} ${what}, aim for ${p.target}`;
+  return p.done >= p.target ? `${p.done} solved, target met` : `${p.done} solved, aim for ${p.target}`;
 }
 
 // size "full" has the legend. size "slim" is the track only. needle is a fraction of the 90 minutes.
@@ -17,7 +16,8 @@ export function ninetyBar({ progress = moduleProgress(), size = "full", needle =
     segs[m.id] = h("div", { class: "nb-seg", vars: { "--w": m.minutes } }, h("span", { class: "nb-fill" }), h("span", { class: "nb-num" }, m.id));
     track.append(segs[m.id]);
   }
-  track.append(h("div", { class: "nb-seg nb-rest", vars: { "--w": 5 } }));
+  const rest = B().review;
+  track.append(h("div", { class: "nb-seg nb-rest", vars: { "--w": rest } }));
   const pin = h("div", { class: "nb-needle", hidden: true });
   track.append(pin);
 
@@ -28,7 +28,7 @@ export function ninetyBar({ progress = moduleProgress(), size = "full", needle =
       h("li", { class: "nb-key", vars: { "--w": m.minutes } }, h("span", { class: "nb-name" }, h("span", { class: "nb-n" }, m.id), m.short), h("span", { class: "nb-min" }, `${m.minutes} min`), texts[m.id]),
     );
   }
-  legend.append(h("li", { class: "nb-key nb-key-rest", vars: { "--w": 5 } }, h("span", { class: "nb-name" }, "Review"), h("span", { class: "nb-min" }, "5 min")));
+  legend.append(h("li", { class: "nb-key nb-key-rest", vars: { "--w": rest } }, h("span", { class: "nb-name" }, "Check"), h("span", { class: "nb-min" }, `${rest} min`)));
 
   const el = h("div", { class: "nb nb-" + size }, track, size === "full" ? legend : null);
   el.update = (prog) => {
@@ -48,15 +48,17 @@ export function ninetyBar({ progress = moduleProgress(), size = "full", needle =
   return el;
 }
 
-// The same drawing for a run that is not the 90-minute test: one block per part, as wide as its minutes.
+// The same drawing for a mock: one block per question, as wide as its minutes, then the minutes left for a last check.
 // parts: [{ n, name, minutes }].
-export function runBar({ parts, size = "full", needle = null }) {
+export function runBar({ parts, rest = 0, size = "full", needle = null }) {
   const track = h("div", { class: "nb-track", "aria-hidden": "true" });
-  parts.forEach((p, i) => track.append(h("div", { class: "nb-seg" + (i === parts.length - 1 ? " nb-end" : ""), vars: { "--w": p.minutes } }, h("span", { class: "nb-num" }, p.n))));
+  parts.forEach((p, i) => track.append(h("div", { class: "nb-seg" + (i === parts.length - 1 && !rest ? " nb-end" : ""), vars: { "--w": p.minutes } }, h("span", { class: "nb-num" }, p.n))));
+  if (rest) track.append(h("div", { class: "nb-seg nb-rest", vars: { "--w": rest } }));
   const pin = h("div", { class: "nb-needle", hidden: true });
   track.append(pin);
   const legend = h("ol", { class: "nb-legend" });
   for (const p of parts) legend.append(h("li", { class: "nb-key", vars: { "--w": p.minutes } }, h("span", { class: "nb-name" }, h("span", { class: "nb-n" }, p.n), p.name), h("span", { class: "nb-min" }, `${p.minutes} min`)));
+  if (rest) legend.append(h("li", { class: "nb-key nb-key-rest", vars: { "--w": rest } }, h("span", { class: "nb-name" }, "Check"), h("span", { class: "nb-min" }, `${rest} min`)));
   const el = h("div", { class: "nb nb-" + size }, track, size === "full" ? legend : null);
   el.setNeedle = (frac) => {
     pin.hidden = frac == null;
@@ -72,16 +74,6 @@ export function partAt(parts, seconds) {
   for (const p of parts) {
     end += p.minutes * 60;
     if (seconds < end) return p;
-  }
-  return null;
-}
-
-// Which module the clock says you should be in, for a given number of seconds into the test.
-export function moduleAt(seconds) {
-  let end = 0;
-  for (const m of B().modules) {
-    end += m.minutes * 60;
-    if (seconds < end) return m;
   }
   return null;
 }

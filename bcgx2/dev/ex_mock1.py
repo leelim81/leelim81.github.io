@@ -583,14 +583,14 @@ def exercises():
     collect_inputs = make_collect()
     model_inputs, model_hidden = make_model()
     return [
-        dict(id="m1-collect", module=3, title="Collect the customer data", story="Telecom", minutes=22,
+        dict(id="m1-collect", module=2, title="Collect the customer data", story="Telecom", minutes=22,
              inputs=collect_inputs, outputs=["collected.csv"], hidden={}, expect=["collected.csv"], align="customer_id",
              desc=COLLECT_DESC, starter="import pandas as pd\n\n", solution=COLLECT_SOLUTION, grader=COLLECT_GRADER,
              hints=["Build each aggregate as its own one-row-per-customer table, then left-join them all onto customers.",
                     "pd.read_json('tickets.jsonl', lines=True) reads JSON lines. The 90-day window is >= '2024-04-02' and < '2024-07-01'.",
                     "After the joins, fill avg_data_gb and both ticket counts with 0, and cast the counts to int."],
              variants=COLLECT_VARIANTS, oracle=oracle_collect, oracle_decimals={"avg_data_gb": 2}),
-        dict(id="m1-process", module=4, title="Process without leakage", story="Telecom", minutes=15,
+        dict(id="m1-process", module=3, title="Process without leakage", story="Telecom", minutes=18,
              inputs=make_process(), outputs=["processed_train.csv", "processed_test.csv"], hidden={},
              expect=["processed_train.csv", "processed_test.csv"], align=None,
              desc=PROCESS_DESC, starter="import pandas as pd\n\n", solution=PROCESS_SOLUTION, grader=PROCESS_GRADER,
@@ -598,7 +598,7 @@ def exercises():
                     "Fill region before you encode it, so the filled rows get a 1 in the right column.",
                     "OneHotEncoder(handle_unknown='ignore', sparse_output=False) fitted on train gives zeros for unseen levels. In pandas, reindex test's dummies to train's columns with fill_value=0."],
              variants=PROCESS_VARIANTS, oracle=oracle_process),
-        dict(id="m1-model", module=5, title="Predict churn", story="Telecom", minutes=23,
+        dict(id="m1-model", module=4, title="Predict churn", story="Telecom", minutes=30,
              inputs=model_inputs, outputs=["predictions.csv"], hidden=model_hidden, expect=[], align=None,
              desc=MODEL_DESC, starter="import pandas as pd\n\n", solution=MODEL_SOLUTION, grader=MODEL_GRADER,
              hints=["Save a valid predictions.csv from a quick model first. Then measure F1 on val.csv.",

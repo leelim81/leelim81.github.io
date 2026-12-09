@@ -1,4 +1,4 @@
-// Code recall: the imports, method names, and arguments the three coding tasks lean on, as fill-in cards.
+// Code recall: the imports, method names, and arguments the four coding questions lean on, as fill-in cards.
 // A round is 10 cards. A card you miss comes back before the round ends, and a line counts as known once
 // two first tries in a row are right. Answers are judged here by comparing text: the build has already
 // run every accepted answer in Python.
@@ -342,7 +342,7 @@ export function recallView(root) {
           null,
           h("a", { class: "back", href: "#/learn" }, icon("back"), "Refresher"),
           h("h1", { class: "display" }, "Code recall"),
-          h("p", { class: "hero-sub" }, `${prog.total} lines that the three coding tasks lean on. Each card shows a line with a gap, and you type the missing import, method, or argument.`),
+          h("p", { class: "hero-sub" }, `${prog.total} lines that the four coding questions lean on. Each card shows a line with a gap, and you type the missing import, method, or argument.`),
           h("p", { class: "hero-sub" }, "Autocomplete can finish a name that you have started. It can't tell you which module or which argument, so that part has to come from memory."),
         ),
         nextCard(rec, prog),
@@ -354,9 +354,9 @@ export function recallView(root) {
         h(
           "p",
           { class: "muted sec-note" },
-          `${prog.known} of ${prog.total} lines known${prog.once ? `, and ${prog.once} right once` : ""}. Each dot is a card, and only the first try at a card in a round counts. Pages 6 to 8 of `,
+          `${prog.known} of ${prog.total} lines known${prog.once ? `, and ${prog.once} right once` : ""}. Each dot is a card, and only the first try at a card in a round counts. Pages 2 to 5 of `,
           h("a", { href: FILES.pdf, target: "_blank", rel: "noopener" }, "the cheatsheet"),
-          " cover the same three tasks.",
+          " cover the same four questions.",
         ),
         h(
           "p",

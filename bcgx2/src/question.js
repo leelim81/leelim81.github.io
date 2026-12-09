@@ -158,7 +158,7 @@ export function questionCard({ q, mode, value, seed = "", onChange, onSubmit }) 
   };
 }
 
-// A Python prompt for the arithmetic. The real test expects answers to three decimals, so you need one.
+// A Python prompt for the arithmetic in the lesson checks, which expect answers to three decimals.
 export function calculator() {
   const past = [];
   let at = 0;

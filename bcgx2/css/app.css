@@ -337,6 +337,8 @@ body.focus #view { max-width: none; height: 100dvh; padding: 0; }
 .grid-n { color: var(--faint); text-align: right !important; }
 .grid .is-empty { color: var(--faint); font-style: italic; }
 .pv-text { margin: 0; padding: 4px 14px 16px; font: 13px/1.55 var(--mono); white-space: pre; overflow: auto; }
+.pv-image { padding: 4px 14px 16px; }
+.pv-image img { display: block; max-width: 100%; height: auto; background: #fff; border: 1px solid var(--rule); }
 
 .console { flex: 1; min-height: 0; overflow: auto; padding: 8px 14px 10px; font: var(--code-size)/1.5 var(--mono); }
 .ln { white-space: pre; min-height: 1.5em; }
@@ -672,3 +674,6 @@ a.les-row:hover { background: var(--paper); color: var(--ink); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+.mock-notes { margin: 0; padding: 0; list-style: none; }
+.mock-notes li { margin: 0 0 4px; }

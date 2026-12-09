@@ -1,9 +1,8 @@
-// The plan page: what is next, how ready each module is, and the eight sessions.
+// The plan page: what is next, how ready you are for each of the four questions, and the sessions.
 import { ninetyBar } from "./bar.js";
 import { FILES } from "./build.js";
-import { B, X, courseProgress, lessonState, lessonsFor, missCount, nextUp, recallProgress, sessionView, settlePlan } from "./content.js";
+import { B, X, courseProgress, nextUp, recallProgress, sessionView } from "./content.js";
 import { clear, clock, dateLabel, h, icon, plural } from "./dom.js";
-import { lessonPills } from "./learn.js";
 import { S, dayKey, daysUntil, isPracticeDay, save, streak, subscribe } from "./store.js";
 
 function headline(days) {
@@ -14,7 +13,7 @@ function headline(days) {
 }
 
 function pacing(days, left) {
-  if (left === 0) return "You have finished the plan. The Library has every task and question set if you want another pass.";
+  if (left === 0) return "You have finished the plan. The Library has every task if you want another pass.";
   if (days < 0) return `${plural(left, "session")} of the plan are still open. If the test moved, set the new date in Settings.`;
   if (days === 0) return "Warm up for 15 minutes, then stop. You have done the work.";
   if (left < days) return `${plural(left, "session")} left. One a day gets you there with ${plural(days - left, "day")} to spare.`;
@@ -62,7 +61,7 @@ function nextCard(up, sessions) {
       { class: "next" },
       h("p", { class: "next-where" }, "The plan is done"),
       h("h2", { class: "next-title" }, "Every session is ticked off"),
-      h("p", { class: "next-meta" }, "Redo any task from a blank file, or retake a question set."),
+      h("p", { class: "next-meta" }, "Redo any task from a blank file, or take a mock again."),
       h("a", { class: "btn btn-go", href: "#/library" }, "Open the library"),
     );
   }
@@ -71,8 +70,6 @@ function nextCard(up, sessions) {
   const action = v.todo
     ? h("button", { class: "btn btn-go", type: "button", onclick: () => tick(v.todo) }, "Tick it off")
     : h("a", { class: "btn btn-go", href: v.href }, v.verb);
-  // a question set is easier after its lessons: point at the ones that are still unread
-  const unread = up.item.kind === "set" ? lessonsFor(X.set[up.item.id].questions).filter((les) => !lessonState(les).done) : [];
   // a coding task goes faster when its lines come without a lookup: point at the drill until they are known
   const lines = up.item.kind === "code" ? recallProgress(X.ex[up.item.id].module) : null;
   return h(
@@ -82,7 +79,6 @@ function nextCard(up, sessions) {
     h("h2", { class: "next-title" }, v.title),
     h("p", { class: "next-meta" }, [v.tag, v.meta, v.detail].filter(Boolean).join(". ") || up.sess.goal),
     action,
-    unread.length ? h("p", { class: "next-hint" }, `Rusty on the theory? Read ${unread.length === 1 ? "this refresher lesson" : "these refresher lessons"} first: `, lessonPills(unread)) : null,
     lines && lines.known < lines.total ? h("p", { class: "next-hint" }, "Blank on the syntax? Warm up with a 4-minute round of ", h("a", { href: "#/learn/recall" }, "code recall"), ".") : null,
   );
 }
@@ -109,18 +105,25 @@ function practiceDays(st) {
   return { dots, count: keys.length };
 }
 
-// The harder question sets sit outside the eight sessions, so the margin shows how far you are with them.
-function harderSets(st) {
-  const sets = B().sets.filter((s) => s.level === "harder");
-  if (!sets.length) return null;
-  const done = sets.filter((s) => st.sets[s.id]?.runs?.length);
-  const next = sets.find((s) => !st.sets[s.id]?.runs?.length);
+const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
+
+// The three mocks, with a result once each is taken.
+function mockNotes(st) {
   return h(
     "section",
     null,
-    h("h2", { class: "h-note" }, "Harder quiz sets"),
-    h("p", null, `${done.length} of ${sets.length} done. These are cases and multi-step questions on probability and machine learning.`),
-    next ? h("p", null, "Next: ", h("a", { href: `#/set/${next.id}` }, next.title), ". ", h("a", { href: "#/library" }, "See all of them"), ".") : h("p", null, "All done. Repeat any of them from the ", h("a", { href: "#/library" }, "Library"), "."),
+    h("h2", { class: "h-note" }, "Mock tests"),
+    h(
+      "ul",
+      { class: "mock-notes" },
+      B().mocks.map((m) => {
+        const rec = st.mocks[m.id];
+        const link = h("a", { href: `#/mock/${m.id}` }, m.title);
+        if (rec?.status === "done") return h("li", null, link, `: ${rec.report.points} of 100 points.`);
+        if (rec?.status === "running") return h("li", null, link, `: stopped at ${clock(rec.remaining)} left.`);
+        return h("li", null, link, `: ${m.story}, not taken yet.`);
+      }),
+    ),
   );
 }
 
@@ -133,7 +136,6 @@ function build() {
   const today = st.days[dayKey()];
   const pd = practiceDays(st);
   const run = streak();
-  const misses = missCount();
   const course = courseProgress();
   const lines = recallProgress();
 
@@ -174,48 +176,31 @@ function build() {
       h("div", { class: "hero-when" }, h("h1", { class: "display" }, headline(days)), h("p", { class: "hero-sub" }, dateLabel(st.settings.testDate, { weekday: "long", day: "numeric", month: "long" }) + ". ", pacing(days, left), " ", h("a", { href: "#/settings" }, "Change the date"))),
       nextCard(up, sessions),
     ),
-    h("section", { class: "minutes" }, h("h2", { class: "h-sec" }, "The test, minute by minute"), h("p", { class: "muted sec-note" }, "Each block is a module, as wide as its share of the 90 minutes. The yellow is your practice so far."), ninetyBar()),
+    h("section", { class: "minutes" }, h("h2", { class: "h-sec" }, "The test, minute by minute"), h("p", { class: "muted sec-note" }, "Four coding questions on one story, one for each skill on your invite. Each block is as wide as the question's share of the 90 minutes. The yellow is your practice so far."), ninetyBar()),
     h(
       "div",
       { class: "home-cols" },
-      h("section", { class: "plan" }, h("h2", { class: "h-sec" }, "Eight sessions"), h("p", { class: "muted sec-note" }, "Do them in order, one a day. Everything saves as you go, so you can stop anywhere and pick up later."), list),
+      h("section", { class: "plan" }, h("h2", { class: "h-sec" }, `${WORDS[sessions.length] || sessions.length} sessions`), h("p", { class: "muted sec-note" }, "Do them in order, one a day. Everything saves as you go, so you can stop anywhere and pick up later."), list),
       h(
         "aside",
         { class: "margin" },
         h("section", null, h("h2", { class: "h-note" }, "Today"), h("p", null, todayText)),
         h("section", null, h("h2", { class: "h-note" }, "Practice days"), h("ol", { class: "pds" }, pd.dots), h("p", null, pd.count ? `${plural(pd.count, "day")} so far.` + (run >= 2 ? ` ${run} in a row.` : "") : "Your first one starts with the next task.")),
-        h("section", null, h("h2", { class: "h-note" }, "To review"), misses ? h("p", null, h("a", { href: "#/review" }, plural(misses, "question")), " you missed. Each one you clear is a point back.") : h("p", null, "Nothing waiting. Questions you miss land here.")),
-        harderSets(st),
-        B()
-          .mocks.filter((m) => m.format === "coding")
-          .map((m) => {
-            const rec = st.mocks[m.id];
-            const link = (text) => h("a", { href: `#/mock/${m.id}` }, text);
-            return h(
-              "section",
-              null,
-              h("h2", { class: "h-note" }, "Coding-only run"),
-              rec?.status === "done"
-                ? h("p", null, `${m.title}: ${rec.report.points} of ${rec.report.outOf} points. `, link("Open the results"), ".")
-                : rec?.status === "running"
-                  ? h("p", null, `${m.title} is stopped at ${clock(rec.remaining)} left. `, link("Go back in"), ".")
-                  : h("p", null, "Some candidates get four linked coding questions and no quiz. ", link(`${m.title} has that shape`), `: ${m.minutes} minutes, outside the eight sessions.`),
-            );
-          }),
+        mockNotes(st),
         h(
           "section",
           null,
           h("h2", { class: "h-note" }, "Refresher"),
           !course.done
-            ? h("p", null, `${course.total} short lessons on the probability and machine learning theory behind the quiz questions. `, h("a", { href: "#/learn" }, "Open the refresher"), ".")
+            ? h("p", null, `${course.total} short lessons on the machine learning behind question 4: fit, model choice, metrics, and leakage. `, h("a", { href: "#/learn" }, "Open the refresher"), ".")
             : course.next
               ? h("p", null, `${course.done} of ${course.total} lessons done. `, h("a", { href: `#/learn/${course.next.id}` }, `Next: ${course.next.title}`), ".")
               : h("p", null, `All ${course.total} lessons done. `, h("a", { href: "#/learn" }, "Reread one"), "."),
           lines.total === lines.new
-            ? h("p", null, h("a", { href: "#/learn/recall" }, "Code recall"), ` drills the imports and arguments for the coding tasks, ${lines.total} lines in 4-minute rounds.`)
+            ? h("p", null, h("a", { href: "#/learn/recall" }, "Code recall"), ` drills the imports and arguments for the four questions, ${lines.total} lines in 4-minute rounds.`)
             : h("p", null, h("a", { href: "#/learn/recall" }, "Code recall"), `: ${lines.known} of ${lines.total} lines known.`),
         ),
-        h("section", null, h("h2", { class: "h-note" }, "Cheatsheet"), h("p", null, h("a", { href: FILES.pdf, target: "_blank", rel: "noopener" }, "Open the 8-page PDF"), ". Keep it open in session 1, then close it.")),
+        h("section", null, h("h2", { class: "h-note" }, "Cheatsheet"), h("p", null, h("a", { href: FILES.pdf, target: "_blank", rel: "noopener" }, "Open the 6-page PDF"), ". Keep it open in session 1, then close it.")),
         h(
           "section",
           null,
@@ -233,7 +218,6 @@ export function homeView(root) {
   let queued = 0;
   const render = () => {
     queued = 0;
-    settlePlan();
     const open = [...root.querySelectorAll(".sess details")].map((d) => d.open);
     clear(root).append(build());
     if (open.length) root.querySelectorAll(".sess details").forEach((d, i) => (d.open = d.open || open[i]));

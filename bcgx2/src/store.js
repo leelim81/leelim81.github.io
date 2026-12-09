@@ -3,6 +3,11 @@
 const KEY = "ninety.v1";
 const CODE = "ninety.v1.code:";
 
+// The layout of the content that saved progress refers to. 2: four coding questions, no quiz (December 2026).
+const LAYOUT = 2;
+const TEST_DATE = "2026-12-23"; // the last day of the invite's window
+const OLD_TEST_DATE = "2026-11-19"; // the default before the invite arrived
+
 let state = null;
 let timer = 0;
 let frozen = false;
@@ -18,15 +23,12 @@ function defaults() {
     app: "ninety",
     v: 1,
     created: Date.now(),
-    settings: { testDate: "2026-11-19", theme: "system", fontSize: 14, autocomplete: true, left: 40, bottom: 36 },
+    layout: LAYOUT,
+    settings: { testDate: TEST_DATE, theme: "system", fontSize: 14, autocomplete: true, left: 40, bottom: 36 },
     tasks: {}, // task key -> record, see task()
-    quiz: {}, // question id -> { n, ok, last, ts }
-    sets: {}, // set id -> { runs: [{ ts, correct, total, seconds }], cur }
     mocks: {}, // mock id -> see mock.js
     todos: {}, // plan item id -> time it was ticked
-    days: {}, // yyyy-mm-dd -> { s: seconds, t: tasks solved, a: answers, c: correct answers }
-    misses: {}, // question id -> time it was missed
-    review: null, // a review run in progress
+    days: {}, // yyyy-mm-dd -> { s: seconds, t: tasks solved, a: answers to lesson checks, c: correct answers }
     course: {}, // refresher lesson id -> see lessonRec()
     recall: { cards: {}, round: null, last: null, rounds: 0 }, // code recall, see recallRec()
   };
@@ -40,7 +42,8 @@ export function load() {
     raw = null;
   }
   const base = defaults();
-  state = raw && raw.app === "ninety" ? { ...base, ...raw, settings: { ...base.settings, ...raw.settings } } : base;
+  // progress saved before layouts were numbered is layout 1, so that migrate() moves it
+  state = raw && raw.app === "ninety" ? { ...base, ...raw, layout: raw.layout || 1, settings: { ...base.settings, ...raw.settings } } : base;
   return state;
 }
 
@@ -165,19 +168,27 @@ export function dropCode(key) {
   }
 }
 
-// ---- quiz ---------------------------------------------------------------------------------
-export function recordAnswer(qid, correct) {
-  const r = (state.quiz[qid] ||= { n: 0, ok: false, last: false, ts: 0 });
-  r.n++;
-  r.last = correct;
-  r.ts = Date.now();
-  if (correct) {
-    r.ok = true;
-    delete state.misses[qid];
-  } else {
-    state.misses[qid] = Date.now();
+// ---- moving progress to a new layout -------------------------------------------------------
+// Progress saved before the test changed to four coding questions: the quiz records go, the mocks that had a quiz
+// start fresh, and code recall's groups take their new numbers. Tasks, code, lessons, and days stay.
+export function migrate(bank) {
+  if (state.layout === LAYOUT) return;
+  for (const k of ["quiz", "sets", "misses", "review"]) delete state[k];
+  for (const id of ["m1", "m2"]) {
+    const rec = state.mocks[id];
+    if (!rec) continue;
+    for (const qid of Object.keys(rec.answers || {}).concat(Object.keys(rec.submitted || {}), ["collect", "process", "model"].map((x) => `${id}-${x}`))) dropCode(`mock:${id}:${qid}`);
+    delete state.mocks[id];
+    delete state.todos[`review-${id}`];
   }
-  logDay({ a: 1, c: correct ? 1 : 0 });
+  const renumber = { 3: 2, 4: 3, 5: 4 };
+  for (const r of [state.recall?.round, state.recall?.last]) if (r?.group) r.group = renumber[r.group] || null;
+  for (const k of Object.keys(state.todos)) if (k.startsWith("misses:")) delete state.todos[k];
+  if (state.settings.testDate === OLD_TEST_DATE) state.settings.testDate = TEST_DATE;
+  const groups = new Set(bank.recall.groups.map((g) => g.id));
+  for (const r of [state.recall?.round, state.recall?.last]) if (r?.group && !groups.has(r.group)) r.group = null;
+  state.layout = LAYOUT;
+  saveNow();
 }
 
 // ---- backup -------------------------------------------------------------------------------
@@ -197,13 +208,15 @@ export function exportAll() {
   return { ...state, code, exported: new Date().toISOString() };
 }
 
-export function importAll(data) {
+// A backup may be older than the content, so it is moved with migrate() before it is used.
+export function importAll(data, bank) {
   if (!data || data.app !== "ninety" || data.v !== 1) throw new Error("That file is not a Ninety backup.");
   const { code = {}, exported, ...rest } = data;
   for (const k of codeKeys()) localStorage.removeItem(k);
   for (const [k, text] of Object.entries(code)) if (typeof text === "string") localStorage.setItem(CODE + k, text);
   localStorage.setItem(KEY, JSON.stringify(rest));
   load();
+  migrate(bank);
   save();
 }
 

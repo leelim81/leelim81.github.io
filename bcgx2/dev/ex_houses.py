@@ -537,14 +537,14 @@ MODEL_VARIANTS = [
 def exercises():
     collect_inputs, process_inputs, model_inputs, model_hidden = make()
     return [
-        dict(id="houses-collect", module=3, title="Collect the house data", story="Houses", minutes=22,
+        dict(id="houses-collect", module=2, title="Collect the house data", story="Houses", minutes=22,
              inputs=collect_inputs, outputs=["collected.csv"], hidden={}, expect=["collected.csv"], align="house_id",
              desc=COLLECT_DESC, starter="import pandas as pd\n\n", solution=COLLECT_SOLUTION, grader=COLLECT_GRADER,
              hints=["Work in four steps: filter the views, aggregate to one row per house, left-join onto houses, then fix nulls, names, types, and column order.",
                     "The window is 16 March to 15 April 2023 with both days included, and view_date carries a time of day. A safe filter is >= '2023-03-16' and < '2023-04-16'.",
                     "Houses with no views in the window have no match after the left join. Fill num_views with 0, then cast it to int."],
              variants=COLLECT_VARIANTS, oracle=oracle_collect),
-        dict(id="houses-process", module=4, title="Process without leakage", story="Houses", minutes=15,
+        dict(id="houses-process", module=3, title="Process without leakage", story="Houses", minutes=15,
              inputs=process_inputs, outputs=["processed_train.csv", "processed_test.csv"], hidden={},
              expect=["processed_train.csv", "processed_test.csv"], align=None,
              desc=PROCESS_DESC, starter="import pandas as pd\n\n", solution=PROCESS_SOLUTION, grader=PROCESS_GRADER,
@@ -552,7 +552,7 @@ def exercises():
                     "For each step, fit on train, then transform train and test. The test set only ever gets transform.",
                     "StandardScaler divides by the population standard deviation (ddof=0). pandas .std() uses ddof=1 unless you pass ddof=0."],
              variants=PROCESS_VARIANTS, oracle=oracle_process),
-        dict(id="houses-model", module=5, title="Predict house prices", story="Houses", minutes=23,
+        dict(id="houses-model", module=4, title="Predict house prices", story="Houses", minutes=23,
              inputs=model_inputs, outputs=["predictions.csv"], hidden=model_hidden, expect=[], align=None,
              desc=MODEL_DESC, starter="import pandas as pd\n\n", solution=MODEL_SOLUTION, grader=MODEL_GRADER,
              hints=["Save a valid predictions.csv from any quick model first. Improve it after that.",

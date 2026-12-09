@@ -609,14 +609,14 @@ MODEL_VARIANTS = [
 def exercises():
     model_inputs, model_hidden = make_model()
     return [
-        dict(id="m2-collect", module=3, title="Collect the loan data", story="Loans", minutes=22,
+        dict(id="m2-collect", module=2, title="Collect the loan data", story="Loans", minutes=22,
              inputs=make_collect(), outputs=["collected.csv"], hidden={}, expect=["collected.csv"], align="loan_id",
              desc=COLLECT_DESC, starter="import pandas as pd\n\n", solution=COLLECT_SOLUTION, grader=COLLECT_GRADER,
              hints=["Open branches.csv in the Files panel: it uses semicolons. Build the instalment counts and the paid total as one-row-per-loan tables, then left-join onto loans.",
                     "Filter to due_date <= '2024-12-31' before you count. An unpaid instalment has an empty paid_date, so test it with isna().",
                     "After the joins, fill the counts with 0 and cast to int. n_late / n_due is NaN where nothing is due, so fill late_ratio with 0."],
              variants=COLLECT_VARIANTS, oracle=oracle_collect, oracle_decimals={"late_ratio": 3}),
-        dict(id="m2-process", module=4, title="Process without leakage", story="Loans", minutes=15,
+        dict(id="m2-process", module=3, title="Process without leakage", story="Loans", minutes=18,
              inputs=make_process(), outputs=["processed_train.csv", "processed_test.csv"], hidden={},
              expect=["processed_train.csv", "processed_test.csv"], align=None,
              desc=PROCESS_DESC, starter="import numpy as np\nimport pandas as pd\n\n", solution=PROCESS_SOLUTION, grader=PROCESS_GRADER,
@@ -624,7 +624,7 @@ def exercises():
                     "train.groupby('grade')['income'].median() gives one median per grade. Fill with df['grade'].map(med).",
                     "Compute the IQR fences on the train income after the fill, then clip() both sets. StandardScaler uses the population standard deviation."],
              variants=PROCESS_VARIANTS, oracle=oracle_process),
-        dict(id="m2-model", module=5, title="Score default risk", story="Loans", minutes=23,
+        dict(id="m2-model", module=4, title="Score default risk", story="Loans", minutes=30,
              inputs=model_inputs, outputs=["predictions.csv"], hidden=model_hidden, expect=[], align=None,
              desc=MODEL_DESC, starter="import pandas as pd\n\n", solution=MODEL_SOLUTION, grader=MODEL_GRADER,
              hints=["branch_city is text. One-hot encode it or leave it out, then save a first predictions.csv from a quick model.",

@@ -1,5 +1,6 @@
 // Settings: the test date, how the editor behaves, a backup of your progress, and the copy for use without a connection.
 import { BUILD } from "./build.js";
+import { B } from "./content.js";
 import { add, ask, clear, h, icon, toast } from "./dom.js";
 import { offline, offlineState, onOffline, saveOffline } from "./offline.js";
 import { applyTheme } from "./shell.js";
@@ -100,7 +101,7 @@ export function settingsView(root) {
           actions: [{ label: "Cancel", value: false, focus: true }, { label: "Replace", value: true, kind: "btn-danger" }],
         });
         if (!yes) return;
-        importAll(data);
+        importAll(data, B());
         applyTheme();
         toast("Backup restored");
         settingsView(root);
@@ -141,7 +142,7 @@ export function settingsView(root) {
       onclick: async () => {
         const yes = await ask({
           title: "Clear all progress?",
-          body: h("p", null, "This removes every answer, code draft, and result saved in this browser. Download a backup first if you might want it back."),
+          body: h("p", null, "This removes every code draft and result saved in this browser. Download a backup first if you might want it back."),
           actions: [{ label: "Keep my progress", value: false, focus: true }, { label: "Clear everything", value: true, kind: "btn-danger" }],
         });
         if (!yes) return;
@@ -172,7 +173,7 @@ export function settingsView(root) {
       h("h2", { class: "h-sec" }, "Offline use"),
       field("Saved copy", copy.el, "After one visit with a connection, the site opens from this device at the same address: every page, every task, and Python. A new version of the site needs one more visit with a connection."),
       h("h2", { class: "h-sec" }, "About"),
-      h("p", { class: "about" }, "Ninety is a personal practice room for a 90-minute data science test: probability and statistics, machine learning fundamentals, and three coding tasks in pandas and scikit-learn. The data, questions, and checks are written for practice and are not taken from any real test."),
+      h("p", { class: "about" }, "Ninety is a personal practice room for a 90-minute data science test with four coding questions in Python: exploratory analysis, querying and retrieval, cleaning and preprocessing, and a model. The data, tasks, and checks are written for practice and are not taken from any real test."),
       h("p", { class: "about muted" }, "It is not affiliated with or endorsed by CodeSignal. Python runs in your browser through Pyodide. Nothing you type leaves this device."),
       h("p", { class: "about muted" }, `Build ${BUILD}.`),
     ),
