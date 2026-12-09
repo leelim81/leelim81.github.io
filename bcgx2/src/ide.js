@@ -5,6 +5,7 @@ import { payload } from "./content.js";
 import { parseCSV } from "./csv.js";
 import { add, ask, bytes, clear, h, icon, plural, toast } from "./dom.js";
 import { createFileEditor, highlight } from "./editor.js";
+import { closeMenu, menuButtons, openMenu } from "./menu.js";
 import { taskEnv } from "./kernel.js";
 import { notebookView, parseNotebook, serialize, starterNotebook } from "./notebook.js";
 import { onRuntime, rt, stopRuntime } from "./runtime.js";
@@ -313,7 +314,18 @@ export function workspace(opts) {
     const open = docs.find((d) => d.path === path);
     if (open) return activate(open);
     const isMain = path === NOTEBOOK;
-    const view = notebookView({
+    // A notebook window in another tab (the Notebook button) stays in step with this one, edit by edit.
+    const ch = "BroadcastChannel" in window ? new BroadcastChannel(syncChannel(key, path)) : null;
+    const post = (m) => {
+      try {
+        ch?.postMessage(m);
+      } catch {
+        // the other window is gone
+      }
+    };
+    let saved = Date.now();
+    let view = null;
+    view = notebookView({
       env,
       kid: isMain ? slot : `${slot}::${path}`,
       settings: {
@@ -331,8 +343,16 @@ export function workspace(opts) {
         },
       },
       initial: isMain ? (mainNb ? mainNb.model() : initial) : parseNotebook(content, ""),
-      onSave: (model) => (isMain ? storeMain(model) : env.write(path, serialize(model)).then(() => browser.refresh(), () => {}) && true),
-      onStatus: () => paintStatus(),
+      onSave: (model) => {
+        saved = Date.now();
+        post({ t: "saved", at: saved });
+        return isMain ? storeMain(model) : env.write(path, serialize(model)).then(() => browser.refresh(), () => {}) && true;
+      },
+      onSync: (delta) => post({ t: "delta", delta }),
+      onStatus: () => {
+        paintStatus();
+        if (view) post({ t: "kstate", label: kernelLabel(view) });
+      },
       onMode: () => paintStatus(),
       onCursor: (ln, col) => ((cursor = [ln, col]), paintStatus()),
       onExecuted: () => browser.refresh(),
@@ -342,11 +362,39 @@ export function workspace(opts) {
         paintTabs();
       },
       onActivate: () => activeDoc !== doc && activate(doc),
-      onExpand: () => toggleExpand(),
+      onExpand: () => popOut(doc.path),
       onMore: (anchor) => openMenu(anchor, kernelMenu()),
       onSettings: () => saveState(),
     });
-    const doc = { id: path, title: base(path), kind: "notebook", path, el: h("div", { class: "lab-doc" }, view.el), view, destroy: () => view.destroy(), onShow: () => requestAnimationFrame(() => view.focus()) };
+    const state = () => ({ t: "state", full: view.syncFull(), label: kernelLabel(view), saved, name: base(path) });
+    if (ch) {
+      ch.onmessage = (ev) => {
+        const m = ev.data;
+        if (!m || !alive) return;
+        if (m.t === "hello") post(state());
+        else if (m.t === "delta") view.applyRemote(m.delta);
+        else if (m.t === "run") view.runIds(m.ids);
+        else if (m.t === "kernel") view.kernelCmd(m.cmd);
+        else if (m.t === "save") view.save(false);
+      };
+    }
+    const doc = {
+      id: path,
+      title: base(path),
+      kind: "notebook",
+      path,
+      el: h("div", { class: "lab-doc" }, view.el),
+      view,
+      post,
+      destroy: () => {
+        view.flushSync();
+        post({ t: "bye" });
+        ch?.close();
+        view.destroy();
+      },
+      onShow: () => requestAnimationFrame(() => view.focus()),
+    };
+    post(state());
     if (isMain) {
       mainNb = view;
       mainDoc = doc;
@@ -827,63 +875,7 @@ export function workspace(opts) {
   const rightBar = h("div", { class: "lab-activity lab-activity-right" }, rightBtn("props", "props", "Property Inspector", "No properties to inspect."), rightBtn("debug", "bug", "Debugger", "The debugger is not available in this practice room. Use print(), or the Python prompt in a terminal."));
 
   // ---- menus ----
-  let menuEl = null;
-  function closeMenu() {
-    menuEl?.remove();
-    menuEl = null;
-    menubar.querySelectorAll(".lab-menu-btn").forEach((b) => b.classList.remove("is-open"));
-  }
-  function openMenu(anchor, items, btn) {
-    closeMenu();
-    const r = anchor.getBoundingClientRect ? anchor.getBoundingClientRect() : { left: anchor.x, bottom: anchor.y, top: anchor.y };
-    menuEl = h("div", { class: "lab-menu", role: "menu" });
-    for (const it of items) {
-      if (it === "-") {
-        menuEl.append(h("div", { class: "lab-menu-sep", role: "separator" }));
-        continue;
-      }
-      const on = it.enabled ? it.enabled() : true;
-      menuEl.append(
-        h(
-          "button",
-          {
-            class: "lab-menu-item" + (it.checked?.() ? " is-checked" : ""),
-            type: "button",
-            role: "menuitem",
-            disabled: !on,
-            onclick: () => {
-              closeMenu();
-              it.run();
-            },
-          },
-          h("span", { class: "lab-menu-check" }, it.checked?.() ? "✓" : ""),
-          h("span", { class: "lab-menu-label" }, it.label),
-          h("span", { class: "lab-menu-key" }, it.shortcut || ""),
-        ),
-      );
-    }
-    document.body.append(menuEl);
-    const w = menuEl.offsetWidth;
-    const hgt = menuEl.offsetHeight;
-    menuEl.style.left = Math.max(4, Math.min(window.innerWidth - w - 4, r.left)) + "px";
-    menuEl.style.top = Math.max(4, Math.min(window.innerHeight - hgt - 4, r.bottom)) + "px";
-    btn?.classList.add("is-open");
-    menuEl.querySelector(".lab-menu-item:not(:disabled)")?.focus();
-    menuEl.addEventListener("keydown", (e) => {
-      const list = [...menuEl.querySelectorAll(".lab-menu-item:not(:disabled)")];
-      const i = list.indexOf(document.activeElement);
-      if (e.key === "ArrowDown") list[(i + 1) % list.length]?.focus();
-      else if (e.key === "ArrowUp") list[(i - 1 + list.length) % list.length]?.focus();
-      else if (e.key === "Escape") closeMenu();
-      else return;
-      e.preventDefault();
-    });
-  }
-  const onDocDown = (e) => {
-    if (menuEl && !menuEl.contains(e.target) && !e.target.closest(".lab-menu-btn")) closeMenu();
-  };
-  document.addEventListener("mousedown", onDocDown, true);
-  cleanups.push(() => document.removeEventListener("mousedown", onDocDown, true), () => closeMenu());
+  cleanups.push(() => closeMenu());
 
   const nbOn = () => activeDoc?.kind === "notebook";
   const nbCmd = (name) => () => nbOn() && activeDoc.view.cmd[name]();
@@ -973,11 +965,7 @@ export function workspace(opts) {
       { label: "Reset the Layout", run: () => resetLayout() },
     ],
   };
-  const menubar = h("div", { class: "lab-menubar", role: "menubar" }, h("span", { class: "lab-logo", title: "JupyterLab" }, icon("lab")));
-  for (const name of Object.keys(MENUS)) {
-    const b = h("button", { class: "lab-menu-btn", type: "button", role: "menuitem", "aria-haspopup": "true", onclick: (e) => (menuEl && b.classList.contains("is-open") ? closeMenu() : openMenu(e.currentTarget, MENUS[name](), b)), onmouseenter: () => menuEl && !b.classList.contains("is-open") && menubar.querySelector(".is-open") && openMenu(b, MENUS[name](), b) }, name);
-    menubar.append(b);
-  }
+  const menubar = menuButtons(h("div", { class: "lab-menubar", role: "menubar" }, h("span", { class: "lab-logo", title: "JupyterLab" }, icon("lab"))), MENUS);
   menubar.append(h("span", { class: "lab-spacer" }), h("button", { class: "lab-act lab-share", type: "button", title: "Share", "aria-label": "Share", onclick: () => toast("Sharing is off in a test session.") }, icon("external")), h("span", { class: "lab-avatar", title: "You" }, "AC"));
 
   function cycle(dir) {
@@ -1033,13 +1021,23 @@ export function workspace(opts) {
     h("button", { class: "lab-stat-btn", type: "button", title: "Notifications", onclick: () => toast("No notifications") }, "0", icon("bell")),
   );
 
+  function kernelLabel(nb) {
+    return rt.state === "error" ? "Disconnected" : rt.state !== "ready" && rt.state !== "pandas" ? "Starting" : { idle: "Idle", busy: "Busy", restarting: "Restarting", dead: "No Kernel" }[nb.state] || "Idle";
+  }
+
+  function popOut(path) {
+    const url = `${location.pathname}${location.search}#/nb/${encodeURIComponent(key)}/${encodeURIComponent(path)}`;
+    const win = window.open(url, "_blank");
+    if (!win) toast("The browser blocked the new tab. Allow pop-ups for this site, then try again.");
+  }
+
   function paintStatus() {
     if (!alive) return;
     const nb = activeDoc?.kind === "notebook" ? activeDoc.view : null;
     const terms = consoleTabs.filter((t) => t.kind === "terminal").length;
     sTerms.replaceChildren(String(terms), icon("term"));
     sKernels.replaceChildren(String(notebooks().length), icon("gear"));
-    const kstate = !nb ? "" : rt.state === "error" ? "Disconnected" : rt.state !== "ready" && rt.state !== "pandas" ? "Starting" : { idle: "Idle", busy: "Busy", restarting: "Restarting", dead: "No Kernel" }[nb.state] || "Idle";
+    const kstate = nb ? kernelLabel(nb) : "";
     sKernel.textContent = nb ? `Python 3 (ipykernel) | ${kstate}` : "";
     sKernel.title = rt.state !== "ready" ? rt.text || "" : "";
     sMode.textContent = nb ? `Mode: ${nb.mode === "edit" ? "Edit" : "Command"}` : "";
@@ -1047,7 +1045,12 @@ export function workspace(opts) {
     sFile.textContent = activeDoc?.path || activeDoc?.title || "";
     simpleSw.setAttribute("aria-checked", String(!!set.simple));
   }
-  cleanups.push(onRuntime(() => paintStatus()));
+  cleanups.push(
+    onRuntime(() => {
+      paintStatus();
+      for (const d of notebooks()) d.post({ t: "kstate", label: kernelLabel(d.view) });
+    }),
+  );
 
   function toggleSimple() {
     set.simple = !set.simple;
@@ -1507,6 +1510,8 @@ export function workspace(opts) {
     },
   };
 }
+
+export const syncChannel = (key, path) => `ninety-nb:${key}:${path}`;
 
 // tests/checks.py: lets the sample tests import. The real checks run in the page, so running the file is redirected.
 const CHECKS_PY = `"""Helper for the sample tests. Run Tests and bash main.sh run them for you."""

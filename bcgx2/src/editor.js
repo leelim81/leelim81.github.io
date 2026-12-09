@@ -184,6 +184,7 @@ export function createCellEditor({ parent, doc, lang = "python", onChange, onFoc
   const nums = new Compartment();
   const auto = new Compartment();
   const language = new Compartment();
+  const ro = new Compartment();
   const call = (fn) => (view) => (fn ? fn(view) !== false : false);
   const completion = () =>
     lang === "python" && complete ? autocompletion({ override: [kernelSource(complete)], activateOnTyping: autocomplete, defaultKeymap: false }) : autocompletion({ activateOnTyping: false, defaultKeymap: false });
@@ -222,6 +223,7 @@ export function createCellEditor({ parent, doc, lang = "python", onChange, onFoc
           ]),
         ),
         nums.of(numbers ? lineNumbers() : []),
+        ro.of([]),
         drawSelection(),
         history(),
         indentOnInput(),
@@ -275,6 +277,9 @@ export function createCellEditor({ parent, doc, lang = "python", onChange, onFoc
     setAutocomplete(on) {
       autocomplete = on;
       view.dispatch({ effects: auto.reconfigure(completion()) });
+    },
+    setReadOnly(on) {
+      view.dispatch({ effects: ro.reconfigure(on ? [EditorState.readOnly.of(true), EditorView.editable.of(false)] : []) });
     },
     setLang(next) {
       lang = next;
