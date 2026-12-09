@@ -22,6 +22,11 @@ const WARM = [
 const BOOT = String.raw`
 import builtins, json, linecache, os, shutil, sys, time, traceback
 sys.path.insert(0, "/ninety")
+os.environ["MPLBACKEND"] = "Agg"  # charts are saved to files: a worker has no page to draw on
+import warnings
+# noise from this build of matplotlib, and plt.show(), which has no window to open here
+warnings.filterwarnings("ignore", message=r"The [xy] parameter as float was deprecated")
+warnings.filterwarnings("ignore", message=r"FigureCanvasAgg is non-interactive")
 import numpy as np
 import pandas as pd
 
@@ -242,7 +247,15 @@ async function bootB() {
   let files = [];
   try {
     const lock = await (await fetch(CDN + "pyodide-lock.json")).json();
-    const wheels = Object.keys(py.loadedPackages).map((n) => lock.packages[n]?.file_name).filter(Boolean);
+    // matplotlib loads on first use, but its files go into the offline copy now, so that charts work without a connection
+    const names = new Set(Object.keys(py.loadedPackages));
+    const add = (n) => {
+      if (!lock.packages[n] || names.has(n)) return;
+      names.add(n);
+      lock.packages[n].depends.forEach(add);
+    };
+    add("matplotlib");
+    const wheels = [...names].map((n) => lock.packages[n]?.file_name).filter(Boolean);
     files = ["pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json", ...wheels].map((f) => CDN + f);
   } catch {
     // the list only feeds the offline copy, so a miss here is harmless
@@ -268,6 +281,12 @@ function writeTree(root, files) {
 }
 
 const folderOf = (slot) => "/work/" + slot;
+
+function base64(bytes) {
+  let s = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
 
 // ---- operations -------------------------------------------------------------------------
 const ops = {
@@ -341,7 +360,10 @@ const ops = {
     const data = py.FS.readFile(folderOf(slot) + "/" + path);
     const head = data.subarray(0, max);
     const binary = head.subarray(0, 2000).includes(0);
-    return { text: binary ? "" : new TextDecoder().decode(head), bytes: data.length, truncated: data.length > max, binary };
+    // a chart comes back as a picture for the preview
+    const kind = /\.png$/i.test(path) ? "image/png" : /\.jpe?g$/i.test(path) ? "image/jpeg" : "";
+    const image = kind && data.length <= 8e6 ? `data:${kind};base64,${base64(data)}` : "";
+    return { text: binary ? "" : new TextDecoder().decode(head), bytes: data.length, truncated: data.length > max, binary, image };
   },
 };
 

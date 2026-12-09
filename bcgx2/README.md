@@ -1,25 +1,24 @@
 # Ninety
 
-Ninety is a practice room for a 90-minute data science test: probability and statistics, machine learning fundamentals, and three coding tasks in pandas and scikit-learn. It is a static site. Python runs in the browser, so there is no server and nothing to install.
+Ninety is a practice room for a 90-minute data science test with four coding questions in Python: exploratory analysis, querying and retrieval, cleaning and preprocessing, and a model. It follows the four skills on a December 2026 invite to the test. It is a static site. Python runs in the browser, so there is no server and nothing to install.
 
 It is a personal practice tool. It is not affiliated with or endorsed by CodeSignal, and none of the data, questions, or checks come from a real test.
 
 ## What is in it
 
-- **23 coding tasks** with realistic data files: joins and aggregations, leak-free preprocessing, and models that have to clear a metric bar. Each task has visible checks, hidden checks, three hints, and a reference solution.
-- **89 quiz questions** in 14 sets and 2 mocks, 39 of them in 7 harder sets of cases and multi-step questions: numeric answers to three decimals, single choice, and select all that apply. Every question has a worked explanation and a note on each option.
-- **2 mock tests**: 11 questions on a 90-minute clock. Quiz answers stay unmarked until the end. Submit on a coding task shows how many checks pass, hidden ones included, without the reasons.
-- **A coding-only run**: four linked coding questions on a 70-minute clock and no quiz, the shape that some candidates describe. It adds a short analysis question and a model that has to reach a recall bar while precision stays above a floor. The story, the data, and the wording are this site's own.
-- **A 12-lesson refresher** on the theory behind the quiz questions: probability, statistics, and machine learning fundamentals. Each lesson has worked examples, a few checks with the reasoning, and a Python snippet to run and change. Quiz feedback links back to the lesson that covers the question.
-- **A code recall drill** for the three coding tasks: 55 one-line cards on the imports, method names, and arguments that are easy to blank on. You type the missing piece. A round is 10 cards, a card you miss comes back before the round ends, and a line counts as known after two first tries in a row are right.
-- **An eight-session plan** that orders the tasks, sets, and mocks, and a library for free practice.
+- **42 coding tasks** with realistic data files, grouped by the four questions of the test: exact summaries and charts, joins and window-style queries in pandas, leak-free preprocessing, and models that have to clear a metric bar. Each task has visible checks, hidden checks, three hints, and a reference solution.
+- **3 mock tests**: four linked coding questions on one story, on a 90-minute clock. Submit shows how many checks pass, hidden ones included, without the reasons. The stories, the data, and the wording are this site's own.
+- **Charts.** Tasks that ask for a chart run matplotlib, and the file preview shows the saved picture.
+- **A code recall drill** for the four questions: 69 one-line cards on the imports, method names, and arguments that are easy to blank on. You type the missing piece. A round is 10 cards, a card you miss comes back before the round ends, and a line counts as known after two first tries in a row are right.
+- **A 4-lesson refresher** on the machine learning behind the model question: fit, trees and boosting, metrics and thresholds, and validation and leakage.
+- **A nine-session plan** that orders the tasks and mocks, a library for free practice, and a 6-page cheatsheet.
 
 ## How it works
 
-- **Python in the browser.** The site loads [Pyodide](https://pyodide.org) in a web worker (`py-worker.js`). One worker serves the whole visit, so pandas and scikit-learn load once and stay in memory while you move between tasks.
+- **Python in the browser.** The site loads [Pyodide](https://pyodide.org) in a web worker (`py-worker.js`). One worker serves the whole visit, so pandas and scikit-learn load once and stay in memory while you move between tasks. matplotlib loads on its first use and saves charts with the Agg backend.
 - **Cached after the first visit.** A service worker (`sw.js`) keeps the Python files in the browser's cache. Later visits start Python from the device, with no download.
 - **Fresh folder for every run.** Run, Test, and Submit copy the task's input files into an empty folder, run `solution.py` there, and then check the files it saved.
-- **Progress stays in the browser.** Answers, results, and code drafts are saved in `localStorage` as you go. Settings has a backup file for moving to another browser.
+- **Progress stays in the browser.** Results and code drafts are saved in `localStorage` as you go. Settings has a backup file for moving to another browser. Progress saved before the four-question layout moves over once, on the first visit after the update (`migrate()` in `src/store.js`).
 
 ## Folder map
 
@@ -30,21 +29,21 @@ It is a personal practice tool. It is not affiliated with or endorsed by CodeSig
 | `py-worker.js` | The Python runtime worker |
 | `py/ninety_check.py` | The check library that grades task output |
 | `sw.js` | The service worker |
-| `content/bank.json` | Questions, lessons, code recall cards, plan, and task descriptions |
+| `content/bank.json` | Modules, mocks, plan, lessons, code recall cards, and task descriptions |
 | `content/ex/*.json` | Input files and hidden check data for each task |
 | `dev/` | Content sources and build scripts |
 | `fonts/` | IBM Plex and Latin Modern, with their licenses |
 
 ## Change the content
 
-The tasks, questions, and lessons are written in Python under `dev/`. The build runs every reference solution, compares it with an independent second implementation, runs a set of known-wrong solutions to make sure the checks catch them, and then writes `content/`.
+The tasks and lessons are written in Python under `dev/`. The build runs every reference solution, compares it with an independent second implementation, runs a set of known-wrong solutions to make sure the checks catch them, and then writes `content/`. The querying tasks in `dev/ex_query.py` use an SQL query run in SQLite as their second implementation. The analysis and querying tasks share one table check, in `dev/tabletask.py`, which records the checks that catch each wrong solution and stops the build if one passes.
 
-The refresher lessons are in `dev/course.py`. The build recomputes the results in the worked examples and the answer to every check, runs every snippet, and confirms that each quiz question points at a lesson.
+The refresher lessons are in `dev/course.py`. The build recomputes the results in the worked examples and the answer to every check, and runs every snippet.
 
 The code recall cards are in `dev/recall.py`. In a card's code, `{{answer}}` marks a gap, and `{{answer|other}}` lists every spelling that is accepted. The build runs each card with its answers filled in and checks the result, runs every accepted alternative the same way, and confirms that the wrong answers listed for a card fail. The page itself judges an answer by comparing text, so it needs no Python.
 
 ```
-pip install pandas numpy scikit-learn latex2mathml
+pip install pandas numpy scikit-learn scipy matplotlib latex2mathml
 python3 dev/build.py
 ```
 

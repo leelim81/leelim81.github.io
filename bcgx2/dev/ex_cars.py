@@ -438,7 +438,7 @@ def oracle_ord(inputs):
 
 def exercises():
     return [
-        dict(id="cars-onehot", module=4, title="Impute, flag, and one-hot encode", story="Cars", minutes=12,
+        dict(id="cars-onehot", module=3, title="Impute, flag, and one-hot encode", story="Cars", minutes=12,
              inputs=_cars(52001, missing=True, coupe=True), outputs=["processed_train.csv", "processed_test.csv"], hidden={},
              expect=["processed_train.csv", "processed_test.csv"], align=None,
              desc=ONEHOT_DESC, starter="import pandas as pd\n\n", solution=ONEHOT_SOLUTION, grader=ONEHOT_GRADER,
@@ -446,7 +446,7 @@ def exercises():
                     "The median and the most frequent fuel both come from train. Apply the same two values to test.",
                     "OneHotEncoder(handle_unknown='ignore', sparse_output=False) fitted on train gives zeros for unseen levels. In pandas, use get_dummies on both sets and reindex test to train's columns with fill_value=0."],
              variants=ONEHOT_VARIANTS, oracle=oracle_onehot),
-        dict(id="cars-bins", module=4, title="Cap outliers, log, and bin", story="Cars", minutes=12,
+        dict(id="cars-bins", module=3, title="Cap outliers, log, and bin", story="Cars", minutes=12,
              inputs=_cars(52002), outputs=["processed_train.csv", "processed_test.csv"], hidden={},
              expect=["processed_train.csv", "processed_test.csv"], align=None,
              desc=BINS_DESC, starter="import numpy as np\nimport pandas as pd\n\n", solution=BINS_SOLUTION, grader=BINS_GRADER,
@@ -454,7 +454,7 @@ def exercises():
                     "train['engine_cc'].quantile([0.25, 0.75]) gives Q1 and Q3. clip(lo, hi) caps both sets.",
                     "pd.qcut(train['power_hp'], 4, retbins=True) returns the edges. Set the first to -inf and the last to inf, then use pd.cut(..., bins=edges, labels=False) on both sets."],
              variants=BINS_VARIANTS, oracle=oracle_bins),
-        dict(id="cars-scale", module=4, title="Ordinal order, min-max, and z-scores", story="Cars", minutes=12,
+        dict(id="cars-scale", module=3, title="Ordinal order, min-max, and z-scores", story="Cars", minutes=12,
              inputs=_cars(52003, stretch=True), outputs=["processed_train.csv", "processed_test.csv"], hidden={},
              expect=["processed_train.csv", "processed_test.csv"], align=None,
              desc=ORD_DESC, starter="import pandas as pd\n\n", solution=ORD_SOLUTION, grader=ORD_GRADER,

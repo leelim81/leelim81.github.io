@@ -1,5 +1,4 @@
 // The page header, the Python status chip, and the theme.
-import { missCount } from "./content.js";
 import { add, clear, h, icon } from "./dom.js";
 import { offlineState, onOffline } from "./offline.js";
 import { onRuntime, rt, stopRuntime } from "./runtime.js";
@@ -106,13 +105,12 @@ export function renderHeader(el) {
   chip?.destroy();
   chip = runtimeChip();
   const here = location.hash || "#/";
-  const link = (href, text, extra) => h("a", { href, class: "nav-link", "aria-current": here === href || (href !== "#/" && here.startsWith(href + "/")) ? "page" : null }, text, extra);
-  const misses = missCount();
+  const link = (href, text) => h("a", { href, class: "nav-link", "aria-current": here === href || (href !== "#/" && here.startsWith(href + "/")) ? "page" : null }, text);
   clear(el);
   add(
     el,
     h("a", { class: "brand", href: "#/", "aria-label": "Ninety, home" }, h("span", { class: "brand-mark" }, "Ninety")),
-    h("nav", { class: "nav", "aria-label": "Main" }, link("#/", "Plan"), link("#/learn", "Refresher"), link("#/library", "Library"), link("#/review", "Review", misses ? h("span", { class: "nav-count" }, misses) : null), link("#/settings", "Settings")),
+    h("nav", { class: "nav", "aria-label": "Main" }, link("#/", "Plan"), link("#/learn", "Refresher"), link("#/library", "Library"), link("#/settings", "Settings")),
     h("div", { class: "top-end" }, chip.el, themeButton()),
   );
 }

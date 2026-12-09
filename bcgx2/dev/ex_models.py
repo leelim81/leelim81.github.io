@@ -344,7 +344,7 @@ def exercises():
     fraud_inputs, fraud_hidden = make_fraud()
     cv_inputs = make_cv()
     return [
-        dict(id="fraud-precision", module=5, title="Clear a precision bar", story="Fraud", minutes=20,
+        dict(id="fraud-precision", module=4, title="Clear a precision bar", story="Fraud", minutes=20,
              inputs=fraud_inputs, outputs=["predictions.csv"], hidden=fraud_hidden, expect=[], align=None,
              desc=FRAUD_DESC, starter="import pandas as pd\n\n", solution=FRAUD_SOLUTION, grader=FRAUD_GRADER,
              hints=["Get a valid predictions.csv from a default model first. Then look at precision and recall on val.csv.",
@@ -352,7 +352,7 @@ def exercises():
                     "Scan thresholds from 0.5 to 0.9 on val.csv. Keep the lowest one whose precision clears the bar with a few points of margin, then apply it to test."],
              variants=FRAUD_VARIANTS, oracle=None,
              notes="A random forest with 200 trees takes about 10 seconds in the browser. Start with fewer trees while you iterate."),
-        dict(id="cv-report", module=5, title="Report cross-validation scores", story="Churn", minutes=15,
+        dict(id="cv-report", module=4, title="Report cross-validation scores", story="Churn", minutes=15,
              inputs=cv_inputs, outputs=["cv_report.csv", "best_model.txt"], hidden={"train.csv": cv_inputs["train.csv"]}, expect=[], align=None,
              desc=CV_DESC, starter="import pandas as pd\n\n", solution=CV_SOLUTION, grader=CV_GRADER,
              hints=["cross_val_score(model, X, y, cv=cv, scoring='roc_auc') returns the five fold scores as a NumPy array.",

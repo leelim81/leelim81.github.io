@@ -885,7 +885,7 @@ MODEL_VARIANTS = [
 
 MODEL_NOTES = ("<p>The threshold is chosen on the validation set, never on the test set, and it aims a few points above the precision bar. "
                "With about 400 couriers marked as Priority, precision moves by 2 to 3 points from one sample to the next, so a threshold "
-               "that only just clears the bar on validation can miss it on test.</p>"
+               "that clears the bar on validation by a hair can miss it on test.</p>"
                "<p>class_weight='balanced' is a second lever: it raises recall at the default threshold. Measure precision and recall on the "
                "validation set either way.</p>"
                "<p>Two habits for the real platform. Reports of this question type mention a limit of a few seconds for each run, so a model "
@@ -897,7 +897,7 @@ def exercises():
     analyze_inputs = make_analyze()
     model_inputs, model_hidden = make_model()
     return [
-        dict(id="m3-analyze", module=3, title="Summarize the delivery data", story="Couriers", minutes=10,
+        dict(id="m3-analyze", module=1, title="Summarize the delivery data", story="Couriers", minutes=15,
              inputs=analyze_inputs, outputs=["analysis_results.csv"], hidden={"known.json": json.dumps(analyze_known(analyze_inputs))},
              expect=["analysis_results.csv"], align="insight_type",
              desc=ANALYZE_DESC, starter="import pandas as pd\n\n", solution=ANALYZE_SOLUTION, grader=ANALYZE_GRADER,
@@ -905,14 +905,14 @@ def exercises():
                     "A share is the mean of a true-or-false column, times 100. For the busiest courier, keep the Delivered rows, count them per courier_id, and take the largest count.",
                     "Collect the four numbers in a dict, then build the table with pd.DataFrame({'insight_type': list(results), 'value': list(results.values())}). Round value to 2 decimals and save with index=False."],
              variants=ANALYZE_VARIANTS, oracle=oracle_analyze, oracle_decimals={"value": 2}),
-        dict(id="m3-collect", module=3, title="Collect the courier data", story="Couriers", minutes=22,
+        dict(id="m3-collect", module=2, title="Collect the courier data", story="Couriers", minutes=22,
              inputs=make_collect(), outputs=["collected.csv"], hidden={}, expect=["collected.csv"], align="courier_id",
              desc=COLLECT_DESC, starter="import pandas as pd\n\n", solution=COLLECT_SOLUTION, grader=COLLECT_GRADER,
              hints=["Stack the four delivery files first. Then build one table with a row per courier and the three counts, and left-join it and vehicles.csv onto couriers.csv.",
                     "For the kudos, add the three kudos columns in each delivery, then sum per courier. For the declined count, sum a true-or-false column that marks the status Declined by the courier.",
                     "Today is pd.Timestamp('2024-06-30'). days_since_service is (today - last_service_date).dt.days, and experience is 2024 minus started_year. Fill the three counts with 0 and cast them to int."],
              variants=COLLECT_VARIANTS, oracle=oracle_collect),
-        dict(id="m3-process", module=4, title="Process the courier table", story="Couriers", minutes=15,
+        dict(id="m3-process", module=3, title="Process the courier table", story="Couriers", minutes=18,
              inputs=make_process(), outputs=["processed_train.csv", "processed_test.csv"], hidden={},
              expect=["processed_train.csv", "processed_test.csv"], align=None,
              desc=PROCESS_DESC, starter="import pandas as pd\n\n", solution=PROCESS_SOLUTION, grader=PROCESS_GRADER,
@@ -920,7 +920,7 @@ def exercises():
                     "OrdinalEncoder(handle_unknown='use_encoded_value', unknown_value=-1) fitted on train gives -1 for a value it never saw. In pandas, map a dict built from train, then fillna(-1).",
                     "Cast age and the codes to int before you save. StandardScaler divides by the population standard deviation, which is .std(ddof=0) in pandas."],
              variants=PROCESS_VARIANTS, oracle=oracle_process, oracle_decimals={"tips_total": 5}),
-        dict(id="m3-model", module=5, title="Predict the Priority tier", story="Couriers", minutes=23,
+        dict(id="m3-model", module=4, title="Predict the Priority tier", story="Couriers", minutes=30,
              inputs=model_inputs, outputs=["predictions.csv"], hidden=model_hidden, expect=[], align=None,
              desc=MODEL_DESC, starter="import pandas as pd\n\n", solution=MODEL_SOLUTION, grader=MODEL_GRADER,
              hints=["Save a valid predictions.csv from a quick model first. Then measure precision and recall on val.csv.",

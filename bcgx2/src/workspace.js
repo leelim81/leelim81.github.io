@@ -177,11 +177,13 @@ export function workspace({ ex, key, mode, progress, onProgress, onSubmit, headi
     setPane("code");
     let text = "";
     let note = "";
+    let image = "";
     try {
       if (kind === "input") text = data ? data.inputs[f.path] : (await payload(ex.id)).inputs[f.path];
       else {
         const res = await readOutput(slot, f.path);
-        if (res.binary) note = "This is a binary file, so there is no preview.";
+        if (res.image) image = res.image;
+        else if (res.binary) note = "This is a binary file, so there is no preview.";
         else {
           text = res.text;
           if (res.truncated) note = `Showing the first ${bytes(res.text.length)} of ${bytes(res.bytes)}.`;
@@ -192,6 +194,10 @@ export function workspace({ ex, key, mode, progress, onProgress, onSubmit, headi
     }
     if (preview?.path !== f.path) return;
     clear(previewHost);
+    if (image) {
+      add(previewHost, h("p", { class: "pv-note muted" }, `Chart, ${bytes(f.bytes)}.`), h("div", { class: "pv-image" }, h("img", { src: image, alt: `The chart in ${f.path}` })));
+      return;
+    }
     if (note && !text) {
       previewHost.append(h("p", { class: "pv-note muted" }, note));
       return;
