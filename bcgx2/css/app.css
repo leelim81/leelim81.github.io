@@ -255,6 +255,9 @@ a.it-row:hover, .it-check:hover { background: var(--paper); color: var(--ink); }
 .prose p { margin: 0 0 0.8em; }
 .prose h3 { font: 600 15.5px/1.3 var(--sans); margin: 1.5em 0 0.45em; }
 .prose code { background: var(--desk); padding: 1px 5px; border-radius: 3px; white-space: nowrap; }
+/* in the refresher, a long line of code wraps instead of pushing a phone screen sideways */
+.lesson .prose :is(p, li) > code, .lesson .opt-text code { white-space: normal; overflow-wrap: anywhere; }
+.lesson .keys li { overflow-wrap: anywhere; }
 .prose ul, .prose ol { padding-left: 20px; margin: 0 0 0.9em; }
 .prose li { margin-bottom: 0.4em; }
 .prose table { width: 100%; border-collapse: collapse; margin: 0.4em 0 1em; font-size: 14.5px; }
@@ -270,7 +273,7 @@ a.it-row:hover, .it-check:hover { background: var(--paper); color: var(--ink); }
 .hints { padding-left: 22px; }
 .hints li { margin-bottom: 0.7em; padding-left: 4px; }
 pre.code { margin: 0 0 16px; padding: 12px 14px; overflow: auto; background: var(--desk); border: 1px solid var(--rule); border-radius: 4px; font: 13.5px/1.6 var(--mono); tab-size: 4; }
-pre.code code { font-size: inherit; }
+pre.code code { font-size: inherit; white-space: pre; padding: 0; background: none; }
 .tok-keyword { color: var(--tok-kw); }
 .tok-string, .tok-string2 { color: var(--tok-str); }
 .tok-number, .tok-bool, .tok-atom { color: var(--tok-num); }

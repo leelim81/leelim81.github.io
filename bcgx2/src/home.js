@@ -194,7 +194,7 @@ function build() {
           null,
           h("h2", { class: "h-note" }, "Refresher"),
           !course.done
-            ? h("p", null, `${course.total} short lessons on the machine learning behind question 4: fit, model choice, metrics, and leakage. `, h("a", { href: "#/learn" }, "Open the refresher"), ".")
+            ? h("p", null, `${course.total} short lessons across the four questions: exact summaries, files and joins, cleaning without leakage, and models that clear their bar. `, h("a", { href: "#/learn" }, "Open the refresher"), ".")
             : course.next
               ? h("p", null, `${course.done} of ${course.total} lessons done. `, h("a", { href: `#/learn/${course.next.id}` }, `Next: ${course.next.title}`), ".")
               : h("p", null, `All ${course.total} lessons done. `, h("a", { href: "#/learn" }, "Reread one"), "."),

@@ -13,7 +13,7 @@ export function row({ href, state, title, meta, detail, locked }) {
 export function libraryView(root) {
   const st = S();
   const prog = moduleProgress();
-  const page = h("div", { class: "library" }, h("h1", { class: "display" }, "Library"), h("p", { class: "hero-sub" }, "Every task, grouped by the four questions of the test. Use it to repeat anything outside the plan. Short one-pattern tasks are in ", h("a", { href: "#/drills" }, "Drills"), ", the lines the tasks lean on are in ", h("a", { href: "#/learn/recall" }, "code recall"), ", and the machine learning behind question 4 is in the ", h("a", { href: "#/learn" }, "refresher"), "."), ninetyBar({ progress: prog }));
+  const page = h("div", { class: "library" }, h("h1", { class: "display" }, "Library"), h("p", { class: "hero-sub" }, "Every task, grouped by the four questions of the test. Use it to repeat anything outside the plan. Short one-pattern tasks are in ", h("a", { href: "#/drills" }, "Drills"), ", the lines the tasks lean on are in ", h("a", { href: "#/learn/recall" }, "code recall"), ", and short lessons for each question are in the ", h("a", { href: "#/learn" }, "refresher"), "."), ninetyBar({ progress: prog }));
 
   for (const m of B().modules) {
     const list = h("ul", { class: "items" });
