@@ -2,7 +2,8 @@
 import { BUILD } from "./build.js";
 import { pythonLoaded } from "./offline.js";
 
-export const rt = { state: "idle", text: "", detail: "", step: 0, versions: null, ms: 0, sw: false };
+// gen counts Python restarts: a new worker has empty folders and kernels, so the notebook sets its folder up again.
+export const rt = { state: "idle", text: "", detail: "", step: 0, versions: null, ms: 0, sw: false, gen: 0 };
 
 const listeners = new Set();
 const pending = new Map();
@@ -33,6 +34,7 @@ export function startRuntime() {
   prepared = new Set();
   set({ state: "loading", text: "Starting Python", step: 0 });
   worker = new Worker(new URL(`py-worker.js?v=${BUILD}`, document.baseURI), { type: "module" });
+  rt.gen++;
   const mine = worker;
   worker.onmessage = (ev) => {
     if (worker !== mine) return;
@@ -44,7 +46,7 @@ export function startRuntime() {
       if (m.ok) p.resolve(m.data);
       else p.reject(Object.assign(new Error(m.error), { fatal: m.fatal }));
       if (m.fatal) restart("Python ran out of memory and restarted.");
-    } else if (m.type === "out" || m.type === "started" || m.type === "checking" || m.type === "waiting") {
+    } else if (m.type === "out" || m.type === "display" || m.type === "started" || m.type === "checking" || m.type === "waiting") {
       sinks.get(m.run)?.(m);
     } else if (m.type === "status") {
       set({ state: m.state, text: m.text, detail: m.detail || "", step: m.step || rt.step, versions: m.versions || rt.versions, ms: m.ms || rt.ms });
@@ -119,6 +121,17 @@ export async function consoleLine({ slot, src, onEvent }) {
 }
 
 export const readOutput = (slot, path) => call("read", { slot, path });
+
+// Any worker operation, with its output events (out, display, started, waiting) sent to onEvent.
+export async function op(name, args = {}, onEvent) {
+  const run = ++runSeq;
+  if (onEvent) sinks.set(run, onEvent);
+  try {
+    return await call(name, { ...args, run });
+  } finally {
+    sinks.delete(run);
+  }
+}
 
 // ---- service worker -----------------------------------------------------------------------
 // The service worker serves the site and Python from this device. It saves files as they pass through it,

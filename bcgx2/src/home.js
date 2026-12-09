@@ -61,7 +61,7 @@ function nextCard(up, sessions) {
       { class: "next" },
       h("p", { class: "next-where" }, "The plan is done"),
       h("h2", { class: "next-title" }, "Every session is ticked off"),
-      h("p", { class: "next-meta" }, "Run the drills, redo any task from a blank file, or take a mock again."),
+      h("p", { class: "next-meta" }, "Run the drills, redo any task from a blank notebook, or take a mock again."),
       h("a", { class: "btn btn-go", href: "#/library" }, "Open the library"),
     );
   }

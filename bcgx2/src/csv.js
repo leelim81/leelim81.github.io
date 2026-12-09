@@ -14,8 +14,8 @@ function sniff(text) {
   return best;
 }
 
-export function parseCSV(text, keep = 100) {
-  const delim = sniff(text);
+export function parseCSV(text, keep = 100, force = "") {
+  const delim = force || sniff(text);
   const rows = [];
   let total = 0;
   let row = [];

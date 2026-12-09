@@ -6,10 +6,11 @@ It is a personal practice tool. It is not affiliated with or endorsed by CodeSig
 
 ## What is in it
 
-- **42 coding tasks** with realistic data files, grouped by the four questions of the test: exact summaries and charts, joins and window-style queries in pandas, leak-free preprocessing, and models that have to clear a metric bar. Each task has visible checks, hidden checks, three hints, and a reference solution.
+- **42 coding tasks** with realistic data files, grouped by the four questions of the test: exact summaries and charts, joins and window-style queries in pandas, leak-free preprocessing, and models that have to clear a metric bar. Each task has sample tests, scored tests, three hints, and a reference solution.
 - **26 drills** for the four questions: short tasks of 3 to 6 minutes that each practice one pattern, such as a left join that keeps the zeros, one-hot encoding with train's levels, or the lowest threshold that clears a precision bar. They have the same checks as a full task and sit on their own page, outside the plan and the module targets.
-- **3 mock tests**: four linked coding questions on one story, on a 90-minute clock. Submit shows how many checks pass, hidden ones included, without the reasons. The stories, the data, and the wording are this site's own.
-- **Charts.** Tasks that ask for a chart run matplotlib, and the file preview shows the saved picture.
+- **A workspace laid out like the assessment platform.** The question sits on the left. On the right is a JupyterLab-style notebook (`playground.ipynb`) with a file browser, menus, and a status bar. Below it are the Unit Tests, Results, and Terminal tabs. The score, the clock, and Submit sit at the bottom. Run Tests runs the sample tests (Structured, or raw unittest output In Terminal). Submit runs every test, records a score out of 300, and keeps your best submission. The panels resize and collapse.
+- **3 mock tests**: four linked coding questions on one story, on a 90-minute clock, scored by your best submission on each question. The stories, the data, and the wording are this site's own.
+- **Charts.** matplotlib draws inline in the notebook, and a saved chart opens from the file browser.
 - **Code recall** for the four questions: 69 one-line cards on the imports, method names, and arguments that are easy to blank on. You type the missing piece. A round is 10 cards, a card you miss comes back before the round ends, and a line counts as known after two first tries in a row are right.
 - **A 4-lesson refresher** on the machine learning behind the model question: fit, trees and boosting, metrics and thresholds, and validation and leakage.
 - **A nine-session plan** that orders the tasks and mocks, a library for free practice, and a 6-page cheatsheet.
@@ -18,8 +19,8 @@ It is a personal practice tool. It is not affiliated with or endorsed by CodeSig
 
 - **Python in the browser.** The site loads [Pyodide](https://pyodide.org) in a web worker (`py-worker.js`). One worker serves the whole visit, so pandas and scikit-learn load once and stay in memory while you move between tasks. matplotlib loads on its first use and saves charts with the Agg backend.
 - **Cached after the first visit.** A service worker (`sw.js`) keeps the Python files in the browser's cache. Later visits start Python from the device, with no download.
-- **Fresh folder for every run.** Run, Test, and Submit copy the task's input files into an empty folder, run `solution.py` there, and then check the files it saved.
-- **Progress stays in the browser.** Results and code drafts are saved in `localStorage` as you go. Settings has a backup file for moving to another browser. Progress saved before the four-question layout moves over once, on the first visit after the update (`migrate()` in `src/store.js`).
+- **A folder and a kernel for each question.** Each question has a folder that lasts for the visit: the task's data, `tests/` with the sample tests, `main.sh`, and the notebook. Cells run in a kernel that keeps its names between cells (`src/notebook.js`, and `_ninety_cell` in `py-worker.js`). The terminal runs common shell commands, Python, and pip against the same folder (`src/terminal.js`, `_ninety_shell`). The tests read the files in the folder: they do not run the notebook. Interrupting a running cell restarts Python, because the page can't stop a running worker in any other way.
+- **Progress stays in the browser.** Results and notebooks are saved in `localStorage` as you go, in the notebook file format. Settings has a backup file for moving to another browser. Progress saved before the four-question layout moves over once, on the first visit after the update (`migrate()` in `src/store.js`).
 
 ## Folder map
 
