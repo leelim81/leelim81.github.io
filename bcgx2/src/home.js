@@ -107,7 +107,7 @@ function practiceDays(st) {
 
 const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
 
-// The three mocks, with a result once each is taken.
+// The mocks, with a result once each is taken.
 function mockNotes(st) {
   return h(
     "section",
@@ -189,6 +189,15 @@ function build() {
         h("section", null, h("h2", { class: "h-note" }, "Today"), h("p", null, todayText)),
         h("section", null, h("h2", { class: "h-note" }, "Practice days"), h("ol", { class: "pds" }, pd.dots), h("p", null, pd.count ? `${plural(pd.count, "day")} so far.` + (run >= 2 ? ` ${run} in a row.` : "") : "Your first one starts with the next task.")),
         mockNotes(st),
+        h(
+          "section",
+          null,
+          h("h2", { class: "h-note" }, "On the day"),
+          h("p", null, "From the invite: one sitting of 90 minutes, Python only, and one attempt. Camera, microphone, and screen share stay on, on a single screen, after a photo ID check."),
+          h("p", null, "One extra browser tab is allowed, for syntax reference only. No AI tools, no phone, and no searching for answers. Scratch paper is fine."),
+          h("p", null, "Candidates report that Run checks part of an answer and Submit checks all of it, and that only submitted work is scored. Submit each question before you move on."),
+          h("p", null, "The invite says the test was updated. Mocks 1 to 3 follow the question set that candidates described. ", h("a", { href: "#/mock/m4" }, "Mock 4"), " and the newer ", h("a", { href: "#/drills" }, "drills"), " cover the rest of each skill."),
+        ),
         h(
           "section",
           null,
