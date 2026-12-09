@@ -11,9 +11,28 @@ import { deedsOf } from './profile.js';
 import { speakerOf, chapterCard, choiceCard, teaserCard, showLantern, annalsScreen } from './storyui.js';
 const HULAO = REG.wei_01_hulao;
 const PUYANG = REG.wei_02_puyang;
-import { TROOPS, advantageText, LINES } from './troops.js';
+const WANCHENG = REG.wei_03_wancheng;
+const XIAPI = REG.wei_04_xiapi;
+const GUANDU = REG.wei_05_guandu;
+const CHIBI = REG.wei_06_chibi;
+// One lose objective as the Objectives panel says it ("Defeat if: ..."); a scenario can word it itself with `short`.
+function loseLine(o) {
+  if (o.short) return o.short;
+  switch (o.type) {
+    case 'deadline': return `week ${o.week} ends`;
+    case 'lose_city': return `${CITY[o.city].name} falls`;
+    case 'lose_all': return `${(o.cities || []).map((c) => CITY[c].name).join(', ').replace(/, ([^,]*)$/, ' and $1')} have all fallen`;
+    case 'captured': return `${GEN[o.officer].name} is captured`;
+    case 'hungry': return `the army goes ${o.weeks || 1} week${(o.weeks || 1) > 1 ? 's' : ''} in a row without grain`;
+    default: return o.text || o.type;
+  }
+}
+import { TROOPS, advantageText, LINES, genStats, isAwake, AWAKE_LV } from './troops.js';
 import { FORMATIONS, FORM_IDS, FORM_FX, formAdvantage, scoutAccuracy, scoutReport, historyDepth } from './formations.js';
-import { portrait, prewarm } from './portraits.js';
+import { portrait, prewarm, clearPortraits } from './portraits.js';
+import { setAwakeResolver } from './models.js';
+import { awakeTitle, awakeLine } from './awaken.js';
+import { artName } from './arts.js';
 import { affairLine, inviteLine } from './affairs.js';
 import { repTitle, captiveLine, warnLine, oddsWord, lordLine, desertLine, betrayLine, battleMood, intercedeLine, afterPleaLine, counselLine } from './court.js';
 import { natureOf, closeTo, bondWord } from './persona.js';
@@ -37,11 +56,11 @@ const CHAPTERS = [
   { id: 'wei', name: 'Path of Wei', zh: '魏', color: '#2f6fd6', chapters: [
     { title: 'The Coalition at Hulao Gate', zh: '虎牢關', year: 190, scenario: HULAO },
     { title: 'Flames of Puyang', zh: '濮陽之戰', year: 194, scenario: PUYANG, after: 'wei_01_hulao' },
-    { title: 'Night Raid at Wancheng', zh: '宛城之戰', year: 197 },
-    { title: 'Siege of Xiapi', zh: '下邳之戰', year: 198 },
-    { title: 'Battle of Guandu', zh: '官渡之戰', year: 200 },
-    { title: 'Battle of Chibi', zh: '赤壁之戰', year: 208 },
-    { title: 'Battle of Hefei', zh: '合肥之戰', year: 215 },
+    { title: 'Night Raid at Wancheng', zh: '宛城之戰', year: 197, scenario: WANCHENG, after: 'wei_02_puyang' },
+    { title: 'The Flood of Xiapi', zh: '下邳之戰', year: 198, scenario: XIAPI, after: 'wei_03_wancheng' },
+    { title: 'Battle of Guandu', zh: '官渡之戰', year: 200, scenario: GUANDU, after: 'wei_04_xiapi' },
+    { title: 'Battle of Chibi', zh: '赤壁之戰', year: 208, scenario: CHIBI, after: 'wei_05_guandu' },
+    { title: 'Tong Pass', zh: '潼關之戰', year: 211 },
     { title: 'Battle of Fan Castle', zh: '樊城之戰', year: 219 },
   ] },
   { id: 'shu', name: 'Path of Shu', zh: '蜀', color: '#2fa84f', chapters: [
@@ -85,8 +104,13 @@ export class App {
     this.tutorialOn = true;
     this.events = new EventSystem(this);
     this.tutorial = new Tutorial(this);
+    // the engine stepped the graphics down because the card was failing (js/engine.js stepDown)
+    window.addEventListener('rtk:quality', (e) => this.toast(`Graphics set to <b>${e.detail.name}</b>: ${e.detail.why} at the higher setting. Settings can change it.`));
     map.onPick = (o) => this.onPick(o);
     battle.signal = (name) => this.tutorial.signal(name);
+    // 行軍 Manual is handed over at the first battle of chapter 2, with a lesson that plays once (js/battle.js teachManual)
+    battle.guide = (steps, done) => this.tutorial.guide(steps, done);
+    battle.onManualTaught = () => { try { localStorage.setItem('rtk.manualTaught', '1'); } catch (e) { /* private mode */ } if (game.s) game.s.flags.manual_taught = true; };
     battle.lookup = (id) => GEN[id];
     battle.lookupState = (id) => game.st(id);
     game.hooks.aiEncounter = (e) => {
@@ -99,6 +123,15 @@ export class App {
       if (t.matched) this.queue(t.present);
     });
     game.on('burn', (c) => this.map.setBurning(c, true));
+    game.on('flood', (c, on) => this.map.setFlooded(c, on));
+    game.on('look', () => { clearPortraits(); this.refreshSheet(); this.updateHud(true); }); // a changed face is painted again
+    // 覺醒: whether an officer is awakened is read from the level he has reached in this campaign
+    setAwakeResolver((g) => isAwake(g, game.s?.gens?.[g.id]));
+    game.on('awaken', (id, lv0) => {
+      this.map?.refreshToken?.(id);
+      if (game.st(id)?.faction === game.s.player) this.queue(() => this.awakening(id, lv0));
+      else this.feed(`${GEN[id].name} has awakened: ${awakeTitle(GEN[id]).name}.`, game.st(id)?.faction);
+    });
     game.on('flag', () => this.map.refreshLocks()); // story flags can open locked roads
     game.on('roster', () => { this.refreshSheet(); this.updateHud(true); });
     game.on('log', (m, cls, f) => this.feed(m, f));
@@ -110,6 +143,12 @@ export class App {
       if (game.s.burning?.[c] && nw === game.s.player) { delete game.s.burning[c]; this.map.setBurning(c, false); }
       this.refreshSheet();
       const t = this.events.trigger('capture', { city: c, from: old, to: nw });
+      if (t.matched) this.queue(t.present);
+    });
+    // a player officer ends a march in a city: { city, att: officer, player: true } (Cao Cao halts at Gourd Gorge)
+    game.on('stand', (g, c) => {
+      if (game.s.gens[g]?.faction !== game.s.player) return;
+      const t = this.events.trigger('stand', { city: c, att: g, player: true });
       if (t.matched) this.queue(t.present);
     });
     game.on('fall', (f) => {
@@ -133,7 +172,13 @@ export class App {
     game.on('econ', (ec) => {
       const p = game.s.player;
       this.feed(`Taxes +${ec.gold} gold. Harvest ${ec.food}, the soldiers ate ${ec.upkeep}: food ${ec.net >= 0 ? '+' : '−'}${Math.abs(ec.net)}.`, p);
-      if (ec.hungry) { Audio.sfx('cancel'); this.toast('<b style="color:#ff8a6a">The granaries are empty!</b> No replacements arrive and soldiers are deserting. Buy grain, build farms or take farmland.', 6000); }
+      if (ec.hungry) {
+        Audio.sfx('cancel');
+        // a chapter that is lost to hunger (objective type `hungry`) says how many weeks are left
+        const hw = C.scenario?.objectives?.lose?.find((o) => o.type === 'hungry')?.weeks;
+        const left = hw ? hw - (game.s.hungry || 0) : 0;
+        this.toast(`<b style="color:#ff8a6a">The granaries are empty!</b> No replacements arrive and soldiers are deserting.${left > 0 ? ` <b>${left} more week${left > 1 ? 's' : ''} of this and the army breaks.</b>` : ''} Buy grain, build farms or take farmland.`, 6000);
+      }
       else if (ec.net < 0 && game.s.food + ec.net * 2 < 0) this.toast(`<b style="color:#ffc46a">Food is running low</b>: about ${Math.max(1, Math.ceil(game.s.food / -ec.net))} week${game.s.food / -ec.net > 1 ? 's' : ''} left. Armies on the march eat twice as much.`, 5000);
       this.updateHud(true);
     });
@@ -185,8 +230,9 @@ export class App {
     // a toast would sit over an open panel's title or names: hold it until the panel and the events behind it are done
     if (this.modalDepth > 0) { (this.toastQ ||= []).push([html, ms]); if (this.toastQ.length > 3) this.toastQ.shift(); return; }
     const t = el('div', 'toast', html);
+    t._note = [html, ms];
     this.toasts.appendChild(t);
-    setTimeout(() => { t.style.transition = 'opacity .5s'; t.style.opacity = 0; }, ms);
+    setTimeout(() => { t._note = null; t.style.transition = 'opacity .5s'; t.style.opacity = 0; }, ms);
     setTimeout(() => t.remove(), ms + 600);
     while (this.toasts.children.length > 3) this.toasts.firstChild.remove();
   }
@@ -205,6 +251,9 @@ export class App {
     wrap.appendChild(m);
     this.layer.appendChild(wrap);
     this.modalDepth++;
+    // notes already on screen would sit over the panel: take them down, and show them again once it is closed
+    for (const t of [...this.toasts.children]) { if (t._note) (this.toastQ ||= []).push(t._note); t.remove(); }
+    if (this.toastQ?.length > 3) this.toastQ.splice(0, this.toastQ.length - 3);
     Audio.sfx('open');
     if (opts.dismiss) wrap.addEventListener('click', (e) => { if (e.target === wrap) { Audio.sfx('close'); close(); } });
     // the panel plays its exit before it goes; the game state moves on at once
@@ -280,6 +329,14 @@ export class App {
           <span class="n">${i + 1}</span><span class="zh">${esc(c.zh)}</span><b>${esc(c.title)}</b><small>${c.year} AD${note(c)}</small></button>`).join('')}</div></div>`).join('')}</div>
       <div class="row"><button class="btn ghost back">Back</button><button class="btn annals-btn"><span class="zh">史</span>The Annals</button></div>`);
     this.layer.appendChild(m);
+    // each path's row starts scrolled so the chapter to play next (the first open one not yet cleared) is in view:
+    // with five Wei chapters the newest one sits past the right edge of a landscape phone
+    m.querySelectorAll('.chs').forEach((row) => {
+      const open = [...row.querySelectorAll('.chc.open')];
+      const next = open.find((b) => !/Cleared/.test(b.textContent)) || open[open.length - 1];
+      const over = next ? next.getBoundingClientRect().right - row.getBoundingClientRect().right : 0;
+      if (over > 0) row.scrollLeft += over + 8;
+    });
     m.querySelector('.back').addEventListener('click', () => { Audio.sfx('cancel'); this.title(); });
     m.querySelector('.annals-btn').addEventListener('click', () => { Audio.sfx('open'); annalsScreen(this, ch, () => this.chapterSelect()); });
     m.querySelectorAll('.chc.open').forEach((b) => b.addEventListener('click', () => {
@@ -319,6 +376,7 @@ export class App {
     this.map.loadContent();
     this.map.refreshOwners();
     this.map.clearTokens();
+    clearPortraits(); // a chapter may give an officer another look than the last one did
     prewarm(game.gensOf(sc.player).map((id) => GEN[id]));
     this.enterMap();
     this.paused = true;
@@ -357,6 +415,8 @@ export class App {
     this.map.refreshOwners();
     this.map.clearTokens();
     for (const c of Object.keys(s.burning || {})) this.map.setBurning(c, true);
+    for (const c of Object.keys(s.flooded || {})) this.map.setFlooded(c, true);
+    clearPortraits();
     prewarm(game.gensOf(game.s.player).map((id) => GEN[id]));
     this.enterMap();
     const cap = C.FACTIONS[game.s.player].capital;
@@ -603,7 +663,7 @@ export class App {
       if (a === 'roster') this.roster();
       if (a === 'save') this.saveMenu();
       if (a === 'set') this.settings();
-      if (a === 'obj') this.ask('<span class="zh">目標</span>Objectives', `<p>${esc(game.s.objective || '')}</p>${(C.scenario?.objectives?.lose || []).map((o) => `<p style="color:var(--muted);font-size:calc(15px * var(--k))">Defeat if: ${esc(o.type === 'deadline' ? `week ${o.week} ends` : o.type === 'lose_city' ? `${CITY[o.city].name} falls` : o.type === 'captured' ? `${GEN[o.officer].name} is captured` : o.type)}</p>`).join('')}`, [{ label: 'Close', v: 1, cls: 'primary' }]);
+      if (a === 'obj') this.ask('<span class="zh">目標</span>Objectives', `<p>${esc(game.s.objective || '')}</p>${(C.scenario?.objectives?.lose || []).map((o) => `<p style="color:var(--muted);font-size:calc(15px * var(--k))">Defeat if: ${esc(loseLine(o))}</p>`).join('')}`, [{ label: 'Close', v: 1, cls: 'primary' }]);
       if (a === 'full') toggleFullscreen();
       if (a === 'quit') { game.save('auto'); this.map.clearTokens(); this.map.select(null); this.title(); }
     }));
@@ -833,8 +893,8 @@ export class App {
     const deeds = deedsOf(id).slice(0, 4);
     const mem = [st.blood && GEN[st.blood] ? `Swore to avenge ${esc(GEN[st.blood].name)} on you` : '', st.owes === pl && !mine ? 'Owes you a debt' : '', st.betrayed === pl ? 'Broke an oath to you' : '', !mine && st.spared ? `Released by you ${st.spared}×` : ''].filter(Boolean);
     const m = this.modal(`
-      <h2><span class="zh">${esc(g.zh)}</span>${esc(g.name)}</h2>
-      <div class="odetail">
+      <h2><span class="zh">${esc(g.zh)}</span>${esc(g.name)}${gs.awake ? `<span class="aw-tag" title="Awakened"><b class="zh">${awakeTitle(g).zh}</b> ${esc(awakeTitle(g).name)}</span>` : ''}</h2>
+      <div class="odetail${gs.awake ? ' awake' : ''}">
         <div class="por" style="background-image:url(${portrait(g)})"></div>
         <div>
           <div class="stats">
@@ -842,7 +902,7 @@ export class App {
             ${bar('HP', st.hp, gs.maxhp)}${bar('TROOPS', st.troops, game.maxTroops(id))}${bar('EXP', st.xp, need)}
           </div>
           <p style="margin:calc(8px * var(--k)) 0 0;font-size:calc(15px * var(--k))">Lv <b>${st.lv}</b> · ${esc(fac(st.faction || st.captor).name)} · Medals ${st.medals || 0}${st.status === 'active' && st.faction === game.s.player ? ` · Loyalty ${Math.round(st.loyalty)}` : ''}${st.drilled ? ' · <b style="color:var(--gold2)">練 Drilled</b>' : ''}</p>
-          <p style="margin:calc(4px * var(--k)) 0;font-size:calc(15px * var(--k))">Musou: <b class="zh" style="font-size:calc(20px * var(--k))">${esc(g.special?.zh || '')}</b> ${esc(g.special?.name || '')}</p>
+          <p style="margin:calc(4px * var(--k)) 0;font-size:calc(15px * var(--k))">Musou: <b class="zh" style="font-size:calc(20px * var(--k))">${esc(artName(g, gs.awake).zh)}</b> ${esc(artName(g, gs.awake).name)}${gs.awake ? '' : st.lv >= AWAKE_LV - 3 && mine ? ` <small class="aw-soon">awakens at Lv ${AWAKE_LV}</small>` : ''}</p>
           <p class="court-nature" title="${esc(N.note)}"><b class="zh">${N.zh}</b> ${esc(N.name)}<small>${esc(N.note)}${ties.length ? ` Ties: ${ties.join(', ')}.` : ''}${mem.length ? ` <em class="omem">${mem.join(' · ')}.</em>` : ''}</small></p>
           ${items ? `<p style="margin:calc(4px * var(--k)) 0">${items}</p>` : ''}
           <div class="tsel">${g.troops.map((t) => `<button data-t="${t}" class="${st.type === t ? 'on' : ''}" ${mine ? '' : 'disabled'}><span class="zh">${TROOPS[t].zh}</span> ${TROOPS[t].name}</button>`).join('')}</div>
@@ -1060,6 +1120,33 @@ export class App {
       });
     });
   }
+  // 覺醒: the moment an officer of the player's becomes the figure of the stories. His old likeness burns away to
+  // the new one, his title is named, his numbers step up and his art takes its true form.
+  awakening(id, lv0) {
+    const g = GEN[id], st = game.st(id);
+    if (!g || !st) return Promise.resolve();
+    const F = fac(st.faction || g.faction), T = awakeTitle(g), art = artName(g, true);
+    const before = genStats(g, { ...st, lv: Math.min(lv0 ?? AWAKE_LV - 1, AWAKE_LV - 1) }), now = game.stats(id);
+    const line = awakeLine(g);
+    return this.ceremony({
+      kind: 'awaken', zh: '覺', title: `${esc(g.name)} awakens`,
+      sub: `<b class="zh">${T.zh}</b> ${esc(T.name)}`,
+      visual: `<div class="cv-awaken"><i class="aw-ring"></i><i class="aw-ring b"></i>
+        <div class="cv-por big aw-old" style="background-image:url(${portrait(g, F, false)})"></div>
+        <div class="cv-por big aw-new" style="background-image:url(${portrait(g, F, true)})"></div>
+        <span class="aw-zh zh">覺醒</span></div>`,
+      stats: [
+        { label: 'Max HP', from: before.maxhp, to: now.maxhp, max: Math.max(now.maxhp, 1) },
+        { label: 'Attack', from: before.atk, to: now.atk, max: 70 },
+        { label: 'Defence', from: before.def * 100, to: now.def * 100, max: 260, fmt: (v) => `${Math.round(v)}%`, dfmt: (v) => `${Math.round(v)}%` },
+      ],
+      note: `<span class="cer-buff"><b class="zh">${esc(art.zh)}</b> ${esc(art.name)}</span>: the art in its true form, wider and with a finishing blow.`,
+      quote: line ? { id, text: line } : null,
+      delay: 2.2,
+      sfx: [['charge', 200], ['levelUp', 1500], ['sting', 1650]],
+    });
+  }
+
   affairFx(kind, r) {
     const p = game.s.player;
     // a drilling spearman (faces right): body and spear animate separately
@@ -1392,10 +1479,11 @@ export class App {
     else {
       const a = game.armyOf(e.att);
       if (a) { const v = this.map.armyWorldPos(a, new (this.map.camera.position.constructor)()); this.map.flyTo(v.x, v.z + 8, 40, 0.9); }
+      else if (CITY[e.road?.[0]]) this.map.flyToCity(e.road[0], 40, 0.9); // a battle the story set up: no army on the road
     }
     Audio.sfx('horn');
     // player defending a city may pick the defender
-    if (!playerAtt && e.kind === 'siege') {
+    if (e.forced) { /* the story has named both officers */ } else if (!playerAtt && e.kind === 'siege') {
       const defs = game.gensIn(e.city);
       if (defs.length > 1) {
         const pickd = await this.pickGen(`${esc(GEN[e.att].name)} besieges ${esc(CITY[e.city].name)}! Who will defend?`, defs, game.st(e.att).type);
@@ -1492,7 +1580,7 @@ export class App {
         <div class="vs-r">${ov.duel ? `<p class="duelnote">${ov.tag ? 'Tag duel: switch heroes between rounds.' : 'Strike beats Break · Break beats Guard · Guard beats Strike'}</p>` : `<div class="fmwrap">${formRow()}</div>${edges()}`}
         <div class="row" style="justify-content:center">
           ${playerAtt ? '<button class="btn ghost" data-v="retreat">Retreat</button>' : ''}
-          ${ov.duel ? '' : '<button class="btn" data-v="auto">Auto</button>'}
+          ${ov.duel || e.forced ? '' : '<button class="btn" data-v="auto">Auto</button>'}
           <button class="btn primary" data-v="fight"><span class="zh">戰</span>${ov.duel ? 'Duel!' : 'Fight!'}</button>
         </div></div>`, 'vs');
       m.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => { Audio.sfx('confirm'); m.close(); res(b.dataset.v); }));
@@ -1550,15 +1638,17 @@ export class App {
     const playerWon = (result.winner === 0) === playerAtt;
     if (ov.fate && playerWon) result.fate = ov.fate;
     else if (ov.duel && !playerWon) result.fate = 'fled';
+    else if (ov.loseFate && !playerWon) result.fate = ov.loseFate; // the story decides what a lost story battle costs
     // an escape won is not a city won: the column gets out with what it has left, and the gate stays theirs
-    if (ov.endure && playerWon) result = { ...result, winner: playerAtt ? 1 : 0, fate: 'fled', withdraw: true, escaped: true };
+    if (ov.endure && playerWon) result = { ...result, winner: playerAtt ? 1 : 0, fate: 'fled', withdraw: true, escaped: true, heldLine: ov.held?.line, heldLog: ov.held?.log };
     game.pending = null;
     const res = game.applyResult(e, result);
-    if (result.escaped) res.escaped = true;
+    if (result.escaped) { res.escaped = true; res.held = ov.held || null; }
     this.map.refreshOwners();
     await this.showResults(res, playerAtt);
     this.tutorial.signal('afterBattle');
-    if (res.nextDefender && !game.s.over) {
+    // (a story event may have handed the city over when this defender fell: then there is no next defender)
+    if (res.nextDefender && !game.s.over && game.s.cities[e.city]?.owner === e.defFac) {
       const attMine = res.W === e.att && playerAtt;
       if (attMine) {
         const go = await this.ask('The siege continues', `<p><b>${esc(GEN[res.nextDefender].name)}</b> rides out to defend ${esc(CITY[e.city].name)}. ${esc(GEN[res.W].name)} has ${Math.round(game.st(res.W).troops)} troops and ${Math.round(game.st(res.W).hp)} HP left.</p>`, [{ label: 'Retreat', v: false, cls: 'ghost' }, { label: 'Press on', v: true, cls: 'primary' }]);
@@ -1599,8 +1689,8 @@ export class App {
     Engine.tint.setRGB(1, 1, 1);
     const p = this.battle.start({
       sides: [
-        { gen: L.gen, fac: L.fac, troops: ov.duel ? 0 : L.troops, type: L.type, hp: L.hp, state: L.state, ai: false, hungry: game.starving(L.gen.id, e), tag: ov.tag, form: L.form, drill: L.state?.drilled ? DRILL : 1, corps: several ? myCorps : undefined },
-        { gen: R.gen, fac: R.fac, troops: ov.duel ? 0 : enemyTroops, type: R.type, hp: R.hp, state: R.state, ai: true, power: R.fac.id === game.s.player ? 1 : game.difficulty?.enemyPower ?? 1, hungry: game.starving(R.gen.id, e), form: R.form, scouted: R.scouted, drill: R.state?.drilled ? DRILL : 1, corps: several ? fielded.map(({ real, ...c }) => c) : undefined },
+        { gen: L.gen, fac: L.fac, troops: ov.duel ? 0 : L.troops, type: L.type, hp: L.hp, state: L.state, ai: false, power: ov.myPower ?? 1, hungry: game.starving(L.gen.id, e), tag: ov.tag, form: L.form, drill: L.state?.drilled ? DRILL : 1, corps: several ? myCorps : undefined },
+        { gen: R.gen, fac: R.fac, troops: ov.duel ? 0 : enemyTroops, type: R.type, hp: R.hp, state: R.state, ai: true, power: (R.fac.id === game.s.player ? 1 : game.difficulty?.enemyPower ?? 1) * (ov.foePower ?? 1), hungry: game.starving(R.gen.id, e), form: R.form, scouted: R.scouted, drill: R.state?.drilled ? DRILL : 1, corps: several ? fielded.map(({ real, ...c }) => c) : undefined },
       ],
       time,
       weather,
@@ -1608,11 +1698,18 @@ export class App {
       siege: siegeSide !== null ? { side: siegeSide, fac: siegeSide === 1 ? R.fac : L.fac, kind: CITY[e.city]?.kind, fort: game.s.cities[e.city]?.fort || 0, wallDef: WALL_DEF } : null,
       allowRetreat: !ov.duel && !ov.endure, // there is no withdrawing from inside a burning city
       multiplayer: false, // the campaign is single player: Manual pauses the battle (a multiplayer battle would not pause)
+      // chapter 1 fights with the orders alone; Manual comes in chapter 2, taught the first time it is there
+      manual: (C.scenario?.chapter ?? 2) >= 2,
+      manualTeach: (C.scenario?.chapter ?? 2) >= 2 && !manualTaught(),
       duelOnly: !!ov.duel,
-      endure: ov.endure ? { side: 0, secs: ov.endure } : null,
+      endure: ov.endure ? { side: 0, secs: ov.endure, ...(ov.held || {}) } : null, // held: the words for a stand that is not a break-out
+      boss: ov.boss ? { side: 1, ...ov.boss } : null, // a second wind for the enemy officer (battle.js bossWatch)
+      hero: ov.hero ? { side: 0, ...ov.hero } : null, // the same for the player's own officer
+      flood: ov.flood ?? !!(e.city && game.s.flooded?.[e.city]), // ankle-deep water on the field
       hunt: ov.hunt ? { side: 1 } : null, // a story battle where the whole enemy hunts your officer (as Lu Bu's men hunt Cao Cao through burning Puyang)
       retreatAt: ov.retreatAt ? { side: 1, frac: ov.retreatAt } : null,
       title: ov.titleZh ? { zh: ov.titleZh, en: ov.title } : null,
+      note: ov.note, // one line said as the fighting starts (a pop-up note would sit on the battle plan)
       music: ov.music,
       tutorial: this.tutorialOn && game.s.tutorial,
       aiSkill: game.difficulty?.ai ?? 1,
@@ -1668,14 +1765,15 @@ export class App {
       const card = (id, i) => {
         const g = GEN[id], st = game.st(id), sd = res.r?.sides?.[i] || {}, w = id === res.W;
         if (!g) return '';
-        const fate = !w && res.fate ? (res.escaped ? 'Escaped' : { slain: 'Slain', defiant: 'Died fighting', captured: 'Captured', surrendered: 'Surrendered', fled: 'Fled' }[res.fate]) || '' : '';
+        const fate = !w && res.fate ? (res.escaped ? res.held?.done || 'Escaped' : { slain: 'Slain', defiant: 'Died fighting', captured: 'Captured', surrendered: 'Surrendered', fled: 'Fled' }[res.fate]) || '' : '';
         const out = !w && res.escaped; // the officer who broke out of an escape lost the field, not himself
-        return `<div class="rs-side ${w || out ? 'w' : 'l'}"><div class="rs-por" style="background-image:url(${portrait(g, fac(i === 0 ? res.e.attFac : res.e.defFac))})"><span class="zh">${out ? '脫' : w ? '勝' : '敗'}</span></div>
+        const checked = w && res.escaped && res.held; // a stand that held: the side that came for him did not win
+        return `<div class="rs-side ${(w && !checked) || out ? 'w' : 'l'}"><div class="rs-por" style="background-image:url(${portrait(g, fac(i === 0 ? res.e.attFac : res.e.defFac))})"><span class="zh">${out ? res.held?.zh1 || '脫' : w && !checked ? '勝' : '敗'}</span></div>
           <b>${esc(g.name)}</b><small>${sd.troops ?? Math.round(st?.troops || 0)} troops left${sd.kos ? ` · ${sd.kos} KO` : ''}</small>${fate ? `<em>${fate}</em>` : ''}</div>`;
       };
       const vs = res.e ? `<div class="rs-vs">${card(res.e.att, 0)}<i>VS</i>${card(res.e.def, 1)}</div>` : '';
-      const m = this.modal(`<div class="big ${won ? 'win' : 'lose'}">${res.escaped ? '脫' : won ? '勝' : '敗'}</div>
-        <h2 style="justify-content:center">${res.escaped ? 'Escaped' : won ? 'Victory' : 'Defeat'}</h2>
+      const m = this.modal(`<div class="big ${won ? 'win' : 'lose'}">${res.escaped ? res.held?.zh1 || '脫' : won ? '勝' : '敗'}</div>
+        <h2 style="justify-content:center">${res.escaped ? res.held?.done || 'Escaped' : won ? 'Victory' : 'Defeat'}</h2>
         ${vs}
         <div class="lines">${lines}</div>
         <div class="row" style="justify-content:center"><button class="btn primary">Continue</button></div>`, 'results');
@@ -1701,6 +1799,12 @@ export class App {
     });
   }
 
+  // A chapter's closing text may depend on how it went: a list of { when, text }, first match wins.
+  storyText(v) {
+    if (!Array.isArray(v)) return v || '';
+    return (v.find((x) => this.events.check(x.when || {}, {})) || v[v.length - 1])?.text || '';
+  }
+
   // ---------- ending ----------
   async ending(kind) {
     this.mode = 'ending';
@@ -1714,7 +1818,7 @@ export class App {
     Audio.music(kind === 'victory' ? 'victory' : 'defeat', 'title');
     const st = game.s.stats;
     const text = kind === 'victory'
-      ? (sc ? C.STORY.victory : (C.STORY.factions?.[p]?.victory || 'All under heaven is united.'))
+      ? (sc ? this.storyText(C.STORY.victory) : (C.STORY.factions?.[p]?.victory || 'All under heaven is united.'))
       : (game.s.overText || C.STORY.defeat);
     // Scenario ending: big glyphs + camera target come from data (sc.ending) or the first capture objective.
     const winCity = sc?.objectives?.win?.find((o) => o.type === 'capture')?.city;
@@ -1778,4 +1882,10 @@ export function toggleFullscreen() {
     (r.requestFullscreen || r.webkitRequestFullscreen)?.call(r)?.catch?.(() => {});
     try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch (e) { /* unsupported */ }
   } else (d.exitFullscreen || d.webkitExitFullscreen)?.call(d);
+}
+
+// Has this player had the Manual lesson (on this device, or in this campaign)?
+function manualTaught() {
+  if (game.s?.flags?.manual_taught) return true;
+  try { return localStorage.getItem('rtk.manualTaught') === '1'; } catch (e) { return false; }
 }

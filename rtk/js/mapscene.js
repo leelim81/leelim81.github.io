@@ -404,6 +404,7 @@ export class MapScene {
       for (let i = 1; i < r.pts.length; i++) r.cum.push(r.cum[i - 1] + r.pts[i].distanceTo(r.pts[i - 1]));
       roadGeos.push(this.ribbon(pts, 0.42, null, 0.08, 0, true));
       if (opt?.lock) this.addRoadLock(pts, opt.lock, opt.by);
+      else if (opt?.shut) this.addRoadLock(pts, opt.shut, opt.by, true);
     }
     if (!roadGeos.length) return;
     const rm = new THREE.Mesh(mergeGeometries(roadGeos), roadMat);
@@ -413,7 +414,7 @@ export class MapScene {
 
   // Barricade (cheval-de-frise) at the middle of a road that a story flag keeps closed, flying the colour of the
   // faction that put it up (Dong Zhuo's purple when the scenario names none).
-  addRoadLock(pts, flag, by) {
+  addRoadLock(pts, flag, by, shut = false) {
     const i = pts.length >> 1, p = pts[i], q = pts[Math.min(pts.length - 1, i + 1)];
     const g = new THREE.Group();
     const wood = new THREE.MeshStandardMaterial({ color: 0x4a2e1a, roughness: 0.9 });
@@ -433,11 +434,12 @@ export class MapScene {
     g.scale.setScalar(1.3);
     g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     this.content.add(g);
-    this.roadLocks.push({ g, flag });
+    this.roadLocks.push({ g, flag, shut });
   }
 
   refreshLocks() {
-    for (const L of this.roadLocks || []) L.g.visible = !game.s?.flags?.[L.flag];
+    // a `lock` barricade stands until its flag is set; a `shut` one goes up when its flag is set
+    for (const L of this.roadLocks || []) L.g.visible = !game.s?.flags?.[L.flag] !== L.shut;
   }
 
   roadPoint(from, to, t, out = new THREE.Vector3()) {
@@ -553,6 +555,7 @@ export class MapScene {
     for (const id of Object.keys(this.cities)) this.cities[id].label?.remove();
     this.cities = {};
     for (const b of this.burning) this.burning.delete(b);
+    for (const id of Object.keys(this.floods || {})) this.setFlooded(id, false);
     this.buildRoads();
     this.buildForests();
     this.buildCities();
@@ -600,6 +603,39 @@ export class MapScene {
 
   setBurning(id, on) {
     if (on) this.burning.add(id); else this.burning.delete(id);
+  }
+  // A drowned city (events.js `flood`): a sheet of water lies round its walls until it changes hands.
+  setFlooded(id, on) {
+    const old = (this.floods ||= {})[id];
+    if (old) { this.scene.remove(old); old.geometry.dispose(); old.material.normalMap?.dispose(); old.material.dispose(); delete this.floods[id]; }
+    const ct = this.cities[id];
+    if (!on || !ct) return;
+    const ks = C.scenario?.castleScale ?? 1;
+    let nt = null;
+    if (this.waterNormal) { nt = this.waterNormal.clone(); nt.repeat.set(3, 3); nt.needsUpdate = true; }
+    const mat = new THREE.MeshStandardMaterial({ color: 0x3f86a8, roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.88, depthWrite: false, normalMap: nt, normalScale: new THREE.Vector2(0.3, 0.3), alphaMap: this.floodShape() });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(16.4 * ks, 16.4 * ks).rotateX(-Math.PI / 2), mat);
+    m.position.set(ct.x, ct.h + 0.11, ct.z);
+    m.renderOrder = 2;
+    this.scene.add(m);
+    this.floods[id] = m;
+  }
+
+  // The outline of standing flood water: an uneven pool with a soft shore (an alpha map, made once).
+  floodShape() {
+    if (this._floodShape) return this._floodShape;
+    const N = 256, cv = document.createElement('canvas');
+    cv.width = cv.height = N;
+    const g = cv.getContext('2d'), img = g?.createImageData?.(N, N);
+    if (!img) return null; // no canvas (a headless test): a plain square of water
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+      const dx = (x + 0.5) / N * 2 - 1, dy = (y + 0.5) / N * 2 - 1, r = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+      const edge = 0.8 + 0.07 * Math.sin(3 * a + 0.6) + 0.05 * Math.sin(5 * a + 2.1) + 0.03 * Math.sin(9 * a + 4.0);
+      const t = Math.min(1, Math.max(0, (edge - r) / 0.14)), v = Math.round(255 * t * t * (3 - 2 * t)), k = (y * N + x) * 4;
+      img.data[k] = img.data[k + 1] = img.data[k + 2] = v; img.data[k + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    return (this._floodShape = new THREE.CanvasTexture(cv));
   }
 
   buildLabels() {
@@ -747,6 +783,11 @@ export class MapScene {
     tk.flag.children[1].material.dispose();
     tk.lab.remove();
     this.tokens.delete(id);
+  }
+  // An officer's look has changed (he has awakened): his figure on the map is built again at the next sync.
+  refreshToken(genId) {
+    for (const [id, tk] of [...this.tokens]) if (tk.a?.gen === genId) this.removeToken(id);
+    this.syncTokens();
   }
   clearTokens() {
     for (const id of [...this.tokens.keys()]) this.removeToken(id);

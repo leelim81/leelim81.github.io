@@ -14,6 +14,7 @@ export const ROLES = {
   ford: { zh: '津', name: 'River ford', farm: 1, market: 2, recruit: 0.2, desc: 'Ferry tolls, and the only crossing for miles.' },
   camp: { zh: '營', name: 'War camp', farm: 2, market: 0, recruit: 0.3, desc: 'An army camp in the field.' },
   village: { zh: '村', name: 'Village', farm: 2, market: 1, recruit: 0.25, desc: 'A small town.' },
+  port: { zh: '港', name: 'Fleet harbour', farm: 1, market: 1, recruit: 0.4, desc: 'Moorings for a war fleet on the river. Battles nearby are fought by the ships.' },
 };
 export const roleId = (c) => (ROLES[c.role] ? c.role : c.kind === 'gate' ? 'gate' : c.kind === 'camp' ? 'camp' : c.size === 3 ? 'metro' : c.size === 2 ? 'city' : 'village');
 export const roleOf = (c) => ROLES[roleId(c)];

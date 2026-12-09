@@ -85,7 +85,9 @@ export const CLASS_OF = {
   caocao: 'commander', xiahoudun: 'rider', xiahouyuan: 'archer', caoren: 'armor', yuejin: 'rider', dianwei: 'armor',
   xunyu: 'mage', xuchu: 'armor', lidian: 'archer', caohong: 'rider', yujin: 'commander', chengyu: 'mage',
   caopi: 'rider', simayi: 'mage', xuhuang: 'rider', zhenji: 'mage', guojia: 'mage', jiaxu: 'mage',
-  zhangliao: 'rider',
+  zhangliao: 'rider', caoang: 'rider',
+  // Zhang Xiu's Wan and Liu Biao's Jing
+  zhangxiu: 'rider', hucheer: 'armor', zhangxian: 'rider', leixu: 'archer', wenpin: 'armor', kuaiyue: 'mage', dengji: 'armor',
   // Shu
   liubei: 'commander', guanyu: 'rider', zhangfei: 'rider', zhugeliang: 'mage', zhaoyun: 'rider', huangzhong: 'archer',
   machao: 'rider', pangtong: 'mage', weiyan: 'rider', jiangwei: 'rider', yueying: 'mage',

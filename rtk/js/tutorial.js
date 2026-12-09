@@ -27,8 +27,36 @@ export class Tutorial {
     this.timer = setTimeout(() => this.render(), (st.delay || 0.2) * 1000);
   }
 
-  // Signals: 'pan', 'sheet:<city>', 'marchmode', 'marched', 'order', 'musou', 'musouReady', 'duelStart', 'afterBattle', 'affairs', 'week'.
+  // A guided lesson for a control being handed over (Manual, at the first battle of chapter 2). It plays whatever the
+  // Tutorial setting says, step after step, each waiting for its signal (`until`); `back` names a signal that
+  // returns to the step before, `show` runs as a step opens, `drag` gives a screen stroke [x0, y0, x1, y1] that a
+  // ghost finger draws. done(skipped) when it ends or is skipped.
+  guide(steps, done) {
+    this.hide();
+    this.g = { steps, i: -1, done };
+    this.nextGuide();
+  }
+  nextGuide(step = 1) {
+    const G = this.g;
+    if (!G) return;
+    G.i = Math.max(0, G.i + step);
+    const st = G.steps[G.i];
+    if (!st) { this.hide(); G.done?.(false); return; }
+    clearTimeout(this.timer);
+    clearTimeout(this.tmo);
+    this.cur = { ...st, guide: true };
+    st.show?.();
+    this.timer = setTimeout(() => this.render(), (st.delay || 0.2) * 1000);
+  }
+
+  // Signals: 'pan', 'sheet:<city>', 'marchmode', 'marched', 'order', 'musou', 'musouReady', 'duelStart', 'afterBattle', 'affairs', 'week',
+  // and in battle 'manualOn', 'manualOff', 'pathDrawn'.
   signal(name) {
+    if (this.g) {
+      if (this.cur?.until === name) this.nextGuide();
+      else if (this.cur?.back === name) this.nextGuide(-1);
+      return;
+    }
     if (!this.enabled()) return;
     if (this.cur && this.cur.until === name) this.complete();
     // steps opened by a signal
@@ -38,6 +66,7 @@ export class Tutorial {
   complete() {
     const st = this.cur;
     if (!st) return;
+    if (st.guide) { this.nextGuide(); return; }
     game.s.flags['tut_' + st.id] = true;
     this.hide();
     const i = this.steps.findIndex((s) => s.id === st.id);
@@ -46,6 +75,7 @@ export class Tutorial {
   }
 
   skipAll() {
+    if (this.g) { const G = this.g; this.hide(); G.done?.(true); return; } // skips the lesson, not the whole tutorial
     for (const s of this.steps) game.s.flags['tut_' + s.id] = true;
     this.app.tutorialOn = false;
     if (game.s) game.s.tutorial = false;
@@ -58,17 +88,25 @@ export class Tutorial {
     cancelAnimationFrame(this.raf);
     this.bubble?.remove();
     this.bubble = null;
+    this.hand?.remove();
+    this.hand = null;
     this.cur = null;
+    this.g = null;
   }
 
   render() {
     const st = this.cur;
     if (!st) return;
     this.bubble?.remove();
-    const b = el('div', 'tut', `<div class="tut-arrow"></div><div class="tut-text">${st.text}</div><div class="tut-row"><button class="tut-ok">Got it</button><button class="tut-skip">Skip tutorial</button></div>`);
+    // a lesson step that waits for the player to do something has no Got it: doing it is how it goes on
+    const ok = st.guide && st.until !== 'never' ? '' : '<button class="tut-ok">Got it</button>';
+    const b = el('div', 'tut' + (st.guide ? ' guide' : ''), `<div class="tut-arrow"></div><div class="tut-text">${st.text}</div><div class="tut-row">${ok}<button class="tut-skip">${st.guide ? 'Skip lesson' : 'Skip tutorial'}</button></div>`);
     document.getElementById('ui').appendChild(b);
+    this.hand?.remove();
+    this.hand = st.drag ? el('div', 'tut-hand', '<i></i>') : null;
+    if (this.hand) document.getElementById('ui').appendChild(this.hand);
     this.bubble = b;
-    b.querySelector('.tut-ok').addEventListener('click', () => this.complete());
+    b.querySelector('.tut-ok')?.addEventListener('click', () => this.complete());
     b.querySelector('.tut-skip').addEventListener('click', () => this.skipAll());
     if (st.timeout) this.tmo = setTimeout(() => { if (this.cur === st) this.complete(); }, st.timeout * 1000);
     const place = () => {
@@ -79,6 +117,16 @@ export class Tutorial {
       const S = safeInsets(), L = 12 + S.l, R = W - 12 - S.r, T = 12 + S.t, B = H - 12 - S.b;
       const k = uiScale(), bw = Math.min(320 * k, R - L), bh = b.offsetHeight || 110 * k;
       let x = L + (R - L) / 2 - bw / 2, y = Math.max(T, H * 0.18), dir = 'none';
+      if (st.at === 'low') y = B - bh - 8; // clear of the top bar and the banner under it
+      if (this.hand) {
+        const d = st.drag?.();
+        this.hand.style.display = d ? '' : 'none';
+        if (d) {
+          this.hand.style.transform = `translate(${d[0]}px, ${d[1]}px)`;
+          this.hand.style.setProperty('--dx', `${d[2] - d[0]}px`);
+          this.hand.style.setProperty('--dy', `${d[3] - d[1]}px`);
+        }
+      }
       if (r) {
         const cx = r.left + r.width / 2;
         x = Math.min(R - bw, Math.max(L, cx - bw / 2));

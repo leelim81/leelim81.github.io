@@ -245,7 +245,7 @@ export const GENERALS = [
     'Better I betray the world than let the world betray me!'),
   o('xiahoudun', 'Xiahou Dun', '夏侯惇', 'wei', 'chenliu', 11, 90, 84, 58, ['cavalry', 'spear'],
     ['One-Eyed Fury', '獨眼怒斬', 'sweep', 1.2],
-    { helm: 'horned', beard: 'short', weapon: 'glaive', skin: '#d9a77e', cape: true },
+    { helm: 'horned', beard: 'short', weapon: 'glaive', skin: '#d9a77e', cape: true, eyepatch: true },
     'My eye was a gift from my parents, and I took it back!'),
   o('dianwei', 'Dian Wei', '典韋', 'wei', 'chenliu', 10, 95, 60, 32, ['sword', 'shield'],
     ["Evil Bane's Quake", '惡來震撼', 'quake', 1.3],

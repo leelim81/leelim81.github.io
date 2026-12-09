@@ -1,7 +1,8 @@
 import * as THREE from 'three';
-import { buildGeneral, animateGeneral } from './models.js';
+import { buildGeneral, animateGeneral, genAwake } from './models.js';
 import { FACTIONS } from './data.js';
 import { BRUSH } from './textures.js';
+import { metalOf } from './awakelook.js';
 import { shade, rgba, mulberry32 } from './util.js';
 
 export const NEUTRAL = { id: 'none', name: 'Free', zh: '野', color: '#7d6b52', color2: '#e0cfa8' };
@@ -73,9 +74,11 @@ function inkBackground(g, fac, seed) {
   }
 }
 
-export function portrait(gen, facOverride) {
+// awakeOverride: paint him as he was before (false) or as he will be (true), whatever his level says
+export function portrait(gen, facOverride, awakeOverride) {
   const fac = facOverride || facOf(gen);
-  const k = gen.id + '|' + fac.id;
+  const awake = awakeOverride ?? genAwake(gen);
+  const k = gen.id + '|' + fac.id + (awake ? '|awake' : '');
   if (cache.has(k)) return cache.get(k);
   if (!R) init();
   const out = document.createElement('canvas');
@@ -92,8 +95,24 @@ export function portrait(gen, facOverride) {
   g.fillStyle = rgba('#000000', 0.28);
   g.fillText((gen.zh || gen.name)[0], W * 0.32, H * 0.42);
   g.restore();
+  if (awake) {
+    // an awakened officer sits before a rising light
+    const ag = g.createRadialGradient(W * 0.5, H * 0.36, H * 0.04, W * 0.5, H * 0.4, H * 0.62);
+    // (in the glow of his own metal: js/awakelook.js)
+    const hx = metalOf(gen)[2], mc = { r: parseInt(hx.slice(1, 3), 16) / 255, g: parseInt(hx.slice(3, 5), 16) / 255, b: parseInt(hx.slice(5, 7), 16) / 255 }, rgb = (k) => `${Math.round(mc.r * 255 * k + 255 * (1 - k))},${Math.round(mc.g * 255 * k + 255 * (1 - k))},${Math.round(mc.b * 255 * k + 255 * (1 - k))}`;
+    ag.addColorStop(0, `rgba(${rgb(0.55)},0.62)`);
+    ag.addColorStop(0.45, `rgba(${rgb(0.9)},0.24)`);
+    ag.addColorStop(1, `rgba(${rgb(0.9)},0)`);
+    g.fillStyle = ag;
+    g.fillRect(0, 0, W, H);
+    g.save();
+    g.translate(W * 0.5, H * 0.38);
+    g.fillStyle = `rgba(${rgb(0.5)},0.13)`;
+    for (let i = 0; i < 14; i++) { g.rotate(Math.PI / 7); g.beginPath(); g.moveTo(0, 0); g.lineTo(-W * 0.035, -H); g.lineTo(W * 0.035, -H); g.closePath(); g.fill(); }
+    g.restore();
+  }
   // 3D bust
-  const gm = buildGeneral(gen, fac, { mount: false, scale: 1 });
+  const gm = buildGeneral(gen, fac, { mount: false, scale: 1, awake });
   animateGeneral(gm, { moving: 0, walk: 0, atk: -1, special: -1 }, 0.3);
   if (!gm.isRig && (gm.weaponKind === 'fan' || gm.weaponKind === 'sword' || gm.weaponKind === 'twin')) {
     gm.armR.sh.rotation.set(-1.1, 0, -0.3);
@@ -112,8 +131,9 @@ export function portrait(gen, facOverride) {
     gm.bones.head.getWorldPosition(hv);
     headY = hv.y + (gm.headCenter ?? 0.5) * gm.scale;
     // head and shoulders: the face is what the card is for
-    cam.position.set(-0.5, headY + 0.07, 2.25);
-    cam.lookAt(0.03, headY - 0.07, 0);
+    // (an awakened officer is framed a little wider: the plumes, flags or wheel behind him are part of the picture)
+    cam.position.set(-0.5, headY + (awake ? 0.1 : 0.07), awake ? 2.6 : 2.25);
+    cam.lookAt(0.03, headY - (awake ? 0.02 : 0.07), 0);
   } else {
     cam.position.set(-0.42, headY + 0.06, 1.95);
     cam.lookAt(0.04, headY - 0.2, 0);
@@ -136,6 +156,12 @@ export function portrait(gen, facOverride) {
   bt.addColorStop(1, 'rgba(0,0,0,0.6)');
   g.fillStyle = bt;
   g.fillRect(0, 0, W, H);
+  if (awake) {
+    // a gilt edge
+    g.strokeStyle = 'rgba(255,214,110,0.9)';
+    g.lineWidth = Math.max(3, 5 * K);
+    g.strokeRect(g.lineWidth / 2, g.lineWidth / 2, W - g.lineWidth, H - g.lineWidth);
+  }
   const url = out.toDataURL('image/jpeg', 0.86);
   cache.set(k, url);
   return url;
