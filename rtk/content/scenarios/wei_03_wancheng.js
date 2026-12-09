@@ -332,7 +332,7 @@ export default {
       id: 'river_battle', trigger: 'battle_start', once: false, when: { def: 'caocao', att: 'zhangxiu', flag: 'raid_river' },
       actions: [
         { do: 'battle', endure: 70, hunt: true, time: 'night', weather: 'embers', place: 'river', loseFate: 'fled', title: 'Flight across the Yu River', titleZh: '淯水之難',
-          held: { gen: 0.5, zh: '渡河', en: 'ACROSS THE RIVER', zh1: '渡', done: 'Crossed', line: 'Cao Cao is across the Yu river.', log: 'Cao Cao crossed the Yu river under Zhang Xiu\'s spears.', msg: '<b>Reach the far bank.</b> Hold out until the clock runs out. Every wound Cao Cao takes is paid for on the far side.' } },
+          held: { gen: 0.5, zh: '渡河', en: 'ACROSS THE RIVER', zh1: '渡', done: 'Across the river', line: 'Cao Cao is across the Yu river.', log: 'Cao Cao crossed the Yu river under Zhang Xiu\'s spears.', msg: '<b>Reach the far bank.</b> Hold out until the clock runs out. Every wound Cao Cao takes is paid for on the far side.' } },
       ],
     },
     {

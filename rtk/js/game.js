@@ -1088,6 +1088,13 @@ class Game {
     return { ok: true, id, from, to: { loyalty: Math.round(st.loyalty), cap: maxTroops(g, st), troops: st.troops }, medals: st.medals, envious,
       msg: `${g.name} receives a medal of honour. Loyalty ${from.loyalty}→${Math.round(st.loyalty)}, command ${from.cap}→${maxTroops(g, st)} troops.` };
   }
+  // On the eve of the awakening with his experience full: drill can teach him no more, and the next battle he
+  // fights (won or lost, any battle gives experience) takes him to AWAKE_LV.
+  awakeReady(id) {
+    const st = this.s.gens[id];
+    const held = GEN[id]?.capLv && !st?.uncapped && GEN[id].capLv < AWAKE_LV; // the story holds him (Guan Yu before Baima)
+    return !!st && !held && st.lv === AWAKE_LV - 1 && st.xp >= 80 + st.lv * 30 - 1;
+  }
   actTrain(id) {
     if (!this.canAct()) return NO_ORDERS();
     const st = this.s.gens[id], g = GEN[id];
@@ -1098,13 +1105,13 @@ class Game {
     // (before, three drills in a row awakened anyone). Once awake, drill teaches him as before.
     const eve = st.lv < AWAKE_LV;
     this.addXp(id, (60 + st.lv * 25) * (yard ? 1.5 : 1), eve ? AWAKE_LV - 1 : 40);
-    const held = eve && st.lv === AWAKE_LV - 1 && st.xp >= 80 + st.lv * 30 - 1;
+    const held = this.awakeReady(id);
     st.drilled = true;
     this.spend();
     const up = st.lv > lv0;
     if (up) st.hp = genStats(g, st).maxhp;
     return { ok: true, id, lv0, lv: st.lv, xp0, need0, xp: st.xp, need: 80 + st.lv * 30, hp0, hp: genStats(g, st).maxhp, cap0, cap: maxTroops(g, st),
-      msg: `${g.name} drills the troops${up ? ` and reaches level ${st.lv}` : ''}. Drilled: +${Math.round((DRILL - 1) * 100)}% troop attack next battle.${held ? ' The yard has nothing more to teach him: only battle will awaken him.' : ''}` };
+      held, msg: `${g.name} drills the troops${up ? ` and reaches level ${st.lv}` : ''}. Drilled: +${Math.round((DRILL - 1) * 100)}% troop attack next battle.${held ? ` Ready to awaken: he awakens after his next battle.` : ''}` };
   }
   // 宴 Banquet: every officer's loyalty rises, the wounded recover; the least loyal are moved most
   actBanquet() {
