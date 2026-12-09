@@ -1111,3 +1111,19 @@ details[open] > summary > .ut-caret { transform: none; }
   .mock-q-state { display: none; }
   .mock-stage.is-list { padding: 22px 16px 60px; }
 }
+
+/* the notebook in a tab of its own (the Notebook button) */
+.nbw { height: 100dvh; }
+.nbw-top { flex: none; display: flex; align-items: center; gap: 14px; height: 48px; padding: 0 16px; background: var(--j-bg); color: var(--j-ink); font: 13px var(--lab-font); }
+.nbw-logo { display: inline-flex; align-items: center; gap: 6px; color: var(--j-orange); font: 600 20px var(--lab-font); }
+.nbw-logo .ico svg { width: 24px; height: 24px; }
+.nbw-name { font-size: 18px; color: var(--j-ink); }
+.nbw-ckpt { color: var(--j-muted); font-size: 12px; }
+.nbw-menubar { border-top: 1px solid var(--j-border); }
+.nbw-banner { flex: none; padding: 8px 16px; background: #fff4d6; color: #5c4400; border-bottom: 1px solid #f0d58a; font: 13px var(--lab-font); }
+:root[data-theme="dark"] .nbw-banner { background: #3a3218; color: #f3e2a8; border-color: #5c4e22; }
+.nbw-body { flex: 1; min-height: 0; display: flex; background: var(--j-chrome); }
+.nbw-body .jp-notebook { max-width: 1200px; width: 100%; margin: 0 auto; background: var(--j-bg); box-shadow: 0 0 6px rgba(0, 0, 0, .12); }
+.nbw .jp-tlabel { display: none; }
+.nbw-foot { flex: none; display: flex; align-items: center; gap: 14px; height: 24px; padding: 0 12px; border-top: 1px solid var(--j-border); background: var(--j-bg); color: var(--j-muted); font: 12px var(--lab-font); }
+.jp-notebook.is-locked .jp-cell-toolbar, .jp-notebook.is-locked .jp-nb-toolbar .jp-tbtn:not([aria-label="More actions"]) { opacity: .45; pointer-events: none; }

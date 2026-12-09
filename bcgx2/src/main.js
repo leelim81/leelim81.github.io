@@ -7,6 +7,7 @@ import { recallView, roundView } from "./recall.js";
 import { drillsView } from "./drills.js";
 import { libraryView } from "./library.js";
 import { mockView } from "./mock.js";
+import { notebookWindow } from "./nbwindow.js";
 import { startOffline } from "./offline.js";
 import { startRuntime, startServiceWorker } from "./runtime.js";
 import { settingsView } from "./settings.js";
@@ -28,7 +29,8 @@ function route() {
   window.scrollTo(0, 0);
   view.focus({ preventScroll: true });
   let m;
-  if ((m = hash.match(/^#\/task\/([\w@-]+)$/))) cleanup = taskView(view, m[1]);
+  if ((m = hash.match(/^#\/nb\/([^/]+)\/([^/]+)$/))) cleanup = notebookWindow(view, decodeURIComponent(m[1]), decodeURIComponent(m[2]));
+  else if ((m = hash.match(/^#\/task\/([\w@-]+)$/))) cleanup = taskView(view, m[1]);
   else if ((m = hash.match(/^#\/mock\/(\w+)$/))) cleanup = mockView(view, m[1]);
   else if (hash === "#/learn/recall") cleanup = recallView(view);
   else if (hash === "#/learn/recall/round") cleanup = roundView(view);
@@ -39,7 +41,7 @@ function route() {
   else if (hash === "#/settings") cleanup = settingsView(view);
   else cleanup = homeView(view);
   renderHeader(top);
-  document.title = document.querySelector("#view h1")?.textContent ? `${document.querySelector("#view h1").textContent} | Ninety` : "Ninety";
+  if (!hash.startsWith("#/nb/")) document.title = document.querySelector("#view h1")?.textContent ? `${document.querySelector("#view h1").textContent} | Ninety` : "Ninety";
 }
 
 // Only the newest tab saves. An older tab says so and offers to take over.
@@ -65,14 +67,20 @@ function oneTab() {
   channel.postMessage("opened");
 }
 
+// A notebook window (the Notebook button) belongs to the workspace tab that opened it: it never saves progress,
+// never asks the other tabs to stop saving, and runs its cells on that tab's kernel, so it loads no Python.
+const notebookOnly = (location.hash || "").startsWith("#/nb/");
+
 async function boot() {
   load();
   applyTheme();
-  oneTab();
+  if (notebookOnly) freeze();
+  else oneTab();
   // Python starts loading now, in the background, so it is ready before the first Run.
   // The service worker goes first so that the download lands in its cache.
   // Then the rest of the site is saved for use without a connection.
   startServiceWorker().then(() => {
+    if (notebookOnly) return;
     startRuntime();
     startOffline();
   });

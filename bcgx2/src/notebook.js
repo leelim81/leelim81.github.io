@@ -124,6 +124,8 @@ function renderOutput(o) {
 // ---- the view -----------------------------------------------------------------------------------
 // opts: env (the task folder), kid (this notebook's kernel), initial ({ cells }), settings, onSave(json),
 // onStatus(kernelState), onMode(mode), onCursor(ln, col), onExecuted(), onInterrupt(), onDirty(dirty), onActivate().
+// Real-time sync with a notebook window in another tab: onSync(delta) sends changes, applyRemote(delta) takes them.
+// remote: { run(ids), kernel(cmd) } makes this a window on a kernel in another tab: it runs nothing itself.
 export function notebookView(opts) {
   const { env, kid, settings } = opts;
   const cells = [];
@@ -142,6 +144,12 @@ export function notebookView(opts) {
   let saveTimer = 0;
   let dirty = false;
   let alive = true;
+  let applying = false; // a change from the other window is being applied: don't send it back
+  let locked = false; // a window whose workspace tab is gone can't change anything
+  const remote = opts.remote || null;
+  const sentSig = new Map();
+  let sentOrder = "";
+  let syncTimer = 0;
 
   const list = h("div", { class: "jp-cells" });
   const scroller = h("div", { class: "jp-nb-scroll", tabIndex: -1 }, list, h("div", { class: "jp-nb-end", onclick: () => select(cells.length - 1) }));
@@ -208,9 +216,9 @@ export function notebookView(opts) {
       lang: c.type === "code" ? "python" : "text",
       lineNumbers: !!settings.nbLines,
       autocomplete: !!settings.autocomplete,
-      complete: (before) => env.complete(kid, before),
+      complete: env ? (before) => env.complete(kid, before) : null,
       label: `Cell ${cells.length + 1}, ${c.type}`,
-      onChange: () => changed(),
+      onChange: () => (applying ? changed({ quiet: true }) : changed()),
       onFocus: () => {
         const i = cells.indexOf(cell);
         if (i >= 0 && (i !== active || mode !== "edit")) {
@@ -271,6 +279,7 @@ export function notebookView(opts) {
   }
 
   function paintCell(cell) {
+    notify();
     cell.el.className = `jp-cell is-${cell.type}` + (cell.rendered ? " is-rendered" : "") + (cell.collapsedIn ? " is-in-collapsed" : "") + (cell.collapsedOut ? " is-out-collapsed" : "") + (cell.type === "code" && cell.outputs.length ? " has-output" : "");
     cell.prompt.textContent = cell.type === "code" ? (cell.queued ? "[*]:" : `[${cell.count ?? " "}]:`) : "";
     cell.host.hidden = cell.type === "markdown" && cell.rendered;
@@ -295,6 +304,7 @@ export function notebookView(opts) {
   }
 
   function addOutput(cell, o) {
+    notify();
     const prev = cell.outputs.at(-1);
     if (o.output_type === "stream" && prev?.output_type === "stream" && prev.name === o.name) {
       prev.text = text(prev.text) + o.text;
@@ -557,6 +567,7 @@ export function notebookView(opts) {
   }
 
   function execute(cell) {
+    if (locked) return;
     if (cell.type === "markdown") {
       cell.rendered = true;
       paintCell(cell);
@@ -568,6 +579,11 @@ export function notebookView(opts) {
       cell.count = null;
       renderOutputs(cell);
       paintCell(cell);
+      return;
+    }
+    if (remote) {
+      flushSync();
+      remote.run([cell.id]);
       return;
     }
     if (queue.includes(cell)) return;
@@ -646,6 +662,7 @@ export function notebookView(opts) {
   }
 
   function interrupt() {
+    if (remote) return remote.kernel("interrupt");
     if (!queue.length) {
       toast("Nothing is running.");
       return;
@@ -655,13 +672,18 @@ export function notebookView(opts) {
 
   async function restart({ runAll = false, clearAll = false, confirm = true, shutdown = false } = {}) {
     if (confirm) {
-      const busy = queue.length > 0;
+      const busy = remote ? cells.some((c) => c.queued) : queue.length > 0;
       const yes = await ask({
         title: shutdown ? "Shut down the kernel?" : runAll ? "Restart the kernel and run all cells?" : clearAll ? "Restart the kernel and clear all outputs?" : "Restart the kernel?",
         body: h("p", null, shutdown ? "Its variables are cleared. Running a cell starts a new kernel." : "Do you want to restart the current kernel? All variables will be lost.", busy ? " A cell is running, so Python itself restarts: files your code wrote since the page opened are cleared too." : ""),
         actions: [{ label: "Cancel", value: false, focus: true }, { label: shutdown ? "Shut Down" : "Restart", value: true, kind: "btn-danger" }],
       });
       if (!yes) return false;
+    }
+    if (remote) {
+      flushSync();
+      remote.kernel(shutdown ? "shutdown" : runAll ? "restartRunAll" : clearAll ? "restartClear" : "restart");
+      return true;
     }
     setState("restarting");
     if (queue.length) {
@@ -695,6 +717,7 @@ export function notebookView(opts) {
   // ---- keyboard: command mode ----
   scroller.addEventListener("keydown", (e) => {
     if (mode !== "command" || e.target !== scroller) return;
+    if (locked && !/^Arrow|^Home$|^End$|^[jk]$/.test(e.key)) return;
     const k = e.key;
     const mod = e.ctrlKey || e.metaKey;
     const twice = (key) => {
@@ -750,6 +773,103 @@ export function notebookView(opts) {
   });
   el.addEventListener("focusin", () => opts.onActivate?.());
 
+  // ---- sync with another window ----
+  const cellData = (c) => ({ type: c.type, source: c.editor.value, outputs: c.outputs, count: c.count, queued: !!c.queued });
+  const sigOf = (d) => JSON.stringify([d.type, d.source, d.outputs, d.count, d.queued]);
+
+  function notify() {
+    if (!opts.onSync || applying || !alive) return;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => flushSync(), 60);
+  }
+
+  function flushSync(full = false) {
+    clearTimeout(syncTimer);
+    if (!opts.onSync || !alive) return;
+    const order = cells.map((c) => c.id);
+    const delta = {};
+    let any = false;
+    for (const c of cells) {
+      const d = cellData(c);
+      const sig = sigOf(d);
+      if (full || sentSig.get(c.id) !== sig) {
+        sentSig.set(c.id, sig);
+        delta[c.id] = d;
+        any = true;
+      }
+    }
+    const os = order.join(",");
+    if (!any && os === sentOrder && !full) return;
+    sentOrder = os;
+    opts.onSync({ order, cells: delta, full });
+  }
+
+  function patchSource(editor, text) {
+    const cur = editor.value;
+    if (cur === text) return;
+    let a = 0;
+    while (a < cur.length && a < text.length && cur[a] === text[a]) a++;
+    let b = 0;
+    while (b < cur.length - a && b < text.length - a && cur[cur.length - 1 - b] === text[text.length - 1 - b]) b++;
+    editor.view.dispatch({ changes: { from: a, to: cur.length - b, insert: text.slice(a, text.length - b) } });
+  }
+
+  // Changes typed or run in the other window: same cells by id, in its order. Cursors stay where they are.
+  function applyRemote({ order, cells: delta }) {
+    if (!alive) return;
+    applying = true;
+    try {
+      const byId = new Map(cells.map((c) => [c.id, c]));
+      for (const [id, d] of Object.entries(delta)) {
+        let c = byId.get(id);
+        if (!c) {
+          c = makeCell({ id, type: d.type, source: d.source, outputs: d.outputs, count: d.count });
+          c.rendered = false;
+          byId.set(id, c);
+        } else {
+          if (c.type !== d.type) {
+            c.type = d.type;
+            c.rendered = false;
+            c.editor.setLang(d.type === "code" ? "python" : "text");
+          }
+          patchSource(c.editor, d.source);
+          if (JSON.stringify(c.outputs) !== JSON.stringify(d.outputs)) {
+            c.outputs = d.outputs;
+            renderOutputs(c);
+          }
+        }
+        c.count = d.count;
+        c.queued = !!d.queued;
+        sentSig.set(id, sigOf(d));
+        paintCell(c);
+      }
+      const want = order.map((id) => byId.get(id)).filter(Boolean);
+      for (const c of cells) {
+        if (!order.includes(c.id)) {
+          c.editor.destroy();
+          c.el.remove();
+        }
+      }
+      const curActive = cells[active];
+      const same = want.length === cells.length && want.every((c, i) => cells[i] === c);
+      cells.splice(0, cells.length, ...want);
+      if (!same) want.forEach((c) => list.append(c.el));
+      sentOrder = order.join(",");
+      const ai = cells.indexOf(curActive);
+      active = anchor = ai >= 0 ? ai : Math.min(active, cells.length - 1);
+      paintSelection();
+    } finally {
+      applying = false;
+    }
+    if (!remote) changed({ quiet: true });
+  }
+
+  function setLocked(on) {
+    locked = on;
+    el.classList.toggle("is-locked", on);
+    for (const c of cells) c.editor.setReadOnly?.(on);
+  }
+
   function setLines(on) {
     settings.nbLines = on;
     for (const c of cells) c.editor.setLineNumbers(on);
@@ -761,8 +881,9 @@ export function notebookView(opts) {
     return { cells: cells.map((c) => ({ id: c.id, type: c.type, source: c.editor.value, outputs: c.outputs, count: c.count })) };
   }
 
-  function changed() {
+  function changed({ quiet = false } = {}) {
     if (!alive) return;
+    if (!quiet) notify();
     if (!dirty) {
       dirty = true;
       opts.onDirty?.(true);
@@ -875,10 +996,39 @@ export function notebookView(opts) {
     setAutocomplete(on) {
       for (const c of cells) c.editor.setAutocomplete(on);
     },
+    // sync
+    applyRemote,
+    syncFull: () => {
+      const order = cells.map((c) => c.id);
+      const all = {};
+      for (const c of cells) all[c.id] = cellData(c);
+      return { order, cells: all };
+    },
+    flushSync: () => flushSync(),
+    setLocked,
+    // a window on this notebook asked to run cells, or to work the kernel
+    runIds(ids) {
+      for (const id of ids) {
+        const c = cells.find((x) => x.id === id);
+        if (c) execute(c);
+      }
+    },
+    kernelCmd(cmd) {
+      if (cmd === "interrupt") return interrupt();
+      const o = { confirm: false };
+      if (cmd === "restartClear") o.clearAll = true;
+      if (cmd === "restartRunAll") o.runAll = true;
+      if (cmd === "shutdown") o.shutdown = true;
+      return restart(o);
+    },
+    setRemoteState(s, detail) {
+      setState(s, detail);
+    },
     setLines,
     destroy() {
       alive = false;
       clearTimeout(saveTimer);
+      clearTimeout(syncTimer);
       for (const c of cells) c.editor.destroy();
     },
   };
