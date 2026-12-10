@@ -1,7 +1,7 @@
 // The page header, the Python status chip, and the theme.
 import { add, clear, h, icon } from "./dom.js";
 import { offlineState, onOffline } from "./offline.js";
-import { onRuntime, rt, stopRuntime } from "./runtime.js";
+import { onRuntime, rt, startRuntime, stopRuntime } from "./runtime.js";
 import { S, save } from "./store.js";
 
 const dark = window.matchMedia("(prefers-color-scheme: dark)");
@@ -57,8 +57,13 @@ export function runtimeChip() {
   const paint = () => {
     saved = offlineState();
     el.dataset.state = rt.state;
-    label.textContent = rt.state === "ready" ? "Python ready" : rt.state === "error" ? "Python stopped" : rt.state === "pandas" ? "Python: pandas ready" : "Python starting";
+    label.textContent = rt.state === "ready" ? "Python ready" : rt.state === "error" ? "Python stopped" : rt.state === "pandas" ? "Python: pandas ready" : rt.state === "idle" ? "Python not started" : "Python starting";
     clear(body);
+    if (rt.state === "idle") {
+      // the fill-ins and code recall are judged without Python, so it waits for a page that runs code
+      add(body, h("p", null, "This page needs no Python, so it has not started. It starts when you open any other page."), h("button", { class: "btn btn-small", type: "button", onclick: () => startRuntime() }, "Start Python now"));
+      return;
+    }
     if (rt.state === "ready") {
       const v = rt.versions || {};
       add(

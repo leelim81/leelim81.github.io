@@ -19,11 +19,18 @@ const view = document.getElementById("view");
 const top = document.getElementById("top");
 let cleanup = null;
 
+// The fill-ins and code recall are judged by comparing text, so they need no Python. They are also the pages
+// that a phone opens for a quick round, where a 40 MB download and a running Python cost data, battery, and
+// memory for nothing. On those pages Python waits. It starts on any other page, or when something runs code.
+const needsPython = (hash = location.hash || "#/") => !/^#\/(fill|learn\/recall)(\/|$)/.test(hash);
+let workerReady = false; // the service worker goes first, so that the download of Python lands in its cache
+
 function route() {
   const hash = location.hash || "#/";
   cleanup?.();
   cleanup = null;
-  document.body.classList.remove("focus");
+  document.body.classList.remove("focus", "tapping");
+  if (workerReady && needsPython(hash) && !hash.startsWith("#/nb/")) startRuntime();
   document.querySelectorAll("dialog.dlg:not(.dlg-lock)").forEach((d) => d.remove());
   clear(view);
   window.scrollTo(0, 0);
@@ -83,7 +90,8 @@ async function boot() {
   // Then the rest of the site is saved for use without a connection.
   startServiceWorker().then(() => {
     if (notebookOnly) return;
-    startRuntime();
+    workerReady = true;
+    if (needsPython()) startRuntime();
     startOffline();
   });
   try {

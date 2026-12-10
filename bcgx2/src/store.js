@@ -24,7 +24,7 @@ function defaults() {
     v: 1,
     created: Date.now(),
     layout: LAYOUT,
-    settings: { testDate: TEST_DATE, theme: "system", fontSize: 14, autocomplete: true, left: 40, bottom: 36 },
+    settings: { testDate: TEST_DATE, theme: "system", fontSize: 14, autocomplete: true, left: 40, bottom: 36, fillMode: "tap" },
     tasks: {}, // task key -> record, see task()
     mocks: {}, // mock id -> see mock.js
     todos: {}, // plan item id -> time it was ticked

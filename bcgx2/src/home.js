@@ -218,7 +218,7 @@ function build() {
           h("h2", { class: "h-note" }, "Fill-ins"),
           fills.known
             ? h("p", null, h("a", { href: "#/fill" }, "Fill-ins"), `: ${fills.known} of ${fills.total} snippets known.`)
-            : h("p", null, `${fills.total} whole answers with gaps, one for each drill. You type the calls, the arguments, and the imports, 5 snippets a round. `, h("a", { href: "#/fill" }, "Open the fill-ins"), "."),
+            : h("p", null, `${fills.total} whole answers with gaps, one for each drill. On a phone, you tap the calls, the arguments, and the imports: 5 snippets a round, about 3 minutes. `, h("a", { href: "#/fill" }, "Open the fill-ins"), "."),
         ),
         h(
           "section",

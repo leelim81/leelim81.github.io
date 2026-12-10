@@ -18,7 +18,7 @@ export function drillsView(root) {
       { class: "hero-sub" },
       "Short tasks, one pattern each, for the four questions. Each takes 3 to 6 minutes on a small file and has the same checks as a full task: the file, the columns, the rows, and every value. Use them as a warm-up, or to speed up a question type that cost you time in a mock.",
     ),
-    h("p", { class: "hero-sub" }, "To get the syntax into your hands first, ", h("a", { href: "#/fill" }, "the fill-ins"), " have the answer to each drill with gaps to type."),
+    h("p", { class: "hero-sub" }, "To get the syntax into your hands first, ", h("a", { href: "#/fill" }, "the fill-ins"), " have the answer to each drill with gaps to fill in, by tap on a phone or by typing."),
     h(
       "div",
       { class: "drills-top" },

@@ -6,8 +6,11 @@ drill of the same name is the next step: the same job from a blank notebook.
 
 In the code, {{answer}} marks a gap and {{answer|other}} lists every spelling that is accepted.
 
+On a phone a gap is answered by tap: four choices, one of them right. WRONG lists the wrong ones for each answer.
+
 Nothing here is taken on trust. The build fills each snippet, runs it in the drill's task folder, and puts the result
-through the drill's own checks. It does the same for every accepted alternative, one at a time.
+through the drill's own checks. It does the same for every accepted alternative, one at a time. Then it runs every wrong
+choice in its gap and keeps three that fail the checks, so a choice that works is never offered as wrong.
 """
 import re
 
@@ -773,6 +776,231 @@ out.to_csv('predictions.csv', index=False)
 """, "Pass tr['text'], one column. With tr[['text']] the vectorizer reads the column name as its only document.")
 
 
+# =====================================================================================================
+# The choices for answering by tap: wrong answers for each gap, the most tempting first
+# =====================================================================================================
+# The key is the first accepted answer of a gap. The build tries the candidates in order in the gap's own snippet and
+# keeps the first three that fail the drill's checks, so a candidate that happens to be right in some snippet is never
+# offered there as a wrong choice. Lists are longer than three where that can happen.
+WRONG = {
+    # ---- pandas: reading, shaping, saving
+    "read_csv": ["load_csv", "read_table", "open_csv"],
+    "to_csv": ["write_csv", "save_csv", "to_file"],
+    "DataFrame": ["Series", "Frame", "Table"],
+    "index": ["header", "columns", "rows", "keep_index"],
+    "index=False": ["header=False", "index=True", "no_index=True"],
+    "columns": ["index", "names", "keys", "labels"],
+    "groupby": ["group_by", "aggregate", "set_index"],
+    "agg": ["apply", "summarize", "transform"],
+    "size": ["len", "length", "shape"],
+    "mean": ["avg", "average", "median"],
+    "sum": ["total", "add", "count"],
+    "min": ["max", "minimum", "low"],
+    "median": ["mean", "mode", "middle"],
+    "round": ["floor", "truncate", "ceil"],
+    "reset_index": ["reindex", "set_index", "sort_index", "rename", "to_frame"],
+    "name": ["names", "columns", "label"],
+    "sort_values": ["sort_index", "sort", "order_by"],
+    "ascending": ["descending", "reverse", "order"],
+    "ascending=False": ["descending=True", "reverse=True", "ascending=True"],
+    "head": ["tail", "first", "top"],
+    "str": ["string", "text", "dt"],
+    "replace": ["map", "sub", "remove", "strip"],
+    "astype": ["as_type", "to_type", "cast"],
+    "cut": ["qcut", "bin", "bucket"],
+    "bins": ["edges", "breaks", "cuts"],
+    "labels": ["names", "categories", "values"],
+    "value_counts": ["count_values", "unique", "counts"],
+    "reindex": ["reset_index", "sort_index", "loc"],
+    "crosstab": ["pivot", "cross_tab", "groupby"],
+    "normalize": ["percent", "normalise", "margins"],
+    "isna": ["isnan", "empty", "missing"],
+    "nunique": ["unique", "count", "distinct"],
+    "rolling": ["window", "expanding", "shift"],
+    "date": ["visits", "avg_7d", "day"],
+    "7": ["6", "8", "1"],
+    "merge": ["join", "concat", "append"],
+    "on": ["by", "key", "using"],
+    "left": ["inner", "right", "outer", "full"],
+    "fillna": ["dropna", "fill", "isna"],
+    "unique": ["nunique", "distinct", "count"],
+    "isin": ["contains", "isna", "in"],
+    "cumcount": ["cumsum", "rank", "count"],
+    "cumsum": ["sum", "cumcount", "expanding"],
+    "shift": ["lag", "diff", "prev"],
+    "amount": ["order_id", "customer_id", "status"],
+    "melt": ["pivot", "stack", "unstack"],
+    "id_vars": ["index", "id_cols", "keep"],
+    "var_name": ["variable", "name", "col_name"],
+    "value_name": ["value", "values", "val_name"],
+    "dropna": ["fillna", "drop", "notna"],
+    "subset": ["columns", "on", "by"],
+    "load": ["loads", "read", "parse"],
+    "json_normalize": ["read_json", "DataFrame", "from_records"],
+    "record_path": ["path", "records", "explode"],
+    "meta": ["meta_cols", "parent", "fields"],
+    "rename": ["replace", "rename_axis", "relabel"],
+    "concat": ["merge", "join", "append"],
+    "axis=1": ["axis=0", "axis='rows'", "how='columns'"],
+    "map": ["apply", "transform", "astype", "replace"],
+    "drop_duplicates": ["unique", "dedupe", "duplicated"],
+    "member_id": ["updated_at", "plan", "index"],
+    "keep": ["take", "which", "how"],
+    "last": ["first", "latest", "max"],
+    "strip": ["trim", "clean", "lstrip"],
+    "title": ["capitalize", "upper", "proper"],
+    "lower": ["upper", "lowercase", "small"],
+    "extract": ["find", "split", "match"],
+    "where": ["mask", "filter", "loc"],
+    "to_numeric": ["to_number", "as_numeric", "to_float"],
+    "errors": ["on_error", "invalid", "how"],
+    "coerce": ["ignore", "raise", "nan"],
+    "between": ["isin", "within", "clip"],
+    "clip": ["cap", "cut", "limit"],
+    "quantile": ["percentile", "quartile", "quantiles"],
+    "mode": ["max", "top", "most_frequent"],
+    "drop": ["inplace", "remove", "keep"],
+    # ---- NumPy and plain Python
+    "nan": ["null", "NA", "none"],
+    "inf": ["nan", "max", "infinity"],
+    "log1p": ["log", "log10", "logp1"],
+    "expm1": ["exp", "log1p", "exp1m"],
+    "sqrt": ["square", "abs", "root"],
+    "arange": ["range", "linspace", "arrange"],
+    "len": ["count", "size", "length"],
+    "break": ["continue", "pass", "return"],
+    # ---- operators, numbers, and small expressions
+    ">=": [">", "<=", "==", "<"],
+    "<=": ["<", ">=", "==", ">"],
+    ">": [">=", "==", "<"],
+    "&": ["and", "|", "&&"],
+    "~": ["not ", "!", "^", "-"],
+    "* 100": ["/ 100", "* 10", "+ 100"],
+    "+ 1": ["- 1", "+ 0", "* 1"],
+    "/ 1000": ["* 1000", "/ 100", "- 1000"],
+    "0": ["1", "'0'", "-1"],
+    "1": ["0", "2", "-2"],
+    "0.99": ["0.9", "99", "0.01"],
+    "[0]": ["[1]", ".first", "()"],
+    "[2]": ["[0]", "[1]", "[3]"],
+    "None": ["'none'", "False", "'all'"],
+    "lo, hi": ["hi", "0, 1", "0.01, 0.99", "lo, lo"],
+    "mn": ["mx", "hi", "0"],
+    "mx - mn": ["mx", "mn - mx", "mx + mn"],
+    "y, p": ["p, y", "y", "p, p"],
+    "y, pred": ["pred, y", "y", "pred"],
+    # ---- names of things in the snippet
+    "tr": ["te", "df", "pd"],
+    "te": ["tr", "df", "test"],
+    "top_plan": ["median_age", "'top_plan'", "tr"],
+    "order": ["size", "tr", "'order'"],
+    "score": ["churn", "pred", "label"],
+    "category": ["text", "ticket_id", "label"],
+    # ---- scikit-learn: where things live
+    "preprocessing": ["preprocess", "encoders", "feature_selection"],
+    "model_selection": ["model", "selection", "cross_validation"],
+    "metrics": ["model_selection", "preprocessing", "scoring"],
+    "pipeline": ["pipelines", "compose", "model_selection"],
+    "compose": ["pipeline", "preprocessing", "transform"],
+    "impute": ["preprocessing", "imputer", "missing"],
+    "linear_model": ["linear", "models", "regression"],
+    "ensemble": ["tree", "forest", "linear_model"],
+    "cluster": ["clustering", "kmeans", "neighbors"],
+    "feature_extraction": ["feature_selection", "text", "preprocessing"],
+    "text": ["texts", "nlp", "vectorizers"],
+    "pyplot": ["plot", "plt", "figure"],
+    # ---- scikit-learn: classes and functions
+    "StandardScaler": ["StandardScaling", "Standardizer", "MinMaxScaler"],
+    "RobustScaler": ["StandardScaler", "MinMaxScaler", "RobustScaling"],
+    "ColumnTransformer": ["Pipeline", "FeatureUnion", "make_column"],
+    "StratifiedKFold": ["KFold", "StratifiedSplit", "GroupKFold"],
+    "GridSearchCV": ["GridSearch", "RandomSearchCV", "cross_validate"],
+    "RandomForestClassifier": ["RandomForest", "ForestClassifier", "RandomForestRegressor"],
+    "TfidfVectorizer": ["TfidfTransformer", "TextVectorizer", "Tfidf"],
+    "train_test_split": ["train_test", "split", "test_train_split"],
+    "cross_val_score": ["cross_validate_score", "cv_score", "cross_val_predict"],
+    "make_pipeline": ["Pipeline", "pipeline", "make_union"],
+    "accuracy_score": ["f1_score", "recall_score", "accuracy"],
+    "precision_score": ["recall_score", "accuracy_score", "precision"],
+    "recall_score": ["precision_score", "f1_score", "accuracy_score", "recall"],
+    "roc_auc_score": ["auc", "accuracy_score", "f1_score"],
+    "mean_absolute_error": ["mean_squared_error", "r2_score", "mean_abs_error"],
+    "mean_squared_error": ["mean_absolute_error", "r2_score", "squared_error"],
+    "r2_score": ["r2", "mean_squared_error", "mean_absolute_error"],
+    # ---- scikit-learn: methods and attributes
+    "fit": ["transform", "predict", "fit_predict"],
+    "transform": ["fit_transform", "fit", "predict", "apply"],
+    "fit_transform": ["transform", "fit", "scale"],
+    "fit_predict": ["predict", "fit", "fit_transform"],
+    "predict": ["predict_proba", "transform", "fit"],
+    "predict_proba": ["predict", "proba", "decision_function"],
+    "get_feature_names_out": ["get_feature_names", "feature_names_", "categories_"],
+    "feature_importances_": ["feature_importances", "importances_", "coef_"],
+    "cv_results_": ["cv_results", "results_", "scores_"],
+    "best_params_": ["best_params", "best_estimator_", "best_score_"],
+    "ravel": ["values", "tolist", "unstack"],
+    # ---- scikit-learn: arguments and their values
+    "handle_unknown": ["unknown", "on_unknown", "handle_missing"],
+    "ignore": ["skip", "zero", "error"],
+    "strategy": ["method", "how", "fill"],
+    "most_frequent": ["mode", "most_common", "frequent"],
+    "test_size": ["size", "test", "frac"],
+    "stratify": ["stratified", "by", "balance"],
+    "random_state": ["seed", "random_seed", "state"],
+    "shuffle": ["random", "shuffled", "randomize"],
+    "cv": ["folds", "n_splits", "kfold"],
+    "scoring": ["metric", "score", "scorer"],
+    "roc_auc": ["auc", "roc", "accuracy"],
+    "average": ["avg", "mode", "method"],
+    "macro": ["micro", "weighted", "mean"],
+    "weighted": ["macro", "micro", "balanced"],
+    "knn__n_neighbors": ["knn_n_neighbors", "n_neighbors", "knn.n_neighbors"],
+    "mean_test_score": ["mean_score", "test_score", "mean_auc"],
+    "n_estimators": ["n_trees", "trees", "estimators"],
+    "n_clusters": ["k", "clusters", "n_groups"],
+    "n_init": ["n_starts", "init", "n_iter"],
+    # ---- matplotlib
+    "subplots": ["subplot", "figure", "plot"],
+    "plot": ["line", "draw", "show"],
+    "set_title": ["title", "add_title", "suptitle"],
+    "savefig": ["save", "show", "to_png"],
+}
+
+
+def candidates(t):
+    """For each gap of a snippet: the wrong answers to try, without any spelling that the gap accepts."""
+    out = []
+    for p in (x for x in parts(t["code"]) if isinstance(x, dict)):
+        assert p["a"][0] in WRONG, f"{t['id']}: no wrong answers listed for {p['a'][0]!r}"
+        out.append([w for w in WRONG[p["a"][0]] if w not in p["a"]])
+    return out
+
+
+def choose(passes):
+    """Pick three wrong answers per gap. passes(task, source) says whether a filled snippet passes the drill's checks."""
+    picked, skipped, short = {}, [], []
+    for t in T:
+        picked[t["id"]] = []
+        for i, cands in enumerate(candidates(t)):
+            keep = []
+            for w in cands:
+                if len(keep) == 3:
+                    break
+                if passes(t["task"], filled(t, {i: w})):
+                    skipped.append(f"{t['id']} gap {i + 1} ({parts_at(t, i)}): {w!r} also works")
+                else:
+                    keep.append(w)
+            if len(keep) < 3:
+                short.append(f"{t['id']} gap {i + 1} ({parts_at(t, i)}): only {keep} are wrong, of {cands}")
+            picked[t["id"]].append(keep)
+    assert not short, "too few wrong answers:\n  " + "\n  ".join(short)
+    return picked, skipped
+
+
+def parts_at(t, i):
+    return [p for p in parts(t["code"]) if isinstance(p, dict)][i]["a"][0]
+
+
 # The order in which new snippets are dealt: every round of five mixes the four questions.
 DEAL = """
 shares left-zero impute metrics group-agg
@@ -808,8 +1036,9 @@ def cases():
     return out
 
 
-def build(exercises):
-    """exercises: the built tasks by id. A snippet takes its question and its title from its drill."""
+def build(exercises, choices):
+    """exercises: the built tasks by id. A snippet takes its question and its title from its drill.
+    choices: three wrong answers for each gap, from choose()."""
     ids = [t["id"] for t in T]
     assert len(ids) == len(set(ids)), "duplicate fill-in id"
     deal = ["f-" + x for x in DEAL]
@@ -831,8 +1060,9 @@ def build(exercises):
         ps = parts(t["code"])
         gaps = [p for p in ps if isinstance(p, dict)]
         assert 4 <= len(gaps) <= 10, f"{t['id']}: {len(gaps)} gaps"
-        for p in gaps:
+        for p, wrong in zip(gaps, choices[t["id"]]):
             p["w"] = WIDE
+            p["o"] = wrong
         cards.append(dict(id=t["id"], group=ex["module"], deal=deal.index(t["id"]), prompt=t["prompt"], parts=ps, note=t["note"],
                           task=t["task"], title=ex["title"]))
     return dict(groups=GROUPS, cards=cards)
