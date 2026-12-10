@@ -532,6 +532,7 @@ a.les-row:hover { background: var(--paper); color: var(--ink); }
 .rc-item-mark { padding-top: 2px; }
 .rc-item-prompt { margin-bottom: 8px; max-width: 72ch; }
 .rc-item-note { margin-top: 8px; max-width: 72ch; font-size: 14.5px; }
+.rc-then { margin-top: 6px; }
 
 .rc-prompt { font: 400 27px/1.2 var(--serif); margin: 4px 0 20px; max-width: 30em; }
 .rc-code { padding: 15px 18px; background: var(--paper); border: 1.5px solid var(--ink); border-radius: 4px; font: 15.5px/2.05 var(--mono); }
@@ -539,6 +540,8 @@ a.les-row:hover { background: var(--paper); color: var(--ink); }
 /* a line that has to wrap continues four characters in from where it started */
 .rc-ln { padding-left: calc((var(--in, 0) + 4) * 1ch); text-indent: calc((var(--in, 0) + 4) * -1ch); white-space: pre-wrap; overflow-wrap: anywhere; }
 .rc-indent { white-space: pre; }
+/* a blank line between two parts of a snippet, at half the height of a line of code */
+.rc-ln:empty { height: 1em; }
 .rc-keep { white-space: nowrap; }
 .rc-gap, .rc-ans { border-radius: 3px 8px 4px 7px / 7px 3px 8px 4px; background: var(--marker); color: var(--marker-ink); }
 .rc-gap { width: calc(var(--w) * 1ch + 16px); margin: 0 1px; padding: 3px 8px 4px; border: 0; -webkit-appearance: none; appearance: none; caret-color: var(--marker-ink); font: inherit; line-height: 1.25; text-indent: 0; }
@@ -659,7 +662,7 @@ a.les-row:hover { background: var(--paper); color: var(--ink); }
   .les-end { grid-column: 2; }
   .top { flex-wrap: wrap; gap: 10px 16px; padding: 14px 16px 10px; }
   .nav { order: 3; width: 100%; gap: 0; justify-content: space-between; }
-  .nav-link { padding: 5px 5px; font-size: 14.5px; }
+  .nav-link { padding: 5px 3px; font-size: 14px; }
   .nav-count { min-width: 18px; margin-left: 4px; padding: 0 4px; }
   #view { padding: 4px 16px 48px; }
   .foot { padding-inline: 16px; }

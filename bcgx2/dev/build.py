@@ -253,6 +253,28 @@ def main():
         if os.environ.get("SHOW_CARDS"):
             print(f"  {'pass' if passed else 'fail'}  {label}  {why[:110]}")
     print(f"code recall: {len(data['recall']['cards'])} cards, {ran} programs run")
+    # every fill-in is a drill's answer with gaps: filled in, it has to pass the drill's own checks, with every accepted spelling
+    import fillins  # noqa: E402
+    by_id = {m["id"]: m for m in metas}
+    data["fill"] = fillins.build(by_id)
+    ran = 0
+    for label, task, source in fillins.cases():
+        payload = json.loads((ROOT / "content" / "ex" / f"{task}.json").read_text())
+        folder = Path(tempfile.mkdtemp(prefix="ninety-fill-"))
+        work, hidden = folder / "work", folder / "hidden"
+        work.mkdir()
+        hidden.mkdir()
+        try:
+            write_files(work, payload["inputs"])
+            write_files(hidden, payload["hidden"])
+            run_code(source, work, f"fill-in {label}")
+            failed = [i["name"] for i in grade(by_id[task], work, hidden)["items"] if i["status"] != "pass"]
+        finally:
+            shutil.rmtree(folder, ignore_errors=True)
+        assert not failed, f"fill-in {label}: the filled snippet fails {failed}"
+        ran += 1
+    gaps = sum(1 for c in data["fill"]["cards"] for p in c["parts"] if isinstance(p, dict))
+    print(f"fill-ins: {len(data['fill']['cards'])} snippets, {gaps} gaps, {ran} programs run")
     (ROOT / "content" / "bank.json").write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False))
     print(f"bank.json: {len(metas)} coding tasks, {len(data['questions'])} quiz questions, "
           f"{(ROOT / 'content' / 'bank.json').stat().st_size / 1024:.0f} KB")

@@ -138,6 +138,7 @@ function build() {
   const run = streak();
   const course = courseProgress();
   const lines = recallProgress();
+  const fills = recallProgress(null, "fill");
   const drills = drillList();
   const drilled = drills.filter((e) => taskPassed(e.id)).length;
 
@@ -210,6 +211,14 @@ function build() {
           lines.total === lines.new
             ? h("p", null, h("a", { href: "#/learn/recall" }, "Code recall"), ` covers the imports and arguments for the four questions, ${lines.total} lines in 4-minute rounds.`)
             : h("p", null, h("a", { href: "#/learn/recall" }, "Code recall"), `: ${lines.known} of ${lines.total} lines known.`),
+        ),
+        h(
+          "section",
+          null,
+          h("h2", { class: "h-note" }, "Fill-ins"),
+          fills.known
+            ? h("p", null, h("a", { href: "#/fill" }, "Fill-ins"), `: ${fills.known} of ${fills.total} snippets known.`)
+            : h("p", null, `${fills.total} whole answers with gaps, one for each drill. You type the calls, the arguments, and the imports, 5 snippets a round. `, h("a", { href: "#/fill" }, "Open the fill-ins"), "."),
         ),
         h(
           "section",
