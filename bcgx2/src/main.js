@@ -3,7 +3,7 @@ import { loadBank } from "./content.js";
 import { clear, h } from "./dom.js";
 import { homeView } from "./home.js";
 import { learnView, lessonView } from "./learn.js";
-import { recallView, roundView } from "./recall.js";
+import { deckView, roundView } from "./recall.js";
 import { drillsView } from "./drills.js";
 import { libraryView } from "./library.js";
 import { mockView } from "./mock.js";
@@ -19,11 +19,18 @@ const view = document.getElementById("view");
 const top = document.getElementById("top");
 let cleanup = null;
 
+// The fill-ins and code recall are judged by comparing text, so they need no Python. They are also the pages
+// that a phone opens for a quick round, where a 40 MB download and a running Python cost data, battery, and
+// memory for nothing. On those pages Python waits. It starts on any other page, or when something runs code.
+const needsPython = (hash = location.hash || "#/") => !/^#\/(fill|learn\/recall)(\/|$)/.test(hash);
+let workerReady = false; // the service worker goes first, so that the download of Python lands in its cache
+
 function route() {
   const hash = location.hash || "#/";
   cleanup?.();
   cleanup = null;
-  document.body.classList.remove("focus");
+  document.body.classList.remove("focus", "tapping");
+  if (workerReady && needsPython(hash) && !hash.startsWith("#/nb/")) startRuntime();
   document.querySelectorAll("dialog.dlg:not(.dlg-lock)").forEach((d) => d.remove());
   clear(view);
   window.scrollTo(0, 0);
@@ -32,8 +39,10 @@ function route() {
   if ((m = hash.match(/^#\/nb\/([^/]+)\/([^/]+)$/))) cleanup = notebookWindow(view, decodeURIComponent(m[1]), decodeURIComponent(m[2]));
   else if ((m = hash.match(/^#\/task\/([\w@-]+)$/))) cleanup = taskView(view, m[1]);
   else if ((m = hash.match(/^#\/mock\/(\w+)$/))) cleanup = mockView(view, m[1]);
-  else if (hash === "#/learn/recall") cleanup = recallView(view);
-  else if (hash === "#/learn/recall/round") cleanup = roundView(view);
+  else if (hash === "#/learn/recall") cleanup = deckView(view, "recall");
+  else if (hash === "#/learn/recall/round") cleanup = roundView(view, "recall");
+  else if (hash === "#/fill") cleanup = deckView(view, "fill");
+  else if (hash === "#/fill/round") cleanup = roundView(view, "fill");
   else if ((m = hash.match(/^#\/learn\/([\w-]+)$/))) cleanup = lessonView(view, m[1]);
   else if (hash === "#/learn") cleanup = learnView(view);
   else if (hash === "#/library") cleanup = libraryView(view);
@@ -81,7 +90,8 @@ async function boot() {
   // Then the rest of the site is saved for use without a connection.
   startServiceWorker().then(() => {
     if (notebookOnly) return;
-    startRuntime();
+    workerReady = true;
+    if (needsPython()) startRuntime();
     startOffline();
   });
   try {

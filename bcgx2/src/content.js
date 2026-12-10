@@ -20,15 +20,19 @@ export async function loadBank() {
     les.checks = les.blocks.filter((b) => b.kind === "check").map((b) => b.q);
     X.lesson[les.id] = les;
   });
-  for (const card of bank.recall.cards) {
-    // a gap knows the text on either side of it, so that typing a neighbor again is not a miss
-    card.gaps = [];
-    card.parts.forEach((p, i) => {
-      if (typeof p === "string") return;
-      const side = (x) => (typeof x === "string" ? x : "");
-      card.gaps.push({ ...p, before: side(card.parts[i - 1]), after: side(card.parts[i + 1]) });
-    });
-    X.card[card.id] = card;
+  // two decks of fill-in cards: code recall, one line at a time, and the fill-ins, one whole answer at a time
+  for (const deck of ["recall", "fill"]) {
+    for (const card of bank[deck].cards) {
+      card.deck = deck;
+      // a gap knows the text on either side of it, so that typing a neighbor again is not a miss
+      card.gaps = [];
+      card.parts.forEach((p, i) => {
+        if (typeof p === "string") return;
+        const side = (x) => (typeof x === "string" ? x : "");
+        card.gaps.push({ ...p, before: side(card.parts[i - 1]), after: side(card.parts[i + 1]) });
+      });
+      X.card[card.id] = card;
+    }
   }
   migrate(bank);
   return bank;
@@ -102,13 +106,13 @@ export function courseProgress() {
 // Only the first try at a card in a round counts. "new": never tried. "missed": the last first try was wrong.
 // "once": the last first try was right. "known": the last two were.
 export function cardState(card) {
-  const rec = S().recall?.cards?.[card.id];
+  const rec = S()[card.deck || "recall"]?.cards?.[card.id];
   if (!rec?.seen) return "new";
   return rec.streak >= 2 ? "known" : rec.streak === 1 ? "once" : "missed";
 }
 
-export function recallProgress(group) {
-  const cards = bank.recall.cards.filter((c) => !group || c.group === group);
+export function recallProgress(group, deck = "recall") {
+  const cards = bank[deck].cards.filter((c) => !group || c.group === group);
   const n = { total: cards.length, new: 0, missed: 0, once: 0, known: 0 };
   for (const c of cards) n[cardState(c)]++;
   return n;

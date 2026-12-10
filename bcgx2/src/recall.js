@@ -1,28 +1,74 @@
-// Code recall: the imports, method names, and arguments the four coding questions lean on, as fill-in cards.
-// A round is 10 cards. A card you miss comes back before the round ends, and a line counts as known once
+// Two decks of fill-in cards share this page. Code recall: the imports, method names, and arguments the four coding
+// questions lean on, one line at a time. Fill-ins: the answer to each drill as a whole snippet with gaps.
+// A round is a handful of cards. A card you miss comes back before the round ends, and it counts as known once
 // two first tries in a row are right. Answers are judged here by comparing text: the build has already
 // run every accepted answer in Python.
+// A fill-in is answered in one of two ways. Tap, the way for a phone: one gap at a time, with four choices under
+// the code, so a round needs one thumb and no keyboard. Type: every gap is a text box.
 import { FILES } from "./build.js";
 import { B, X, cardState, recallProgress } from "./content.js";
 import { add, clear, h, icon, plural, toast } from "./dom.js";
 import { tokenRanges } from "./editor.js";
-import { logDay, recallRec, save } from "./store.js";
+import { S, deckRec, logDay, save } from "./store.js";
 
-const ROUND = 10; // cards in a round
-const SHOWINGS = 3; // a card appears at most this many times in one round
-const MINUTES = 4; // about how long a round takes
+// round: cards in a round. showings: a card appears at most this many times in one round. minutes: about how long a round takes.
+const DECKS = {
+  recall: {
+    key: "recall",
+    base: "#/learn/recall",
+    name: "Code recall",
+    up: ["#/learn", "Refresher"],
+    unit: "line",
+    round: 10,
+    showings: 3,
+    minutes: 4,
+    first: (n) => `The ${n} lines used most`,
+    hero: (total) => [
+      `${total} lines that the four coding questions lean on. Each card shows a line with a gap, and you type the missing import, method, or argument.`,
+      "Autocomplete can finish a name that you have started. It can't tell you which module or which argument, so that part has to come from memory.",
+    ],
+  },
+  fill: {
+    key: "fill",
+    base: "#/fill",
+    name: "Fill-ins",
+    up: ["#/drills", "Drills"],
+    unit: "snippet",
+    round: 5,
+    showings: 2,
+    minutes: 8,
+    tapMinutes: 3,
+    first: (n) => `The first ${n} snippets`,
+    hero: (total) => [
+      `${total} whole answers, one for each drill, with gaps where the method names, the arguments, and the imports go. You fill them in order, the way you would write the answer.`,
+      "Tap a choice for each gap to refresh the syntax on your phone, or type the gaps to train your hands. When a snippet comes back clean twice, write the drill of the same name from a blank notebook.",
+    ],
+  },
+};
+let D = DECKS.recall; // the deck on the page
+const use = (key) => (D = DECKS[key] || DECKS.recall);
+const data = () => B()[D.key];
+const progress = (groupId) => recallProgress(groupId, D.key);
+const units = (n) => plural(n, D.unit);
+// Answer by tapping a choice? Only the fill-ins carry choices, and Type in the round or on the deck page turns it off.
+const tapping = () => D.key === "fill" && S().settings.fillMode !== "type";
+const minutes = () => (tapping() ? D.tapMinutes : D.minutes);
+function setMode(mode) {
+  S().settings.fillMode = mode;
+  save();
+}
 const GAP = 12; // a gap is at least this many characters wide, so its size gives little away
 const PLAIN = { spellcheck: "false", autocomplete: "off", autocapitalize: "none", autocorrect: "off", enterkeyhint: "done" };
 const STATE = { known: ["check", "Known"], once: ["half", "Right once"], missed: ["cross", "Missed last time"], new: ["ring", "Not tried yet"] };
 
-const group = (id) => B().recall.groups.find((g) => g.id === id);
+const group = (id) => data().groups.find((g) => g.id === id);
 const lower = (s) => s[0].toLowerCase() + s.slice(1);
 const series = (items) => (items.length < 3 ? items.join(" and ") : `${items.slice(0, -1).join(", ")}, and ${items.at(-1)}`);
 const ordinal = (n) => ["first", "second", "third"][n - 1] || `${n}th`;
 
 // The saved rounds name cards by id. Drop any id the deck no longer has.
 function record() {
-  const rec = recallRec();
+  const rec = deckRec(D.key);
   const keep = (ids) => (ids || []).filter((id) => X.card[id]);
   const r = rec.round;
   if (r) {
@@ -42,13 +88,13 @@ function record() {
 // Up to 5 cards you missed, then new cards in the order the deck deals them, then cards that were right
 // once, then the rest. Within a kind, the card you saw longest ago comes first.
 function deal(groupId) {
-  const rec = recallRec();
-  const pool = B().recall.cards.filter((c) => !groupId || c.group === groupId);
+  const rec = deckRec(D.key);
+  const pool = data().cards.filter((c) => !groupId || c.group === groupId);
   const by = { missed: [], new: [], once: [], known: [] };
   for (const c of pool) by[cardState(c)].push(c);
   const seen = (c) => rec.cards[c.id]?.last || 0;
   for (const kind of Object.keys(by)) by[kind].sort((a, b) => seen(a) - seen(b) || a.deal - b.deal);
-  const size = Math.min(ROUND, pool.length);
+  const size = Math.min(D.round, pool.length);
   const cards = [];
   const mix = { missed: 0, new: 0, once: 0, known: 0 };
   const take = (kind, most) => {
@@ -57,7 +103,7 @@ function deal(groupId) {
       mix[kind]++;
     }
   };
-  take("missed", 5);
+  take("missed", Math.ceil(D.round / 2));
   take("new", size);
   take("once", size);
   take("missed", size);
@@ -66,36 +112,41 @@ function deal(groupId) {
 }
 
 function begin(groupId) {
-  const rec = recallRec();
+  const rec = deckRec(D.key);
   const { ids } = deal(groupId);
-  rec.round = { n: rec.rounds + 1, group: groupId || null, ids, queue: [...ids], first: {}, tries: {}, back: {}, shown: null, known0: recallProgress().known, started: Date.now() };
+  rec.round = { n: rec.rounds + 1, group: groupId || null, ids, queue: [...ids], first: {}, tries: {}, back: {}, shown: null, known0: progress().known, started: Date.now() };
   save();
 }
 
 // What the next round holds, in words.
 function mixText(mix, n) {
   const size = mix.missed + mix.new + mix.once + mix.known;
-  if (mix.new === size) return n === 1 ? `The ${size} lines used most` : `${plural(size, "new line")}`;
-  if (mix.missed === size) return `${plural(size, "line")} you missed`;
-  if (mix.once === size) return `${plural(size, "line")} to confirm`;
-  if (mix.known === size) return `${plural(size, "line")} you know, oldest first`;
+  if (mix.new === size) return n === 1 ? D.first(size) : `${plural(size, `new ${D.unit}`)}`;
+  if (mix.missed === size) return `${units(size)} you missed`;
+  if (mix.once === size) return `${units(size)} to confirm`;
+  if (mix.known === size) return `${units(size)} you know, oldest first`;
   return series([mix.missed && `${mix.missed} you missed`, mix.new && `${mix.new} new`, mix.once && `${mix.once} to confirm`, mix.known && `${mix.known} you know`].filter(Boolean));
 }
 
-// The page title of a round. The back link beside it already says "Code recall", so that part is for the tab title.
-const roundTitle = (r) => [h("span", { class: "vh" }, "Code recall: "), `Round ${r.n}` + (r.group ? `: ${lower(group(r.group).title)}` : "")];
+// The page title of a round. The back link beside it already names the deck, so that part is for the tab title.
+const roundTitle = (r) => [h("span", { class: "vh" }, `${D.name}: `), `Round ${r.n}` + (r.group ? `: ${lower(group(r.group).title)}` : "")];
 
-// One line about code recall, for the list of lessons.
-export function recallTeaser() {
+// One line about a deck, for the pages that link to it.
+export function deckTeaser(key) {
+  const was = D;
+  use(key);
   const rec = record();
-  const prog = recallProgress();
+  const prog = progress();
   const n = rec.rounds + 1;
   let title;
   if (rec.round) title = `Round ${rec.round.n} is in progress`;
-  else if (prog.known === prog.total) title = "Every line is known";
+  else if (prog.known === prog.total) title = `Every ${D.unit} is known`;
   else title = `Round ${n}: ${lower(mixText(deal().mix, n))}`;
-  return { total: prog.total, title, meta: `${ROUND} cards, about ${MINUTES} minutes`, end: standing(prog), current: !!rec.round };
+  const out = { total: prog.total, known: prog.known, title, meta: `${D.round} cards, about ${minutes()} minutes`, end: standing(prog), current: !!rec.round };
+  D = was;
+  return out;
 }
+export const recallTeaser = () => deckTeaser("recall");
 
 // ---- the code on a card ----------------------------------------------------------------------------
 // A card's code as lines of pieces. A piece is [text, syntax class], or a gap: { gap, pre, post }.
@@ -245,12 +296,51 @@ function answerMark(gap, typed, hit, flagEmpty) {
   ];
 }
 
+// ---- answering by tap ------------------------------------------------------------------------------
+function shuffle(items) {
+  for (let i = items.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [items[i], items[j]] = [items[j], items[i]];
+  }
+  return items;
+}
+
+// A long name on a choice may wrap after an underscore or before a capital: feature_ importances_, RandomForest Classifier.
+function wrappable(text) {
+  const out = [];
+  let from = 0;
+  for (let i = 1; i < text.length; i++) {
+    if (text[i - 1] === "_" || (/[a-z]/.test(text[i - 1]) && /[A-Z]/.test(text[i]))) {
+      out.push(text.slice(from, i), document.createElement("wbr"));
+      from = i;
+    }
+  }
+  out.push(text.slice(from));
+  return out;
+}
+
+// Bring the gap you are on into view. The first gap of a snippet moves the code as little as it can, so the
+// question stays on the screen. A later gap moves only when it has left the middle of the screen.
+function reveal(box, el, first) {
+  requestAnimationFrame(() => {
+    const b = box.getBoundingClientRect();
+    const e = el.getBoundingClientRect();
+    let top = null;
+    if (first) {
+      if (e.bottom > b.bottom - 12) top = box.scrollTop + (e.bottom - b.bottom) + 48;
+    } else if (e.top < b.top + b.height * 0.12 || e.bottom > b.top + b.height * 0.72) top = box.scrollTop + (e.top - b.top) - b.height * 0.38;
+    if (top != null) box.scrollTo({ top: Math.max(0, top), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  });
+}
+
 // How far along the deck is, in a few words.
 function standing(prog) {
   if (prog.known) return `${prog.known} of ${prog.total} known`;
   return prog.new < prog.total ? `${prog.total - prog.new} of ${prog.total} tried` : "";
 }
 
+// A fill-in is the answer to a drill: the same job from a blank notebook is the next step.
+const drillLink = (card) => (card.task ? h("p", { class: "rc-item-note rc-then" }, "From a blank notebook: ", h("a", { href: `#/task/${card.task}` }, card.title)) : null);
 const fullLine = (card, extra) => codeBlock(card, (n) => h("mark", { class: "rc-ans" }, card.gaps[n].a[0]), extra);
 const groupTag = (card) => h("span", { class: "q-budget" }, h("span", { class: "nb-n" }, card.group), group(card.group).title);
 
@@ -273,16 +363,38 @@ function refItem(card) {
     "li",
     { class: "rc-item" },
     h("span", { class: "rc-item-mark" }, icon(name, label)),
-    h("div", { class: "rc-item-main" }, h("p", { class: "rc-item-prompt" }, card.prompt), fullLine(card, "is-quiet"), h("p", { class: "rc-item-note muted" }, card.note)),
+    h("div", { class: "rc-item-main" }, h("p", { class: "rc-item-prompt" }, card.prompt), fullLine(card, "is-quiet"), h("p", { class: "rc-item-note muted" }, card.note), drillLink(card)),
   );
 }
 
-export function recallView(root) {
-  const data = B().recall;
+// Tap or Type, for the fill-ins. The choice is kept with the settings, so the next visit starts the same way.
+function modeSwitch(after) {
+  if (D.key !== "fill") return null;
+  const tap = tapping();
+  const choice = (mode, label) => {
+    const input = h("input", { type: "radio", name: "fill-mode", value: mode, onchange: () => (setMode(mode), after()) });
+    input.checked = tap === (mode === "tap");
+    return h("label", null, input, h("span", null, label));
+  };
+  return h(
+    "div",
+    { class: "rc-mode" },
+    h("div", { class: "seg", role: "radiogroup", "aria-label": "How you answer" }, choice("tap", "Tap"), choice("type", "Type")),
+    h("p", { class: "rc-mode-note muted" }, tap ? "Four choices for each gap. It takes one thumb and no keyboard." : "A text box for each gap, and no choices. It is slower, and closer to the test."),
+  );
+}
+
+export function deckView(root, key = "recall") {
+  use(key);
+  const deck = data();
+  const remode = () => {
+    draw();
+    root.querySelector(".rc-mode input:checked")?.focus({ preventScroll: true });
+  };
 
   const go = (groupId) => {
     begin(groupId);
-    location.hash = "#/learn/recall/round";
+    location.hash = D.base + "/round";
   };
 
   function nextCard(rec, prog) {
@@ -295,7 +407,8 @@ export function recallView(root) {
         h("p", { class: "next-where" }, `Round ${r.n} is in progress`),
         h("h2", { class: "next-title" }, left ? `${plural(left, "card")} to go` : "Every card is answered"),
         h("p", { class: "next-meta" }, r.group ? `${group(r.group).title} only. Your answers so far are saved.` : "Your answers so far are saved."),
-        h("a", { class: "btn btn-go", href: "#/learn/recall/round" }, left ? "Continue the round" : "See your results"),
+        h("a", { class: "btn btn-go", href: D.base + "/round" }, left ? "Continue the round" : "See your results"),
+        left ? modeSwitch(remode) : null,
         h(
           "button",
           {
@@ -318,19 +431,20 @@ export function recallView(root) {
     return h(
       "section",
       { class: "next" },
-      h("p", { class: "next-where" }, allKnown ? "Every line is known" : n === 1 ? "Start here, round 1" : `Next, round ${n}`),
-      h("h2", { class: "next-title" }, allKnown ? `All ${prog.total} lines, twice in a row` : mixText(deal().mix, n)),
-      h("p", { class: "next-meta" }, allKnown ? "A round now and then keeps them warm until the test." : `${ROUND} cards, about ${MINUTES} minutes.`),
+      h("p", { class: "next-where" }, allKnown ? `Every ${D.unit} is known` : n === 1 ? "Start here, round 1" : `Next, round ${n}`),
+      h("h2", { class: "next-title" }, allKnown ? `All ${units(prog.total)}, twice in a row` : mixText(deal().mix, n)),
+      h("p", { class: "next-meta" }, allKnown ? "A round now and then keeps them warm until the test." : `${Math.min(D.round, prog.total)} cards, about ${minutes()} minutes.`),
       h("button", { class: "btn btn-go", type: "button", onclick: () => go() }, `Start round ${n}`),
+      modeSwitch(remode),
       last
-        ? h("p", { class: "next-hint" }, `Round ${last.n}: ${last.ids.filter((id) => last.first[id]).length} of ${last.ids.length} right on the first try. `, h("a", { href: "#/learn/recall/round" }, "See it again"))
+        ? h("p", { class: "next-hint" }, `Round ${last.n}: ${last.ids.filter((id) => last.first[id]).length} of ${last.ids.length} right on the first try. `, h("a", { href: D.base + "/round" }, "See it again"))
         : null,
     );
   }
 
   function draw() {
     const rec = record();
-    const prog = recallProgress();
+    const prog = progress();
     const page = h(
       "div",
       { class: "learn recall" },
@@ -339,11 +453,11 @@ export function recallView(root) {
         { class: "hero" },
         h(
           "div",
-          null,
-          h("a", { class: "back", href: "#/learn" }, icon("back"), "Refresher"),
-          h("h1", { class: "display" }, "Code recall"),
-          h("p", { class: "hero-sub" }, `${prog.total} lines that the four coding questions lean on. Each card shows a line with a gap, and you type the missing import, method, or argument.`),
-          h("p", { class: "hero-sub" }, "Autocomplete can finish a name that you have started. It can't tell you which module or which argument, so that part has to come from memory."),
+          { class: "hero-text" },
+          h("a", { class: "back", href: D.up[0] }, icon("back"), D.up[1]),
+          h("h1", { class: "display" }, D.name),
+          D.hero(prog.total).map((text) => h("p", { class: "hero-sub" }, text)),
+          D.key === "fill" ? h("p", { class: "hero-sub" }, "For single lines, ", h("a", { href: "#/learn/recall" }, "code recall"), ` has ${B().recall.cards.length} cards in 4-minute rounds.`) : null,
         ),
         nextCard(rec, prog),
       ),
@@ -354,9 +468,8 @@ export function recallView(root) {
         h(
           "p",
           { class: "muted sec-note" },
-          `${prog.known} of ${prog.total} lines known${prog.once ? `, and ${prog.once} right once` : ""}. Each dot is a card, and only the first try at a card in a round counts. Pages 2 to 5 of `,
-          h("a", { href: FILES.pdf, target: "_blank", rel: "noopener" }, "the cheatsheet"),
-          " cover the same four questions.",
+          `${prog.known} of ${units(prog.total)} known${prog.once ? `, and ${prog.once} right once` : ""}. Each dot is a card, and only the first try at a card in a round counts. `,
+          D.key === "fill" ? "A snippet counts as right when every gap is right." : ["Pages 2 to 5 of ", h("a", { href: FILES.pdf, target: "_blank", rel: "noopener" }, "the cheatsheet"), " cover the same four questions."],
         ),
         h(
           "p",
@@ -368,11 +481,11 @@ export function recallView(root) {
         ),
       ),
     );
-    for (const g of data.groups) {
-      const cards = data.cards.filter((c) => c.group === g.id);
-      const n = recallProgress(g.id);
+    for (const g of deck.groups) {
+      const cards = deck.cards.filter((c) => c.group === g.id);
+      const n = progress(g.id);
       const list = h("ol", { class: "rc-list" });
-      const ref = h("details", { class: "ref rc-ref" }, h("summary", null, `Read the ${cards.length} lines`), list);
+      const ref = h("details", { class: "ref rc-ref" }, h("summary", null, `Read the ${units(cards.length)}`), list);
       ref.addEventListener("toggle", () => {
         if (ref.open && !list.childElementCount) for (const c of cards) list.append(refItem(c));
       });
@@ -402,17 +515,25 @@ export function recallView(root) {
 }
 
 // ---- a round ---------------------------------------------------------------------------------------
-export function roundView(root) {
+export function roundView(root, key = "recall") {
+  use(key);
   const rec = record();
   if (!rec.round && !rec.last) {
-    location.replace("#/learn/recall");
+    location.replace(D.base);
     return () => {};
   }
   const title = h("h1", { class: "quiz-title" });
   const steps = h("ol", { class: "quiz-steps" });
   const stage = h("div", { class: "quiz-stage" });
   const live = h("p", { class: "vh", role: "status" });
-  const back = () => h("a", { class: "back", href: "#/learn/recall" }, icon("back"), "Code recall");
+  const back = () => h("a", { class: "back", href: D.base }, icon("back"), D.name);
+  let turn = 0; // goes up each time the stage is drawn again, so a tap that was still settling is dropped
+  let keys = null;
+  const listen = (fn) => {
+    if (keys) document.removeEventListener("keydown", keys);
+    keys = fn;
+    if (fn) document.addEventListener("keydown", fn);
+  };
 
   function paintSteps(r) {
     const now = r.shown ? r.shown.id : r.queue[0];
@@ -428,6 +549,9 @@ export function roundView(root) {
 
   // ---- a card, waiting for an answer ---------------------------------------------------------------
   function ask(r, focus) {
+    turn++;
+    listen(null);
+    if (tapping()) return askTap(r);
     const card = X.card[r.queue[0]];
     const nth = (r.tries[card.id] || 0) + 1;
     const boxes = [];
@@ -466,7 +590,7 @@ export function roundView(root) {
         onsubmit: (e) => {
           e.preventDefault();
           const open = boxes.filter((box) => !box.value.trim());
-          if (open.length === boxes.length) return say(`Type what goes in the ${many ? "gaps" : "gap"}. If nothing comes to mind, use "Show the line".`, boxes[0]);
+          if (open.length === boxes.length) return say(`Type what goes in the ${many ? "gaps" : "gap"}. If nothing comes to mind, use "Show the ${D.unit}".`, boxes[0]);
           // a stray Enter should not cost a first try: ask once before checking with a gap left empty
           if (open.length && !warned) {
             warned = true;
@@ -481,7 +605,7 @@ export function roundView(root) {
         "div",
         { class: "q-actions" },
         h("button", { class: "btn btn-go", type: "submit" }, "Check"),
-        h("button", { class: "link-btn", type: "button", onclick: () => check(values()) }, "Show the line"),
+        h("button", { class: "link-btn", type: "button", onclick: () => check(values()) }, `Show the ${D.unit}`),
         h("span", { class: "rc-keys muted" }, many ? "Enter moves to the next gap, then checks." : "Enter checks."),
       ),
     );
@@ -490,11 +614,86 @@ export function roundView(root) {
     if (focus) boxes[0].focus({ preventScroll: true });
   }
 
-  function check(values) {
+  // ---- the same card on a phone: one gap at a time, four choices under the code -----------------------
+  // The first tap at a gap is the answer that counts. After a wrong tap the right choice is marked, and
+  // tapping it moves on, so every gap ends with the right piece under your thumb.
+  function askTap(r) {
+    const mine = turn;
+    const card = X.card[r.queue[0]];
+    const nth = (r.tries[card.id] || 0) + 1;
+    const gaps = card.gaps;
+    const picks = gaps.map(() => null);
+    const slots = [];
+    const code = codeBlock(card, (n) => (slots[n] = h("span", { class: "tap-gap" })), "tap-code");
+    const body = h("div", { class: "tap-body" }, countLine(r, card, nth), h("h2", { class: "tap-prompt" }, card.prompt), code);
+    const where = h("p", { class: "tap-ask" });
+    const grid = h("div", { class: "tap-choices", role: "group" });
+    let at = 0;
+    let busy = false;
+    let chips = [];
+    let opens = 0; // new choices take taps a moment after they appear, so a double tap can't answer the next gap
+
+    function step() {
+      const right = gaps[at].a[0];
+      let missed = false;
+      let answer = null;
+      opens = at ? performance.now() + 200 : 0;
+      slots[at].classList.add("is-now");
+      reveal(body, slots[at], at === 0);
+      where.textContent = `Gap ${at + 1} of ${gaps.length}`;
+      where.classList.remove("is-miss");
+      grid.setAttribute("aria-label", `Choices for gap ${at + 1} of ${gaps.length}`);
+      chips = shuffle([right, ...gaps[at].o]).map((text, i) => {
+        const chip = h("button", { class: "tap-chip", type: "button" }, h("span", { class: "tap-key", "aria-hidden": "true" }, String(i + 1)), h("span", { class: "tap-word" }, wrappable(text)));
+        if (text === right) answer = chip;
+        chip.addEventListener("click", () => {
+          if (busy || chip.disabled || mine !== turn || performance.now() < opens) return;
+          picks[at] ??= text;
+          if (text !== right) {
+            missed = true;
+            chip.disabled = true;
+            chip.classList.add("is-wrong");
+            answer.classList.add("is-answer");
+            where.textContent = "Not that one. Tap the marked answer to go on.";
+            where.classList.add("is-miss");
+            live.textContent = `Not ${text}. The answer is ${right}.`;
+            navigator.vibrate?.(25);
+            return;
+          }
+          busy = true;
+          chip.classList.add("is-right");
+          slots[at].className = "tap-gap " + (missed ? "is-miss" : "is-hit");
+          slots[at].textContent = right;
+          setTimeout(
+            () => {
+              if (mine !== turn) return;
+              busy = false;
+              if (++at < gaps.length) step();
+              else check(picks, picks.map((pick, i) => (pick === gaps[i].a[0] ? 0 : -1)));
+            },
+            missed ? 380 : 150,
+          );
+        });
+        return chip;
+      });
+      add(clear(grid), chips);
+    }
+
+    clear(stage);
+    add(stage, body, h("div", { class: "tap-tray" }, where, grid));
+    listen((e) => {
+      const n = "1234".indexOf(e.key);
+      if (n >= 0 && !e.metaKey && !e.ctrlKey && !e.altKey) chips[n]?.click();
+    });
+    step();
+  }
+
+  // values: what went into each gap. hits: which accepted answer each one is, when the caller already knows.
+  function check(values, given) {
     const r = rec.round;
     if (!r || r.shown || !r.queue.length) return;
     const card = X.card[r.queue[0]];
-    const hits = card.gaps.map((gap, i) => match(gap, values[i]));
+    const hits = given || card.gaps.map((gap, i) => match(gap, values[i]));
     const ok = hits.every((x) => x >= 0);
     const n = (r.tries[card.id] = (r.tries[card.id] || 0) + 1);
     let known = false;
@@ -514,12 +713,12 @@ export function roundView(root) {
     } else if (ok) r.back[card.id] = n;
     // the queue moves on now, so reloading the page can't count this answer twice
     r.queue.shift();
-    const again = !ok && n < SHOWINGS;
+    const again = !ok && n < D.showings;
     if (again) r.queue.push(card.id);
     r.shown = { id: card.id, values: values.map((v) => String(v).trim().slice(0, 60)), hits, ok, n, again, known, answered: values.some((v) => String(v).trim()), caps: card.gaps.some((gap, i) => hits[i] < 0 && !gap.ci && onlyCaps(gap, values[i])) };
     save();
     show();
-    live.textContent = ok ? "Correct." : r.shown.answered ? "Not this time. The line is shown with the answer marked." : "No answer. The line is shown with the answer marked.";
+    live.textContent = ok ? "Correct." : r.shown.answered ? `Not this time. The ${D.unit} is shown with the answer marked.` : `No answer. The ${D.unit} is shown with the answer marked.`;
   }
 
   // ---- the same card, with the answer ---------------------------------------------------------------
@@ -529,14 +728,26 @@ export function roundView(root) {
     const right = s.hits.filter((x) => x >= 0).length;
     let head;
     if (s.ok) head = h("p", { class: "verdict is-hit" }, icon("check"), s.n === 1 ? "Correct." : `Correct on the ${ordinal(s.n)} try.`);
-    else if (!s.answered) head = h("p", { class: "verdict is-miss" }, icon("ring"), "No answer. This is the line.");
+    else if (!s.answered) head = h("p", { class: "verdict is-miss" }, icon("ring"), `No answer. This is the ${D.unit}.`);
     else head = h("p", { class: "verdict is-miss" }, icon("cross"), card.gaps.length > 1 ? `Not this time. ${right} of ${card.gaps.length} gaps right.` : "Not this time.");
     const after = [];
     if (s.caps) after.push("Check the capitals: case matters in Python.");
-    if (s.known) after.push("That is two first tries in a row, so this line now counts as known.");
+    if (s.known) after.push(`That is two first tries in a row, so this ${D.unit} now counts as known.`);
     if (!s.ok) after.push(s.again ? (r.queue.length === 1 ? "This card comes back next." : "This card comes back before the round ends.") : "That was its last showing in this round. It opens the next one.");
     const nextBtn = h("button", { class: "btn btn-go", type: "button", onclick: next }, r.queue.length ? "Next card" : "See your results");
+    turn++;
+    listen(null);
     clear(stage);
+    if (tapping()) {
+      // the whole snippet stays in view above, and the verdict and Next sit where the choices were
+      add(
+        stage,
+        h("div", { class: "tap-body" }, countLine(r, card, s.n), h("h2", { class: "tap-prompt" }, card.prompt), codeBlock(card, (n) => answerMark(card.gaps[n], s.values[n], s.hits[n], s.answered), "tap-code")),
+        h("div", { class: "tap-tray is-done" }, head, h("p", { class: "tap-note" }, card.note), after.map((t) => h("p", { class: "rc-after muted" }, t)), nextBtn),
+      );
+      if (focus) nextBtn.focus({ preventScroll: true });
+      return;
+    }
     add(
       stage,
       countLine(r, card, s.n),
@@ -558,7 +769,7 @@ export function roundView(root) {
   function finish() {
     const r = rec.round;
     rec.rounds = Math.max(rec.rounds, r.n);
-    const prog = recallProgress();
+    const prog = progress();
     rec.last = { n: r.n, group: r.group, ids: r.ids, first: r.first, back: r.back, known0: r.known0, known1: prog.known, once1: prog.once, ended: Date.now() };
     rec.round = null;
     save();
@@ -568,25 +779,29 @@ export function roundView(root) {
 
   // ---- the round, card by card --------------------------------------------------------------------
   function results() {
+    turn++;
+    listen(null);
+    document.body.classList.remove("tapping");
     const L = rec.last;
     // the deck as it stood when this round ended
-    const prog = { total: recallProgress().total, known: L.known1, once: L.once1 || 0 };
+    const prog = { total: progress().total, known: L.known1, once: L.once1 || 0 };
     const right = L.ids.filter((id) => L.first[id]).length;
     const missed = L.ids.length - right;
     const fixed = L.ids.filter((id) => !L.first[id] && L.back[id]).length;
     const gained = L.known1 - L.known0;
     const lines = [];
-    if (!missed) lines.push("A clean round: every line was right on the first try.");
-    else if (missed === 1) lines.push(fixed ? "The line you missed came right when it came back." : "One line stayed out of reach this time.");
-    else if (fixed === missed) lines.push(`All ${missed} lines you missed came right when they came back.`);
-    else if (fixed) lines.push(`${fixed} of the ${missed} lines you missed came right when they came back.`);
-    else lines.push(`${missed} lines stayed out of reach this time.`);
-    if (missed) lines.push(`Missed lines come back first, so the next round opens with ${missed === 1 ? "it" : "them"}.`);
+    const u = D.unit;
+    if (!missed) lines.push(`A clean round: every ${u} was right on the first try.`);
+    else if (missed === 1) lines.push(fixed ? `The ${u} you missed came right when it came back.` : `One ${u} stayed out of reach this time.`);
+    else if (fixed === missed) lines.push(`All ${missed} ${u}s you missed came right when they came back.`);
+    else if (fixed) lines.push(`${fixed} of the ${missed} ${u}s you missed came right when they came back.`);
+    else lines.push(`${missed} ${u}s stayed out of reach this time.`);
+    if (missed) lines.push(`Missed ${u}s come back first, so the next round opens with ${missed === 1 ? "it" : "them"}.`);
     const one = prog.once === 1;
-    if (prog.known === prog.total) lines.push(`You know all ${prog.total} lines. A round now and then keeps them warm until the test.`);
+    if (prog.known === prog.total) lines.push(`You know all ${prog.total} ${u}s. A round now and then keeps them warm until the test.`);
     else {
-      if (prog.known) lines.push(`You know ${prog.known} of ${prog.total} lines` + (gained > 0 ? `, ${gained} more than before this round.` : ".") + (gained < 0 ? ` ${plural(-gained, "line")} you knew slipped this time.` : ""));
-      if (prog.once) lines.push(prog.known ? `${plural(prog.once, "more line")} ${one ? "is" : "are"} right once, one first try away from known.` : `${plural(prog.once, "line")} ${one ? "is" : "are"} right once. One more right first try and ${one ? "it counts" : "they count"} as known.`);
+      if (prog.known) lines.push(`You know ${prog.known} of ${prog.total} ${u}s` + (gained > 0 ? `, ${gained} more than before this round.` : ".") + (gained < 0 ? ` ${units(-gained)} you knew slipped this time.` : ""));
+      if (prog.once) lines.push(prog.known ? `${plural(prog.once, `more ${u}`)} ${one ? "is" : "are"} right once, one first try away from known.` : `${units(prog.once)} ${one ? "is" : "are"} right once. One more right first try and ${one ? "it counts" : "they count"} as known.`);
     }
 
     const list = h("ol", { class: "res-list" });
@@ -601,7 +816,7 @@ export function roundView(root) {
             "details",
             null,
             h("summary", null, h("span", { class: "res-mark" }, icon(ok ? "check" : "cross", ok ? "Right on the first try" : "Missed on the first try")), h("span", { class: "res-title" }, card.prompt), h("span", { class: "res-ans muted" }, ok ? "" : L.back[id] ? `right on the ${ordinal(L.back[id])} try` : "")),
-            h("div", { class: "res-code" }, fullLine(card, "is-quiet"), h("p", { class: "rc-item-note muted" }, card.note)),
+            h("div", { class: "res-code" }, fullLine(card, "is-quiet"), h("p", { class: "rc-item-note muted" }, card.note), drillLink(card)),
           ),
         ),
       );
@@ -614,7 +829,7 @@ export function roundView(root) {
         h("header", { class: "quiz-head" }, back(), h("h1", { class: "quiz-title" }, roundTitle(L))),
         h("h2", { class: "display" }, `${right} of ${L.ids.length} right`),
         lines.map((t) => h("p", { class: "res-line" }, t)),
-        h("p", { class: "muted rc-rule" }, "The score counts the first try at each card. A line is known when two first tries in a row are right."),
+        h("p", { class: "muted rc-rule" }, `The score counts the first try at each card. A ${D.unit} is known when two first tries in a row are right.`),
         h(
           "div",
           { class: "res-actions" },
@@ -632,10 +847,10 @@ export function roundView(root) {
             },
             againLabel,
           ),
-          h("a", { class: "btn", href: "#/learn/recall" }, "Back to code recall"),
+          h("a", { class: "btn", href: D.base }, `Back to ${lower(D.name)}`),
         ),
         h("h3", { class: "h-sec" }, "Card by card"),
-        h("p", { class: "muted sec-note" }, "Open a row to read the line again."),
+        h("p", { class: "muted sec-note" }, `Open a row to read the ${D.unit} again.`),
         list,
       ),
     );
@@ -644,8 +859,30 @@ export function roundView(root) {
     window.scrollTo(0, 0);
   }
 
+  // Tap and Type are two pages around the same round. Tap fills the screen: a slim bar, the code, and the
+  // choices at the bottom, within reach of a thumb. The site's header is hidden until the round is left.
   function mount() {
-    clear(root).append(h("div", { class: "quiz rc-round" }, h("header", { class: "quiz-head" }, back(), title, steps), stage, live));
+    const tap = tapping();
+    document.body.classList.toggle("tapping", tap);
+    title.className = tap ? "vh" : "quiz-title";
+    steps.className = tap ? "tap-steps" : "quiz-steps";
+    stage.className = tap ? "tap-stage" : "quiz-stage";
+    const swap = (mode, label) =>
+      h(
+        "button",
+        {
+          class: tap ? "tap-switch" : "link-btn rc-swap",
+          type: "button",
+          onclick: () => {
+            setMode(mode);
+            mount();
+            show();
+          },
+        },
+        label,
+      );
+    if (tap) clear(root).append(h("div", { class: "tap" }, h("header", { class: "tap-bar" }, back(), title, steps, swap("type", "Type")), stage, live));
+    else clear(root).append(h("div", { class: "quiz rc-round" }, h("header", { class: "quiz-head" }, back(), title, D.key === "fill" ? swap("tap", "Tap instead") : null, steps), stage, live));
   }
 
   function show(focus = true) {
@@ -666,5 +903,10 @@ export function roundView(root) {
 
   if (rec.round) mount();
   show();
-  return () => clearInterval(iv);
+  return () => {
+    clearInterval(iv);
+    turn++;
+    listen(null);
+    document.body.classList.remove("tapping");
+  };
 }

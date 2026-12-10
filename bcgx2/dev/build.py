@@ -253,6 +253,56 @@ def main():
         if os.environ.get("SHOW_CARDS"):
             print(f"  {'pass' if passed else 'fail'}  {label}  {why[:110]}")
     print(f"code recall: {len(data['recall']['cards'])} cards, {ran} programs run")
+    # every fill-in is a drill's answer with gaps: filled in, it has to pass the drill's own checks, with every accepted spelling
+    import fillins  # noqa: E402
+    by_id = {m["id"]: m for m in metas}
+    payloads = {}
+    ran = 0
+
+    def fill_fails(task, source, label, strict):
+        """Run a filled snippet in the drill's folder. Returns the checks it fails, or the error that stopped it."""
+        nonlocal ran
+        if task not in payloads:
+            payloads[task] = json.loads((ROOT / "content" / "ex" / f"{task}.json").read_text())
+        folder = Path(tempfile.mkdtemp(prefix="ninety-fill-"))
+        work, hidden = folder / "work", folder / "hidden"
+        work.mkdir()
+        hidden.mkdir()
+        ran += 1
+        try:
+            write_files(work, payloads[task]["inputs"])
+            write_files(hidden, payloads[task]["hidden"])
+            try:
+                if strict:
+                    run_code(source, work, label)
+                else:       # a wrong choice is judged by its result alone, so a warning does not count against it
+                    old = os.getcwd()
+                    os.chdir(work)
+                    try:
+                        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()), warnings.catch_warnings():
+                            warnings.simplefilter("ignore")
+                            exec(compile(source, label, "exec"), {"__name__": "__main__"})
+                    finally:
+                        os.chdir(old)
+            except BaseException as err:  # noqa: BLE001  (a wrong choice may fail in any way, a syntax error included)
+                if isinstance(err, KeyboardInterrupt):
+                    raise
+                return [f"{type(err).__name__}: {err}"]
+            return [i["name"] for i in grade(by_id[task], work, hidden)["items"] if i["status"] != "pass"]
+        finally:
+            shutil.rmtree(folder, ignore_errors=True)
+
+    for label, task, source in fillins.cases():
+        failed = fill_fails(task, source, f"fill-in {label}", True)
+        assert not failed, f"fill-in {label}: the filled snippet fails {failed}"
+    right = ran
+    # the choices for answering by tap: three wrong answers per gap, each one run to confirm that it is wrong there
+    choices, skipped = fillins.choose(lambda task, source: not fill_fails(task, source, "fill-in choice", False))
+    data["fill"] = fillins.build(by_id, choices)
+    gaps = sum(1 for c in data["fill"]["cards"] for p in c["parts"] if isinstance(p, dict))
+    print(f"fill-ins: {len(data['fill']['cards'])} snippets, {gaps} gaps, {right} right answers and {ran - right} wrong choices run")
+    if os.environ.get("SHOW_CHOICES"):
+        print("\n".join("  " + line for line in skipped))
     (ROOT / "content" / "bank.json").write_text(json.dumps(data, separators=(",", ":"), ensure_ascii=False))
     print(f"bank.json: {len(metas)} coding tasks, {len(data['questions'])} quiz questions, "
           f"{(ROOT / 'content' / 'bank.json').stat().st_size / 1024:.0f} KB")

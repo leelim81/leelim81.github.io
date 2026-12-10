@@ -24,13 +24,14 @@ function defaults() {
     v: 1,
     created: Date.now(),
     layout: LAYOUT,
-    settings: { testDate: TEST_DATE, theme: "system", fontSize: 14, autocomplete: true, left: 40, bottom: 36 },
+    settings: { testDate: TEST_DATE, theme: "system", fontSize: 14, autocomplete: true, left: 40, bottom: 36, fillMode: "tap" },
     tasks: {}, // task key -> record, see task()
     mocks: {}, // mock id -> see mock.js
     todos: {}, // plan item id -> time it was ticked
     days: {}, // yyyy-mm-dd -> { s: seconds, t: tasks solved, a: answers to lesson checks, c: correct answers }
     course: {}, // refresher lesson id -> see lessonRec()
-    recall: { cards: {}, round: null, last: null, rounds: 0 }, // code recall, see recallRec()
+    recall: { cards: {}, round: null, last: null, rounds: 0 }, // code recall, see deckRec()
+    fill: { cards: {}, round: null, last: null, rounds: 0 }, // fill-ins, the same shape
   };
 }
 
@@ -133,14 +134,16 @@ export function lessonRec(id) {
 
 // cards: card id -> { seen, streak, misses, last }, counted on the first try of each round only.
 // round is the round in progress, last is the one that finished most recently, rounds is how many have finished.
-export function recallRec() {
-  const r = (state.recall ||= {});
+// key is the deck: "recall" for code recall, "fill" for the fill-ins.
+export function deckRec(key) {
+  const r = (state[key] ||= {});
   r.cards ||= {};
   r.round ||= null;
   r.last ||= null;
   r.rounds ||= 0;
   return r;
 }
+export const recallRec = () => deckRec("recall");
 
 export function getCode(key) {
   try {
