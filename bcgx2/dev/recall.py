@@ -520,6 +520,90 @@ card("confusion-order", 4, "Unpack the four cells of a binary confusion matrix, 
      "tp == ((pred == 1) & (y_va == 1)).sum() and fp == ((pred == 1) & (y_va == 0)).sum() and tn + fp + fn + tp == len(y_va)",
      any_case=True, width=4)
 
+# ---- the rest of each skill: patterns a fresh question set can ask for -------------------------------
+card("isna-sum", 1, "Count the missing values in each column of t.",
+     "missing = t.{{isna|isnull}}().sum()",
+     "isna() marks every missing cell, and sum() counts the marks per column. mean() * 100 gives the percentage.",
+     'missing["gap"] == 2 and missing["room"] == 0',
+     setup='t = df.assign(gap=[1, None, 3, None, 5, 6])', wrong={0: ["notna", "count"]})
+
+card("rolling", 1, "The mean of price over each row and the two rows before it.",
+     'avg = df["price"].{{rolling}}(3).mean()',
+     "The window follows the row order, so sort by date first. The first two rows have no full window and stay empty.",
+     'avg.isna().sum() == 2 and round(avg.iloc[-1], 2) == round(df["price"].iloc[-3:].mean(), 2)',
+     wrong={0: ["expanding"]})
+
+card("melt", 2, "wide has one column per month. Turn those columns into rows.", """
+long = wide.{{melt}}(
+    {{id_vars}}="dept", var_name="month", value_name="target")
+""", "id_vars stay as columns. Every other column becomes one row per cell, with its name in month and its value in target.",
+     'long.shape == (4, 3) and list(long.columns) == ["dept", "month", "target"]',
+     setup='wide = pd.DataFrame({"dept": ["A", "B"], "2025-01": [10, 20], "2025-02": [30, 40]})')
+
+card("json-normalize", 2, "recs is a list of nested records. Flatten it, so that location.city becomes a column.",
+     "flat = pd.{{json_normalize}}(recs)",
+     "A nested object turns into columns named parent.child. pd.DataFrame(recs) would leave a column of dictionaries.",
+     'list(flat.columns) == ["id", "location.city"]',
+     setup='recs = [{"id": 1, "location": {"city": "Lyon"}}, {"id": 2, "location": {"city": "Turin"}}]',
+     wrong={0: ["DataFrame"]})
+
+card("read-sql", 2, "The data sits in a SQLite database instead of CSV files. Run a query into a DataFrame.", """
+big = pd.{{read_sql_query|read_sql}}(
+    "SELECT * FROM orders WHERE amount > 15", con)
+""", 'For a file, the connection is sqlite3.connect("shop.db"). The module is part of Python, so there is nothing to install.',
+     "len(big) == 3",
+     setup='import sqlite3\ncon = sqlite3.connect(":memory:")\norders.assign(order_date=orders["order_date"].astype(str)).to_sql("orders", con, index=False)')
+
+card("str-extract", 3, "w holds text such as 2.5 kg. Pull the number out of each value.",
+     'num = w.str.{{extract}}(r"([\\d.]+)")[0].astype(float)',
+     "extract returns one column per pair of brackets in the pattern. A value with no match becomes missing.",
+     "num.tolist()[:2] == [2.5, 750.0] and num.isna().sum() == 1",
+     setup='w = pd.Series(["2.5 kg", "750 g", "unknown"])', wrong={0: ["findall", "contains"]})
+
+card("robust-scaler", 3, "Scale income by the median and the interquartile range of train.", """
+from sklearn.preprocessing import {{RobustScaler}}
+sc = RobustScaler().fit(train[["income"]])
+z = sc.{{transform}}(test[["income"]])
+""", "A few huge values barely move the median and the quartiles, so this scaler suits skewed columns.",
+     'round(float(z[0, 0]), 4) == round((2100 - train["income"].median()) / (train["income"].quantile(.75) - train["income"].quantile(.25)), 4)',
+     wrong={1: ["fit_transform"]})
+
+card("f1-macro", 4, "Three classes: average the F1 of each class with equal weight.",
+     'score = f1_score(y3, p3, {{average}}="{{macro}}")',
+     "With more than two classes, f1_score needs average. weighted weighs each class by its size, and micro equals accuracy.",
+     "round(score, 3) == 0.656",
+     setup="y3 = [0, 0, 0, 1, 1, 2]\np3 = [0, 0, 1, 1, 2, 2]", wrong={1: ["micro", "weighted", "binary"]})
+
+card("rmse", 4, "Root mean squared error, written so that it runs on every scikit-learn version.",
+     "rmse = np.{{sqrt}}({{mean_squared_error}}(yt, yp))",
+     "squared=False is gone from recent versions and root_mean_squared_error is missing from old ones. The square root by hand always works.",
+     "round(float(rmse), 4) == 1.8257",
+     setup="from sklearn.metrics import mean_absolute_error, mean_squared_error\nyt = np.array([3.0, 5.0, 8.0])\nyp = np.array([2.0, 5.0, 11.0])",
+     wrong={1: ["mean_absolute_error"]})
+
+card("kmeans", 4, "Put the points into three clusters, with ten starts and a fixed seed.", """
+km = KMeans({{n_clusters}}=3, {{n_init}}=10, random_state=0)
+labels = km.{{fit_predict}}(pts)
+""", "Scale the columns first when they have different units. The labels 0, 1, and 2 are arbitrary names, not an order.",
+     "len(set(labels)) == 3 and labels[0] == labels[1] and labels[2] == labels[3]",
+     setup="from sklearn.cluster import KMeans\npts = np.array([[0, 0], [0, 1], [5, 5], [5, 6], [10, 0], [10, 1]], dtype=float)",
+     wrong={2: ["fit", "predict"]})
+
+card("importances", 4, "After fitting a forest: read how much each feature column helped.",
+     "imp = pd.Series(forest.{{feature_importances_}}, index=num_cols)",
+     "One number per fitted column, in the same order, adding up to 1. Sort with sort_values(ascending=False).",
+     "abs(imp.sum() - 1) < 1e-9 and len(imp) == 6",
+     setup="forest = RandomForestClassifier(n_estimators=30, random_state=0).fit(X[num_cols], y)",
+     wrong={0: ["feature_importances", "coef_"]})
+
+card("tfidf", 4, "Turn a column of text into word weights, then classify.", """
+clf = make_pipeline({{TfidfVectorizer}}(), LogisticRegression())
+clf.fit(texts, labels)
+""", "The vectorizer takes one column of text, a Series. It comes from sklearn.feature_extraction.text.",
+     'clf.predict(pd.Series(["late parcel"]))[0] == "delivery"',
+     setup='from sklearn.feature_extraction.text import TfidfVectorizer\ntexts = pd.Series(["refund my card", "parcel is late", "card charged twice", "parcel not delivered"])\nlabels = ["billing", "delivery", "billing", "delivery"]',
+     wrong={0: ["StandardScaler"]})
+
 # The order in which new cards are dealt: every round mixes the four questions. The analysis cards are new, so they go first.
 DEAL = """
 num-convert share-mean named-agg savefig subplots pivot corr sort-abs quantile vc-normalize crosstab cut-labels ttest describe
@@ -529,6 +613,7 @@ import-pipeline read-sep imputer-strategy xy-drop merge-keys import-compose dumm
 make-pipeline concat ordinal-categories max-iter read-jsonl threshold cut drop-duplicates grid-search json-load
 class-weight clip-quantile to-datetime metric-order map read-dtype mode best-params strftime qcut
 scoring-neg merge-indicator feature-names confusion-order log1p
+f1-macro isna-sum str-extract melt rmse json-normalize rolling importances robust-scaler kmeans read-sql tfidf
 """.split()
 
 

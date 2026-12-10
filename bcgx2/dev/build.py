@@ -32,7 +32,7 @@ sys.path.insert(0, str(DEV))
 sys.path.insert(0, str(ROOT / "py"))
 import ninety_check  # noqa: E402
 
-EX_MODULES = ["ex_eda", "ex_houses", "ex_shop", "ex_query", "ex_cars", "ex_models", "ex_mock1", "ex_mock2", "ex_mock3", "ex_mockeda", "ex_drills"]
+EX_MODULES = ["ex_eda", "ex_houses", "ex_shop", "ex_query", "ex_cars", "ex_models", "ex_mock1", "ex_mock2", "ex_mock3", "ex_mockeda", "ex_mock4", "ex_drills", "ex_gaps"]
 
 
 def write_files(folder, files):

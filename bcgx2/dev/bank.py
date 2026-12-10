@@ -2,6 +2,9 @@
 
 The test is CodeSignal's Data Science Assessment as BCG X sends it in late 2026: 90 minutes, Python only, and four
 coding questions on one story, one for each skill on the invite. There is no quiz.
+
+Mocks 1 to 3 follow the question set that candidates described in 2026. The invite of December 2026 says the assessment
+was updated, so mock 4 (ex_mock4.py) and the gap drills (ex_gaps.py) keep the four skills and change the recipes.
 """
 import re
 
@@ -31,6 +34,8 @@ MOCKS = [
          questions=["m2-analyze", "m2-collect", "m2-process", "m2-model"]),
     dict(id="m3", title="Mock test 3", story="Couriers", minutes=90, format="coding",
          questions=["m3-analyze", "m3-collect", "m3-process", "m3-model"]),
+    dict(id="m4", title="Mock test 4", story="Machines, a fresh question set", minutes=90, format="coding",
+         questions=["m4-analyze", "m4-collect", "m4-process", "m4-model"]),
 ]
 
 
@@ -56,17 +61,21 @@ PLAN = [
                 dict(kind="todo", id="kit-check", text="Check your photo ID, camera, microphone, charger, and the rules on your invite", minutes=10)]),
     dict(id="s8", title="Mock test 3", goal="The last full run. Then redo your weakest question type from a blank notebook.",
          items=[dict(kind="mock", id="m3"), C("shop-running"), C("q-latest")]),
-    dict(id="s9", title="Test day", goal="Warm up for 15 minutes, then sit the test rested.",
+    dict(id="s9", title="Mock test 4, a fresh question set",
+         goal="The same four skills with a new recipe in each: medians and correlations, timestamps and gaps, text typed by hand, and three classes.",
+         items=[dict(kind="mock", id="m4"),
+                dict(kind="todo", id="review-m4", text="Note the recipe that cost you the most time, and run its drills", minutes=10)]),
+    dict(id="s10", title="Test day", goal="Warm up for 15 minutes, then sit the test rested.",
          items=[C("eda-metrics", True), C("shop-top3", True),
                 dict(kind="todo", id="sit-test", text="Sit the test. Take the four questions in order, and save a file before you improve it", minutes=90)]),
 ]
 
 # Drills: short tasks, one pattern each, on their own page. What each module's drills practice.
 DRILL_NOTES = {
-    1: "Shares, numbers stored as text, group summaries, bands, cross tabs, and a saved chart.",
-    2: "Date windows, filters after a groupby, left joins that keep the zeros, anti joins, ranks inside groups, and running totals.",
-    3: "Imputing, encoding, scaling, capping, and binning with train statistics, then duplicates and text typed by hand.",
-    4: "Stratified splits, metrics from scores, thresholds, cross-validation, pipelines, and a log target.",
+    1: "Shares, numbers stored as text, group summaries, bands, cross tabs, and a saved chart. Then a data-quality profile and a rolling mean.",
+    2: "Date windows, filters after a groupby, left joins that keep the zeros, anti joins, ranks inside groups, and running totals. Then wide to long, and nested JSON.",
+    3: "Imputing, encoding, scaling, capping, and binning with train statistics, then duplicates and text typed by hand. Then numbers inside text, mixed answer scales, and robust scaling.",
+    4: "Stratified splits, metrics from scores, thresholds, cross-validation, pipelines, and a log target. Then three-class and regression metrics, a grid search, feature importance, clustering, and text features.",
 }
 
 MATH = re.compile(r"\\\((.+?)\\\)", re.S)
