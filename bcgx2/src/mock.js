@@ -1,7 +1,7 @@
 // A mock test: one clock, no hints, and scoring by your best submission on each question.
 // Four linked coding questions on one story in 90 minutes, one for each skill on the invite, as on the real test.
 import { partAt, runBar } from "./bar.js";
-import { B, X, nextLink, payload } from "./content.js";
+import { B, X, nextLink, payload, starterOf } from "./content.js";
 import { ask, clear, clock, h, icon, plural } from "./dom.js";
 import { highlight } from "./editor.js";
 import { workspace } from "./ide.js";
@@ -96,7 +96,7 @@ export function mockView(root, id) {
     let menuEl = null;
 
     const bestOf = (it) => rec.best[it.id]?.score.points ?? null;
-    const state = (it) => (rec.submitted[it.id] ? "submitted" : notebookChanged(getCode(draftKey(id, it.id)), it.ex.starter) ? "started" : "open");
+    const state = (it) => (rec.submitted[it.id] ? "submitted" : notebookChanged(getCode(draftKey(id, it.id)), it.ex.starter, it.ex.loaded) ? "started" : "open");
     const stateLabel = (it) => ({ submitted: `Submitted, ${bestOf(it)}/${POINTS}`, started: "Not submitted", open: "Not started" })[state(it)];
 
     function paintClock() {
@@ -308,7 +308,7 @@ export function mockView(root, id) {
       t.submits ||= 1;
       t.checks = { passed: r.passed, total: r.total };
       t.points = Math.max(t.points || 0, r.points);
-      if (getCode(exId) == null) setCode(exId, getCode(draftKey(id, exId)) ?? X.ex[exId].starter);
+      if (getCode(exId) == null) setCode(exId, getCode(draftKey(id, exId)) ?? starterOf(X.ex[exId]));
     }
     if (solved) logDay({ t: solved });
   }

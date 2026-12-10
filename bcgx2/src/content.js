@@ -40,6 +40,10 @@ export async function loadBank() {
 
 export const B = () => bank;
 
+// The first cell of a new notebook. A task has two: its imports, and its imports followed by a read for every
+// file in the task folder. The second one is the default, and Settings can turn it off.
+export const starterOf = (ex) => (S().settings.loadFiles === false ? ex.starter : ex.loaded || ex.starter);
+
 // Where a task's data lives. The version is a hash of the file, so an unchanged task keeps its saved copy across builds.
 export const taskUrl = (id) => `content/ex/${id}.json?v=${FILES.data[id] || BUILD}`;
 
