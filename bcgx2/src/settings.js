@@ -76,6 +76,8 @@ export function settingsView(root) {
 
   const complete = h("label", { class: "check" }, h("input", { type: "checkbox", checked: st.autocomplete, onchange: (e) => { st.autocomplete = e.target.checked; save(); } }), h("span", null, "Suggest keywords and names as I type"));
 
+  const loadFiles = h("label", { class: "check" }, h("input", { type: "checkbox", checked: st.loadFiles !== false, onchange: (e) => { st.loadFiles = e.target.checked; save(); } }), h("span", null, "Start each notebook with the task files loaded"));
+
   const file = h("input", {
     type: "file",
     accept: "application/json,.json",
@@ -167,6 +169,7 @@ export function settingsView(root) {
       field("Theme", theme),
       field(h("label", { for: "set-size" }, "Code size"), size),
       field("Autocomplete", complete, "It knows Python keywords and the names in your file, not pandas methods. Tab accepts a suggestion, and Enter always starts a new line."),
+      field("Task files", loadFiles, "The first cell reads every file in the task folder into a data frame named after the file, so bookings.csv is bookings. Turn it off to type the reads yourself. A notebook that already has your work in it does not change."),
       h("h2", { class: "h-sec" }, "Your progress"),
       field("Backup", backup, "Progress lives in this browser on this device. A backup file moves it to another browser, or keeps it safe if you clear your browsing data."),
       field("Start over", reset),

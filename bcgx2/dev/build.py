@@ -31,6 +31,7 @@ ROOT = DEV.parent
 sys.path.insert(0, str(DEV))
 sys.path.insert(0, str(ROOT / "py"))
 import ninety_check  # noqa: E402
+import loader  # noqa: E402
 
 EX_MODULES = ["ex_eda", "ex_houses", "ex_shop", "ex_query", "ex_cars", "ex_models", "ex_mock1", "ex_mock2", "ex_mock3", "ex_mockeda", "ex_mock4", "ex_drills", "ex_gaps"]
 
@@ -181,6 +182,13 @@ def build_exercise(ex, tmp):
     (ROOT / "content" / "ex").mkdir(parents=True, exist_ok=True)
     (ROOT / "content" / "ex" / f"{eid}.json").write_text(json.dumps(payload, separators=(",", ":")))
     meta = {k: ex[k] for k in ("id", "module", "title", "story", "minutes", "desc", "starter", "solution", "hints", "grader", "outputs")}
+    # the first cell with the task files loaded: the imports, then a read for every file. It is run here, in the task
+    # folder, and each name must hold what its read promises.
+    meta["loaded"], files = loader.first_cell(ex["starter"], ex["inputs"])
+    proof = base / "loaded"
+    proof.mkdir()
+    write_files(proof, ex["inputs"])
+    run_code(meta["loaded"] + loader.proof(files), proof, f"{eid} first cell")
     meta["files"] = [{"path": rel, "bytes": len(text.encode())} for rel, text in ex["inputs"].items()]
     meta["checks"] = [{"name": i["name"], "hidden": i["hidden"]} for i in res["items"]]
     meta["notes"] = ex.get("notes", "")

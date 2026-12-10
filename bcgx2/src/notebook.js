@@ -62,11 +62,13 @@ export function serialize(nb, { trim = false } = {}) {
   });
 }
 
-// Has the draft changed from the starter? The mock uses this to mark a question as started.
-export function notebookChanged(raw, starter) {
+// Has the draft changed from the starter? The mock uses this to mark a question as started. A task has two
+// starters, with and without the reads of its files, and a draft that is still either one is unchanged.
+export function notebookChanged(raw, ...starters) {
   if (raw == null) return false;
-  const nb = parseNotebook(raw, starter);
-  return nb.cells.map((c) => c.source.trim()).filter(Boolean).join("\n") !== (starter || "").trim();
+  const nb = parseNotebook(raw, starters[0]);
+  const code = nb.cells.map((c) => c.source.trim()).filter(Boolean).join("\n");
+  return !starters.some((s) => code === (s || "").trim());
 }
 
 // ---- outputs ----------------------------------------------------------------------------------

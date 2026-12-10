@@ -1,13 +1,13 @@
 // The coding workspace, laid out like the assessment platform: the question on the left, a JupyterLab notebook
 // on the right, Unit Tests, Results, and Terminal tabs below it, and the score, the clock, and Submit at the bottom.
 // The task page and the mock test both use it.
-import { payload } from "./content.js";
+import { payload, starterOf } from "./content.js";
 import { parseCSV } from "./csv.js";
 import { add, ask, bytes, clear, h, icon, plural, toast } from "./dom.js";
 import { createFileEditor, highlight } from "./editor.js";
 import { closeMenu, menuButtons, openMenu } from "./menu.js";
 import { taskEnv } from "./kernel.js";
-import { notebookView, parseNotebook, serialize, starterNotebook } from "./notebook.js";
+import { notebookChanged, notebookView, parseNotebook, serialize, starterNotebook } from "./notebook.js";
 import { onRuntime, rt, stopRuntime } from "./runtime.js";
 import { applyTheme } from "./shell.js";
 import { S, getCode, save as saveState, setCode } from "./store.js";
@@ -57,7 +57,10 @@ export function workspace(opts) {
   const cleanups = [];
 
   // ---- the notebook draft ----------------------------------------------------------------------
-  const initial = parseNotebook(getCode(key), ex.starter);
+  // A draft that is still a starter has no work in it, so it follows the setting: with the task files loaded,
+  // or the imports alone. That also gives the loaded files to a notebook that was opened before they existed.
+  const draft = getCode(key);
+  const initial = notebookChanged(draft, ex.starter, ex.loaded) ? parseNotebook(draft, starterOf(ex)) : starterNotebook(starterOf(ex));
   let mainNb = null;
   const nbModel = () => (mainNb ? mainNb.model() : initial);
   // If the browser's storage is full, keep the code and drop the outputs: the code is the part you can't rerun.
@@ -1416,6 +1419,7 @@ export function workspace(opts) {
         "ol",
         { class: "ide-help" },
         h("li", null, `Write your code in ${NOTEBOOK}, the Jupyter notebook on the right. Make room by collapsing the question panel (the arrows at its top, or its icon on the left), by dragging the borders, or with the expand button above the notebook.`),
+        h("li", null, "The first cell has the imports and reads every file in the task folder into a data frame named after the file. Run it first. Settings can start notebooks with the imports alone."),
         h("li", null, "The Terminal tab under the notebook runs commands in the task folder: ls, head, python, pip, bash main.sh, and more. The + adds another terminal."),
         h("li", null, "Run Tests runs the sample tests. Structured lists each test and why it fails. In Terminal prints the raw unittest output in a terminal."),
         h("li", null, `Submit saves your work and runs every test, sample and scored. Only your highest scoring submission counts, so you can submit as often as you like. Each question is worth ${POINTS} points.`),
@@ -1435,7 +1439,7 @@ export function workspace(opts) {
     }
     for (const d of [...docs]) if (d !== mainDoc) await closeDoc(d);
     if (!mainDoc) openNotebook(NOTEBOOK);
-    mainNb.load(starterNotebook(ex.starter));
+    mainNb.load(starterNotebook(starterOf(ex)));
     mainNb.save(false);
     try {
       if (mainNb.busy) stopRuntime();
