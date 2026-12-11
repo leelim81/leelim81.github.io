@@ -1110,9 +1110,19 @@ export class MapScene {
       if (!game.s.armies.includes(a)) continue;
       this.armyWorldPos(a, tmp);
       const moving = !game.paused;
+      if (tk.pos.lengthSq() === 0) {
+        // a new army faces down its road from the start, rather than from the world's centre toward its first spot
+        const ah = this.roadPoint(a.path[a.i], a.path[a.i + 1], Math.min(1, a.t + 0.05));
+        tk.pos.copy(tmp);
+        if (ah.lengthSq() > 0 && Math.hypot(ah.x - tmp.x, ah.z - tmp.z) > 0.001) tk.yaw = Math.atan2(ah.x - tmp.x, ah.z - tmp.z);
+      }
       const dx = tmp.x - tk.pos.x, dz = tmp.z - tk.pos.z;
-      if (Math.hypot(dx, dz) > 0.001) tk.yaw = Math.atan2(dx, dz);
-      if (tk.pos.lengthSq() === 0) tk.pos.copy(tmp);
+      if (Math.hypot(dx, dz) > 0.001) {
+        // the column wheels round a bend in the road over a moment, not in a single frame
+        let d = Math.atan2(dx, dz) - (tk.yaw || 0);
+        d = Math.atan2(Math.sin(d), Math.cos(d));
+        tk.yaw = (tk.yaw || 0) + d * Math.min(1, rawDt * 7 * Math.max(1, game.speed || 1));
+      }
       tk.pos.copy(tmp);
       tk.walk += moving ? rawDt * 9 * (game.speed || 1) : 0;
       tk.gm.root.position.copy(tmp);

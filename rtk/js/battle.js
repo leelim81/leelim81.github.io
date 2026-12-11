@@ -19,7 +19,8 @@ import { line as banterLine, duelStyle } from './banter.js';
 import { MOVE, BASIC, COUNTER, SPIRIT_MAX, SPIRIT_GAIN, outcome as duelOutcome, WEATHER, WEATHER_PIERCE, comboMult, comboHits, splitHits, signatureOf, swingClip, HIT_CLIPS, pickVariant, duelAI as duelPick, EFFECTS as SIG_EFFECTS, RIDE_TECH, SIG_RIDE, rideString, techClip, weaponFam } from './duel.js';
 import { auraColor } from './hanchar.js';
 import { portrait } from './portraits.js';
-import { clamp, lerp, rand, pick, chance, angleLerp, makeNoise2D, el, esc, shade, SVG } from './util.js';
+const _aimV = new THREE.Vector3();
+import { clamp, lerp, rand, pick, chance, angleLerp, smoothstep, makeNoise2D, el, esc, shade, SVG } from './util.js';
 import { PlanView, orderPlan, orderOutlook, planBox } from './plan.js';
 import { HUNGER_MORALE } from './economy.js';
 import { applyBattleHUD } from './hudlayout.js';
@@ -4212,7 +4213,7 @@ export class BattleScene {
     this.armies.forEach((a, i) => {
       const gm = a.G.gm;
       gm.root.rotation.x = 0;
-      a.G.twist = 0; a.G.turnK = 0; a.G.look = 0;
+      a.G.twist = 0; a.G.turnK = 0; a.G.look = 0; a.G.aimP = null;
       this.duelBodyMat(gm)?.emissive.setRGB(0, 0, 0);
       if (D.fl[i]) { D.fl[i] = null; a.G.flashT = 0; }
       D.arcs[i]?.drop();
@@ -4334,7 +4335,7 @@ export class BattleScene {
       if (rot.order !== 'YXZ') rot.order = 'YXZ';
       rot.x = lean;
       // the upper body turns to follow the foe through a pass (and over the shoulder once past him)
-      let tw = 0, tk = 0, look = 0;
+      let tw = 0, tk = 0, look = 0, aim = null;
       if (show && D.plan.aim) {
         const k = this.duelTrack(D.plan.aim[i], D.t);
         tk = D.plan.turn ? this.duelTrack(D.plan.turn[i], D.t) : 0;
@@ -4346,11 +4347,20 @@ export class BattleScene {
           if (Math.abs(rel) > 2.6 && G.twist && Math.sign(rel) !== Math.sign(G.twist)) rel = Math.sign(G.twist) * (2 * Math.PI - Math.abs(rel));
           // a pole arm in the riding thrust lies off to the right of his chest's line: he turns that much further
           // so its point, not his chest, finds the foe (tools/duel-pose-check.mjs measures it)
-          const lim = 2.5 + 0.45 * tk, bias = weaponFam(G.gm.weaponKind || 'sword') === 'pole' ? -0.35 : 0;
+          // (more for a thrust at the foe ahead, whose line runs across the lane, than for a cut beside him or the thrust back)
+          const ahead = (1 - tk) * (1 - smoothstep(0.9, 1.4, Math.abs(rel)));
+          const lim = 2.5 + 0.45 * tk, bias = weaponFam(G.gm.weaponKind || 'sword') === 'pole' ? -0.35 - 0.35 * ahead : 0;
           tw = k * clamp(rel + bias, -lim, lim);
           look = tk * clamp(rel - tw, -1.1, 1.1);
+          // a thrust at the foe ahead is steered onto him by the rig itself, which measures where the clip holds the
+          // weapon (CharRig.aimError); a cut beside him swings across and is left alone, and the thrust back keeps the
+          // turn above (it swings round too fast for the rig to follow)
+          const thrusting = G.gm.mounted && Math.abs(rel) < 1.1 && tk < 0.3;
+          const fp = thrusting ? (F.gm.bones?.chest || F.gm.root).getWorldPosition(_aimV) : null;
+          aim = thrusting ? { x: fp.x, z: fp.z, k: k * (1 - smoothstep(0.9, 1.1, Math.abs(rel))) } : null;
         }
       }
+      G.aimP = aim;
       const kt = Math.min(1, dt * (16 + 12 * tk));
       G.twist = (G.twist || 0) + (tw - (G.twist || 0)) * kt;
       G.turnK = (G.turnK || 0) + (tk - (G.turnK || 0)) * kt;
@@ -4771,7 +4781,11 @@ export class BattleScene {
       // where each moment falls: the field distance to the foe, never closer together than 0.55 m
       const ds = [];
       for (const L of lead) ds.push(ds.length ? Math.min(L.d, ds[ds.length - 1] - 0.55) : L.d);
-      for (const t of T) ds.push(ds.length ? Math.min(t.d, ds[ds.length - 1] - 0.55) : t.d);
+      // a thrust lands where the weapon reaches across the lane between the riders: a pole arm from about two
+      // horse lengths, a sword closer (RIDE_TECH d is the pole arm's reach at the old spacing, which fell metres short)
+      const pole = weaponFam(arm[w].G.gm.weaponKind || 'sword') === 'pole';
+      const reachD = (t) => (t.swing === 'stab' && t.d > 1 ? 1 + (t.d - 1) * (pole ? 0.45 : 0.35) : t.d);
+      for (const t of T) { const d = reachD(t); ds.push(ds.length ? Math.min(d, ds[ds.length - 1] - 0.55) : d); }
       const ul = Math.max(o.ul ?? 3.0, 0.9 - ds[ds.length - 1]); // the loser rides on far enough to be passed
       const uAt = (d) => 2 * R - ul - d;
       const t0 = o.t0 ?? 0.06;
@@ -5446,7 +5460,7 @@ export class BattleScene {
       G.gm.root.position.set(G.x, G.y || 0, G.z);
       G.gm.root.rotation.y = G.yaw;
       if (G.act && (G.act.left -= dt) <= 0) G.act = null;
-      animateGeneral(G.gm, { moving: G.moving, walk: G.walk, atk: G.atk, special: G.special, dead: G.dead, deadT: G.deadT, act: G.act, back: G.back, twist: G.twist, turn: G.turnK, look: G.look, chant: G.chant && !G.dead, cheer: (G.cheer && !G.dead) || (this.mode === 'end' && this.result?.winner === a.side && !G.dead) }, t);
+      animateGeneral(G.gm, { moving: G.moving, walk: G.walk, atk: G.atk, special: G.special, dead: G.dead, deadT: G.deadT, act: G.act, back: G.back, twist: G.twist, turn: G.turnK, look: G.look, aim: this.mode === 'duel' ? G.aimP : null, chant: G.chant && !G.dead, cheer: (G.cheer && !G.dead) || (this.mode === 'end' && this.result?.winner === a.side && !G.dead) }, t);
       if (a.heroAura) {
         // in a duel only the ground sigil and a few embers stay: a column of light around a rider reads as a stuck effect up close
         const inDuel = this.mode === 'duel';
