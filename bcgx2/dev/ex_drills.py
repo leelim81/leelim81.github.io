@@ -607,7 +607,7 @@ drill(frames_task, id="d-onehot", module=3, title="One-hot with train's levels",
       desc=f"""{GSTORY}{gym_files(HOT_IN, "<code>plan</code> is <code>Basic</code>, <code>Plus</code>, or <code>Max</code> in train. Test also has <code>Family</code>, which train never saw.")}
       <h3>Your task</h3>
       <p>One-hot encode <code>plan</code> with the levels of train: one 0-or-1 column per level, named <code>plan_</code> plus the level, in alphabetical order. A test row with a level that train never saw gets 0 in every plan column. Drop the original <code>plan</code> column.</p>
-      {LEAK}<p>Save both files with these columns, in this order: {cols(*HOT_OUT)}.</p>""",
+      {LEAK}<p>Save <code>processed_train.csv</code> and <code>processed_test.csv</code> with these columns, in this order: {cols(*HOT_OUT)}.</p>""",
       solution=GLOAD + """
 from sklearn.preprocessing import OneHotEncoder
 
@@ -635,7 +635,7 @@ drill(frames_task, id="d-ordinal", module=3, title="Sizes in their order", story
       desc=f"""{GSTORY}{gym_files(ORD_COLS, "<code>size</code> is the shirt size on file: <code>S</code>, <code>M</code>, <code>L</code>, or <code>XL</code>.")}
       <h3>Your task</h3>
       <p>Encode <code>size</code> as a number in its natural order: <code>S</code> is 0, <code>M</code> is 1, <code>L</code> is 2, and <code>XL</code> is 3.</p>
-      {LEAK}<p>Save both files with the same columns as the input.</p>""",
+      {LEAK}<p>Save <code>processed_train.csv</code> and <code>processed_test.csv</code> with the same columns as the input.</p>""",
       solution=GLOAD + """
 order = {'S': 0, 'M': 1, 'L': 2, 'XL': 3}      # the order the task gives, not the alphabet
 for df, out in ((tr, 'processed_train.csv'), (te, 'processed_test.csv')):
@@ -667,7 +667,7 @@ drill(frames_task, id="d-standard", module=3, title="Standard scaling", story="G
       desc=f"""{GSTORY}{gym_files(STD_COLS)}
       <h3>Your task</h3>
       <p>Standard-scale <code>income</code> and <code>visits</code>: subtract train's mean and divide by train's standard deviation, as scikit-learn's <code>StandardScaler</code> does. Round both to 4 decimals.</p>
-      {LEAK}<p>Save both files with the same columns as the input.</p>""",
+      {LEAK}<p>Save <code>processed_train.csv</code> and <code>processed_test.csv</code> with the same columns as the input.</p>""",
       solution=GLOAD + """
 from sklearn.preprocessing import StandardScaler
 
@@ -706,7 +706,7 @@ drill(frames_task, id="d-clip", module=3, title="Cap outliers, then min-max", st
       <ol><li>Cap <code>income</code> at the 1st and 99th percentiles of train: lower values become the 1st percentile, higher values the 99th.</li>
       <li>Min-max scale the capped <code>income</code> with the minimum and maximum of the capped train column, so train runs from 0 to 1.</li></ol>
       <p>Use pandas' default quantile method. Round to 4 decimals. {LEAK[3:-4]}</p>
-      <p>Save both files with the same columns as the input.</p>""",
+      <p>Save <code>processed_train.csv</code> and <code>processed_test.csv</code> with the same columns as the input.</p>""",
       solution=GLOAD + """
 lo, hi = tr['income'].quantile(0.01), tr['income'].quantile(0.99)      # train's caps
 tr['income'] = tr['income'].clip(lo, hi)
@@ -743,7 +743,7 @@ drill(frames_task, id="d-logbins", module=3, title="Log and quartile bands", sto
       <h3>Your task</h3>
       <ol><li><code>income_log</code>: the natural log of 1 plus <code>income</code>, rounded to 4 decimals.</li>
       <li><code>income_band</code>: 0, 1, 2, or 3, the quartile of train's <code>income</code> that the row falls in. The edges are train's 25th, 50th, and 75th percentiles, and a value on an edge goes in the lower band. Values below or above train's range go in band 0 or band 3.</li></ol>
-      {LEAK}<p>Save both files with these columns, in this order: {cols(*LOG_OUT)}.</p>""",
+      {LEAK}<p>Save <code>processed_train.csv</code> and <code>processed_test.csv</code> with these columns, in this order: {cols(*LOG_OUT)}.</p>""",
       solution=GLOAD + """
 import numpy as np
 

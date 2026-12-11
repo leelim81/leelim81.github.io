@@ -21,12 +21,14 @@ def cols(*names):
 
 
 def file_list(*items):
-    """items: (file name, [columns], optional note)."""
+    """items: (file name, [columns], optional note). A single entry with a space in it is a sentence, such as
+    "the same columns", and stays prose; anything else is a list of column names, each in code."""
     out = []
     for it in items:
         name, columns = it[0], it[1]
         note = f" {it[2]}" if len(it) > 2 and it[2] else ""
-        out.append(f"<li><code>{name}</code>: {cols(*columns)}.{note}</li>")
+        spec = columns[0] if len(columns) == 1 and " " in columns[0] else cols(*columns)
+        out.append(f"<li><code>{name}</code>: {spec}.{note}</li>")
     return '<ul class="files">' + "".join(out) + "</ul>"
 
 
