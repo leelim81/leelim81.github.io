@@ -612,11 +612,25 @@ export class CharRig {
     const clip = this.mounted && !/^Death/.test(name) ? upperClip(name, this.han) : clipSet(this.han)[name];
     if (!clip) return;
     if (this.cur.name === name && !restart) return;
-    const a = this.mixer.clipAction(clip);
+    let a = this.mixer.clipAction(clip);
+    // the same clip again (one thrust after another): play it on a second copy and blend into it, since a restart
+    // of the one action snaps from its last pose straight back to its first
+    if (a === this.cur.action) {
+      this._twin ||= new Map();
+      let b = this._twin.get(clip);
+      if (!b) { b = this.mixer.clipAction(clip.clone()); this._twin.set(clip, b); }
+      a = b;
+    }
+    // a quick blow (a duel's rapid thrusts) would run a long clip at five times its speed, so the body snaps through
+    // the strike in a frame or two: play at most twice as fast, from a little way into the wind-up,
+    // and let the next move blend over the follow-through the window leaves out
+    let ts = dur ? clip.duration / dur : 1, t0 = 0;
+    if (dur && once && ts > 2) { t0 = 0.2 * (clip.duration - dur * 2); ts = 2; }
     a.reset();
+    a.time = t0;
     a.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat, Infinity);
     a.clampWhenFinished = once;
-    a.timeScale = dur ? clip.duration / dur : 1;
+    a.timeScale = ts;
     a.enabled = true;
     if (this.cur.action && this.cur.action !== a) a.crossFadeFrom(this.cur.action, fade, false);
     a.play();
@@ -638,6 +652,47 @@ export class CharRig {
   }
 
   // st: {moving, walk, atk(0..1|-1), special(0..1|-1), dead, deadT, cheer, chant, hitT}
+  // How far, about the vertical, the weapon in the right hand points off the line from that hand to (A.x, A.z):
+  // positive means the body should turn further the way a positive twist turns it.
+  aimError(A) {
+    const hand = this.bones.handslotr;
+    if (this._tipV === undefined) {
+      // the blade end: the end of the weapon's long axis farther from the grip (found once)
+      hand.updateWorldMatrix(true, true);
+      const inv = hand.matrixWorld.clone().invert(), pts = [];
+      hand.traverse((o) => { if (!o.isMesh || o === hand) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i += 1) pts.push([o, i, new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).applyMatrix4(inv)]); });
+      let far = null;
+      for (const x of pts) if (!far || x[2].length() > far[2].length()) far = x;
+      if (!far || far[2].length() < 0.4) { this._tipV = null; return 0; }
+      const ax = far[2].clone().normalize();
+      let lo = null, hi = null;
+      for (const x of pts) { const d = x[2].dot(ax); if (!lo || d < lo[3]) lo = [...x, d]; if (!hi || d > hi[3]) hi = [...x, d]; }
+      this._tipV = Math.abs(hi[3]) >= Math.abs(lo[3]) ? hi : lo;
+      // which way a positive twist turns the weapon: try it on the chest
+      this._twSign = null;
+    }
+    if (!this._tipV) return 0;
+    hand.updateWorldMatrix(true, true);
+    const [o, i] = this._tipV;
+    const tip = _aimT.fromBufferAttribute(o.geometry.attributes.position, i).applyMatrix4(o.matrixWorld);
+    const h = hand.getWorldPosition(_aimH);
+    let e = Math.atan2(A.x - h.x, A.z - h.z) - Math.atan2(tip.x - h.x, tip.z - h.z);
+    e = Math.atan2(Math.sin(e), Math.cos(e));
+    if (this._twSign == null) {
+      // the twist turns about each bone's own axis: find, once, which way it turns the weapon in the world
+      const c = this.bones.chest, q0 = c.quaternion.clone(), a0 = Math.atan2(tip.x - h.x, tip.z - h.z);
+      c.quaternion.multiply(_twQ.setFromAxisAngle(_twAx, 0.3));
+      hand.updateWorldMatrix(true, true);
+      const t1 = _aimF.fromBufferAttribute(o.geometry.attributes.position, i).applyMatrix4(o.matrixWorld), h1 = hand.getWorldPosition(new THREE.Vector3());
+      const a1 = Math.atan2(t1.x - h1.x, t1.z - h1.z);
+      c.quaternion.copy(q0);
+      hand.updateWorldMatrix(true, true);
+      const da = Math.atan2(Math.sin(a1 - a0), Math.cos(a1 - a0));
+      this._twSign = Math.abs(da) < 1e-4 ? 0 : Math.sign(da);
+    }
+    return e * (this._twSign || 1);
+  }
+
   update(st, t) {
     const dt = this.last === null ? 0.016 : Math.min(0.1, Math.max(0, t - this.last));
     this.last = t;
@@ -677,7 +732,20 @@ export class CharRig {
     // spread over spine and chest on top of whatever the clip poses; st.twist is the angle in radians
     // A rider turning hard (st.turn 0..1, the returning-horse spear) also swivels his hips on the saddle and leans out
     // toward the foe, so the chest can come all the way round; st.look turns the head the rest of the way.
-    const tw = st.twist || 0, tk = st.turn || 0, lk = st.look || 0;
+    // st.aim ({ x, z, k }): the point the weapon should find. The bones hold the clip's pose here, before any turn:
+    // how far the weapon points off that point is the turn that brings it on (each clip holds the weapon its own
+    // way, so no fixed turn fits them all); st.aim.k blends it with the turn the duel asked for
+    const A = st.aim;
+    let tw = st.twist || 0;
+    if (A && A.k > 0.01 && tw && this.bones.handslotr) {
+      if (this.rider) this.rider.rotation.set(0, 0, 0); // measured on the clip's pose alone (the seat's turn is laid on below)
+      let need = this.aimError(A);
+      need += 2 * Math.PI * Math.round((tw - need) / (2 * Math.PI)); // the branch nearest the turn he is making
+      need = Math.max(-3.1, Math.min(3.1, need));
+      this._aimTw = this._aimTw == null ? need : this._aimTw + (need - this._aimTw) * Math.min(1, dt * 14);
+      tw += (this._aimTw - tw) * A.k;
+    } else this._aimTw = null;
+    const tk = st.turn || 0, lk = st.look || 0;
     if ((tw || lk) && this.bones.spine && this.bones.chest) this._twB = [this.bones.spine, this.bones.chest, this.bones.head].filter(Boolean).map((b) => [b, b.quaternion.clone()]);
     if (tw && this.bones.spine && this.bones.chest) {
       const seat = this.mounted ? Math.max(-0.6, Math.min(0.6, tw * (0.12 + 0.16 * tk))) : 0, body = tw - seat;
@@ -705,6 +773,7 @@ export class CharRig {
   }
 }
 
+const _aimT = new THREE.Vector3(), _aimH = new THREE.Vector3(), _aimF = new THREE.Vector3();
 const _twQ = new THREE.Quaternion(), _twAx = new THREE.Vector3(0, 1, 0);
 
 // ======================= crowd: vertex animation textures =======================
