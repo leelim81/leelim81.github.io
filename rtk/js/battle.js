@@ -5460,7 +5460,7 @@ export class BattleScene {
       G.gm.root.position.set(G.x, G.y || 0, G.z);
       G.gm.root.rotation.y = G.yaw;
       if (G.act && (G.act.left -= dt) <= 0) G.act = null;
-      animateGeneral(G.gm, { moving: G.moving, walk: G.walk, atk: G.atk, special: G.special, dead: G.dead, deadT: G.deadT, act: G.act, back: G.back, twist: G.twist, turn: G.turnK, look: G.look, aim: this.mode === 'duel' ? G.aimP : null, chant: G.chant && !G.dead, cheer: (G.cheer && !G.dead) || (this.mode === 'end' && this.result?.winner === a.side && !G.dead) }, t);
+      animateGeneral(G.gm, { gait: true, moving: G.moving, walk: G.walk, atk: G.atk, special: G.special, dead: G.dead, deadT: G.deadT, act: G.act, back: G.back, twist: G.twist, turn: G.turnK, look: G.look, aim: this.mode === 'duel' ? G.aimP : null, chant: G.chant && !G.dead, cheer: (G.cheer && !G.dead) || (this.mode === 'end' && this.result?.winner === a.side && !G.dead) }, t);
       if (a.heroAura) {
         // in a duel only the ground sigil and a few embers stay: a column of light around a rider reads as a stuck effect up close
         const inDuel = this.mode === 'duel';
