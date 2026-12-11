@@ -439,7 +439,7 @@ drill(frames_task, id="d-robust", module=3, title="Robust scaling", story="Gym",
       desc=f"""{GSTORY}{gym_files(ROB_COLS, "A few incomes are far above the rest.")}
       <h3>Your task</h3>
       <p>Scale <code>income</code> the robust way: subtract train's median, then divide by train's interquartile range, the 75th percentile minus the 25th. This is what scikit-learn's <code>RobustScaler</code> does. Round to 4 decimals. Leave <code>visits</code> as it is.</p>
-      {LEAK}<p>Save both files with the same columns as the input.</p>""",
+      {LEAK}<p>Save <code>processed_train.csv</code> and <code>processed_test.csv</code> with the same columns as the input.</p>""",
       solution=GLOAD + """
 from sklearn.preprocessing import RobustScaler
 
