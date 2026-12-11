@@ -61,7 +61,7 @@ function lerpC(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1])
 const lin = (hex) => hexToRgb(hex).map((v) => Math.pow(v / 255, 2.2));
 const COL = {
   sand: lin('#d6c28c'), deep: lin('#1e4f62'), shallow: lin('#4c9a96'), north: lin('#a49b5e'), mid: lin('#7e9a4d'), south: lin('#4f8c43'), loess: lin('#b9a06a'),
-  steppe: lin('#a7a45f'), hill: lin('#5b7a3c'), rock: lin('#7c7262'), high: lin('#958d72'), snow: lin('#eef1f4'), forest: lin('#3f6a33'),
+  bank: lin('#8a8458'), steppe: lin('#a7a45f'), hill: lin('#5b7a3c'), rock: lin('#7c7262'), high: lin('#958d72'), snow: lin('#eef1f4'), forest: lin('#3f6a33'),
 };
 
 export class MapScene {
@@ -194,6 +194,7 @@ export class MapScene {
       pos.setY(i, h);
     }
     this._terr.hs = hs;
+    const cut = this.carveRivers(pos, hs, flat);
     geo.computeVertexNormals();
     const nrm = geo.attributes.normal;
     for (let i = 0; i < pos.count; i++) {
@@ -221,6 +222,8 @@ export class MapScene {
         base = lerpC(base, COL.rock, clamp(smoothstep(0.25, 0.55, slope) + smoothstep(3.2, 5.5, h) * 0.6, 0, 1));
         base = lerpC(base, COL.high, smoothstep(5.0, 6.5, h) * 0.7);
         base = lerpC(base, COL.snow, smoothstep(7.0 + v * 0.8, 7.8 + v * 0.8, h) * smoothstep(104.5, 101.5, lon) * (1 - smoothstep(0.55, 0.8, slope) * 0.5));
+        // a river's banks, where the channel was cut: damp earth and reeds, so the cut reads as a shore
+        if (cut[i] > 0.01) base = lerpC(base, COL.bank, Math.min(0.55, cut[i] * 2.2));
         c = base;
       }
       const k = 0.86 + v * 0.22;
@@ -265,6 +268,104 @@ export class MapScene {
     this.scene.add(mesh);
     this.terrain = mesh;
     this.terrainMat = m;
+  }
+
+  // Rivers and lakes lie in channels cut into the ground as drawn. The drawn terrain is a grid of 1 to 2 map units
+  // a side (by graphics setting) and the rivers are 0.5 to 1.2 units wide, so its triangles bridge the valleys:
+  // laid on the ground, a river sank under it in pieces; forced downhill (the old way), it hung in sheets up to six
+  // units above the valleys it crossed. Now each river's water level runs along its line (the drawn ground at its
+  // middle, smoothed over a few metres and never climbing downstream by more than a trickle), and every vertex near
+  // the water is cut down to just under that level, with banks that rise away from it. Lakes sit in basins the same
+  // way. The cores of cities are left as they are (the castle stands there); the water rises over them instead.
+  carveRivers(pos, hs, flat) {
+    const T = this._terr, cell = T.W / T.seg;
+    const paths = [];
+    for (const rv of RIVERS) {
+      const curve = new THREE.CatmullRomCurve3(rv.pts.map(([lon, lat]) => new THREE.Vector3(toX(lon), 0, toZ(lat))));
+      const pts = curve.getSpacedPoints(Math.ceil(curve.getLength() / 0.6));
+      const raw = pts.map((p) => this.terrainAt(p.x, p.z));
+      const L = raw.map((_, i) => {
+        let s = 0, n = 0;
+        for (let k = -5; k <= 5; k++) { const j = clamp(i + k, 0, raw.length - 1); s += raw[j]; n++; }
+        return Math.min(s / n, raw[i] + 0.25);
+      });
+      // (no rule that water must run downhill: the cities on the rivers sit on raised ground, and the water must climb to them)
+      // no step of more than 0.3 between neighbouring points: a spike comes down (the channel is cut for it)
+      for (let i = 1; i < L.length; i++) L[i] = Math.min(L[i], L[i - 1] + 0.3);
+      for (let i = L.length - 2; i >= 0; i--) L[i] = Math.min(L[i], L[i + 1] + 0.3);
+      for (let i = 0; i < L.length; i++) L[i] = Math.max(L[i], 0.03);
+      paths.push({ pts, L, hw: (rv.w * 1.15) / 2 });
+    }
+    const lakes = LAKES.map((lk) => {
+      const x = toX(lk.lon), z = toZ(lk.lat), rx = lk.r * 10, rz = lk.rz * 11.5;
+      let s = 0, n = 0;
+      for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2; s += this.terrainAt(x + Math.cos(a) * rx * 0.5, z + Math.sin(a) * rz * 0.5); n++; }
+      return { x, z, rx, rz, level: Math.max(0.03, Math.min(s / n, this.terrainAt(x, z)) - 0.05) };
+    });
+    // the river samples in a coarse grid, to find the water near each vertex quickly
+    const G = 4, grid = new Map(), gk = (a, b) => a * 4096 + b;
+    paths.forEach((P, r) => P.pts.forEach((p, i) => {
+      const k = gk(Math.floor(p.x / G), Math.floor(p.z / G));
+      if (!grid.has(k)) grid.set(k, []);
+      grid.get(k).push(r, i);
+    }));
+    const cut = new Float32Array(pos.count);
+    const flatTo = cell * 1.15, reach = flatTo + cell * 1.5, span = Math.ceil((1.25 + reach) / G);
+    const core = (x, z) => flat.some((f) => Math.abs(x - f.x) < 3.8 && Math.abs(z - f.z) < 3.8 && Math.hypot(x - f.x, z - f.z) < 3.8);
+    for (let v = 0; v < pos.count; v++) {
+      const x = pos.getX(v), z = pos.getZ(v), cx = Math.floor(x / G), cz = Math.floor(z / G);
+      let tgt = Infinity;
+      // for each river, the water level at its nearest point (not the lowest level in reach, which on a steep
+      // stretch would cut the ground under the water upstream far below it)
+      const near = new Map();
+      for (let a = -span; a <= span; a++) for (let b = -span; b <= span; b++) {
+        const list = grid.get(gk(cx + a, cz + b));
+        if (!list) continue;
+        for (let q = 0; q < list.length; q += 2) {
+          const r = list[q], P = paths[r], i = list[q + 1], p = P.pts[i], nx = P.pts[Math.min(P.pts.length - 1, i + 1)];
+          const d = distToSegment(x, z, p.x, p.z, nx.x, nx.z);
+          if (d > P.hw + reach) continue;
+          const o = near.get(r);
+          if (!o || d < o.d) near.set(r, { d, L: P.L[i] });
+        }
+      }
+      for (const [r, o] of near) tgt = Math.min(tgt, o.L - 0.08 + Math.max(0, o.d - paths[r].hw * 0.5 - flatTo) * 0.5);
+      for (const lk of lakes) {
+        const e = Math.hypot((x - lk.x) / lk.rx, (z - lk.z) / lk.rz);
+        if (e < 1 + reach / Math.min(lk.rx, lk.rz)) tgt = Math.min(tgt, lk.level - 0.08 + Math.max(0, e - 0.85) * Math.min(lk.rx, lk.rz) * 0.45);
+      }
+      if (tgt < hs[v] && !core(x, z)) { cut[v] = hs[v] - tgt; hs[v] = tgt; pos.setY(v, tgt); }
+    }
+    this._rivers = paths;
+    this._lakes = lakes;
+    this._rgrid = { G, grid, gk };
+    return cut;
+  }
+
+  // The water nearest a point: the river (or lake) surface as drawn and how far the point is from its middle,
+  // in units of the river's half width (0 in the middle, 1 at the bank). Null when no water is within reach.
+  waterNear(x, z, reach = 1.5) {
+    let best = null;
+    const R = this._rgrid;
+    if (R) {
+      const cx = Math.floor(x / R.G), cz = Math.floor(z / R.G), span = Math.ceil((reach + 2) / R.G);
+      for (let a = -span; a <= span; a++) for (let b = -span; b <= span; b++) {
+        const list = R.grid.get(R.gk(cx + a, cz + b));
+        if (!list) continue;
+        for (let q = 0; q < list.length; q += 2) {
+          const P = this._rivers[list[q]], i = list[q + 1], p = P.pts[i], nx = P.pts[Math.min(P.pts.length - 1, i + 1)];
+          const d = distToSegment(x, z, p.x, p.z, nx.x, nx.z);
+          if (d > P.hw + reach) continue;
+          const e = d / P.hw;
+          if (!best || e < best.e) best = { e, d, hw: P.hw, level: (P.wy ? P.wy[i] : P.L[i] + 0.12) };
+        }
+      }
+    }
+    for (const lk of this._lakes || []) {
+      const e = Math.hypot((x - lk.x) / lk.rx, (z - lk.z) / lk.rz);
+      if (e < 1 + reach / Math.min(lk.rx, lk.rz) && (!best || e < best.e)) best = { e, d: 0, hw: Math.min(lk.rx, lk.rz), level: lk.level + 0.12, lake: true };
+    }
+    return best;
   }
 
   hAt(x, z) {
@@ -360,34 +461,31 @@ export class MapScene {
 
   buildRivers() {
     const rgeos = [];
-    for (const rv of RIVERS) {
-      const curve = new THREE.CatmullRomCurve3(rv.pts.map(([lon, lat]) => new THREE.Vector3(toX(lon), 0, toZ(lat))));
-      const L = curve.getLength();
-      const pts = curve.getSpacedPoints(Math.ceil(L / 0.6)).map((p) => { p.y = this.hAt(p.x, p.z); return p; });
-      // keep rivers flowing monotonic-ish downhill
-      for (let i = pts.length - 2; i >= 0; i--) pts[i].y = Math.max(pts[i].y, pts[i + 1].y - 0.02);
-      for (let i = 1; i < pts.length; i++) pts[i].y = Math.min(pts[i].y, pts[i - 1].y + 0.01);
-      // ...but never under the ground as it is drawn, at the middle or at either bank: the downhill rule above and
-      // the terrain mesh (coarser at lower graphics settings, its triangles bridging the narrow valleys) both put
-      // stretches of water under the land, and the river showed in broken pieces
-      const half = rv.w * 1.15 * 0.5;
-      for (let i = 0; i < pts.length; i++) {
-        const q = pts[Math.min(pts.length - 1, i + 1)], r = pts[Math.max(0, i - 1)], p = pts[i];
-        const l = Math.hypot(q.x - r.x, q.z - r.z) || 1, nx = -(q.z - r.z) / l * half, nz = (q.x - r.x) / l * half;
-        p.y = Math.max(p.y, this.terrainAt(p.x, p.z), this.terrainAt(p.x + nx, p.z + nz), this.terrainAt(p.x - nx, p.z - nz));
-      }
-      rgeos.push(this.ribbon(pts, rv.w * 1.15, null, 0.12, 0.25, true));
+    for (const P of this._rivers || []) {
+      const pts = P.pts.map((p, i) => new THREE.Vector3(p.x, P.L[i], p.z));
+      // where the channel could not be cut (a city's core), the water rises over the ground instead, the rise
+      // spread along the river so it never steps
+      const need = pts.map((p, i) => {
+        const q = pts[Math.min(pts.length - 1, i + 1)], r = pts[Math.max(0, i - 1)];
+        const l = Math.hypot(q.x - r.x, q.z - r.z) || 1, nx = (-(q.z - r.z) / l) * P.hw * 0.6, nz = ((q.x - r.x) / l) * P.hw * 0.6;
+        return Math.max(0, Math.max(this.terrainAt(p.x, p.z), this.terrainAt(p.x + nx, p.z + nz), this.terrainAt(p.x - nx, p.z - nz)) + 0.02 - p.y);
+      });
+      const up = need.slice();
+      for (let i = 1; i < up.length; i++) up[i] = Math.max(up[i], up[i - 1] - 0.04);
+      for (let i = up.length - 2; i >= 0; i--) up[i] = Math.max(up[i], up[i + 1] - 0.04);
+      pts.forEach((p, i) => { p.y += up[i]; });
+      P.wy = pts.map((p) => p.y + 0.12);
+      rgeos.push(this.ribbon(pts, P.hw * 2, null, 0.12, 0.25, true));
     }
     const rm = new THREE.Mesh(mergeGeometries(rgeos), this.riverMat);
     rm.receiveShadow = true;
     this.scene.add(rm);
-    for (const lk of LAKES) {
+    for (const lk of this._lakes || []) {
       const g = new THREE.CircleGeometry(1, 28);
       g.rotateX(-Math.PI / 2);
       const m = new THREE.Mesh(g, this.riverMat);
-      const x = toX(lk.lon), z = toZ(lk.lat);
-      m.position.set(x, Math.max(this.hAt(x, z), this.terrainAt(x, z)) + 0.15, z);
-      m.scale.set(lk.r * 10, 1, lk.rz * 11.5);
+      m.position.set(lk.x, lk.level + 0.12, lk.z);
+      m.scale.set(lk.rx, 1, lk.rz);
       this.scene.add(m);
     }
   }
@@ -397,6 +495,7 @@ export class MapScene {
     const roadMat = new THREE.MeshStandardMaterial({ color: 0xcdb07a, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
     const rnd = mulberry32(77);
     const roadGeos = [];
+    const bridges = [];
     this.roadLocks = [];
     for (const [a, b, opt] of C.ROADS) {
       const A = CITY[a], B = CITY[b];
@@ -404,6 +503,7 @@ export class MapScene {
       const curve = roadCurve(ax, az, bx, bz, rnd);
       // on the ground as drawn, so a road stays on top of the flattened land round a city
       const pts = curve.getSpacedPoints(Math.max(8, Math.ceil(curve.getLength() / 0.6))).map((p) => { p.y = Math.max(0.2, this.terrainAt(p.x, p.z)); return p; });
+      this.bridgeRoad(pts, bridges);
       const cum = [0];
       for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1]));
       const k = roadKey(a, b);
@@ -419,6 +519,64 @@ export class MapScene {
     const rm = new THREE.Mesh(mergeGeometries(roadGeos), roadMat);
     rm.receiveShadow = true;
     this.content.add(rm);
+    if (bridges.length) {
+      const bm = new THREE.Mesh(mergeGeometries(bridges), new THREE.MeshStandardMaterial({ color: 0x6b4a2c, roughness: 0.9 }));
+      bm.castShadow = true;
+      bm.receiveShadow = true;
+      this.content.add(bm);
+    }
+  }
+
+  // Where a road crosses a river or a lake, the road rises on a wooden bridge over the water (it ran down into
+  // the river bed and under the water before), with ramps either side and a rail along each edge.
+  bridgeRoad(pts, out) {
+    const n = pts.length, deck = new Float32Array(n), over = new Uint8Array(n);
+    for (let i = 0; i < n; i++) {
+      const w = this.waterNear(pts[i].x, pts[i].z, 0.6);
+      if (!w) continue;
+      const reachE = w.lake ? 1.04 : 1 + 0.35 / w.hw;
+      if (w.e < reachE) deck[i] = w.level + 0.14;
+      if (w.e < (w.lake ? 1 : 1 + 0.1 / w.hw)) over[i] = 1;
+    }
+    // ramps: the deck comes down to the road at no more than 0.18 a point (about one in three)
+    for (let i = 1; i < n; i++) deck[i] = Math.max(deck[i], deck[i - 1] - 0.18);
+    for (let i = n - 2; i >= 0; i--) deck[i] = Math.max(deck[i], deck[i + 1] - 0.18);
+    for (let i = 0; i < n; i++) if (deck[i] > pts[i].y) pts[i].y = deck[i];
+    // each run of points over the water gets a plank deck and rails, one point longer at each end
+    for (let i = 0; i < n; i++) {
+      if (!over[i]) continue;
+      let j = i;
+      while (j + 1 < n && over[j + 1]) j++;
+      const a = Math.max(0, i - 1), b = Math.min(n - 1, j + 1);
+      for (let k = a; k < b; k++) {
+        const p = pts[k], q = pts[k + 1], len = Math.hypot(q.x - p.x, q.z - p.z), yaw = Math.atan2(q.x - p.x, q.z - p.z);
+        const g = new THREE.BoxGeometry(0.62, 0.07, len + 0.04);
+        g.rotateX(-Math.atan2(q.y - p.y, len));
+        g.rotateY(yaw);
+        g.translate((p.x + q.x) / 2, (p.y + q.y) / 2 + 0.045, (p.z + q.z) / 2);
+        out.push(g);
+        for (const s of [1, -1]) {
+          const ox = Math.cos(yaw) * 0.3 * s, oz = -Math.sin(yaw) * 0.3 * s;
+          const r = new THREE.BoxGeometry(0.04, 0.04, len + 0.04);
+          r.rotateX(-Math.atan2(q.y - p.y, len));
+          r.rotateY(yaw);
+          r.translate((p.x + q.x) / 2 + ox, (p.y + q.y) / 2 + 0.26, (p.z + q.z) / 2 + oz);
+          out.push(r);
+          const post = new THREE.BoxGeometry(0.05, 0.24, 0.05);
+          post.translate(p.x + ox, p.y + 0.16, p.z + oz);
+          out.push(post);
+          if (k === b - 1) { const e = post.clone(); e.translate(q.x - p.x, q.y - p.y, q.z - p.z); out.push(e); }
+        }
+        // piles down into the water under every other point
+        if ((k - a) % 2 === 0 && over[k]) for (const s of [1, -1]) {
+          const ox = Math.cos(yaw) * 0.24 * s, oz = -Math.sin(yaw) * 0.24 * s, top = p.y, bot = Math.min(top - 0.2, this.terrainAt(p.x, p.z) - 0.05);
+          const pl = new THREE.CylinderGeometry(0.035, 0.035, top - bot, 5);
+          pl.translate(p.x + ox, (top + bot) / 2, p.z + oz);
+          out.push(pl);
+        }
+      }
+      i = j;
+    }
   }
 
   // Barricade (cheval-de-frise) at the middle of a road that a story flag keeps closed, flying the colour of the
@@ -481,8 +639,12 @@ export class MapScene {
       if (dens < 0.08 + rnd() * 0.25) continue;
       const li = landInfo(lon, lat);
       if (!li.land || li.d < 0.15) continue;
-      const h = heightAt(lon, lat, li);
-      if (h > 6.2 || h < 0.3) continue;
+      const h0 = heightAt(lon, lat, li);
+      if (h0 > 6.2 || h0 < 0.3) continue;
+      // not in the river channels or the lakes (the ground there is cut below where heightAt puts it)
+      const w = this.waterNear(x, z, 0.8);
+      if (w && w.e < (w.lake ? 1.12 : 1 + 0.8 / w.hw)) continue;
+      const h = this.terrainAt(x, z);
       if (cityXZ.some(([cx, cz]) => Math.abs(cx - x) < 5 && Math.abs(cz - z) < 5)) continue;
       if (roadSegs.some(([ax, az, bx, bz]) => distToSegment(x, z, ax, az, bx, bz) < 1.2)) continue;
       const s = 0.28 + rnd() * 0.22;

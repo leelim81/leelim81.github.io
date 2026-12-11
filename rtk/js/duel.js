@@ -147,6 +147,7 @@ export function signatureOf(gen) {
 // Clips are KayKit Adventurers animations (assets/models/kaykit/anims). Keyed by weapon family.
 const POLE = ['glaive', 'halberd', 'spear', 'staff', 'axe', 'club'];
 const fam = (k) => (k === 'fan' ? 'fan' : k === 'twin' || k === 'chakram' ? 'twin' : POLE.includes(k) ? 'pole' : 'one');
+export const weaponFam = fam;
 export const CLIPS = {
   one: {
     strike: ['Melee_1H_Attack_Slice_Diagonal', 'Melee_1H_Attack_Slice_Horizontal', 'Melee_1H_Attack_Stab'],
