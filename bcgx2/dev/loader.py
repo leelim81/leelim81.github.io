@@ -1,9 +1,17 @@
-"""The first cell of a notebook with the task files loaded: the imports, then one read for every file in the task folder.
+"""The first cells of a notebook with the task files loaded: the imports, then for every file in the task folder a cell
+that reads it into a one-letter name and a cell that shows its first two rows.
 
-A task's starter is its imports. This module adds the reads, so that a notebook opens with bookings, customers, train, and
-test already in data frames, and the typing starts at the question. Each file is read with the default options. A read
-gets an option only when the file would not land in columns without it: a separator that is not a comma, or one JSON
-record on each line. Nested JSON is loaded as Python lists and dicts, because how to flatten it is part of the question.
+A task's starter is its imports. This module adds the reads, so that a notebook opens with every file already in a data
+frame, and the typing starts at the question: customers.csv is c, and the next cell is c.head(2). When two files start
+with the same letter, the later one takes the next free letter of its name: train is t, val is v, and test is e.
+Numbered files keep their number: deliveries_1.csv to deliveries_4.csv are d1 to d4.
+
+Each file is read with the default options. A read gets an option only when the file would not land in columns without
+it: a separator that is not a comma, or one JSON record on each line. Nested JSON is loaded as Python lists and dicts,
+because how to flatten it is part of the question.
+
+The cells travel as one string with a "# %%" line between them, the marker that Jupytext and VS Code use. The site
+splits the string into notebook cells.
 
 Nothing here is taken on trust. The build runs each first cell in the task folder, with warnings as errors, and checks
 that every name is bound to what its read promises: a data frame with the columns of the file's header, or the nested data.
@@ -17,7 +25,9 @@ import keyword
 import re
 from pathlib import PurePosixPath
 
-HEAD = "# The files in the task folder."      # short, like every line here: a cell in the notebook is narrow
+HEAD = "# The files in the task folder."      # the comment of the earlier single-cell layout, kept for legacy_cell
+CELL = "# %%"                                  # the line between two cells
+RESERVED = {"f"}                               # the file handle of a nested JSON read
 
 
 def imported(starter):
@@ -29,8 +39,42 @@ def imported(starter):
     return names
 
 
+def series(inputs):
+    """Numbered files that belong together: deliveries_1 to deliveries_4, sensor_2025_07 to sensor_2025_09.
+    Returns {rel: (letter, number)} for every file whose name minus its last number is shared with another file."""
+    groups = {}
+    for rel in inputs:
+        m = re.fullmatch(r"(.*?)(\d+)", PurePosixPath(rel).stem)
+        if m and re.search(r"[a-z]", m.group(1).lower()):
+            groups.setdefault(m.group(1).lower(), []).append((rel, int(m.group(2))))
+    out = {}
+    for base, members in groups.items():
+        if len(members) > 1:
+            letter = re.search(r"[a-z]", base).group()
+            out.update({rel: (letter, n) for rel, n in members})
+    return out
+
+
+def letter_of(rel, taken, numbered):
+    """customers.csv is c. On a clash, the first letters of the later words, then the next letters of the name:
+    order_items is i after orders, test is e after train, churn is h after customers. Numbered files are d1, d2."""
+    if rel in numbered:
+        letter, n = numbered[rel]
+        name = f"{letter}{n}"
+        assert name not in taken, f"{rel}: {name} is taken"
+        return name
+    words = [w for w in re.split(r"[^a-z]+", PurePosixPath(rel).stem.lower()) if w]
+    assert words, f"{rel}: no letters to name this file by"
+    cands = [words[0][0]] + [w[0] for w in words[1:]] + [ch for w in words[1:] for ch in w] + list(words[0]) + list("abcdeghijkmnpqrsuvwxyz")
+    for ch in cands:
+        if ch not in taken and ch not in RESERVED:
+            return ch
+    raise AssertionError(f"{rel}: no free letter")
+
+
 def name_of(rel, taken):
-    """bookings.csv is bookings, data/train.csv is train. A name that would hide something else gets _df."""
+    """The earlier layout's names: bookings.csv is bookings, data/train.csv is train. A name that would hide something
+    else gets _df. Kept so that a notebook opened with that layout, and left untouched, is still known as a starter."""
     name = re.sub(r"\W", "_", PurePosixPath(rel).stem)
     if name[0].isdigit():
         name = "df_" + name
@@ -52,14 +96,15 @@ def flat(text):
     return isinstance(data, list) and bool(data) and all(isinstance(r, dict) and not any(isinstance(v, (list, dict)) for v in r.values()) for r in data)
 
 
-def plan(starter, inputs):
+def plan(starter, inputs, short=True):
     """One entry for each file: the name it is bound to, the lines that read it, and what the build expects to find."""
-    taken = imported(starter) | {"f"}
+    taken = imported(starter) | RESERVED
+    numbered = series(inputs)
     out = []
     for rel, text in inputs.items():
         ext = PurePosixPath(rel).suffix.lower()
         assert "'" not in rel and "\\" not in rel, f"{rel}: this path can't go inside quotes"
-        var = name_of(rel, taken)
+        var = letter_of(rel, taken, numbered) if short else name_of(rel, taken)
         taken.add(var)
         if ext == ".csv":
             sep = separator(text)
@@ -73,15 +118,15 @@ def plan(starter, inputs):
             out.append(dict(var=var, lines=[f"{var} = pd.read_json('{rel}')"], columns=list(json.loads(text)[0])))
         elif ext == ".json":
             lines = [f"# {PurePosixPath(rel).name} is nested: lists and dicts.", f"with open('{rel}') as f:", f"    {var} = json.load(f)"]
+            if short:
+                lines[0] = "# nested: lists and dicts"
             out.append(dict(var=var, lines=lines, columns=None, kind=type(json.loads(text)).__name__))
         else:
             raise AssertionError(f"{rel}: no read for a {ext or 'file without an extension'}")
     return out
 
 
-def first_cell(starter, inputs):
-    """The imports of the task, then the reads. Returns the code and the plan it was built from."""
-    files = plan(starter, inputs)
+def imports_of(starter, files):
     imports = starter.strip()
     assert all(ln.startswith(("import ", "from ")) or not ln.strip() for ln in imports.splitlines()), "a starter is imports and nothing else"
     names = imported(imports)
@@ -89,8 +134,32 @@ def first_cell(starter, inputs):
         imports = (imports + "\nimport pandas as pd").strip()
     if any(f["columns"] is None for f in files) and "json" not in names:
         imports = "import json\n\n" + imports
-    code = imports + "\n\n" + HEAD + "\n" + "\n".join(ln for f in files for ln in f["lines"]) + "\n\n"
-    return code, files
+    return imports
+
+
+def peek(f):
+    """The cell after a read: the first two rows, or the first two items of nested data."""
+    if f["columns"] is not None:
+        return f"{f['var']}.head(2)"
+    return f"{f['var']}[:2]" if f["kind"] == "list" else f"list({f['var']}.items())[:2]"
+
+
+def first_cells(starter, inputs):
+    """The imports, then a read cell and a head(2) cell for each file, as one string with CELL lines between the cells.
+    Returns the code and the plan it was built from."""
+    files = plan(starter, inputs)
+    cells = [imports_of(starter, files)]
+    for f in files:
+        cells += ["\n".join(f["lines"]), peek(f)]
+    return f"\n{CELL}\n".join(cells) + "\n", files
+
+
+def legacy_cell(starter, inputs):
+    """The single first cell of the earlier layout, word for word: the imports, a comment, and a read for every file
+    under its full name. The site still knows a notebook that holds only this as a starter, and replaces it."""
+    files = plan(starter, inputs, short=False)
+    code = imports_of(starter, files) + "\n\n" + HEAD + "\n" + "\n".join(ln for f in files for ln in f["lines"]) + "\n\n"
+    return code
 
 
 def proof(files):
