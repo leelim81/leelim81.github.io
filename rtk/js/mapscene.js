@@ -14,6 +14,8 @@ import { portrait } from './portraits.js';
 import { FX } from './fx.js';
 import { CityBuildings, roadCurve } from './citybuild.js';
 import { Env, triplanar } from './materials.js';
+// how far a road's surface sits over the line it is laid on (armies on the map stand on it)
+const ROAD_LIFT = 0.08;
 
 const COAST_LINE = COAST.slice(0, -3);
 const N1 = makeNoise2D(101), N2 = makeNoise2D(202), N3 = makeNoise2D(303), N4 = makeNoise2D(404);
@@ -427,7 +429,9 @@ export class MapScene {
     this.riverMat = new THREE.MeshStandardMaterial({ color: 0x3f86a8, roughness: 0.1, metalness: 0.15, normalMap: nt, normalScale: new THREE.Vector2(0.25, 0.25), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   }
 
-  ribbon(points, width, material, yOff = 0.06, taper = 0, geoOnly = false) {
+  // edges: optional [left, right] heights for each point (a road banked across a slope), used in place of the point's own,
+  // or 'drape' to lift each edge over the ground under it (a line drawn along such a road)
+  ribbon(points, width, material, yOff = 0.06, taper = 0, geoOnly = false, edges = null) {
     const n = points.length;
     const pos = new Float32Array(n * 2 * 3);
     const uv = new Float32Array(n * 2 * 2);
@@ -443,7 +447,16 @@ export class MapScene {
       if (taper) w *= smoothstep(0, taper, i / n) * 0.7 + 0.3;
       const nx = -dz * w * 0.5, nz = dx * w * 0.5;
       const y = Math.max(p.y, 0) + yOff;
-      pos.set([p.x + nx, y, p.z + nz, p.x - nx, y, p.z - nz], i * 6);
+      let yl = y, yr = y;
+      if (edges === 'drape') {
+        // laid over a banked road: each edge rises with the ground under it, so the uphill side does not sink in
+        yl = Math.max(y, Math.max(this.terrainAt(p.x + nx, p.z + nz), 0) + yOff);
+        yr = Math.max(y, Math.max(this.terrainAt(p.x - nx, p.z - nz), 0) + yOff);
+      } else if (edges) {
+        yl = Math.max(edges[0][i], 0) + yOff;
+        yr = Math.max(edges[1][i], 0) + yOff;
+      }
+      pos.set([p.x + nx, yl, p.z + nz, p.x - nx, yr, p.z - nz], i * 6);
       if (i > 0) acc += Math.hypot(p.x - points[i - 1].x, p.z - points[i - 1].z);
       uv.set([acc * 0.2, 0, acc * 0.2, 1], i * 4);
       if (i < n - 1) idx.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3);
@@ -503,7 +516,10 @@ export class MapScene {
       const curve = roadCurve(ax, az, bx, bz, rnd);
       // on the ground as drawn, so a road stays on top of the flattened land round a city
       const pts = curve.getSpacedPoints(Math.max(8, Math.ceil(curve.getLength() / 0.6))).map((p) => { p.y = Math.max(0.2, this.terrainAt(p.x, p.z)); return p; });
+      const edges = this.liftRoad(pts, 0.42), y0 = pts.map((p) => p.y);
       this.bridgeRoad(pts, bridges);
+      // on a bridge and its ramps the road is level from side to side
+      for (let i = 0; i < pts.length; i++) if (pts[i].y > y0[i]) edges[0][i] = edges[1][i] = pts[i].y;
       const cum = [0];
       for (let i = 1; i < pts.length; i++) cum.push(cum[i - 1] + pts[i].distanceTo(pts[i - 1]));
       const k = roadKey(a, b);
@@ -511,7 +527,7 @@ export class MapScene {
       const r = this.roads[k];
       r.cum = [0];
       for (let i = 1; i < r.pts.length; i++) r.cum.push(r.cum[i - 1] + r.pts[i].distanceTo(r.pts[i - 1]));
-      roadGeos.push(this.ribbon(pts, 0.42, null, 0.08, 0, true));
+      roadGeos.push(this.ribbon(pts, 0.42, null, ROAD_LIFT, 0, true, edges));
       if (opt?.lock) this.addRoadLock(pts, opt.lock, opt.by);
       else if (opt?.shut) this.addRoadLock(pts, opt.shut, opt.by, true);
     }
@@ -525,6 +541,36 @@ export class MapScene {
       bm.receiveShadow = true;
       this.content.add(bm);
     }
+  }
+
+  // A road laid point by point on the ground as drawn still dipped into it in places: across a slope one edge of the
+  // ribbon sat under the ground, and over a rise the straight run between two points cut under the crest (about 1% of
+  // the road hidden, up to 0.25 deep, and marching armies sank to their knees there). Now the centre line, which the
+  // armies walk, and each edge are lifted on their own wherever the ground between two points stands over the line
+  // joining them, and the ribbon is banked across the slope from edge to edge instead of lying flat. Returns the edge
+  // heights for the ribbon (left, right: the ribbon's own sides, w its width).
+  liftRoad(pts, w) {
+    const n = pts.length;
+    const line = (s) => pts.map((p, i) => {
+      const q = pts[Math.min(n - 1, i + 1)], r = pts[Math.max(0, i - 1)];
+      const l = Math.hypot(q.x - r.x, q.z - r.z) || 1, x = p.x + (-(q.z - r.z) / l) * w * 0.5 * s, z = p.z + ((q.x - r.x) / l) * w * 0.5 * s;
+      return { x, z, y: s ? Math.max(0.2, this.terrainAt(x, z)) : p.y };
+    });
+    const lift = (L) => {
+      for (let pass = 0; pass < 3; pass++) {
+        for (let i = 0; i < n - 1; i++) {
+          const a = L[i], b = L[i + 1];
+          for (const f of [0.25, 0.5, 0.75]) {
+            const d = this.terrainAt(a.x + (b.x - a.x) * f, a.z + (b.z - a.z) * f) - (a.y + (b.y - a.y) * f);
+            if (d > 0) { a.y += d; b.y += d; }
+          }
+        }
+      }
+      return L;
+    };
+    const c = lift(line(0));
+    for (let i = 0; i < n; i++) pts[i].y = c[i].y;
+    return [lift(line(1)).map((p) => p.y), lift(line(-1)).map((p) => p.y)];
   }
 
   // Where a road crosses a river or a lake, the road rises on a wooden bridge over the water (it ran down into
@@ -976,7 +1022,7 @@ export class MapScene {
     for (let i = 0; i < path.length - 1; i++) {
       const pts = [];
       for (let k = 0; k <= 30; k++) pts.push(this.roadPoint(path[i], path[i + 1], k / 30));
-      this.pathGroup.add(this.ribbon(pts, 0.6, m, 0.18));
+      this.pathGroup.add(this.ribbon(pts, 0.6, m, 0.18, 0, false, 'drape'));
     }
   }
   clearPath() { this.pathGroup.clear(); }
@@ -993,7 +1039,7 @@ export class MapScene {
         const pts = [];
         const t0 = i === a.i ? a.t : 0;
         for (let k = 0; k <= 20; k++) pts.push(this.roadPoint(a.path[i], a.path[i + 1], lerp(t0, 1, k / 20)));
-        this.routeGroup.add(this.ribbon(pts, 0.28, m, 0.2));
+        this.routeGroup.add(this.ribbon(pts, 0.28, m, 0.2, 0, false, 'drape'));
       }
     }
   }
@@ -1126,6 +1172,7 @@ export class MapScene {
       tk.pos.copy(tmp);
       tk.walk += moving ? rawDt * 9 * (game.speed || 1) : 0;
       tk.gm.root.position.copy(tmp);
+      tk.gm.root.position.y += ROAD_LIFT; // feet on the road's surface, not in it
       tk.gm.root.rotation.y = tk.yaw;
       // marching columns kick up a trail of dust
       if (moving && this.fx?.smoke && Math.random() < rawDt * 7 * Math.min(2, game.speed || 1)) {
