@@ -16,7 +16,7 @@ import { artOf, artName } from './arts.js';
 import { SUPERS, hitStop, launch, aimSpecial, specialAim, selfMove, strikeSpot, shockDome, crescentWave, dragonSpirit, roarRing, FIELD_X as FX_X, FIELD_Z as FX_Z } from './supers.js';
 import { form, formMult, slots, defaultForm, scoutAccuracy } from './formations.js';
 import { line as banterLine, duelStyle } from './banter.js';
-import { MOVE, BASIC, COUNTER, SPIRIT_MAX, SPIRIT_GAIN, outcome as duelOutcome, WEATHER, WEATHER_PIERCE, comboMult, comboHits, splitHits, signatureOf, swingClip, HIT_CLIPS, pickVariant, duelAI as duelPick, EFFECTS as SIG_EFFECTS, RIDE_TECH, SIG_RIDE, rideString, techClip } from './duel.js';
+import { MOVE, BASIC, COUNTER, SPIRIT_MAX, SPIRIT_GAIN, outcome as duelOutcome, WEATHER, WEATHER_PIERCE, comboMult, comboHits, splitHits, signatureOf, swingClip, HIT_CLIPS, pickVariant, duelAI as duelPick, EFFECTS as SIG_EFFECTS, RIDE_TECH, SIG_RIDE, rideString, techClip, weaponFam } from './duel.js';
 import { auraColor } from './hanchar.js';
 import { portrait } from './portraits.js';
 import { clamp, lerp, rand, pick, chance, angleLerp, makeNoise2D, el, esc, shade, SVG } from './util.js';
@@ -4212,7 +4212,7 @@ export class BattleScene {
     this.armies.forEach((a, i) => {
       const gm = a.G.gm;
       gm.root.rotation.x = 0;
-      a.G.twist = 0;
+      a.G.twist = 0; a.G.turnK = 0; a.G.look = 0;
       this.duelBodyMat(gm)?.emissive.setRGB(0, 0, 0);
       if (D.fl[i]) { D.fl[i] = null; a.G.flashT = 0; }
       D.arcs[i]?.drop();
@@ -4334,16 +4334,30 @@ export class BattleScene {
       if (rot.order !== 'YXZ') rot.order = 'YXZ';
       rot.x = lean;
       // the upper body turns to follow the foe through a pass (and over the shoulder once past him)
-      let tw = 0;
+      let tw = 0, tk = 0, look = 0;
       if (show && D.plan.aim) {
         const k = this.duelTrack(D.plan.aim[i], D.t);
-        if (k > 0.001) {
-          const F = this.armies[1 - i].G, rel = Math.atan2(F.x - G.x, F.z - G.z) - G.yaw;
-          tw = k * clamp(Math.atan2(Math.sin(rel), Math.cos(rel)), -2.5, 2.5);
+        tk = D.plan.turn ? this.duelTrack(D.plan.turn[i], D.t) : 0;
+        if (k > 0.001 || tk > 0.001) {
+          const F = this.armies[1 - i].G;
+          let rel = Math.atan2(F.x - G.x, F.z - G.z) - G.yaw;
+          rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+          // dead behind, keep turning the way he already turns rather than flip to the other shoulder
+          if (Math.abs(rel) > 2.6 && G.twist && Math.sign(rel) !== Math.sign(G.twist)) rel = Math.sign(G.twist) * (2 * Math.PI - Math.abs(rel));
+          // a pole arm in the riding thrust lies off to the right of his chest's line: he turns that much further
+          // so its point, not his chest, finds the foe (tools/duel-pose-check.mjs measures it)
+          const lim = 2.5 + 0.45 * tk, bias = weaponFam(G.gm.weaponKind || 'sword') === 'pole' ? -0.35 : 0;
+          tw = k * clamp(rel + bias, -lim, lim);
+          look = tk * clamp(rel - tw, -1.1, 1.1);
         }
       }
-      G.twist = (G.twist || 0) + (tw - (G.twist || 0)) * Math.min(1, dt * 16);
+      const kt = Math.min(1, dt * (16 + 12 * tk));
+      G.twist = (G.twist || 0) + (tw - (G.twist || 0)) * kt;
+      G.turnK = (G.turnK || 0) + (tk - (G.turnK || 0)) * kt;
+      G.look = (G.look || 0) + (look - (G.look || 0)) * kt;
       if (Math.abs(G.twist) < 1e-3) G.twist = 0;
+      if (G.turnK < 1e-3) G.turnK = 0;
+      if (Math.abs(G.look) < 1e-3) G.look = 0;
       // a raised guard goes where its holder goes
       const arc = D.arcs[i];
       if (arc?.obj) arc.obj.position.set(G.x - D.side[i] * 0.35, (G.gm.mounted ? 2.6 : 1.4) + (G.y || 0), G.z);
@@ -4573,7 +4587,7 @@ export class BattleScene {
     // duels are short and decisive: a clean blow takes roughly a fifth of a champion's life
     const dmgOf = (att, def, mul) => 2.1 * (14 + att.gs.war * 0.9 + att.gs.lv * 2 - def.gs.war * 0.25) * mul * rand(0.9, 1.15);
     const arm = [A, Bv], mv = [pc, ec], S = [...D.side], M = D.mounted, R = D.R;
-    const P = { mounted: M, side: S, clr: 0, end: 0, swap: false, mxNext: null, trk: [[], []], zt: [[], []], shove: [[], []], wheel: [null, null], lean: [[], []], trail: [null, null], skid: [[], []], aim: [[], []] };
+    const P = { mounted: M, side: S, clr: 0, end: 0, swap: false, mxNext: null, trk: [[], []], zt: [[], []], shove: [[], []], wheel: [null, null], lean: [[], []], trail: [null, null], skid: [[], []], aim: [[], []], turn: [[], []] };
     D.plan = P;
     D.ev = [];
     D.focus = null;
@@ -4763,6 +4777,10 @@ export class BattleScene {
       const t0 = o.t0 ?? 0.06;
       const tb = [o.ta ?? t0 + Math.max(0.6, (1.5 * uAt(ds[0])) / 9)];
       for (let k = 1; k < ds.length; k++) tb.push(tb[k - 1] + Math.max(0.14, (ds[k - 1] - ds[k]) / (ds[k] > 1 ? 5.5 : 7)));
+      // 回馬槍: he rides on past the foe as if in flight, eyes front, glances back over his shoulder, then twists
+      // round in the saddle and drives the spear back into the man chasing him; it needs a beat to read
+      const backLast = n > 1 && T[n - 1].fx === 'back';
+      if (backLast) tb[tb.length - 1] = Math.max(tb[tb.length - 1], tb[tb.length - 2] + 0.55);
       const tf = tb[tb.length - 1], ta = tb[lead.length];
       // the winner: the charge, steady through the blows, on to the far end and round
       key(w, t0, 0);
@@ -4778,7 +4796,11 @@ export class BattleScene {
       const tl = tf + 0.4 + Math.max(0.6, (2 * R - ul - 1.1) / 7);
       key(l, tl, 2 * R, 'in');
       // the upper body follows the foe through the pass (the winner fully, the loser half turning to look)
-      P.aim[w].push([tb[0] - 0.3, 0], [tb[0] - 0.08, 1], [tf + 0.12, 1], [tf + 0.5, 0]);
+      if (backLast) {
+        const tp = tb[tb.length - 2], g = tf - tp;
+        P.aim[w].push([tb[0] - 0.3, 0], [tb[0] - 0.08, 1], [tp + 0.06, 1], [tp + 0.35 * g, 0.12], [tp + 0.6 * g, 0.12], [tf - 0.06, 1, 'out'], [tf + 0.3, 1], [tf + 0.75, 0]);
+        P.turn[w].push([tp + 0.3 * g, 0], [tp + 0.5 * g, 0.45], [tp + 0.6 * g, 0.45], [tf - 0.08, 1, 'out'], [tf + 0.32, 1], [tf + 0.8, 0]);
+      } else P.aim[w].push([tb[0] - 0.3, 0], [tb[0] - 0.08, 1], [tf + 0.12, 1], [tf + 0.5, 0]);
       P.aim[l].push([tb[0] - 0.2, 0], [tb[0], 0.4], [tf, 0.4], [tf + 0.5, 0]);
       // knocked off the line: pulled in by a hook, flung out by the heavy blow
       const sh = P.shove[l];
@@ -4791,7 +4813,8 @@ export class BattleScene {
       const wk = arm[w].G.gm.weaponKind || 'sword';
       T.forEach((t, j) => {
         const tt = tb[lead.length + j], heavy = j === n - 1;
-        const lw = t.swing === 'stab' ? (heavy ? 0.22 : 0.13) : heavy ? 0.28 : 0.2;
+        const lw = t.fx === 'back' ? 0.3 : t.swing === 'stab' ? (heavy ? 0.22 : 0.13) : heavy ? 0.28 : 0.2;
+        if (t.fx === 'back' && backLast) at(tt - 0.16, () => { if (this.mode === 'duel' && this.duel === D) { Engine.timeScale = 0.4; slow([[0.16, 1]]); } });
         const clip = heavy && o.sig && t.swing !== 'stab' ? techClip(wk, 'spin') : techClip(wk, t.swing);
         at(tt - lw, () => {
           if (arm[w].G.dead) return;
@@ -5115,7 +5138,12 @@ export class BattleScene {
         this.fx.streak(x0, wy + 0.1, z0, x1, ly, z1, hot, heavy ? 1.0 : 0.6, heavy ? 0.3 : 0.2);
         this.fx.streak(x0, wy + 0.1, z0, x1, ly, z1, white, heavy ? 0.3 : 0.18, heavy ? 0.22 : 0.15);
         this.fx.burst(lx + vx * 0.3, ly, lz + vz * 0.3, vx, vz, heavy ? 34 : 16, [1, 0.88, 0.6], heavy ? 15 : 11, 0.3);
-        if (kind === 'back') this.fx.ring(lx, lz, 0.4, heavy ? 3.4 : 2.2, col, 0.35, 0.2, 1.4);
+        if (kind === 'back') {
+          this.fx.ring(lx, lz, 0.4, heavy ? 3.4 : 2.2, col, 0.35, 0.2, 1.4);
+          // the turn itself: the spear sweeping round behind him, and his horse's hooves biting as he twists
+          this.fx.slash(wx, wy + 0.15, wz, yaw, 1.25 * k, white, Math.PI * 0.75, 0.22, 0.3);
+          this.fx.dust(wx, wz, heavy ? 3 : 2, undefined, 0.8);
+        }
         break;
       }
       case 'sweep':
@@ -5418,7 +5446,7 @@ export class BattleScene {
       G.gm.root.position.set(G.x, G.y || 0, G.z);
       G.gm.root.rotation.y = G.yaw;
       if (G.act && (G.act.left -= dt) <= 0) G.act = null;
-      animateGeneral(G.gm, { moving: G.moving, walk: G.walk, atk: G.atk, special: G.special, dead: G.dead, deadT: G.deadT, act: G.act, back: G.back, chant: G.chant && !G.dead, cheer: (G.cheer && !G.dead) || (this.mode === 'end' && this.result?.winner === a.side && !G.dead) }, t);
+      animateGeneral(G.gm, { moving: G.moving, walk: G.walk, atk: G.atk, special: G.special, dead: G.dead, deadT: G.deadT, act: G.act, back: G.back, twist: G.twist, turn: G.turnK, look: G.look, chant: G.chant && !G.dead, cheer: (G.cheer && !G.dead) || (this.mode === 'end' && this.result?.winner === a.side && !G.dead) }, t);
       if (a.heroAura) {
         // in a duel only the ground sigil and a few embers stay: a column of light around a rider reads as a stuck effect up close
         const inDuel = this.mode === 'duel';
