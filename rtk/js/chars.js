@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SU from 'three/addons/utils/SkeletonUtils.js';
 import { buildWeapon, mat, metal, cloth, box, cyl, sph, cone, dome, xf, tube } from './models.js';
-import { shade } from './util.js';
+import { shade, clamp } from './util.js';
 import { buildHan, retargetClips, heroOptions, TROOP_KIT, factionColors, addRim, auraColor } from './hanchar.js';
 import { awakeLook, METALS } from './awakelook.js';
 
@@ -696,6 +696,15 @@ export class CharRig {
   update(st, t) {
     const dt = this.last === null ? 0.016 : Math.min(0.1, Math.max(0, t - this.last));
     this.last = t;
+    if (st.gait) {
+      // ground speed in the model's own units: how far the root moved since the last frame, smoothed
+      const r = this.root, p = _gaitP.copy(r.position);
+      if (this._gp && dt > 0) {
+        const v = Math.hypot(p.x - this._gp.x, p.z - this._gp.z) / dt / (r.scale.x || 1);
+        if (v < 30) this.spd = this.spd == null ? v : this.spd + (v - this.spd) * Math.min(1, dt * 10); // a jump (a new battle, a blink) is not a stride
+      }
+      (this._gp ||= new THREE.Vector3()).copy(p);
+    }
     const m = st.moving || 0;
     if (st.dead) {
       this.play('Death_A', { once: true, fade: 0.1 });
@@ -716,14 +725,24 @@ export class CharRig {
       // a Strategist standing behind the line, chanting his spell
       this.play('Ranged_Magic_Spellcasting');
     } else if (!this.mounted && m > 0.08) {
-      this.play(m > 0.55 && !st.back ? 'Running_A' : 'Walking_A');
-      // stepping back plays the walk in reverse
-      this.cur.action.timeScale = st.back ? -1.1 : 1;
+      const run = m > 0.55 && !st.back;
+      this.play(run ? 'Running_A' : 'Walking_A');
+      // the stride keeps pace with the ground (st.gait: the body's speed is read from how far the rig moved), so the
+      // planted foot stays put instead of skating; stepping back plays the walk in reverse
+      let ts = 1;
+      if (st.gait && this.spd != null) ts = clamp(this.spd / ((run ? GAIT.run : GAIT.walk) * this.mixer.getRoot().scale.x), 0.55, 1.6);
+      this.cur.action.timeScale = st.back ? -1.1 * ts : ts;
     } else {
       this.play(this.idleClip());
     }
     this.lastAtk = st.atk ?? -1;
-    if (this.mounted && !st.dead) this.playHorse(m > 0.5 && !st.back ? 'Gallop' : m > 0.06 ? 'Walk' : 'Idle', st.back ? -1 : m > 0.5 ? 0.8 + m * 0.4 : 1);
+    if (this.mounted && !st.dead) {
+      const gal = m > 0.5 && !st.back, step = !gal && m > 0.06;
+      let ts = st.back ? -1 : gal ? 0.8 + m * 0.4 : 1;
+      // with st.gait the hooves keep pace with the ground too (a charge runs the gallop near twice its own speed)
+      if (st.gait && this.spd != null && (gal || step)) ts = (st.back ? -1 : 1) * clamp(this.spd / ((gal ? GAIT.gallop : GAIT.hwalk) * this.horseScale), gal ? 0.7 : 0.6, gal ? 2.2 : 1.6);
+      this.playHorse(gal ? 'Gallop' : step ? 'Walk' : 'Idle', ts);
+    }
     // the turn below is laid on top of the clip's pose each frame: take last frame's off first, since a bone that
     // no clip keys keeps whatever it was given and would spin round a little more every frame
     if (this._twB) { for (const [b, q] of this._twB) b.quaternion.copy(q); this._twB = null; }
@@ -774,6 +793,10 @@ export class CharRig {
 }
 
 const _aimT = new THREE.Vector3(), _aimH = new THREE.Vector3(), _aimF = new THREE.Vector3();
+// how fast the ground passes under a planted foot in the walk and the run at the clip's own speed, per unit of the
+// body's (or the horse's) scale, measured from the foot bones and the horse's hoof targets at contact
+const GAIT = { walk: 1.22, run: 4.02, hwalk: 2.55, gallop: 9.45 };
+const _gaitP = new THREE.Vector3();
 const _twQ = new THREE.Quaternion(), _twAx = new THREE.Vector3(0, 1, 0);
 
 // ======================= crowd: vertex animation textures =======================
@@ -880,6 +903,7 @@ function bake(scene, attachments, slots, colorFn) {
     const actions = (Array.isArray(def) ? def : [def]).map((c) => mixer.clipAction(c));
     actions.forEach((a) => { a.reset(); a.play(); });
     const dur = Math.max(...actions.map((a) => a.getClip().duration));
+    table[slot].dur = dur;
     const T = table[slot];
     T.dur = dur;
     for (let f = 0; f < T.frames; f++) {
@@ -1089,6 +1113,8 @@ export class VatArmy {
     scene.add(body.mesh);
     this.meshes = [body.mesh];
     this.scale = 0.78 * (bk.han ? HAN_SCALE : 1);
+    const cyc = (slot, g, k) => (bk.table[slot]?.dur ? 1 / (2.6 * g * this.scale * bk.table[slot].dur) : k);
+    this.stride = { run: cyc('run', GAIT.run, 0.2), walk: cyc('walk', GAIT.walk, 0.24) };
     this.mounted = TROOP_SPEC[type].mounted;
     if (this.mounted) {
       const hb = bakeHorse();
@@ -1171,8 +1197,10 @@ export class VatArmy {
       else if ((u.atk ?? -1) >= 0) { slot = 'attack'; lt = u.atk; }
       else if (u.hitT > 0.45) { slot = 'hit'; lt = 1 - u.hitT; }
       else if (u.cheer) { slot = 'cheer'; lt = time * 0.7 + phase; }
-      else if ((u.moving || 0) > 0.55) { slot = 'run'; lt = (u.walk || 0) * (this.mounted ? 0.16 : 0.2); }
-      else if ((u.moving || 0) > 0.08) { slot = 'walk'; lt = (u.walk || 0) * 0.24; }
+      // a man on foot takes one stride cycle for every stride length of ground (u.walk counts 2.6 a metre), so his
+      // planted foot stays put; the old rates ran the legs half again too fast in the run and too slow in the walk
+      else if ((u.moving || 0) > 0.55) { slot = 'run'; lt = (u.walk || 0) * (this.mounted ? 0.16 : this.stride.run); }
+      else if ((u.moving || 0) > 0.08) { slot = 'walk'; lt = (u.walk || 0) * (this.mounted ? 0.24 : this.stride.walk); }
       // men waiting behind the ring round an officer stand with weapons up (spearmen and shieldmen already do)
       else if (u.wait && this.bk.table.ready) { slot = 'ready'; lt = time * 0.45 + phase; }
       else { slot = 'idle'; lt = time * 0.45 + phase; }
