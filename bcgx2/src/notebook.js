@@ -11,9 +11,16 @@ const newId = () => (++seq).toString(36) + Math.random().toString(36).slice(2, 8
 const KERNELSPEC = { display_name: "Python 3 (ipykernel)", language: "python", name: "python3" };
 const text = (v) => (Array.isArray(v) ? v.join("") : v || "");
 
+// A starter is one or more cells, with a "# %%" line between two cells (the marker Jupytext and VS Code use).
+export const starterCells = (starter) =>
+  (starter || "")
+    .split(/^# %%[^\n]*$/m)
+    .map((c) => c.replace(/^\n+/, "").replace(/\s+$/, ""))
+    .filter((c, i, all) => c || all.length === 1);
+
 export function starterNotebook(starter) {
-  const code = (starter || "").replace(/\s+$/, "");
-  return { cells: [{ id: newId(), type: "code", source: code, outputs: [], count: null }, { id: newId(), type: "code", source: "", outputs: [], count: null }] };
+  const code = (src) => ({ id: newId(), type: "code", source: src, outputs: [], count: null });
+  return { cells: [...starterCells(starter).map(code), code("")] };
 }
 
 // A draft saved before notebooks was one script: it becomes the first cell.
@@ -36,7 +43,7 @@ export function parseNotebook(raw, starter) {
       // not a notebook after all: treat it as a script
     }
   }
-  return { cells: [{ id: newId(), type: "code", source: raw.replace(/\s+$/, ""), outputs: [], count: null }, { id: newId(), type: "code", source: "", outputs: [], count: null }] };
+  return starterNotebook(raw);
 }
 
 const BIG = 60000;
@@ -62,13 +69,14 @@ export function serialize(nb, { trim = false } = {}) {
   });
 }
 
-// Has the draft changed from the starter? The mock uses this to mark a question as started. A task has two
-// starters, with and without the reads of its files, and a draft that is still either one is unchanged.
+// Has the draft changed from the starter? The mock uses this to mark a question as started. A task has more than one
+// starter (with and without the reads of its files, and the reads in an earlier layout), and a draft that is still any
+// one of them is unchanged.
 export function notebookChanged(raw, ...starters) {
   if (raw == null) return false;
-  const nb = parseNotebook(raw, starters[0]);
-  const code = nb.cells.map((c) => c.source.trim()).filter(Boolean).join("\n");
-  return !starters.some((s) => code === (s || "").trim());
+  const flat = (cells) => cells.map((c) => c.trim()).filter(Boolean).join("\n");
+  const code = flat(parseNotebook(raw, starters[0]).cells.map((c) => c.source));
+  return !starters.some((s) => s != null && code === flat(starterCells(s)));
 }
 
 // ---- outputs ----------------------------------------------------------------------------------
