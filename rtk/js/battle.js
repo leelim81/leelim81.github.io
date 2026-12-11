@@ -3005,6 +3005,18 @@ export class BattleScene {
     G.cdT -= dt;
     G.retarget -= dt;
     this.updateRing(G, a, dt);
+    // his move's spin is over but its waves and blasts are still tearing through the enemy: rather than stand idle
+    // while they finish, he throws his head back and roars (mv.end lets the roar go with the move)
+    const mv = this._move;
+    // carried through the air by his own move (a scripted leap, not a fall): he keeps the swing of his spin rather than
+    // standing in an idle pose eight metres up
+    if (mv?.live && mv.a === a && !G.air && (G.y || 0) > 0.3 && (G.special < 0 || G.special > 0.9)) G.special = 0.9;
+    if (mv?.live && mv.a === a && G.cheer) mv.cheered = true; // a move with a roar of its own (Zhang Fei, Cao Cao) gets no second cry
+    if (mv?.live && mv.a === a && mv.endAt != null && !G.cheer && !G.air && G.special < 0 && (G.y || 0) <= 0 && mv.endAt - this.time > 0.5) {
+      G.cheer = true;
+      if (!mv.cheered) Audio.sfx('roar', { vol: 0.7, rate: 0.9 + Math.random() * 0.2 });
+      mv.cheered = true;
+    }
     if (this.mode === 'end' || G.lock) {
       G.moving = Math.max(0, G.moving - dt * 3);
       G.dash = null;
@@ -3618,6 +3630,7 @@ export class BattleScene {
       if (this.mode === 'musou') { this.mode = 'fight'; Engine.timeScale = 1; Engine.grade.uniforms.uLetterbox.value = 0; }
       if (!mv.ok()) { mv.end(true); return; }
       const dur = this.executeSpecial(a, mv) || 2.2;
+      mv.endAt = this.time + dur;
       this.events.push({ t: dur, fn: () => { if (mv.ok()) this.musouTide(a); mv.end(); } });
     } });
     // keep watch every frame (in real time: battle events stand still during a duel) for the move being cut short
