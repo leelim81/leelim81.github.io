@@ -651,7 +651,7 @@ export class CharRig {
     this.hcur = a;
   }
 
-  // st: {moving, walk, atk(0..1|-1), special(0..1|-1), dead, deadT, cheer, chant, hitT}
+  // st: {moving, walk, atk(0..1|-1), special(0..1|-1), dead, deadT, fallFwd, cheer, chant, hitT}
   // How far, about the vertical, the weapon in the right hand points off the line from that hand to (A.x, A.z):
   // positive means the body should turn further the way a positive twist turns it.
   aimError(A) {
@@ -707,7 +707,7 @@ export class CharRig {
     }
     const m = st.moving || 0;
     if (st.dead) {
-      this.play('Death_A', { once: true, fade: 0.1 });
+      this.play(st.fallFwd ? 'Death_B' : 'Death_A', { once: true, fade: 0.1 }); // Death_A falls backward, Death_B pitches forward
       if (this.mounted) this.playHorse('Death');
     } else if ((st.special ?? -1) >= 0) {
       this.play(this.specialClip(), { once: true, dur: 1.0 });
@@ -765,7 +765,8 @@ export class CharRig {
       tw += (this._aimTw - tw) * A.k;
     } else this._aimTw = null;
     const tk = st.turn || 0, lk = st.look || 0;
-    if ((tw || lk) && this.bones.spine && this.bones.chest) this._twB = [this.bones.spine, this.bones.chest, this.bones.head].filter(Boolean).map((b) => [b, b.quaternion.clone()]);
+    const H = st.hit && !st.dead && st.hit.k > 0 ? st.hit : null;
+    if ((tw || lk || H) && this.bones.spine && this.bones.chest) this._twB = [this.bones.spine, this.bones.chest, this.bones.head].filter(Boolean).map((b) => [b, b.quaternion.clone()]);
     if (tw && this.bones.spine && this.bones.chest) {
       const seat = this.mounted ? Math.max(-0.6, Math.min(0.6, tw * (0.12 + 0.16 * tk))) : 0, body = tw - seat;
       this.bones.spine.quaternion.multiply(_twQ.setFromAxisAngle(_twAx, body * 0.45));
@@ -776,6 +777,20 @@ export class CharRig {
       }
     } else if (this.rider && (this.rider.rotation.y || this.rider.rotation.z)) this.rider.rotation.set(0, 0, 0);
     if (lk && this.bones.head) this.bones.head.quaternion.multiply(_twQ.setFromAxisAngle(_twAx, lk));
+    if (H && this.bones.spine && this.bones.chest) {
+      // struck by an officer or a special (st.hit: k 0..1, t 1 to 0 over a quarter second, x and z where the blow came
+      // from): the upper body snaps back from the blow and eases up again; the axis is turned into each bone's own frame
+      const u = 1 - H.t, shape = u < 0.15 ? u / 0.15 : (1 - (u - 0.15) / 0.85) ** 2;
+      const r = this.root.position, dx = r.x - H.x, dz = r.z - H.z, dl = Math.hypot(dx, dz);
+      const ry = this.root.rotation.y, ax = dl > 0.01 ? dx / dl : -Math.sin(ry), az = dl > 0.01 ? dz / dl : -Math.cos(ry);
+      _hitAx.set(az, 0, -ax); // up x away: tilting about it leans the top of him away from the blow
+      const ang = 0.32 * H.k * shape;
+      for (const [b, f] of [[this.bones.spine, 0.55], [this.bones.chest, 0.45]]) {
+        b.updateWorldMatrix(true, false);
+        b.getWorldQuaternion(_hitQ).invert();
+        b.quaternion.multiply(_twQ.setFromAxisAngle(_hitAxL.copy(_hitAx).applyQuaternion(_hitQ), ang * f));
+      }
+    }
     if (this.hmixer) {
       this.hmixer.update(dt);
       // keep the rider in the saddle as the horse's back moves
@@ -798,6 +813,7 @@ const _aimT = new THREE.Vector3(), _aimH = new THREE.Vector3(), _aimF = new THRE
 const GAIT = { walk: 1.22, run: 4.02, hwalk: 2.55, gallop: 9.45 };
 const _gaitP = new THREE.Vector3();
 const _twQ = new THREE.Quaternion(), _twAx = new THREE.Vector3(0, 1, 0);
+const _hitAx = new THREE.Vector3(), _hitAxL = new THREE.Vector3(), _hitQ = new THREE.Quaternion();
 
 // ======================= crowd: vertex animation textures =======================
 const TROOP_SPEC = {

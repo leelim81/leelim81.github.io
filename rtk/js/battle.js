@@ -2808,13 +2808,28 @@ export class BattleScene {
       }
       t.hp -= dmg;
       t.hitT = 1;
+      // a blow from an officer or a special makes him reel back from it (the rig lays the recoil on his spine);
+      // the many small blows of a mob do not, or he would shake the whole fight
+      if ((src.isGen || opts.special) && dmg > 0) { t.hitK = clamp(0.35 + (dmg / t.maxhp) * 12, 0, 1); t.hitFrom = { x: src.x ?? t.x, z: src.z ?? t.z }; }
       // a Strategist struck loses the thread of his chant
       if (e.cls === 'mage' && !opts.special && dmg > 0) {
         e.musou = Math.max(0, e.musou - CHANT_LOSS[src.isGen ? 1 : 0]);
         if (this.mode === 'fight' && this.time - (e._chantMsg ?? -99) > 12) { e._chantMsg = this.time; this.msg(`${esc(e.gen.name)}'s chant is broken!`, e.side === 0 ? 'bad' : 'good'); }
       }
       if (src.isGen || opts.special) this.floatText(t, Math.round(dmg), src.isGen ? 'gen' : '');
-      if (t.hp <= 0) this.killGeneral(e, a);
+      if (t.hp <= 0) {
+        // he falls away from the blow that felled him: turn him a little toward the striker as he goes down (the
+        // death clip falls backward), so a cut from the side does not tip him over sideways into the striker
+        if (src !== t && src.x != null && (src.x - t.x) ** 2 + (src.z - t.z) ** 2 > 0.01) {
+          let d = Math.atan2(src.x - t.x, src.z - t.z) - t.yaw;
+          d = Math.atan2(Math.sin(d), Math.cos(d));
+          // a blow from behind pitches him forward (the other death clip), so then he turns his back to the striker
+          t.fallFwd = Math.abs(d) > Math.PI / 2;
+          if (t.fallFwd) d = Math.atan2(Math.sin(d - Math.PI), Math.cos(d - Math.PI));
+          t.fallYaw = t.yaw + clamp(d, -1.1, 1.1);
+        }
+        this.killGeneral(e, a);
+      }
       return;
     }
     let m = src.isGen ? 1 : mult(ac.type, dc.type) * ac.F.atk * formMult(ac.form, dc.form) / dc.F.def * ORDER_FX[ac.order].atk;
@@ -2946,6 +2961,9 @@ export class BattleScene {
   killGeneral(army, killer) {
     const G = army.G;
     if (G.dead) return;
+    const fallYaw = G.fallYaw, fallFwd = G.fallFwd;
+    G.fallYaw = null;
+    G.fallFwd = false; // only a fall uses it: a wounded officer who falls back, or one who retreats, keeps his facing
     if (this.cfg.retreatAt?.side === army.side) { this.retreatGeneral(army); return; }
     if (army.tag) {
       army.tag[army.tagIdx].out = true;
@@ -2961,6 +2979,8 @@ export class BattleScene {
     G.dead = true;
     G.deadT = 0;
     G.hp = 0;
+    G.fallYaw = fallYaw;
+    G.fallFwd = fallFwd;
     Audio.sfx('cry');
     Audio.sfx('gong');
     this.fx.sparks(G.x, 2, G.z, 30, [1, 0.9, 0.6], 9);
@@ -2973,10 +2993,12 @@ export class BattleScene {
     const G = a.G;
     if (G.dead) {
       G.deadT += dt;
+      if (G.fallYaw != null && G.deadT < 0.4) G.yaw = angleLerp(G.yaw, G.fallYaw, Math.min(1, dt * 14));
       if (G.air) this.airPhys(G, dt);
       return;
     }
     if (G.hitT > 0) G.hitT = Math.max(0, G.hitT - dt * 4);
+    else G.hitK = 0;
     if (G.atk >= 0) { G.atk += dt / 0.6; if (G.atk >= 1) G.atk = -1; }
     if (G.special >= 0) { G.special += dt / 1.0; if (G.special >= 1) G.special = -1; }
     if (G.air) this.airPhys(G, dt); // leaps during super moves
@@ -5460,7 +5482,7 @@ export class BattleScene {
       G.gm.root.position.set(G.x, G.y || 0, G.z);
       G.gm.root.rotation.y = G.yaw;
       if (G.act && (G.act.left -= dt) <= 0) G.act = null;
-      animateGeneral(G.gm, { gait: true, moving: G.moving, walk: G.walk, atk: G.atk, special: G.special, dead: G.dead, deadT: G.deadT, act: G.act, back: G.back, twist: G.twist, turn: G.turnK, look: G.look, aim: this.mode === 'duel' ? G.aimP : null, chant: G.chant && !G.dead, cheer: (G.cheer && !G.dead) || (this.mode === 'end' && this.result?.winner === a.side && !G.dead) }, t);
+      animateGeneral(G.gm, { gait: true, moving: G.moving, walk: G.walk, atk: G.atk, special: G.special, dead: G.dead, deadT: G.deadT, fallFwd: G.fallFwd, act: G.act, back: G.back, twist: G.twist, turn: G.turnK, look: G.look, aim: this.mode === 'duel' ? G.aimP : null, hit: this.mode !== 'duel' && G.hitK && G.hitT > 0 ? { k: G.hitK, t: G.hitT, x: G.hitFrom.x, z: G.hitFrom.z } : null, chant: G.chant && !G.dead, cheer: (G.cheer && !G.dead) || (this.mode === 'end' && this.result?.winner === a.side && !G.dead) }, t);
       if (a.heroAura) {
         // in a duel only the ground sigil and a few embers stay: a column of light around a rider reads as a stuck effect up close
         const inDuel = this.mode === 'duel';
