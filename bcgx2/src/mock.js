@@ -96,7 +96,7 @@ export function mockView(root, id) {
     let menuEl = null;
 
     const bestOf = (it) => rec.best[it.id]?.score.points ?? null;
-    const state = (it) => (rec.submitted[it.id] ? "submitted" : notebookChanged(getCode(draftKey(id, it.id)), it.ex.starter, it.ex.loaded, it.ex.legacy) ? "started" : "open");
+    const state = (it) => (rec.submitted[it.id] ? "submitted" : notebookChanged(getCode(draftKey(id, it.id)), it.ex.starter, it.ex.loaded, ...(it.ex.legacy || [])) ? "started" : "open");
     const stateLabel = (it) => ({ submitted: `Submitted, ${bestOf(it)}/${POINTS}`, started: "Not submitted", open: "Not started" })[state(it)];
 
     function paintClock() {

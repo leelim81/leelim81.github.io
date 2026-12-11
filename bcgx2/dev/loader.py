@@ -2,9 +2,10 @@
 that reads it into a one-letter name and a cell that shows its first two rows.
 
 A task's starter is its imports. This module adds the reads, so that a notebook opens with every file already in a data
-frame, and the typing starts at the question: customers.csv is c, and the next cell is c.head(2). When two files start
-with the same letter, the later one takes the next free letter of its name: train is t, val is v, and test is e.
-Numbered files keep their number: deliveries_1.csv to deliveries_4.csv are d1 to d4.
+frame, and the typing starts at the question: customers.csv is c, and the next cell is c.head(2). train and test are tr
+and te, the two names that keep two letters. When two other files start with the same letter, the later one takes the
+next free letter of its name: customers is c and churn is h. Numbered files keep their number: deliveries_1.csv to
+deliveries_4.csv are d1 to d4.
 
 Each file is read with the default options. A read gets an option only when the file would not land in columns without
 it: a separator that is not a comma, or one JSON record on each line. Nested JSON is loaded as Python lists and dicts,
@@ -28,6 +29,7 @@ from pathlib import PurePosixPath
 HEAD = "# The files in the task folder."      # the comment of the earlier single-cell layout, kept for legacy_cell
 CELL = "# %%"                                  # the line between two cells
 RESERVED = {"f"}                               # the file handle of a nested JSON read
+FIXED = {"train": "tr", "test": "te"}          # names that keep two letters, in every task
 
 
 def imported(starter):
@@ -55,9 +57,13 @@ def series(inputs):
     return out
 
 
-def letter_of(rel, taken, numbered):
-    """customers.csv is c. On a clash, the first letters of the later words, then the next letters of the name:
-    order_items is i after orders, test is e after train, churn is h after customers. Numbered files are d1, d2."""
+def letter_of(rel, taken, numbered, fixed=FIXED):
+    """customers.csv is c, train.csv is tr, and test.csv is te. On a clash, the first letters of the later words, then the
+    next letters of the name: order_items is i after orders, churn is h after customers. Numbered files are d1, d2."""
+    stem = PurePosixPath(rel).stem.lower()
+    if stem in fixed:
+        assert fixed[stem] not in taken, f"{rel}: {fixed[stem]} is taken"
+        return fixed[stem]
     if rel in numbered:
         letter, n = numbered[rel]
         name = f"{letter}{n}"
@@ -96,7 +102,7 @@ def flat(text):
     return isinstance(data, list) and bool(data) and all(isinstance(r, dict) and not any(isinstance(v, (list, dict)) for v in r.values()) for r in data)
 
 
-def plan(starter, inputs, short=True):
+def plan(starter, inputs, short=True, fixed=FIXED):
     """One entry for each file: the name it is bound to, the lines that read it, and what the build expects to find."""
     taken = imported(starter) | RESERVED
     numbered = series(inputs)
@@ -104,7 +110,7 @@ def plan(starter, inputs, short=True):
     for rel, text in inputs.items():
         ext = PurePosixPath(rel).suffix.lower()
         assert "'" not in rel and "\\" not in rel, f"{rel}: this path can't go inside quotes"
-        var = letter_of(rel, taken, numbered) if short else name_of(rel, taken)
+        var = letter_of(rel, taken, numbered, fixed) if short else name_of(rel, taken)
         taken.add(var)
         if ext == ".csv":
             sep = separator(text)
@@ -144,22 +150,24 @@ def peek(f):
     return f"{f['var']}[:2]" if f["kind"] == "list" else f"list({f['var']}.items())[:2]"
 
 
-def first_cells(starter, inputs):
+def first_cells(starter, inputs, fixed=FIXED):
     """The imports, then a read cell and a head(2) cell for each file, as one string with CELL lines between the cells.
     Returns the code and the plan it was built from."""
-    files = plan(starter, inputs)
+    files = plan(starter, inputs, fixed=fixed)
     cells = [imports_of(starter, files)]
     for f in files:
         cells += ["\n".join(f["lines"]), peek(f)]
     return f"\n{CELL}\n".join(cells) + "\n", files
 
 
-def legacy_cell(starter, inputs):
-    """The single first cell of the earlier layout, word for word: the imports, a comment, and a read for every file
-    under its full name. The site still knows a notebook that holds only this as a starter, and replaces it."""
+def legacy(starter, inputs):
+    """The starting code of every earlier layout, word for word, so that the site still knows an untouched notebook
+    opened with one of them as a starter, and replaces it: the single cell with full names (10 December), and the
+    one-letter cells with train as t and test as e (11 December). A layout that matches today's is left out."""
     files = plan(starter, inputs, short=False)
-    code = imports_of(starter, files) + "\n\n" + HEAD + "\n" + "\n".join(ln for f in files for ln in f["lines"]) + "\n\n"
-    return code
+    one_cell = imports_of(starter, files) + "\n\n" + HEAD + "\n" + "\n".join(ln for f in files for ln in f["lines"]) + "\n\n"
+    t_and_e = first_cells(starter, inputs, fixed={})[0]
+    return [one_cell] + ([t_and_e] if t_and_e != first_cells(starter, inputs)[0] else [])
 
 
 def proof(files):

@@ -60,7 +60,7 @@ export function workspace(opts) {
   // A draft that is still a starter has no work in it, so it follows the setting: with the task files loaded,
   // or the imports alone. That also gives the current layout of the reads to a notebook opened with an earlier one.
   const draft = getCode(key);
-  const initial = notebookChanged(draft, ex.starter, ex.loaded, ex.legacy) ? parseNotebook(draft, starterOf(ex)) : starterNotebook(starterOf(ex));
+  const initial = notebookChanged(draft, ex.starter, ex.loaded, ...(ex.legacy || [])) ? parseNotebook(draft, starterOf(ex)) : starterNotebook(starterOf(ex));
   let mainNb = null;
   const nbModel = () => (mainNb ? mainNb.model() : initial);
   // If the browser's storage is full, keep the code and drop the outputs: the code is the part you can't rerun.
