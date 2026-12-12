@@ -144,11 +144,11 @@ export default {
     { id: 'select', text: 'Tap officers to select them, then press <b>March</b>. Officers who march together fight together: up to three armies take the field (try Cao Ren\'s shields with Xiahou Yuan\'s archers).', target: '.sheet .ocard', until: 'marchmode' },
     { id: 'dest', text: 'Tap <b>Xingyang</b> to attack it. Enemy cities must be taken one road at a time.', target: 'city:xingyang', until: 'marched' },
     { id: 'time', text: 'Time now flows. Pause, play or fast-forward here. Battles start when armies meet.', target: '.mh-ctl', until: 'never', timeout: 6 },
-    { id: 'orders', text: 'Tap an order to see it on the field: the battle pauses and shows who moves, where to, and what it will cost. Tap it again to give it. With several armies, tap an army\'s badge first to order it alone.', target: '.bh-orders', until: 'order', scene: 'battle', on: 'battleStart', timeout: 14 },
-    { id: 'musou', text: 'Musou gauge full! Tap <b>無雙</b> to unleash your officer\'s special attack.', target: '.bh-musou', until: 'musou', scene: 'battle', on: 'musouReady' },
+    { id: 'orders', text: 'Tap an order to pause and preview the move. Tap again to confirm. To command just one army, select its badge first.', target: '.bh-orders', until: 'order', scene: 'battle', on: 'battleStart', timeout: 14 },
+    { id: 'musou', text: 'Musou gauge full! Tap <b>Musou 無雙</b> to unleash your officer\'s special attack.', target: '.bh-musou', until: 'musou', scene: 'battle', on: 'musouReady' },
     { id: 'duel', text: 'When both armies are routed, or you challenge them, officers fight a <b>duel</b>: Strike beats Break, Break beats Guard, Guard beats Strike. Every exchange fills your <b>spirit</b> (氣); when it is full, your officer can unleash a signature move of their own.', target: '.dl-btns', until: 'never', scene: 'battle', on: 'duelStart', timeout: 8 },
-    { id: 'ledger', text: '<b>金 Gold</b> and <b>糧 food</b>: your cities pay every week and your soldiers eat, twice as much on the march. Tap a city to see what it gives. Each kind of city is good for something different.', target: '.mh-res', until: 'never', on: 'week', timeout: 9 },
-    { id: 'affairs', text: 'Cities pay <b>gold</b> and grow <b>food</b> every week, and your soldiers eat. Tap <b>政</b> to build farms, markets and walls, levy troops, and reward or train officers.', target: '.aff', until: 'affairs', on: 'afterBattle' },
+    { id: 'ledger', text: 'Cities produce gold and food each week. Marching troops eat twice as much. Tap your resources to review the forecast and trade grain.', target: '.mh-res', until: 'never', on: 'week', timeout: 9 },
+    { id: 'affairs', text: 'Open <b>Affairs 政</b> to check your food supply. Choose a priority or give orders to a city, an officer or the court.', target: '.aff', until: 'affairs', on: 'afterBattle' },
   ],
 
   events: [

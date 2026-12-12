@@ -39,7 +39,8 @@ import { natureOf, closeTo, bondWord } from './persona.js';
 import { el, esc, sleep, pick, clamp, countTo, leave, SVG } from './util.js';
 import { toX, toZ } from './geo.js';
 import { placeFor } from './backdrop.js';
-import { roleOf, roleId, REWARD_GOLD, BANQUET_GOLD, TRADE, FOOD_PER_FARM, GOLD_PER_MARKET, UPKEEP, FIELD_UPKEEP } from './economy.js';
+import { proposals, signed } from './council.js';
+import { roleId, REWARD_GOLD, BANQUET_GOLD, TRADE } from './economy.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const ICON = {
@@ -168,7 +169,7 @@ export class App {
     game.on('week', () => {
       const d = game.date();
       Audio.sfx(d.week === 1 ? 'week' : 'weekTap');
-      this.toast(`<span class="zh" style="font-size:calc(20px * var(--k))">${d.season === 'Spring' ? '春' : d.season === 'Summer' ? '夏' : d.season === 'Autumn' ? '秋' : '冬'}</span> Week ${game.s.week} · <b>${game.s.orders}</b> orders for domestic affairs`);
+      this.toast(`<span class="zh" style="font-size:calc(20px * var(--k))">${d.season === 'Spring' ? '春' : d.season === 'Summer' ? '夏' : d.season === 'Autumn' ? '秋' : '冬'}</span> Week ${game.s.week} · <b>${game.s.orders}</b> ${game.s.orders === 1 ? 'order' : 'orders'} available`);
       this.updateHud(true);
       if (this.mode === 'map') this.applySeason();
       const t = this.events.trigger('week', {});
@@ -277,6 +278,7 @@ export class App {
 
   // ---------- title ----------
   title() {
+    Engine.covered = true;
     this.mode = 'title';
     this.toastQ = [];
     this.clearLayer();
@@ -286,17 +288,18 @@ export class App {
     Audio.music('title');
     Audio.ambience('map');
     const has = Game.hasSave();
-    const t = el('div', 'title', `
-      <div class="logo"><div class="zh">三國天下</div><div class="en">RTK FORCE</div><div class="sub">Chronicle of the Three Kingdoms</div></div>
-      <div class="menu">
-        <button class="btn primary" data-a="new"><span class="zh">戰</span>Chronicle</button>
-        ${has ? '<button class="btn" data-a="cont"><span class="zh">續</span>Continue</button>' : ''}
-        <button class="btn ghost" data-a="set"><span class="zh">設</span>Settings</button>
-        <button class="btn ghost" data-a="credits"><span class="zh">謝</span>Credits</button>
-      </div>
-      <div class="foot">Best in landscape</div>`);
-    t.style.pointerEvents = 'none';
-    t.querySelectorAll('.btn').forEach((b) => b.addEventListener('click', () => {
+    const t = el('div', 'title front', `
+      <div class="front-art"></div><div class="glints" aria-hidden="true">${Array.from({length: 22}, (_,i) => `<i style="--x:${(43 + i * 23 % 57)}%;--t:${6 + i%5}s;--d:-${(i*1.71)%9}s"></i>`).join('')}</div>
+      <div class="front-copy">
+        <div class="wordmark"><div class="zh">三國天下</div><h1>RTK Force</h1><div class="strap">Chronicle of the Three Kingdoms</div></div>
+        <nav aria-label="Main menu" class="front-menu">
+          ${has ? '<button class="start" data-a="cont"><span class="zh">續</span>Continue</button>' : ''}
+          <button class="${has ? '' : 'start'}" data-a="new"><span class="zh">戰</span>Chronicle</button>
+          <button data-a="set"><span class="zh">設</span>Settings</button>
+          <button data-a="credits"><span class="zh">謝</span>Credits</button>
+        </nav>
+      </div>`);
+    t.querySelectorAll('button[data-a]').forEach((b) => b.addEventListener('click', () => {
       Audio.sfx('confirm');
       const a = b.dataset.a;
       if (a === 'new') this.chapterSelect();
@@ -329,25 +332,28 @@ export class App {
     const all = /[?&]open\b/.test(globalThis.location?.search || '');
     const done = progress();
     const state = (c) => (!c.scenario ? 'locked' : !c.after || all || done[c.after] ? 'open' : 'sealed');
-    const note = (c) => (state(c) === 'open' ? (done[c.scenario.id] ? ' · Cleared' : '') : state(c) === 'sealed' ? ` · Clear ${esc(ch.flatMap((p) => p.chapters).find((x) => x.scenario?.id === c.after)?.title || 'the chapter before')} first` : ' · Coming later');
-    const m = el('div', 'chsel', `<h1><span class="zh">群雄割據</span>Chronicle</h1>
-      <div class="paths">${ch.map((p) => `<div class="path"><div class="ph"><span class="seal" style="--fc:${p.color}">${p.zh}</span>${esc(p.name)}</div>
-        <div class="chs scroll">${p.chapters.map((c, i) => `<button class="chc ${state(c)}" data-p="${p.id}" data-i="${i}" ${state(c) === 'open' ? '' : 'disabled'}>
-          <span class="n">${i + 1}</span><span class="zh">${esc(c.zh)}</span><b>${esc(c.title)}</b><small>${c.year} AD${note(c)}</small></button>`).join('')}</div></div>`).join('')}</div>
-      <div class="row"><button class="btn ghost back">Back</button><button class="btn annals-btn"><span class="zh">史</span>The Annals</button></div>`);
+    // Only display scenarios that can actually be played. Keep future chapters in the registry.
+    const path = ch.find(p => p.chapters.some(c => c.scenario));
+    const playable = path.chapters.filter(c => c.scenario);
+    const next = playable.find(c => state(c) === 'open' && !done[c.scenario.id]);
+    const m = el('div', 'chronicle', `
+      <header><button class="back btn ghost">Back</button><h1>Chronicle</h1><button class="btn annals-btn">Annals</button></header>
+      <div class="path-title"><span class="seal" style="--fc:${path.color}">${path.zh}</span> ${esc(path.name)} <small>${playable.filter(c=>done[c.scenario.id]).length} / ${playable.length} cleared</small></div>
+      <div class="volumes scroll">${playable.map((c,i) => {
+        const ready = state(c) === 'open';
+        const status = !ready ? 'Clear chapter ' + i : done[c.scenario.id] ? 'Replay' : 'Begin';
+        return `<button class="volume ${ready ? 'open' : 'sealed'} ${next === c ? 'next' : ''}" data-p="${path.id}" data-i="${path.chapters.indexOf(c)}" ${ready ? '' : 'disabled'}>
+          <span class="scene-paint" style="--tile:${i%3*50}% ${Math.floor(i/3)*100}%"></span>
+          <span class="folio">${String(i+1).padStart(2,'0')} <i></i> ${c.year} AD</span>
+          <span class="zh">${esc(c.zh)}</span><b>${esc(c.title)}</b>
+          <small>${status}</small></button>`;
+      }).join('')}</div>`);
     this.layer.appendChild(m);
-    // each path's row starts scrolled so the chapter to play next (the first open one not yet cleared) is in view:
-    // with five Wei chapters the newest one sits past the right edge of a landscape phone
-    m.querySelectorAll('.chs').forEach((row) => {
-      const open = [...row.querySelectorAll('.chc.open')];
-      const next = open.find((b) => !/Cleared/.test(b.textContent)) || open[open.length - 1];
-      const over = next ? next.getBoundingClientRect().right - row.getBoundingClientRect().right : 0;
-      if (over > 0) row.scrollLeft += over + 8;
-    });
+    m.querySelector('.next')?.scrollIntoView({block:'nearest', inline:'nearest'});
     m.querySelector('.back').addEventListener('click', () => { Audio.sfx('cancel'); this.title(); });
     m.querySelector('.annals-btn').addEventListener('click', () => { Audio.sfx('open'); annalsScreen(this, ch, () => this.chapterSelect()); });
-    m.querySelectorAll('.chc.open').forEach((b) => b.addEventListener('click', () => {
-      Audio.sfx('confirm');
+    m.querySelectorAll('.volume.open').forEach((b) => b.addEventListener('click', () => {
+      Audio.sfx('chapter');
       const c = ch.find((p) => p.id === b.dataset.p).chapters[+b.dataset.i];
       this.chapterIntro(c.scenario);
     }));
@@ -355,19 +361,21 @@ export class App {
 
   chapterIntro(sc) {
     this.clearLayer();
-    const box = el('div', 'chintro', `<div class="panel modal" style="width:min(calc(620px * var(--k)),100%)">
+    const i = sc.chapter - 1;
+    const box = el('div', 'chintro', `<div class="chapter-preview"><div class="preview-art"><span class="scene-paint" style="--tile:${i%3*50}% ${Math.floor(i/3)*100}%"></span></div>
+      <div class="panel modal"><div class="eyebrow">Chapter ${sc.chapter} &nbsp; / &nbsp; ${sc.year} AD</div>
       <h2><span class="zh">${esc(sc.zh)}</span>${esc(sc.title)}</h2>
       <p>${esc(sc.blurb)}</p>
-      <p style="color:var(--gold2)"><b>Objective:</b> ${esc(sc.objectives.text)}</p>
+      <p style="color:var(--gold2)"><b>Objective</b> · ${esc(sc.objectives.text)}</p>
       <div class="set-row">Difficulty<div class="seg diff">${['easy', 'normal', 'hard'].map((d) => `<button data-d="${d}" class="${d === this.difficulty ? 'on' : ''}">${d}</button>`).join('')}</div></div>
       <div class="set-row">Tutorial<div class="seg tutopt"><button data-t="1" class="${this.tutorialOn ? 'on' : ''}">On</button><button data-t="0" class="${this.tutorialOn ? '' : 'on'}">Off</button></div></div>
-      <div class="row"><button class="btn ghost back">Back</button><button class="btn primary go"><span class="zh">出陣</span>Begin</button></div></div>`);
+      <div class="row"><button class="btn ghost back">Back</button><button class="btn primary go"><span class="zh">出陣</span>Begin</button></div></div></div>`);
     box.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:auto;padding:calc(16px * var(--k));background:rgba(0,0,0,.45)';
     Audio.music('intro');
     this.layer.appendChild(box);
     box.querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', () => { this.difficulty = b.dataset.d; box.querySelectorAll('[data-d]').forEach((x) => x.classList.toggle('on', x === b)); Audio.sfx('click'); }));
     box.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => { this.tutorialOn = b.dataset.t === '1'; box.querySelectorAll('[data-t]').forEach((x) => x.classList.toggle('on', x === b)); Audio.sfx('click'); }));
-    box.querySelector('.back').addEventListener('click', () => { Audio.sfx('cancel'); this.chapterSelect(); });
+    box.querySelector('.back').addEventListener('click', () => { Audio.sfx('cancel'); Audio.music('title'); this.chapterSelect(); });
     box.querySelector('.go').addEventListener('click', () => { Audio.sfx('confirm'); this.startChapter(sc); });
   }
 
@@ -546,8 +554,9 @@ export class App {
     const rows = list.map((c) => `<div class="cr"><b>${esc(c.name)}</b> · ${esc(c.author || '')} · <i>${esc(c.license)}</i>${c.source ? ` · <span class="src">${esc(c.source)}</span>` : ''}${c.attribution ? `<br><small>${esc(c.attribution)}</small>` : ''}</div>`).join('');
     const m = this.modal(`<h2><span class="zh">謝</span>Credits</h2>
       <div class="scroll credits" style="max-height:60vh">
-        <p><b>RTK Force</b> is a fan-made, Dragon Force style tribute to Romance of the Three Kingdoms. Code, procedural models, portraits, effects and synthesized audio made for this project.</p>
-        <p>Built with <b>three.js</b> (MIT). Fonts: Cinzel, Barlow Condensed, Ma Shan Zheng (SIL Open Font License, Google Fonts).</p>
+        <p><b>RTK Force</b> is a fan-made strategy game inspired by Dragon Force, Dynasty Warriors and Romance of the Three Kingdoms II.</p>
+        <p>The title painting, six chapter illustrations and painted portraits were created with generative AI. The council theme, <i>Lanterns at Dusk</i>, plays live using synthesised instruments.</p>
+        <p>Built with <b>three.js</b> (MIT). Cinzel, Barlow Condensed, Ma Shan Zheng and Noto Serif TC are distributed under the SIL Open Font License.</p>
         ${rows ? `<h3>Third-party assets</h3>${rows}` : ''}
       </div>
       <div class="row"><button class="btn primary">Close</button></div>`, '', { dismiss: true });
@@ -562,6 +571,7 @@ export class App {
     if (snap) Engine.tint.copy(Engine.tintTarget);
   }
   enterMap() {
+    Engine.covered = false;
     this.mode = 'map';
     this.clearLayer();
     this.map.cinematic = false;
@@ -575,14 +585,14 @@ export class App {
       <div class="mh-top">
         <div class="mh-fac"><span class="seal" style="--fc:${F.color}">${F.zh}</span><div class="nm">${esc(GEN[F.ruler].name)}<small class="sub"></small></div></div>
         <button class="mh-res" data-a="res" title="Treasury and granaries">
-          <span class="rs g"><b class="zh">金</b><em></em><i></i></span><span class="rs f"><b class="zh">糧</b><em></em><i></i></span>
+          <span class="rs g"><b class="zh">金</b><strong>Gold</strong><em></em><i></i></span><span class="rs f"><b class="zh">糧</b><strong>Food</strong><em></em><i></i></span>
         </button>
         <div class="mh-date"><span class="d"></span><small class="w"></small><div class="daybar"><i></i></div></div>
         <div class="mh-ctl">
-          <button class="ic" data-s="0">${ICON.pause}</button>
-          <button class="ic" data-s="1">${ICON.play}</button>
+          <button class="ic" aria-label="Pause" data-s="0">${ICON.pause}</button>
+          <button class="ic" aria-label="Play" data-s="1">${ICON.play}</button>
           <button class="ic" data-s="2">×2</button>
-          <button class="ic" data-a="menu">${ICON.menu}</button>
+          <button class="ic" aria-label="Campaign menu" data-a="menu">${ICON.menu}</button>
         </div>
       </div>
       <div class="mh-right">
@@ -590,7 +600,7 @@ export class App {
         <button class="ic cap" data-a="roster" title="Your officers">${ICON.people}<small>Officers</small></button>
         <button class="ic cap" data-a="home" title="Fly to your capital">${ICON.home}<small>Capital</small></button>
       </div>
-      <div class="mh-obj"><b class="zh">目標</b><span class="t"></span><small class="wk"></small></div>
+      <div class="mh-obj"><b class="objective-label">Objective</b><span class="t"></span><small class="wk"></small></div>
       <div class="feed"></div>`);
     this.layer.appendChild(h);
     this.hud = h;
@@ -633,7 +643,7 @@ export class App {
     ob.classList.toggle('late', !!dl && dl.week - game.s.week <= 4);
     this.hud.querySelector('.w').textContent = `Week ${d.week} · Day ${d.day}`;
     const nc = game.citiesOf(game.s.player).length, ng = game.gensOf(game.s.player).length;
-    this.hud.querySelector('.sub').textContent = `${nc} cities · ${ng} officers`;
+    this.hud.querySelector('.sub').textContent = `${nc} ${nc === 1 ? 'city' : 'cities'} · ${ng} ${ng === 1 ? 'officer' : 'officers'}`;
     const ec = game.economy(), res = this.hud.querySelector('.mh-res');
     const sg = (n) => (n >= 0 ? '+' : '−') + Math.abs(Math.round(n));
     countTo(res.querySelector('.g em'), game.s.gold);
@@ -724,7 +734,7 @@ export class App {
         <span class="role" title="${esc(R.desc)}"><b class="zh">${R.zh}</b>${esc(R.name)}</span>
         <span class="yd"><b class="zh">金</b>${y.cut ? '0' : '+' + y.gold}<small>Markets ${pips(cs.market, 5)}</small></span>
         <span class="yd"><b class="zh">糧</b>${y.cut ? '0' : '+' + y.food}<small>Farms ${pips(cs.farm, 5)}</small></span>
-        <span class="yd" title="Troops back each week"><b class="zh">兵</b>${y.cut ? '0' : '+' + Math.round(y.recruit * 100)}%<small>Refill</small></span>
+        <span class="yd" title="Troops back each week"><b class="zh">兵</b>${y.cut ? '0' : '+' + Math.round(y.recruit * 100)}%<small>Recovery</small></span>
         ${y.cut ? '<span class="tag bad"><b class="zh">孤</b> Cut off: −10% men a week</span>' : ''}
       </div>`;
     const sh = el('div', 'panel sheet', `
@@ -748,7 +758,7 @@ export class App {
     const acts = sh.querySelector('.acts');
     if (mine && gens.length) {
       const n = this.marchSel.size;
-      acts.innerHTML = `<span class="note" style="margin-right:auto">${n ? `${n} selected` : 'Tap officers to select them'}</span>
+      acts.innerHTML = `<span class="note" style="margin-right:auto">${n ? `${n} selected` : 'Select officers to march'}</span>
         <button class="btn" data-a="all">Select all</button>
         <button class="btn" data-a="info" ${n === 1 ? '' : 'disabled'}>Details</button>
         <button class="btn primary" data-a="march" ${n ? '' : 'disabled'}><span class="zh">出陣</span>March</button>`;
@@ -762,6 +772,11 @@ export class App {
       else if (adjMine.length) acts.innerHTML = `<span class="note">Attack from ${adjMine.map((n) => esc(CITY[n].name)).join(' or ')}.</span>`;
       if (barred.length && !game.friendly(cs.owner, game.s.player)) acts.innerHTML += `<span class="note" style="color:#ffc46a">The road${barred.length > 1 ? 's' : ''} from ${barred.map((n) => esc(CITY[n].name)).join(' and ')} ${barred.length > 1 ? 'are' : 'is'} barred.</span>`;
             if (game.s.burning?.[id]) acts.innerHTML += `<span class="note" style="color:#ff8a5a">Luoyang is burning.</span>`;
+    }
+    if (mine) {
+      const manage = el('button', 'manage', 'Manage');
+      manage.addEventListener('click', () => { if (!this.running) this.queue(() => this.domestic(id)); });
+      sh.querySelector('.cinfo').appendChild(manage);
     }
     sh.dataset.city = id;
     if (same) { sh.classList.add('still'); prev.replaceWith(sh); list.scrollTop = keep; }
@@ -952,87 +967,118 @@ export class App {
   }
 
   // ---------- domestic phase ----------
-  domestic() {
+  domestic(initialCity) {
     return new Promise((res) => {
       if (game.s.over) return res();
       this.closeSheet();
       this.tutorial.signal('affairs');
-      Audio.music('domestic');
-      const p = game.s.player;
-      const d = game.date();
-      const m = this.modal(`<h2><span class="zh">內政</span>Domestic Affairs</h2>
-        <p style="margin:0;color:var(--muted)">${d.season} ${d.year}, week ${d.week} · <span class="orders"></span></p>
-        <div class="repbar"></div>
-        <div class="ledger"></div>
-        <div class="opts">
-          <button class="opt" data-a="build"><span class="zh">築</span><b>Build</b><small>Farms, markets, walls · gold</small></button>
-          <button class="opt" data-a="levy"><span class="zh">徵</span><b>Levy</b><small>Refill troops · gold</small></button>
-          <button class="opt" data-a="search"><span class="zh">探</span><b>Search</b><small>Talent, treasure, volunteers</small></button>
-          <button class="opt" data-a="reward" data-g="${REWARD_GOLD}"><span class="zh">賞</span><b>Reward</b><small>Medal: +loyalty, +men · ${REWARD_GOLD} gold</small></button>
-          <button class="opt" data-a="train"><span class="zh">練</span><b>Train</b><small>XP, +12% attack</small></button>
-          <button class="opt" data-a="feast" data-g="${BANQUET_GOLD}"><span class="zh">宴</span><b>Banquet</b><small>+Loyalty for all · ${BANQUET_GOLD} gold</small></button>
-          <button class="opt" data-a="prison"><span class="zh">俘</span><b>Captives</b><small class="pc"></small></button>
-          <button class="opt" data-a="treasure"><span class="zh">寶</span><b>Treasury</b><small class="tc"></small></button>
-        </div>
-        <div class="log"></div>
-        <div class="row"><button class="btn primary done"><span class="zh">畢</span>End Affairs</button></div>`, 'dom');
-      const log = m.querySelector('.log');
-      const shown = {};
-      const say = (r) => {
-        const dv = el('div', '', esc(r.msg));
-        if (r.ok === false) dv.style.color = 'var(--bad)';
-        log.prepend(dv);
-        Audio.sfx(r.ok === false ? 'cancel' : 'coin');
+      const p = game.s.player, s = game.s;
+      let tab = initialCity ? 'cities' : 'advice', city = initialCity, officer, busy = false, active = [];
+      const tabs = { advice:'Priorities', cities:'Cities', officers:'Officers', court:'Court' };
+      const m = this.modal(`
+        <header><h2>Domestic Affairs <span class="zh">內政</span></h2><button class="btn done">Back to map</button></header>
+        <div class="balance"></div>
+        <nav aria-label="Domestic affairs">${Object.entries(tabs).map(([k,t])=>`<button data-tab="${k}">${t}</button>`).join('')}</nav>
+        <div class="agenda scroll"></div>
+        <footer><div class="receipt scroll" role="status"></div><label><input type="checkbox" class="scenes"> Ceremonies</label></footer>`, 'council');
+      m.setAttribute('role','dialog');
+      m.setAttribute('aria-label','Domestic Affairs');
+      const area = $('.agenda',m), log = $('.receipt',m), scenes = $('.scenes',m);
+      try { scenes.checked = localStorage.getItem('rtk.ceremonies') === '1'; } catch {}
+      scenes.addEventListener('change', () => { try { localStorage.setItem('rtk.ceremonies', scenes.checked ? '1':'0'); } catch {} });
+      const refresh = (reset = false) => {
+        const { cities, officers, ec, trade, civic, military, court, best } = proposals(game);
+        if (!cities.includes(city)) city = cities[0];
+        if (!officers.includes(officer)) officer = officers[0];
+        const pos = reset ? 0 : area.scrollTop;
+        const danger = ec.weeks < 2;
+        Audio.council(danger);
+        $('.balance',m).innerHTML = `<span>Orders <b>${s.orders}</b></span>
+          <span>Gold <b>${Math.round(s.gold)}</b><em>${signed(ec.gold)}/wk</em></span>
+          <span>Food <b>${Math.round(s.food)}</b><em class="${ec.net < 0 ? 'minus' : ''}">${signed(ec.net)}/wk</em></span>`;
+        m.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === tab));
+        const selector = (ids, chosen, records, name) => `<select aria-label="${name}">${ids.map(id => `<option value="${esc(id)}" ${id === chosen ? 'selected':''}>${esc(records[id].name)}</option>`).join('')}</select>`;
+        const till = `<div class="exchange">${trade.map(a=>`<button data-trade="${a.key}" ${a.disabled?'disabled':''}>${a.key==='buy' ? `Buy ${TRADE.buy.food} food · ${-TRADE.buy.gold} gold` : `Sell ${-TRADE.sell.food} food · +${TRADE.sell.gold} gold`}</button>`).join('')}</div>`;
+        active = best;
+        let lead = `<div class="forecast ${danger?'warning':''}"><b>${esc(ec.note)}</b><small>Harvest ${ec.food} · Upkeep ${ec.upkeep} · Marching troops eat twice as much.</small></div>`;
+        if (tab === 'cities') {
+          active = civic.filter(a=>a.target===city);
+          const y = city && game.cityYield(city);
+          lead = y ? `<div class="target">${selector(cities,city,CITY,'City')}<span>${esc(y.role.name)} · ${y.cut ? 'Supply cut' : `+${y.gold} gold · +${y.food} food per week`}</span></div>` : '';
+        }
+        if (tab === 'officers') {
+          active = military.filter(a=>a.target===officer);
+          const u = officer && game.st(officer);
+          lead = u ? `<div class="target"><img src="${portrait(GEN[officer])}" alt="">${selector(officers,officer,GEN,'Officer')}
+            <span>Level ${u.lv} · ${Math.floor(u.xp)}/${80+u.lv*30} XP · Loyalty ${Math.round(u.loyalty)} · ${Math.round(u.troops)}/${game.maxTroops(officer)} troops</span></div>` : '';
+        }
+        if (tab === 'court') { active = court; lead = '<div class="repbar">' + this.repHtml() + '</div>'; }
+        const action = (a,i) => {
+          const target = (a.target && (military.includes(a) ? GEN : CITY)[a.target])?.name;
+          return `<button class="decree" data-action="${i}" data-key="${a.key}" ${a.disabled?'disabled':''}>
+            <span class="decree-name"><i class="zh">${a.zh}</i>${esc(a.title)}</span>
+            ${tab === 'advice' ? `<strong>${esc(target || (a.key==='buy' ? 'Market' : 'Court'))}</strong>`:''}
+            <span class="benefit">${esc(a.benefit)}</span><span class="price">${esc(a.disabled || a.cost)}</span></button>`;
+        };
+        area.innerHTML = lead + '<div class="decrees">' + active.map(action).join('') + '</div>' +
+          (!active.length ? '<p class="quiet">No orders to issue here. Review the court or return to the map.</p>' : '') +
+          (tab === 'advice' || tab === 'cities' ? till : '');
+        area.scrollTop = pos;
+        if (!log.textContent) log.textContent = 'Unused orders carry over, up to 12. Trading costs no orders.';
+      };
+      const say = r => {
+        log.textContent = r.msg;
+        log.scrollTop = 0;
+        log.classList.toggle('error', r.ok === false);
+        log.classList.remove('updated');
+        void log.offsetWidth;
+        log.classList.add('updated');
+        Audio.sfx(r.ok === false ? 'cancel' : 'edict');
         refresh();
       };
-      const refresh = () => {
-        m.querySelector('.orders').innerHTML = `<b style="color:var(--gold2)">${game.s.orders}</b> order${game.s.orders === 1 ? '' : 's'} remaining`;
-        m.querySelector('.repbar').innerHTML = this.repHtml();
-        const none = game.s.orders <= 0;
-        m.querySelectorAll('.opt').forEach((b) => { if (!['treasure', 'prison'].includes(b.dataset.a)) b.disabled = none || game.s.gold < +(b.dataset.g || 0); });
-        const ec = game.economy(), sg = (n) => (n >= 0 ? '+' : '−') + Math.abs(Math.round(n));
-        // gold and food count from what the ledger showed to the new totals, as on the map's bar
-        const was = { g: shown.g ?? Math.round(game.s.gold), f: shown.f ?? Math.round(game.s.food) };
-        m.querySelector('.ledger').innerHTML = `
-          <span class="lg"><b class="zh">金</b><em class="lg-g">${was.g}</em> gold <i>${sg(ec.gold)} a week</i></span>
-          <span class="lg${ec.net < 0 ? ' neg' : ''}"><b class="zh">糧</b><em class="lg-f">${was.f}</em> food <i>${sg(ec.net)} a week</i><small title="${ec.home} men in cities eat ${Math.round(ec.home * UPKEEP)} · ${ec.field} on the march eat ${Math.round(ec.field * UPKEEP * FIELD_UPKEEP)}">harvest +${ec.food} · upkeep −${Math.round(ec.home * UPKEEP + ec.field * UPKEEP * FIELD_UPKEEP)}</small></span>
-          <span class="trade"><button class="btn sm" data-t="buy" ${game.s.gold < -TRADE.buy.gold ? 'disabled' : ''}>Buy ${TRADE.buy.food} food · ${-TRADE.buy.gold} gold</button><button class="btn sm" data-t="sell" ${game.s.food < -TRADE.sell.food ? 'disabled' : ''}>Sell ${-TRADE.sell.food} food · +${TRADE.sell.gold} gold</button></span>`;
-        countTo(m.querySelector('.lg-g'), game.s.gold); countTo(m.querySelector('.lg-f'), game.s.food);
-        shown.g = Math.round(game.s.gold); shown.f = Math.round(game.s.food);
-        m.querySelectorAll('.ledger [data-t]').forEach((b) => b.addEventListener('click', () => { if (!busy) say(game.actTrade(b.dataset.t)); }));
-        m.querySelector('.pc').textContent = `${game.captivesOf(p).length} held`;
-        m.querySelector('.tc').textContent = `${game.s.treasury.length} items · free`;
-        m.querySelector('[data-a=prison]').disabled = !game.captivesOf(p).length; // release and execution need no order
-        m.querySelector('[data-a=treasure]').disabled = !game.s.treasury.length;
-      };
-      let busy = false; // one affair at a time: a second tap or a key press while a scene is playing is ignored
       refresh();
-      m.querySelectorAll('.opt').forEach((b) => b.addEventListener('click', async () => {
-        if (busy) return;
+      area.addEventListener('change', e => {
+        if (busy || !e.target.matches('select')) return;
+        if (tab === 'cities') city = e.target.value; else officer = e.target.value;
+        Audio.sfx('paper');
+        refresh(true);
+        $('select',area)?.focus({preventScroll:true});
+      });
+      m.addEventListener('click', async e => {
+        const b = e.target.closest('button');
+        if (!b || busy || b.disabled || !m.contains(b)) return;
+        if (b.classList.contains('done')) {
+          busy = true;
+          Audio.sfx('close');
+          m.close();
+          Audio.music('map');
+          this.updateHud(true);
+          res();
+          return;
+        }
+        if (b.dataset.tab) { tab = b.dataset.tab; Audio.sfx('paper'); refresh(true); return; }
+        if (b.dataset.trade) { say(game.actTrade(b.dataset.trade)); return; }
+        const order = active[b.dataset.action];
+        if (!order || order.disabled) return;
+        const {key:a, target:id} = order;
         busy = true;
-        b.blur();
+        m.inert = true;
         try {
-        Audio.sfx('click');
-        const a = b.dataset.a;
-        const fx = async (r) => { if (r.ok !== false) await this.affairFx(a, r); say(r); };
-        if (a === 'build') {
-          const c = await this.pickCity('Build in which city?');
-          const kind = c && await this.pickBuild(c);
-          if (kind) { const r = game.actBuild(c, kind); if (r.ok !== false) await this.affairFx(kind === 'fort' ? 'fort' : 'build', r); say(r); }
-        }
-        if (a === 'levy') {
-          const c = await this.pickCity('Levy troops in which city?', (x) => {
-            const i = game.conscriptInfo(x);
-            return { off: !i.need || i.cut, text: i.cut ? 'Cut off: no recruits' : i.need ? `Raise ${i.need} men · ${i.cost} gold` : 'Ranks are full' };
-          });
-          if (c) { const r = game.actConscript(c); if (r.ok !== false) await this.affairFx('levy', r); say(r); }
-        }
-        if (a === 'search') {
-          const c = await this.pickCity('Search which city?');
-          if (c) {
+          const fx = async (r, kind = a) => {
+            if (r.ok !== false && scenes.checked) await this.affairFx(kind, r);
+            say(r);
+          };
+          if (a === 'buy') say(game.actTrade('buy'));
+          if (['farm','market','fort'].includes(a)) await fx(game.actBuild(id,a), a === 'fort' ? 'fort':'build');
+          if (a === 'levy') await fx(game.actConscript(id));
+          if (a === 'train') await fx(game.actTrain(id));
+          if (a === 'reward') await fx(game.actReward(id));
+          if (a === 'feast') await fx(game.actBanquet());
+          if (a === 'search') {
+            const c = id;
             const r = game.actSearch(c);
             if (r.ok === false) { say(r); return; }
-            await this.affairFx('search', { ...r, city: c });
+            if (scenes.checked) await this.affairFx('search', { ...r, city: c });
             say(r);
             const ev = this.events.trigger('search', { city: c });
             if (ev.matched) await ev.present();
@@ -1048,32 +1094,20 @@ export class App {
               }
             }
           }
+          if (a === 'prison') {
+            const g = await this.pickGen('Which captive?', game.captivesOf(p));
+            if (g) await this.court(g, say);
+          }
+          if (a === 'treasure') {
+            const it = await this.pickItem();
+            if (it) { const g = await this.pickGen(`Bestow ${ITEM[it].name} on…`, game.gensOf(p)); if (g) await fx(game.equip(it, g)); }
+          }
+        } finally {
+          busy = false;
+          m.inert = false;
+          refresh();
+          this.updateHud(true);
         }
-        if (a === 'reward') { const g = await this.pickGen('Reward which officer?', game.gensOf(p)); if (g) await fx(game.actReward(g)); }
-        if (a === 'train') {
-          const ready = (id) => game.awakeReady(id) ? '<span class="vtag good aw-ready" title="Experience full: he awakens after his next battle">覺 Ready to awaken</span>' : '';
-          const g = await this.pickGen('Train which officer?', game.gensOf(p), null, ready);
-          if (g) await fx(game.actTrain(g));
-        }
-        if (a === 'feast') await fx(game.actBanquet());
-        if (a === 'prison') {
-          const g = await this.pickGen('Which captive?', game.captivesOf(p));
-          if (g) await this.court(g, say);
-        }
-        if (a === 'treasure') {
-          const it = await this.pickItem();
-          if (it) { const g = await this.pickGen(`Bestow ${ITEM[it].name} on…`, game.gensOf(p)); if (g) await fx(game.equip(it, g)); }
-        }
-        } finally { busy = false; }
-      }));
-      m.querySelector('.done').addEventListener('click', () => {
-        if (busy) return;
-        Audio.sfx('confirm');
-        m.close();
-        Audio.music('map');
-        this.refreshSheet();
-        this.updateHud(true);
-        res();
       });
     });
   }
@@ -1252,7 +1286,7 @@ export class App {
         kind, zh: '宴', title: 'A great banquet', sub: 'Wine flows, and the hall rings with laughter.',
         visual: `<div class="cv-hall"><i class="lantern l1"></i><i class="lantern l2"></i><div class="cv-feast">${list.map((x, i) => `<div class="cf" style="--i:${i}">${por(x.id)}<i class="cup"></i><em>+${x.to - x.from}</em></div>`).join('')}</div></div>`,
         stats: [{ label: 'Avg. loyalty', from: avg('from'), to: avg('to') }],
-        note: `Paid ${BANQUET_GOLD} gold. All officers rest and recover their wounds. The least loyal are moved most (+10).`,
+        note: `Paid ${BANQUET_GOLD} gold. Officers recover fully and gain 5 loyalty, or 10 below 50. The ruler is excluded.`,
         quote: toaster ? { id: toaster, text: affairLine('banquet', GEN[toaster], { rep: game.s.rep }) } : null,
         sfx: [['drum', 200, { vol: 0.5 }], ['clink', 1000], ['clink', 1130, { rate: 1.08 }], ['cheer', 1200, { vol: 0.6 }], ['clink', 1420, { rate: 0.95 }], ['clink', 1900, { rate: 1.12, vol: 0.7 }]],
       });
@@ -1425,39 +1459,6 @@ export class App {
   }
 
   // info(c) may return { off, text } to grey a city out or replace its second line
-  pickCity(title, info) {
-    return new Promise((res) => {
-      const own = game.citiesOf(game.s.player);
-      const row = (c) => {
-        const cs = game.s.cities[c], R = roleOf(CITY[c]), i = info?.(c);
-        return `<button data-c="${c}" ${i?.off ? 'disabled' : ''}><b><span class="zh">${R.zh}</span> ${esc(CITY[c].name)}</b><small>${i?.text ? esc(i.text) : `${esc(R.name)} · Walls ${'★'.repeat(cs.fort)} · ${game.gensIn(c).length} officers`}</small></button>`;
-      };
-      const m = this.modal(`<h2>${title}</h2><div class="citypick scroll">${own.map(row).join('')}</div><div class="row"><button class="btn ghost">Cancel</button></div>`);
-      m.querySelectorAll('[data-c]').forEach((b) => b.addEventListener('click', () => { m.close(); res(b.dataset.c); }));
-      m.querySelector('.row .btn').addEventListener('click', () => { m.close(); res(null); });
-    });
-  }
-  // What to build in a city: walls, farms or markets, each with its price and what it gives.
-  pickBuild(c) {
-    return new Promise((res) => {
-      const cs = game.s.cities[c], R = roleOf(CITY[c]), cut = !!game.s.cut?.[c];
-      const pips = (n, max) => `<span class="pips">${'<i class="on"></i>'.repeat(n)}${'<i class="next"></i>'.repeat(n < max ? 1 : 0)}${'<i></i>'.repeat(Math.max(0, max - n - 1))}</span>`;
-      const card = (kind, zh, name, gain) => {
-        const b = game.buildInfo(c, kind), off = b.full || game.s.gold < b.cost;
-        return `<button class="bcard" data-k="${kind}" ${off ? 'disabled' : ''}><span class="zh">${zh}</span><b>${name}</b>${pips(b.lv, b.max)}
-          <small>${b.full ? 'As far as this place can grow' : gain}</small><em>${b.full ? 'Full' : `${b.cost} gold`}</em></button>`;
-      };
-      const m = this.modal(`<h2><span class="zh">築</span>Build at ${esc(CITY[c].name)}</h2>
-        <p class="bnote"><b class="zh">${R.zh}</b> ${esc(R.name)}. ${esc(R.desc)} You have <b style="color:var(--gold2)">${Math.round(game.s.gold)}</b> gold.${cut ? ' <span style="color:var(--bad)">This city is cut off: it yields nothing until the road home is open.</span>' : ''}</p>
-        <div class="bcards">
-          ${card('farm', '農', 'Farms', `+${FOOD_PER_FARM} food a week`)}
-          ${card('market', '商', 'Markets', `+${GOLD_PER_MARKET} gold a week`)}
-          ${card('fort', '城', 'Walls', `+${Math.round(WALL_DEF * 100)}% siege defence, heals the garrison`)}
-        </div><div class="row"><button class="btn ghost">Cancel</button></div>`, 'bld');
-      m.querySelectorAll('[data-k]').forEach((b) => b.addEventListener('click', () => { m.close(); res(b.dataset.k); }));
-      m.querySelector('.row .btn').addEventListener('click', () => { m.close(); res(null); });
-    });
-  }
   pickGen(title, list, vsType, tag) {
     return new Promise((res) => {
       const m = this.modal(`<h2>${title}</h2><div class="pickgrid scroll"></div><div class="row"><button class="btn ghost">Cancel</button></div>`);
@@ -1545,7 +1546,7 @@ export class App {
     const oob = () => {
       const alt = game.altType(myId), st = game.st(myId);
       const can = alt && st.troops >= 20 && (st.split || myCorps.length < 3);
-      const split = can ? `<button class="obs" data-split>${st.split ? 'Rejoin as one army' : `Divide: half as ${TROOPS[alt].zh[0]} ${TROOPS[alt].name}`}</button>` : '';
+      const split = can ? `<button class="obs" data-split>${st.split ? 'Rejoin as one army' : `Split evenly with ${TROOPS[alt].zh[0]} ${TROOPS[alt].name}`}</button>` : '';
       return `<div class="ob-side">${myCorps.map((c) => obRow(c, true)).join('')}${split}</div><div class="ob-side foe">${foeCorps.map((c) => obRow(c, false)).join('')}</div>`;
     };
     // formations: the enemy commits first; a clever officer can read it
@@ -1565,7 +1566,7 @@ export class App {
       if (ov.duel) return '';
       const a = classInfo(L.gen), b = classInfo(R.gen);
       const cc = a.beats.includes(b.id) ? 'good' : b.beats.includes(a.id) ? 'bad' : 'even';
-      return `<div class="edges">${chip('兵', 'Troops', adv.c)}${chip(a.zh, `${a.name} v ${b.name}`, cc)}<span class="edge-f">${chip('陣', 'Formation', formAdvantage(myForm, seen).c)}</span>${e.kind === 'siege' ? `<span class="edge"><b class="zh">城</b>Walls ${'★'.repeat(game.s.cities[e.city].fort)}</span>` : ''}</div>`;
+      return `<div class="edges">${chip('兵', 'Troops', adv.c)}${chip(a.zh, `${a.name === b.name ? 'Officer class' : a.name + ' vs ' + b.name}`, cc)}<span class="edge-f">${chip('陣', 'Formation', formAdvantage(myForm, seen).c)}</span>${e.kind === 'siege' ? `<span class="edge"><b class="zh">城</b>Walls ${'★'.repeat(game.s.cities[e.city].fort)}</span>` : ''}</div>`;
     };
     const title = ov.titleZh || (e.kind === 'siege' ? `${where.zh}之戰` : '遭遇戰');
     const sub = ov.title || (e.kind === 'siege' ? `${playerAtt ? 'Siege of' : 'Defence of'} ${where.name}` : 'Field Battle');
@@ -1580,7 +1581,7 @@ export class App {
       return `<div class="vstips">
         <p><b>${a.zh} ${a.name}</b> (yours): ${esc(a.tip)} <i>${a.aura.zh} ${a.aura.name}</i>: ${esc(a.aura.desc)}.</p>
         <p><b>${b.zh} ${b.name}</b> (theirs): ${esc(b.tip)} <i>${b.aura.zh} ${b.aura.name}</i>: ${esc(b.aura.desc)}.</p>
-        <p><b>Officers</b>: ${CLASSES.rider.zh} beats ${CLASSES.archer.zh} ${CLASSES.mage.zh} · ${CLASSES.armor.zh} beats ${CLASSES.rider.zh} · ${CLASSES.mage.zh} beats ${CLASSES.armor.zh} · ${CLASSES.archer.zh} beats ${CLASSES.mage.zh}. Send riders round to cut down a weak officer.</p>
+        <p><b>Officers</b> · Riders beat archers and mages. Armour stops riders. Mages beat armour, and archers beat mages.</p>
         <p><b>Formations</b>: Arrowhead beats Square, Square beats Crane Wing, Crane Wing beats Arrowhead. Fish Scale is neutral.</p>
         <p><b>Lines</b>: tap 前 Front, 中 Middle or 後 Rear to place each army. A line never passes the one ahead, so shields in front screen bowmen behind.</p>
         <p><b>Scouts</b>: right ${Math.round(acc * 100)}% of the time. ${recall}</p></div>`;
@@ -1594,8 +1595,8 @@ export class App {
         <div class="vs-r">${ov.duel ? `<p class="duelnote">${ov.tag ? 'Tag duel: switch heroes between rounds.' : 'Strike beats Break · Break beats Guard · Guard beats Strike'}</p>` : `<div class="fmwrap">${formRow()}</div>${edges()}`}
         <div class="row" style="justify-content:center">
           ${playerAtt ? '<button class="btn ghost" data-v="retreat">Retreat</button>' : ''}
-          ${ov.duel || e.forced ? '' : '<button class="btn" data-v="auto">Auto</button>'}
-          <button class="btn primary" data-v="fight"><span class="zh">戰</span>${ov.duel ? 'Duel!' : 'Fight!'}</button>
+          ${ov.duel || e.forced ? '' : '<button class="btn" data-v="auto" title="Resolve the battle automatically">Auto</button>'}
+          <button class="btn primary" data-v="fight"><span class="zh">戰</span>${ov.duel ? 'Duel' : 'Fight'}</button>
         </div></div>`, 'vs');
       m.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => { Audio.sfx('confirm'); m.close(); res(b.dataset.v); }));
       const ob = m.querySelector('.oob');

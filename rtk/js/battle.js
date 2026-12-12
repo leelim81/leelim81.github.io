@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Engine } from './engine.js';
+import { Engine, REDUCED_MOTION } from './engine.js';
 import { ArmyMesh, buildGeneral, animateGeneral, makeFlag, flagMaterial, WIND, buildCastle, treeGeos, mat, merge, cone, bakeModel } from './models.js';
 import { Lib, VatArmy, VAT_TYPES } from './chars.js';
 import { Env, groundMaterial, paintedSky, triplanar } from './materials.js';
@@ -72,7 +72,7 @@ const ORDER_CD = 5;
 const RETREAT_T = 8, RETREAT_CD = 20; // Fall Back is a short regroup, then the troops brace (Hold)
 const ordName = (o) => ORDERS.find((x) => x.id === o);
 // what an army's badge says it is doing: its order, or 行軍 (on the march) while it walks a drawn path
-const ordZh = (c) => (c.path ? '行軍' : ordName(c.order).zh);
+const orderLabel = c => c.path ? 'Manual' : ordName(c.order).name;
 // turn `yaw` toward `to` by at most `max` radians (men in the press cannot spin on the spot)
 const turnTo = (yaw, to, max) => { const d = ((((to - yaw + Math.PI) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) - Math.PI; return yaw + clamp(d, -max, max); };
 // An army faces the enemy's main body and can only wheel slowly, so whoever gets round it strikes men
@@ -430,6 +430,14 @@ export class BattleScene {
     this.hemi.intensity = p.hemiI * (Env.ready ? 0.6 : 1);
     if (Env.ready) this.sun.intensity = p.sunI * 0.85;
     this.scene.fog.color.set(p.fog);
+    // Separate the blue and red ranks from earth tones in shade, even on low graphics.
+    if (!this.edgeLight) {
+      this.edgeLight = new THREE.DirectionalLight();
+      this.scene.add(this.edgeLight);
+    }
+    this.edgeLight.position.set(-d.x, .36, -Math.abs(d.z)-.5);
+    this.edgeLight.color.set(name === 'night' || name === 'storm' ? 0xabcfff : 0xffdeb2);
+    this.edgeLight.intensity = Math.min(.86, .21 * p.sunI + .22);
     Engine.renderer.toneMappingExposure = p.exposure;
   }
 
@@ -472,6 +480,7 @@ export class BattleScene {
     this.fx.clear();
     this.proj.clear();
     this.field.reset();
+    this.contactSound = false;
     this.battleDust = 0; this._blows = 0; this._heatT = 0;
     // a host too big for the field is scaled down evenly on both sides; the result is scaled back up
     const fielded = (sd) => corpsSpec(sd).reduce((n, c) => n + Math.min(c.troops, TROOPS[c.type]?.maxCount || 100), 0);
@@ -504,7 +513,8 @@ export class BattleScene {
     Audio.music(cfg.music || (cfg.siege ? 'siege' : 'battle'));
     Audio.ambience('battle', this.weather.kind);
     Audio.ambienceLevel(0);
-    Engine.grade.uniforms.uContrast.value = 1.07;
+    Engine.grade.uniforms.uContrast.value = 1.045;
+    Engine.grade.uniforms.uSat.value = 1.02;
     Audio.sfx('horn');
     return new Promise((res) => { this.resolve = res; });
   }
@@ -867,6 +877,8 @@ export class BattleScene {
     this.air?.dispose();
     this.air = null;
     Engine.grade.uniforms.uContrast.value = 1;
+    Engine.grade.uniforms.uSat.value = 1.04;
+    Audio.focusScore(false);
     this.setPlace(null);
     this.fx.clear();
     this.proj.clear();
@@ -1571,7 +1583,7 @@ export class BattleScene {
       if (!el2) return;
       const tags = `${a.wall > 1 ? `<i class="bh-tag" title="City walls">城 +${Math.round((a.wall - 1) * 100)}% def</i>` : ''}${a.drill > 1 ? `<i class="bh-tag" title="Drilled troops">練 +${Math.round((a.drill - 1) * 100)}% atk</i>` : ''}`;
       if (a.corps.length > 1) {
-        el2.innerHTML = a.corps.map((c) => `<span class="bo${c.alive <= 0 ? ' out' : ''}${c.rout > 0 ? ' rout' : ''}"><b>${c.T.zh[0]}</b>${c.alive > 0 ? ordZh(c) : SVG.x}</span>`).join('') + tags;
+        el2.innerHTML = a.corps.map((c) => `<span class="bo${c.alive <= 0 ? ' out' : ''}${c.rout > 0 ? ' rout' : ''}"><b>${c.T.zh[0]}</b>${c.alive > 0 ? orderLabel(c) : SVG.x}</span>`).join('') + tags;
       } else {
         const on = ordName(a.order);
         el2.innerHTML = `<b>${on.zh}</b> ${on.name}${tags}`;
@@ -1591,7 +1603,7 @@ export class BattleScene {
     const eo = ordName(f.order), k = ordName(ORDER_COUNTER[f.order]);
     const hint = this.hud.querySelector('.ord-hint');
     const who = B.corps.length > 1 && !f.pseudo ? `Their ${f.T.name}` : 'Enemy';
-    if (hint) hint.innerHTML = `${who}: <b>${eo.zh} ${eo.name}</b> → <b class="g">${k.zh} ${k.name}</b> counters${same && c0.order === k.id ? ' ✓' : ''}`;
+    if (hint) hint.innerHTML = `${who} · <b>${eo.name}</b> &nbsp; Counter · <b class="g">${k.name}</b>${same && c0.order === k.id ? ' ✓' : ''}`;
     const box = this.hud.querySelector('.bh-corps');
     if (box) box.querySelectorAll('.cchip').forEach((b) => {
       const c = b.dataset.c === 'all' ? null : A.corps[+b.dataset.c];
@@ -1599,7 +1611,7 @@ export class BattleScene {
       if (c) {
         b.classList.toggle('out', c.alive <= 0);
         b.disabled = c.alive <= 0;
-        b.querySelector('em').textContent = c.alive <= 0 ? '全滅' : c.rout > 0 ? '潰走' : ordZh(c);
+        b.querySelector('em').textContent = c.alive <= 0 ? 'Lost' : c.rout > 0 ? 'Rout' : orderLabel(c);
       }
     });
   }
@@ -1662,7 +1674,7 @@ export class BattleScene {
         if (q.v.hp !== undefined && hp < q.v.hp - a.G.maxhp * 0.02) { q.por.classList.remove('hurt'); void q.por.offsetWidth; q.por.classList.add('hurt'); } // portrait flinches on a real blow
         q.v.hp = hp;
         q.hpI.style.transform = q.hpU.style.transform = `scaleX(${hpk})`; // <u> is the pale "damage just taken" bar that drains after a beat
-        q.hpB.textContent = `${hp}`;
+        q.hpB.textContent = `HP ${hp}`;
         q.hp.classList.toggle('low', hpk < 0.3 && hp > 0);
       }
       const mor = Math.round(clamp(a.morale, 0, 1.2) * 20) * 5;
@@ -1671,7 +1683,7 @@ export class BattleScene {
         q.trI.style.transform = q.trU.style.transform = `scaleX(${trk})`;
         const men = Math.round(a.alive / this.manScale);
         // parts in order of what matters: on a narrow bar the troop name drops first, then the formation (css: .tr b)
-        q.trB.innerHTML = `<span class="n">${men}</span><span class="t"> ${a.corps.length > 1 ? 'troops' : a.T.name}</span><span class="f"> · ${a.F.zh}</span><span class="m"> · <em>士氣</em> ${mor}</span>`;
+        q.trB.innerHTML = `<span class="n">${men}</span><span class="t"> ${a.corps.length > 1 ? 'troops' : a.T.name}</span><span class="f"> · ${a.F.name}</span><span class="m"> · <em>Morale</em> ${mor}</span>`;
         s.classList.toggle('shaken', mor < 80 && a.alive > 0);
       }
       // struck from the side or from behind, or broken and running
@@ -1773,7 +1785,7 @@ export class BattleScene {
       const op = v.z < 1 && ly > topY ? 1 : 0;
       if (L.v.op !== op) { L.v.op = op; L.el.style.opacity = op; }
       L.el.style.transform = `translate(${((v.x * 0.5 + 0.5) * w).toFixed(1)}px, ${ly.toFixed(1)}px) translate(-50%,-100%)`;
-      const men = Math.round(c.alive / this.manScale), ot = c.rout > 0 ? '潰走' : ordZh(c);
+      const men = Math.round(c.alive / this.manScale), ot = c.rout > 0 ? 'Rout' : orderLabel(c);
       if (L.v.men !== men) { L.v.men = men; L.n.textContent = men; }
       if (L.v.ot !== ot) { L.v.ot = ot; L.o.textContent = ot; L.el.classList.toggle('rout', c.rout > 0); }
       const sel = c.side === 0 && this.sel === c;
@@ -1813,6 +1825,7 @@ export class BattleScene {
     if (this.plan && this.mode !== 'fight') this.endPlan();
     // the clock stops while an order, or a challenge, is being considered, and in Manual mode in single player
     let sdt = this.plan || this.dare || this.manualPaused || this.coachHold ? 0 : dt;
+    Audio.focusScore(!!(this.plan || this.dare || this.manualPaused || this.coachHold));
     if (this.speedUp && this.mode === 'fight') sdt *= 2;
     // while a finger draws a path the battle slows right down, so the line can be drawn with care (this matters in
     // multiplayer, where Manual does not pause; in single player the clock is already stopped)
@@ -1846,6 +1859,10 @@ export class BattleScene {
     // how hard the fighting is right now (blows a second), which thickens the dust in the air
     if ((this._heatT += sdt) > 0.5) {
       const heat = this.mode === 'fight' || this.mode === 'musou' ? clamp(Math.sqrt(this._blows / this._heatT / 60), 0, 1) : 0;
+      if (!this.contactSound && this.mode === 'fight' && heat > .36) {
+        this.contactSound = true;
+        Audio.sfx('muster');
+      }
       this.battleDust += (heat - this.battleDust) * 0.25;
       Audio.ambienceLevel(this.mode === 'duel' ? 0.25 : this.mode === 'end' ? 0.1 : Math.max(heat, this.battleDust));
       this._blows = 0; this._heatT = 0;
@@ -3593,6 +3610,10 @@ export class BattleScene {
     this.say(side, 'musou', true);
     this.mode = 'musou';
     this.musouActive = a;
+    if (!REDUCED_MOTION()) {
+      this.fx.ring(a.G.x, a.G.z, .45, 7, 0xffcc77, .62, .12, 1.6);
+      this.fx.sparks(a.G.x, 1.2, a.G.z, Engine.qualityName === 'low' ? 12 : 26, [1,.68,.27], 7);
+    }
     if (side === 0) this.signal?.('musou');
     G.special = 0;
     G.lock = true;
@@ -5835,8 +5856,8 @@ export class BattleScene {
     const dist = Math.hypot(c.x - c.tx, c.y - c.ty, c.z - c.tz);
     const dusty = clamp(this.battleDust || 0, 0, 1);
     const k = Math.min(1, dt * 1.5);
-    fog.near += (dist * 1.6 + 30 - dusty * 18 - fog.near) * k;
-    fog.far += ((p.fogFar || 950) - dusty * 220 - fog.far) * k;
+    fog.near += (dist * 1.32 + 23 - dusty * 12 - fog.near) * k;
+    fog.far += (Math.max(dist*1.7 + 80, (p.fogFar || 950)*.58 - dusty*96) - fog.far) * k;
     this._fogC ||= new THREE.Color(); this._dustC ||= new THREE.Color('#a8926c');
     fog.color.copy(this._fogC.set(p.fog)).lerp(this._dustC, dusty * 0.3);
   }

@@ -1,3 +1,4 @@
+import { loadPortraits } from './portraits.js';
 import { Engine, Gestures } from './engine.js';
 import { MapScene } from './mapscene.js';
 import { BattleScene } from './battle.js';
@@ -60,7 +61,8 @@ async function main() {
     return;
   }
   progress(0.02, 'Grinding ink…');
-  await loadFonts();
+  const fontsReady = loadFonts();
+  const portraitsReady = loadPortraits();
   useScenario(DEFAULT_SCENARIO);
   indexContent();
   game.newGame(DEFAULT_SCENARIO.player);
@@ -87,6 +89,7 @@ async function main() {
   progress(0.97, 'Sharpening blades…');
   await sleep(0);
   const battle = new BattleScene(ui);
+  Engine.covered = true;
   Engine.setScene(map);
   map.cinematic = true;
   map.setLabelsVisible(false);
@@ -101,11 +104,14 @@ async function main() {
     drag: (dx, dy, x, y, n) => { Engine.current?.onDrag?.(dx, dy, x, y, n); if (Engine.current === map) app.tutorial.signal('pan'); },
     pinch: (s) => { Engine.current?.onPinch?.(s); if (Engine.current === map) app.tutorial.signal('pan'); },
   });
+  await fontsReady;
+  await Promise.race([portraitsReady, sleep(1200)]);
   progress(1, '');
   bootEl.classList.add('ready');
   warmGlyphs();
-  msg.innerHTML = '<span class="tap">Tap to begin</span>';
-  await new Promise((res) => bootEl.addEventListener('pointerup', res, { once: true }));
+  // Keep the first gesture for the audio unlock on iOS. Also accept keyboard activation.
+  msg.innerHTML = '<button type="button" class="tap">Enter the realm</button>';
+  await new Promise((res) => bootEl.addEventListener('click', res, { once: true }));
   Audio.init();
   // Recorded score (CC0 / CC-BY, see assets/credits.json); the synth score stays as fallback.
   Audio.useMusic({

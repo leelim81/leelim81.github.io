@@ -959,26 +959,37 @@ class Game {
     const list = this.gensIn(c, s.player).map((id) => ({ id, from: Math.round(s.gens[id].troops), cap: this.maxTroops(id) })).filter((x) => x.from < x.cap);
     for (const x of list) x.want = Math.ceil((x.cap - x.from) * LEVY_SHARE);
     const need = list.reduce((a, x) => a + x.want, 0);
-    return { list, need, cost: Math.ceil(need * CONSCRIPT_GOLD), cut: !!s.cut?.[c] };
+    // Preview exactly the levy the treasury can cover. Allocate whole soldiers by largest
+    // remainder so independent rounding never loses recruits or gives away extras.
+    const men = Math.max(0, Math.min(need, Math.floor(s.gold / CONSCRIPT_GOLD)));
+    let left = men;
+    for (const x of list) {
+      const share = men * x.want / need;
+      x.add = Math.floor(share);
+      x.remainder = share - x.add;
+      left -= x.add;
+    }
+    for (const x of [...list].sort((a,b) => b.remainder - a.remainder)) {
+      if (!left) break;
+      x.add++;
+      left--;
+    }
+    return { list, need, men, cost: men * CONSCRIPT_GOLD, cut: !!s.cut?.[c] };
   }
   actConscript(c) {
     if (!this.canAct()) return NO_ORDERS();
     const s = this.s, info = this.conscriptInfo(c);
-    if (info.cut) return { ok: false, msg: `${CITY[c].name} is cut off: no recruits can reach it.` };
+    if (info.cut) return { ok: false, msg: `${CITY[c].name} is cut off from supply.` };
     if (!info.need) return { ok: false, msg: `Every officer in ${CITY[c].name} is at full strength.` };
-    const cost = Math.min(info.cost, Math.floor(s.gold));
-    if (cost < 5) return NO_GOLD(Math.min(info.cost, 5));
-    let men = Math.min(info.need, Math.floor(cost / CONSCRIPT_GOLD));
+    if (!info.men) return NO_GOLD(CONSCRIPT_GOLD);
+    const { cost, men } = info;
     s.gold -= cost;
     this.spend();
-    const k = men / info.need;
     const vol = info.list.map((x) => {
-      const add = Math.min(x.want, Math.round(x.want * k));
-      s.gens[x.id].troops = x.from + add;
-      return { id: x.id, from: x.from, to: x.from + add, cap: x.cap };
+      if (x.add) s.gens[x.id].troops = x.from + x.add;
+      return { id: x.id, from: x.from, to: x.from + x.add, cap: x.cap };
     });
-    men = vol.reduce((a, v) => a + v.to - v.from, 0);
-    return { ok: true, city: c, vol, cost, men, msg: `${men} men are levied at ${CITY[c].name} for ${cost} gold.` };
+    return { ok: true, city: c, vol, cost, men, msg: `${CITY[c].name} raised ${men} ${men === 1 ? "recruit" : "recruits"} for ${cost} gold.` };
   }
   // 易 Trade: grain for gold or gold for grain at the market's price. Needs no order.
   actTrade(kind) {
@@ -1095,16 +1106,19 @@ class Game {
     const held = GEN[id]?.capLv && !st?.uncapped && GEN[id].capLv < AWAKE_LV; // the story holds him (Guan Yu before Baima)
     return !!st && !held && st.lv === AWAKE_LV - 1 && st.xp >= 80 + st.lv * 30 - 1;
   }
+  trainingXp(id) {
+    const st = this.st(id);
+    const yard = st.city && roleId(CITY[st.city]) === 'barracks' && this.s.cities[st.city].owner === st.faction;
+    return (60 + st.lv * 25) * (yard ? 1.5 : 1);
+  }
   actTrain(id) {
     if (!this.canAct()) return NO_ORDERS();
     const st = this.s.gens[id], g = GEN[id];
     const lv0 = st.lv, xp0 = st.xp, need0 = 80 + lv0 * 30, hp0 = genStats(g, st).maxhp, cap0 = maxTroops(g, st);
-    // a garrison town has the yards and the veterans: drill there teaches half as much again
-    const yard = st.city && roleId(CITY[st.city]) === 'barracks' && this.s.cities[st.city].owner === st.faction;
     // drill takes an officer to the eve of his awakening and no further: the awakening 覺醒 is earned in battle
     // (before, three drills in a row awakened anyone). Once awake, drill teaches him as before.
     const eve = st.lv < AWAKE_LV;
-    this.addXp(id, (60 + st.lv * 25) * (yard ? 1.5 : 1), eve ? AWAKE_LV - 1 : 40);
+    this.addXp(id, this.trainingXp(id), eve ? AWAKE_LV - 1 : 40);
     const held = this.awakeReady(id);
     st.drilled = true;
     this.spend();
