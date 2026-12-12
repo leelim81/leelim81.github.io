@@ -12,15 +12,18 @@ const KERNELSPEC = { display_name: "Python 3 (ipykernel)", language: "python", n
 const text = (v) => (Array.isArray(v) ? v.join("") : v || "");
 
 // A starter is one or more cells, with a "# %%" line between two cells (the marker Jupytext and VS Code use).
+// Empty cells in the middle are kept: a starter can leave room for the work before a last cell that saves it.
 export const starterCells = (starter) =>
   (starter || "")
+    .replace(/\s+$/, "")
     .split(/^# %%[^\n]*$/m)
-    .map((c) => c.replace(/^\n+/, "").replace(/\s+$/, ""))
-    .filter((c, i, all) => c || all.length === 1);
+    .map((c) => c.replace(/^\n+/, "").replace(/\s+$/, ""));
 
+// A starter with no empty cell of its own gets one at the end, to start typing in.
 export function starterNotebook(starter) {
   const code = (src) => ({ id: newId(), type: "code", source: src, outputs: [], count: null });
-  return { cells: [...starterCells(starter).map(code), code("")] };
+  const cells = starterCells(starter);
+  return { cells: [...cells, ...(cells.some((c) => !c) ? [] : [""])].map(code) };
 }
 
 // A draft saved before notebooks was one script: it becomes the first cell.

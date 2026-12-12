@@ -185,12 +185,19 @@ def build_exercise(ex, tmp):
     # the first cells with the task files loaded: the imports, then a read cell and a head(2) cell for every file. They
     # are run here, in the task folder, as one script, and each name must hold what its read promises. The earlier
     # layouts ride along so that an untouched notebook opened with one of them is still known as a starter.
-    meta["loaded"], files = loader.first_cells(ex["starter"], ex["inputs"])
-    meta["legacy"] = loader.legacy(ex["starter"], ex["inputs"])
+    meta["loaded"], files, save, names = loader.notebook(ex["starter"], ex["inputs"], ex["outputs"])
+    meta["legacy"] = loader.legacy(ex["starter"], ex["inputs"], ex["outputs"])
     proof = base / "loaded"
     proof.mkdir()
     write_files(proof, ex["inputs"])
-    run_code(meta["loaded"] + loader.proof(files), proof, f"{eid} first cell")
+    # the first cell, with display() standing in for the notebook's own, then the saving cell on stand-in answers:
+    # it must write every output file the task asks for, and nothing else
+    first = meta["loaded"].split(f"\n{loader.CELL}\n")[0]
+    before = {p.relative_to(proof).as_posix() for p in proof.rglob("*") if p.is_file()}
+    run_code("def display(*a):\n    pass\n\n" + first + "\n" + loader.proof(files) + loader.stand_ins(names) + save + "\n", proof, f"{eid} starting cells")
+    made = {p.relative_to(proof).as_posix() for p in proof.rglob("*") if p.is_file()} - before
+    if made != set(ex["outputs"]):
+        raise SystemExit(f"{eid}: the saving cell writes {sorted(made)}, the task asks for {sorted(ex['outputs'])}")
     meta["files"] = [{"path": rel, "bytes": len(text.encode())} for rel, text in ex["inputs"].items()]
     meta["checks"] = [{"name": i["name"], "hidden": i["hidden"]} for i in res["items"]]
     meta["notes"] = ex.get("notes", "")
