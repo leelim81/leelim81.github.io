@@ -112,12 +112,13 @@ export function groundMaterial(wear = null) {
         vec4 gC2 = texture2D(map, guv * 0.27 + 0.37);
         gC.rgb = mix(gC.rgb, gC2.rgb, 0.35);
         float lush = smoothstep(0.35, 0.65, ef(vWP.xz * 0.018 + 3.0));
-        gC.rgb *= mix(vec3(0.78, 0.9, 0.55), vec3(0.62, 0.86, 0.46), lush);
+        gC.rgb *= mix(vec3(0.78, 0.83, 0.67), vec3(0.46, 0.71, 0.57), lush);
         vec3 dC = texture2D(tDirt, vWP.xz / 2.07).rgb * vec3(0.92, 0.86, 0.76);
         vec3 mC = texture2D(tMud, vWP.xz / 1.3).rgb;
         vec3 col = mix(gC.rgb, dC, dirtK);
         col = mix(col, mC, mudK * 0.85);
-        col *= 0.88 + 0.24 * ef(vWP.xz * 0.11);
+        // Larger areas of shadow break up the repeated ground material beyond the melee.
+        col *= (.80 + .33 * ef(vWP.xz * .11)) * (.76 + .32 * smoothstep(.24,.7,ef(vWP.xz*.027)));
         ${wear ? 'col = mix(col, wearC.rgb, wearC.a * 0.7);' : ''}
         diffuseColor.rgb *= col;`)
       .replace('#include <normal_fragment_maps>', `

@@ -12,6 +12,49 @@ const cache = new Map();
 let facOf = (g) => FACTIONS[g.faction] || NEUTRAL;
 export function setPortraitFactionResolver(fn) { facOf = fn; }
 
+// Each atlas has one cell per character. Share it between all chapters and keep the rig renderer
+// available for custom scenarios or if a texture fails. Margins exclude the adjacent cell.
+const plates = [
+  [4, [0,277,559,831,1122], [0,350,700,1050,1402],
+    'caocao xiahoudun xiahouyuan caoren yuejin dianwei xunyu xurong liubei guanyu zhangfei yuanshao sunjian dongzhuo lubu zhangliao'],
+  [5, [0,229,446,673,896,1122], [0,280,560,840,1120,1402],
+    'dun_patch xuchu chengyu caoang guojia zhangxiu jiaxu chengong diaochan lulingqi zhaoyun zhugeliang zhouyu sunquan huanggai chengpu ganning zhoutai lusu pangtong yanliang wenchou huaxiong gaoshun xunyou'],
+  [6, [0,209,418,627,836,1045,1254], [0,250,501,753,1003,1254],
+    'handang liru zhangji fanchou niufu lijue guosi huzhen zhaocen duanwei yangding lidian caohong yujin zangba houcheng weixu songxian taoqian chendeng mizhu heyi gongdu hucheer zhangxian leixu liubiao kuaiyue caimao wenpin'],
+  [6, [0,209,418,627,836,1045,1254], [0,250,501,753,1003,1254],
+    'dengji xuhuang caoxing haomeng chenglian wudun sunguan jiling manchong liuye jushou guotu fengji xuyou zhanghe gaolan gaogan yuanshang hanmeng jiangqi chunyuqiong yuantan shenpei tianfeng caochun xiahouen lumeng zhangmiao messenger farmer'],
+];
+const likeness = new Map();
+export function loadPortraits() {
+  return Promise.all(plates.map(async ([cols, xx, yy, list], i) => {
+    const img = new Image();
+    img.src = new URL('../assets/art/officers-' + (i+1) + '.webp', import.meta.url).href;
+    try { await img.decode(); } catch { return; }
+    list.split(' ').forEach((id,k) => {
+      const x = k%cols, y = Math.floor(k/cols);
+      likeness.set(id,[img,xx[x]+3,yy[y]+3,xx[x+1]-xx[x]-6,yy[y+1]-yy[y]-6]);
+    });
+  }));
+}
+
+function paintedPortrait(cell, awake, gen) {
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.imageSmoothingQuality = 'high';
+  g.drawImage(...cell,0,0,W,H);
+  if (awake) {
+    const halo = g.createRadialGradient(W*.5,H*.4,W*.28,W*.5,H*.4,H*.66);
+    halo.addColorStop(0,'transparent');
+    halo.addColorStop(.77,metalOf(gen)[2]+'75');
+    halo.addColorStop(1,'#ffd56fe0');
+    g.globalCompositeOperation = 'screen';
+    g.fillStyle = halo; g.fillRect(0,0,W,H);
+    g.strokeStyle = '#ffdda0'; g.lineWidth = 9; g.strokeRect(4,4,W-8,H-8);
+  }
+  return c.toDataURL('image/jpeg',.93);
+}
+
 function init() {
   const canvas = document.createElement('canvas');
   R = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
@@ -98,8 +141,15 @@ function inkBackground(g, fac, seed) {
 export function portrait(gen, facOverride, awakeOverride) {
   const fac = facOverride || facOf(gen);
   const awake = awakeOverride ?? genAwake(gen);
-  const k = gen.id + '|' + fac.id + (awake ? '|awake' : '');
+  const id = gen.id === 'xiahoudun' && gen.look?.eyepatch ? 'dun_patch' : gen.id;
+  const cell = likeness.get(id);
+  const k = (cell ? 'ink:' : 'rig:') + id + '|' + fac.id + (awake ? '|awake' : '');
   if (cache.has(k)) return cache.get(k);
+  if (cell) {
+    const img = paintedPortrait(cell, awake, gen);
+    cache.set(k,img);
+    return img;
+  }
   if (!R) init();
   const out = document.createElement('canvas');
   out.width = W;

@@ -23,7 +23,7 @@ const GradeShader = {
     uLetterbox: { value: 0 },
     uFlash: { value: 0 },
     uFlashColor: { value: new THREE.Color(1, 1, 1) },
-    uSat: { value: 1.08 },
+    uSat: { value: 1.04 },
     uContrast: { value: 1 },
     uDesat: { value: 0 },
     uAspect: { value: 1 },
@@ -43,9 +43,9 @@ const GradeShader = {
       // split tone: warm highlights, cool shadows
       c += (vec3(0.03,0.012,-0.02) * smoothstep(0.45,1.0,l)) + (vec3(-0.012,0.0,0.022) * (1.0 - smoothstep(0.0,0.4,l)));
       vec2 d = (vUv - 0.5) * vec2(uAspect, 1.0);
-      float v = smoothstep(0.95, 0.2, length(d) * 1.05);
+      float v = 1.0 - smoothstep(0.24, 1.04, length(d));
       c *= mix(1.0 - uVignette, 1.0, v);
-      c += (hash(vUv * 731.0 + uTime) - 0.5) * 0.018;
+      c += (hash(vUv * 731.0 + uTime) - 0.5) * 0.011;
       c = mix(c, uFlashColor, uFlash);
       float lb = uLetterbox * 0.12;
       if (vUv.y < lb || vUv.y > 1.0 - lb) c = vec3(0.0);
@@ -228,7 +228,7 @@ export const Engine = {
   },
 
   frame() {
-    if (this.holding) { this.clock.getDelta(); return; }
+    if (this.holding || this.covered) { this.clock.getDelta(); return; }
     const rawDt = Math.min(this.clock.getDelta(), 0.1);
     const dt = rawDt * this.timeScale;
     this.time += rawDt;

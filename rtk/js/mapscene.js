@@ -62,8 +62,8 @@ export function heightAt(lon, lat, info) {
 function lerpC(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
 const lin = (hex) => hexToRgb(hex).map((v) => Math.pow(v / 255, 2.2));
 const COL = {
-  sand: lin('#d6c28c'), deep: lin('#1e4f62'), shallow: lin('#4c9a96'), north: lin('#a49b5e'), mid: lin('#7e9a4d'), south: lin('#4f8c43'), loess: lin('#b9a06a'),
-  bank: lin('#8a8458'), steppe: lin('#a7a45f'), hill: lin('#5b7a3c'), rock: lin('#7c7262'), high: lin('#958d72'), snow: lin('#eef1f4'), forest: lin('#3f6a33'),
+  sand: lin('#d6c28c'), deep: lin('#1e4f62'), shallow: lin('#4c9a96'), north: lin('#92875f'), mid: lin('#567956'), south: lin('#386651'), loess: lin('#b9a06a'),
+  bank: lin('#8a8458'), steppe: lin('#a7a45f'), hill: lin('#3d6052'), rock: lin('#7c7262'), high: lin('#958d72'), snow: lin('#eef1f4'), forest: lin('#20483b'),
 };
 
 export class MapScene {
@@ -240,22 +240,35 @@ export class MapScene {
     this.terrTex = new THREE.CanvasTexture(this.terrCanvas);
     this.terrTex.colorSpace = THREE.SRGBColorSpace;
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
-    this.terrU = { uFill: { value: 1 }, uBorder: { value: 1 }, uRegion: { value: new THREE.Vector4(-999, -999, 999, 999) }, uShroud: { value: 0 } };
+    this.terrU = { uBreeze: { value: 0 }, uFill: { value: 1 }, uBorder: { value: 1 }, uRegion: { value: new THREE.Vector4(-999, -999, 999, 999) }, uShroud: { value: 0 } };
     m.onBeforeCompile = (sh) => {
       sh.uniforms.tTerr = { value: this.terrTex };
+      sh.uniforms.uBreeze = this.terrU.uBreeze;
       sh.uniforms.uFill = this.terrU.uFill;
       sh.uniforms.uBorder = this.terrU.uBorder;
       sh.uniforms.uRegion = this.terrU.uRegion;
       sh.uniforms.uShroud = this.terrU.uShroud;
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWP;').replace('#include <worldpos_vertex>', '#include <worldpos_vertex>\nvWP = (modelMatrix * vec4(transformed,1.0)).xyz;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
-        uniform sampler2D tTerr; uniform float uFill, uBorder, uShroud; uniform vec4 uRegion; varying vec3 vWP;
+        uniform sampler2D tTerr; uniform float uFill, uBorder, uShroud, uBreeze; uniform vec4 uRegion; varying vec3 vWP;
         float th(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
         float tn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(th(i),th(i+vec2(1,0)),f.x), mix(th(i+vec2(0,1)),th(i+vec2(1,1)),f.x), f.y); }`)
         .replace('#include <color_fragment>', `#include <color_fragment>
         vec4 tr = texture2D(tTerr, vec2((vWP.x + 150.0) / 300.0, (vWP.z + 150.0) / 300.0));
         float detail = tn(vWP.xz * 1.7) * 0.5 + tn(vWP.xz * 5.3) * 0.5;
-        diffuseColor.rgb *= 0.9 + detail * 0.2;
+        // Distant cloud shadows, cultivated valleys and dry terraces, all anchored in world space.
+        vec2 world = vWP.xz;
+        float cloud = tn(world*.048 + vec2(uBreeze, .45*uBreeze));
+        vec2 plot = mat2(.93, .36,-.36,.93) * world * vec2(.72,1.15);
+        plot += .48 * vec2(tn(world*.25),tn(world*.22+6.7));
+        float planted = smoothstep(.46,.68,tn(world*.15+2.))
+                        * smoothstep(.16,.72,vWP.y) * (1.-smoothstep(1.9,3.9,vWP.y));
+        vec2 edge = abs(fract(plot)-.5);
+        float seam = smoothstep(.442,.492,max(edge.x,edge.y));
+        vec3 crop = mix(vec3(.51,.68,.50),vec3(1.18,1.02,.63),th(floor(plot)));
+        diffuseColor.rgb *= mix(vec3(1.),crop*(1.-seam*.28),planted*.78);
+        diffuseColor.rgb *= (.74 + detail*.39) * (.76 + .36*smoothstep(.18,.82,cloud));
+        diffuseColor.rgb *= 1.-.07*smoothstep(.87,.99,fract(vWP.y*2.5))*smoothstep(1.8,4.,vWP.y);
         float bmask = smoothstep(0.3, 0.55, tr.a);
         float tint = min(tr.a, 0.17) * uFill + bmask * 0.5 * uBorder;
         if (vWP.y > 0.05) diffuseColor.rgb = mix(diffuseColor.rgb, tr.rgb, tint);
@@ -419,14 +432,14 @@ export class MapScene {
     nt.wrapS = nt.wrapT = THREE.RepeatWrapping;
     nt.repeat.set(90, 90);
     this.waterNormal = nt;
-    const wm = new THREE.MeshStandardMaterial({ color: 0x1f5d80, roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.8, normalMap: nt, normalScale: new THREE.Vector2(0.35, 0.35) });
+    const wm = new THREE.MeshStandardMaterial({ color: 0x184f66, roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.8, normalMap: nt, normalScale: new THREE.Vector2(0.35, 0.35) });
     const water = new THREE.Mesh(new THREE.PlaneGeometry(2400, 2400), wm);
     water.rotation.x = -Math.PI / 2;
     water.position.y = 0;
     water.receiveShadow = true;
     this.scene.add(water);
     this.water = water;
-    this.riverMat = new THREE.MeshStandardMaterial({ color: 0x3f86a8, roughness: 0.1, metalness: 0.15, normalMap: nt, normalScale: new THREE.Vector2(0.25, 0.25), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    this.riverMat = new THREE.MeshStandardMaterial({ color: 0x327485, roughness: 0.1, metalness: 0.15, normalMap: nt, normalScale: new THREE.Vector2(0.25, 0.25), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   }
 
   // edges: optional [left, right] heights for each point (a road banked across a slope), used in place of the point's own,
@@ -505,7 +518,7 @@ export class MapScene {
 
   buildRoads() {
     this.roads = {};
-    const roadMat = new THREE.MeshStandardMaterial({ color: 0xcdb07a, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    const roadMat = new THREE.MeshStandardMaterial({ color: 0xc5a675, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
     const rnd = mulberry32(77);
     const roadGeos = [];
     const bridges = [];
@@ -679,7 +692,11 @@ export class MapScene {
     let pi = 0, bi = 0, bb = 0, tries = 0;
     while ((pi < N || bi < N) && tries < N * 12) {
       tries++;
-      const x = (rnd() - 0.5) * 290, z = (rnd() - 0.5) * 290;
+      // Concentrate some of the existing tree budget near the playable roads.
+      const focus = tries % 3 === 0 && C.scenario?.region && cityXZ.length
+        ? cityXZ[Math.floor(rnd()*cityXZ.length)] : null;
+      const x = (focus?.[0] || 0) + (rnd() - .5)*(focus ? 34 : 290);
+      const z = (focus?.[1] || 0) + (rnd() - .5)*(focus ? 34 : 290);
       const lon = toLon(x), lat = toLat(z);
       const dens = fbm(N3, lon * 0.8, lat * 0.8, 3);
       if (dens < 0.08 + rnd() * 0.25) continue;
@@ -693,7 +710,7 @@ export class MapScene {
       const h = this.terrainAt(x, z);
       if (cityXZ.some(([cx, cz]) => Math.abs(cx - x) < 5 && Math.abs(cz - z) < 5)) continue;
       if (roadSegs.some(([ax, az, bx, bz]) => distToSegment(x, z, ax, az, bx, bz) < 1.2)) continue;
-      const s = 0.28 + rnd() * 0.22;
+      const s = 0.21 + rnd() * 0.24;
       q.setFromAxisAngle(up, rnd() * 6.28);
       m4.compose(v.set(x, h - 0.05, z), q, sc.set(s, s * (0.9 + rnd() * 0.4), s));
       const north = lat > 33 || h > 2.5;
@@ -702,10 +719,10 @@ export class MapScene {
         bamboo.setColorAt(bb++, col.setHSL(0.24 + rnd() * 0.05, 0.45, 0.3 + rnd() * 0.08));
       } else if ((north || rnd() < 0.3) && pi < N) {
         pine.setMatrixAt(pi, m4);
-        pine.setColorAt(pi++, col.setHSL(0.28 + rnd() * 0.06, 0.38, 0.16 + rnd() * 0.07));
+        pine.setColorAt(pi++, col.setHSL(0.28 + rnd() * 0.06, 0.45, 0.075 + rnd() * 0.065));
       } else if (bi < N) {
         broad.setMatrixAt(bi, m4);
-        broad.setColorAt(bi++, col.setHSL(0.2 + rnd() * 0.1, 0.45, 0.22 + rnd() * 0.1));
+        broad.setColorAt(bi++, col.setHSL(0.2 + rnd() * 0.1, 0.46, 0.11 + rnd() * 0.08));
       }
     }
     pine.count = pi; broad.count = bi; bamboo.count = bb;
@@ -830,7 +847,7 @@ export class MapScene {
     const ks = C.scenario?.castleScale ?? 1;
     let nt = null;
     if (this.waterNormal) { nt = this.waterNormal.clone(); nt.repeat.set(3, 3); nt.needsUpdate = true; }
-    const mat = new THREE.MeshStandardMaterial({ color: 0x3f86a8, roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.88, depthWrite: false, normalMap: nt, normalScale: new THREE.Vector2(0.3, 0.3), alphaMap: this.floodShape() });
+    const mat = new THREE.MeshStandardMaterial({ color: 0x327485, roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.88, depthWrite: false, normalMap: nt, normalScale: new THREE.Vector2(0.3, 0.3), alphaMap: this.floodShape() });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(16.4 * ks, 16.4 * ks).rotateX(-Math.PI / 2), mat);
     m.position.set(ct.x, ct.h + 0.11, ct.z);
     m.renderOrder = 2;
@@ -1136,6 +1153,7 @@ export class MapScene {
     this.camera.fov = portraitMode ? 55 : 40;
     this.camera.updateProjectionMatrix();
     if (this.terrU) {
+      this.terrU.uBreeze.value = Engine.time * .018;
       this.terrU.uBorder.value = smoothstep(28, 85, c.d);
       this.terrU.uFill.value = 0.35 + 0.65 * smoothstep(25, 90, c.d);
     }
@@ -1230,7 +1248,7 @@ export class MapScene {
       const vis = v.z < 1 && v.x > -1.2 && v.x < 1.2 && v.y > -1.2 && v.y < 1.2;
       ct.label.style.display = vis && !(far && ct.c.size === 1 && !this.highlight.has(id) && id !== this.lanternCity) ? '' : 'none';
       if (!vis) continue;
-      ct.label.style.transform = `translate(${(v.x * 0.5 + 0.5) * w}px,${(-v.y * 0.5 + 0.5) * h}px) translate(-50%,-100%)`;
+      ct.label.style.transform = `translate(${Math.round((v.x * 0.5 + 0.5) * w)}px,${Math.round((-v.y * 0.5 + 0.5) * h)}px) translate(-50%,-100%)`;
       if (s) {
         const n = game.gensIn(id).length;
         const siege = s.armies.some((a) => a.dest === id && a.fac !== s.cities[id].owner && a.path[a.i + 1] === id);

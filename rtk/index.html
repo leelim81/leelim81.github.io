@@ -12,21 +12,37 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700&family=Cinzel:wght@500;700;900&family=Ma+Shan+Zheng&family=Noto+Serif+TC:wght@700&display=swap" rel="stylesheet">
+<link rel="preload" href="assets/art/chronicle.webp" as="image" fetchpriority="high">
+<link rel="preload" href="assets/fonts/mashanzheng400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/campaign.css?v=20261212a">
 <script type="importmap">
-{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }
+{
+  "imports": {
+    "three": "./vendor/three/three.module.min.js",
+    "three/addons/": "./vendor/three/addons/",
+    "./js/app.js": "./js/app.js?v=20261212a",
+    "./js/audio.js": "./js/audio.js?v=20261212a",
+    "./js/battle.js": "./js/battle.js?v=20261212a",
+    "./js/council.js": "./js/council.js?v=20261212a",
+    "./js/engine.js": "./js/engine.js?v=20261212a",
+    "./js/game.js": "./js/game.js?v=20261212a",
+    "./js/mapscene.js": "./js/mapscene.js?v=20261212a",
+    "./js/materials.js": "./js/materials.js?v=20261212a",
+    "./js/portraits.js": "./js/portraits.js?v=20261212a",
+    "./content/scenarios/wei_01_hulao.js": "./content/scenarios/wei_01_hulao.js?v=20261212a"
+  }
+}
 </script>
 </head>
 <body>
 <canvas id="gl"></canvas>
 <div id="ui"></div>
 <div id="boot" class="boot">
-  <div class="boot-logo"><div class="zh">三國天下</div><div class="en">RTK FORCE</div></div>
+  <div class="front-art"></div><div class="front-copy"><div class="wordmark"><div class="zh">三國天下</div><h1>RTK Force</h1><div class="strap">Chronicle of the Three Kingdoms</div></div>
   <div class="boot-bar"><i></i></div>
-  <div class="boot-msg">Raising banners…</div>
+  <div class="boot-msg" role="status">Raising the banners…</div></div>
 </div>
 <noscript>RTK Force needs JavaScript and WebGL.</noscript>
 <script>
@@ -43,9 +59,10 @@
     if (boot.querySelector('.boot-retry')) return;
     var w = document.createElement('div');
     w.className = 'boot-retry';
-    w.innerHTML = (soft ? '<p>' + text + '</p>' : '') + '<button type="button">Retry</button>';
+    w.innerHTML = '<button type="button">Retry</button>';
+    if (soft) m.textContent = text;
     w.querySelector('button').addEventListener('click', function () { location.reload(); });
-    boot.appendChild(w);
+    m.after(w);
   };
   var watch = setInterval(function () {
     if (!boot.isConnected || boot.classList.contains('ready')) { clearInterval(watch); return; }
@@ -54,6 +71,6 @@
   }, 2000);
 })();
 </script>
-<script type="module" src="js/main.js" onerror="__bootFail('The game could not be loaded. Check the connection and try again.')"></script>
+<script type="module" src="js/main.js?v=20261212a" onerror="__bootFail('The game could not be loaded. Check the connection and try again.')"></script>
 </body>
 </html>

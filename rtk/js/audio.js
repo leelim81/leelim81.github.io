@@ -1,6 +1,6 @@
 /*
  * RTK Force: procedural audio engine.
- * Music, SFX, ambience and reverb are all synthesized with WebAudio at runtime (no audio files).
+ * Recorded tracks and one-shots share the mixer with the procedural score and instruments.
  */
 
 const LS_KEY = 'rtk.audio';
@@ -134,7 +134,8 @@ function buildGraph() {
   hp.connect(comp); comp.connect(lim); lim.connect(ctx.destination);
   const master = gain(0); master.connect(hp);
   const duck = gain(1); duck.connect(master);
-  const musicBus = gain(0); musicBus.connect(duck);
+  const musicBus = gain(0), focus = filt('lowpass',20000,.7), focusGain = gain(1);
+  musicBus.connect(focus); focus.connect(focusGain); focusGain.connect(duck);
   const sfxBus = gain(0); sfxBus.connect(master);
   const verbIn = gain(1);
   const pre = ctx.createDelay(0.2); pre.delayTime.value = 0.022;
@@ -143,7 +144,7 @@ function buildGraph() {
   verbIn.connect(pre); pre.connect(conv); conv.connect(verbOut); verbOut.connect(master);
   const musicWet = gain(0); musicWet.connect(verbIn);
   const sfxWet = gain(0); sfxWet.connect(verbIn);
-  N = { comp, lim, master, duck, musicBus, musicWet, sfxBus, sfxWet, verbIn };
+  N = { comp, lim, master, duck, focus, focusGain, musicBus, musicWet, sfxBus, sfxWet, verbIn };
   SFXD = { dry: sfxBus, wet: sfxWet };
 }
 function applyVolumes(tc = 0.05) {
@@ -523,6 +524,23 @@ function voices(t, o, n, spread, c = {}) {
 }
 // Each fn(t, o) with o = {vol, pan, rate, dest}.
 const SFX = {
+  // A four-note rising call for a chapter, answered by the court's short seal cadence.
+  chapter(t, o) {
+    drum(t,o.dest,{freq:74,decay:1.1,vol:.48*o.vol,wet:.45});
+    [50,57,62,65,69].forEach((n,i)=>pluck(t+[0,.105,.16,.245,.44][i], n, o.dest,
+      {vol:(i===4?.32:.19)*o.vol, pan:(i-2)*.14, bend:i===4?'vib':null, wet:.46}));
+    swell(t,.46,o.dest,{vol:.14*o.vol});
+  },
+  edict(t, o) {
+    thock(t,o.dest,{freq:545,decay:.12,vol:.22*o.vol,wet:.22});
+    pluck(t+.03,69,o.dest,{inst:'pipa',vol:.2*o.vol,pan:-.1});
+    pluck(t+.115,74,o.dest,{vol:.19*o.vol,pan:.14,wet:.34});
+  },
+  muster(t, o) {
+    drum(t,o.dest,{freq:64,decay:1.05,vol:.56*o.vol,wet:.4});
+    drum(t+.09,o.dest,{freq:128,decay:.42,vol:.31*o.vol,pan:.18});
+    swell(t,.32,o.dest,{vol:.16*o.vol});
+  },
   click(t, o) {
     const sum = gain(1);
     const s = osc('triangle', 2000 * o.rate, t); s.frequency.exponentialRampToValueAtTime(1100 * o.rate, t + 0.03);
@@ -1171,7 +1189,7 @@ const MUSIC_GAIN = { climax: 0.6, siege: 0.85, battle: 1, duel: 1, victory: 1.6,
 const MUSIC_TAIL = { climax: 1.95, duel: 0.4 }; // seconds of fade or silence at the end of the file
 const MUSIC_XF = 2.2; // crossfade length at the loop point
 const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
-let fileCur = null, decks = null;
+let fileCur = null, decks = null, lastDeck = null;
 function makeDecks() {
   if (decks || !ctx || !N || typeof window === 'undefined' || !window.Audio) return;
   const list = [];
@@ -1206,7 +1224,7 @@ function deckStart(d, name, fadeTc) {
   const url = MUSIC_FILES[name];
   const t = ctx.currentTime;
   d.gen++; d.name = name; d.done = false; d.xf = false; d.then = null;
-  if (d.url !== url) { d.url = url; d.el.src = url; } else { try { d.el.currentTime = 0; } catch (e) { /* not loaded yet */ } }
+  if (d.url !== url) { d.g.gain.cancelScheduledValues(t); d.g.gain.value = 0; d.url = url; d.el.src = url; } else if (d.el.paused || d.el.ended || name === fileCur?.name || ONE_SHOT.has(name)) { try { d.el.currentTime = 0; } catch (e) { /* not loaded yet */ } }
   d.el.loop = false;
   d.g.gain.cancelScheduledValues(t);
   d.g.gain.setValueAtTime(d.g.gain.value, t);
@@ -1225,7 +1243,7 @@ function fileMusic(name) {
   if (!MUSIC_FILES[name] || !ctx || !N) return false;
   makeDecks();
   if (!decks) return false;
-  const d = decks[0] === fileCur ? decks[1] : decks[0];
+  const d = decks[0] === (fileCur || lastDeck) ? decks[1] : decks[0];
   deckStart(d, name, FADE / 3);
   fileCur = d;
   return true;
@@ -1263,6 +1281,7 @@ function musicLoop() {
 function stopFileMusic() {
   if (!fileCur) return;
   const old = fileCur;
+  lastDeck = old;
   fileCur = null;
   deckStop(old, FADE / 3);
 }
@@ -1403,7 +1422,41 @@ const DEF = {
   ch: [[45, [45, 52, 57, 60]], [41, [41, 48, 53, 57]], [43, [43, 50, 55, 59]], [40, [40, 47, 52, 55]]],
 };
 
+// Lanterns at Dusk. A sixteen-bar pentatonic variation on the chapter call.
+let leanSeason = false;
+const COURT_PARTS = [
+  [[0,62,4],[5,65,2],[8,69,6],[14,72,2]],
+  [[0,74,9],[10,72,2],[12,69,3]],
+  [[0,67,5],[6,65,2],[8,62,4],[13,57,3]],
+  [[0,62,11],[12,65,3]],
+  [[0,69,3],[4,72,3],[7,74,6],[14,77,2]],
+  [[0,79,6],[7,77,2],[10,74,6]],
+  [[0,72,4],[5,69,3],[9,67,3],[13,65,2]],
+  [[0,62,12]]
+];
 const TRACKS = {
+  council: {
+    level:1.6, bpm:76,
+    setup(tr) { tr.flute=tr.voice(new Bowed(tr.dest,{type:'dizi',pan:.17,wet:.52})); },
+    bar(tr,t,bar) {
+      const i=bar%8, reply=bar%16>=8;
+      const bass=[38,34,36,38,41,43,36,38][i];
+      const chord=[bass,bass+7,bass+12];
+      pad(t,chord,tr.d(15),tr.dest,{vol:.065,attack:.8,release:1.2});
+      arp(tr,tr.step,chord,reply?[3,null,5,4,null,5,6,null]:[2,null,4,5,null,4,null,3],2,
+        {vol:.104,pan:-.2,inst:reply?'pipa':'zheng'});
+      for (const [start,n,len] of COURT_PARTS[i]) {
+        tr.at(tr.step+start,at=>{
+          if(reply) tr.flute.note(at,n,tr.d(len)*.93,{vol:.098,grace:len>=6?-2:0});
+          else pluck(at,n,tr.dest,{vol:.29,pan:.15,wet:.44,bend:len>5?'vib':null});
+        });
+      }
+      if(leanSeason) {
+        drum(t,tr.dest,{freq:78,vol:.21,decay:.75});
+        tr.at(tr.step+10,at=>drum(at,tr.dest,{freq:103,vol:.13,decay:.38}));
+      }
+    }
+  },
   battle: {
     level: 0.9,
     bpm: 140,
@@ -1785,6 +1838,7 @@ class Player {
 // music(name, then): `then` is a looping track that takes over when a one-shot (victory, defeat) ends, so a
 // screen that stays up after the sting (the chapter's ending) is not left in silence.
 function music(name, then) {
+  focusScore(false);
   name = name || null;
   then = then && then !== name && (MUSIC_FILES[then] || TRACKS[then]) ? then : null;
   if (globalThis.__musicLog) globalThis.__musicLog.push({ name, then, t: (globalThis.performance || Date).now() / 1000 });
@@ -1969,7 +2023,18 @@ function renderOffline(list, dur, sr = 44100, opt = {}) {
 
 function safe(fn) { return function (...args) { try { return fn.apply(this, args); } catch (e) { warn(e); } }; }
 
+// Focus the sound field during tactical pauses without pausing or resyncing the score.
+let focused = false;
+function focusScore(active) {
+  if (!N || !ctx || active===focused) return;
+  focused = active;
+  const t=ctx.currentTime;
+  N.focus.frequency.setTargetAtTime(active ? 1400 : 20000,t,.16);
+  N.focusGain.gain.setTargetAtTime(active ? .64 : 1,t,.14);
+}
 const Audio = {
+  focusScore: safe(focusScore),
+  council: safe(urgent => { leanSeason = urgent; music('council'); }),
   init: safe(init),
   music: safe(music),
   sfx: safe(sfx),
