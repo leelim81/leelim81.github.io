@@ -1448,6 +1448,8 @@ export function workspace(opts) {
     } catch (err) {
       toast(err.message);
     }
+    // the kernel restart can finish after you've moved on to another page: say nothing there
+    if (!alive) return true;
     for (const t of consoleTabs.filter((x) => x.kind === "terminal")) t.term.reset();
     paintTestsIdle();
     browser.refresh();

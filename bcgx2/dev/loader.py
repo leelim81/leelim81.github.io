@@ -1,8 +1,11 @@
-"""The first cells of a notebook with the task files loaded: the imports, then for every file in the task folder a cell
-that reads it into a one-letter name and a cell that shows its first two rows.
+"""The starting notebook of a task with its files loaded: one cell with the imports, a read of every file in the task
+folder into a short name, and a look at the first two rows of each; then 6 empty cells for the work; then a last cell
+that saves the answer under the file names the task asks for.
 
-A task's starter is its imports. This module adds the reads, so that a notebook opens with every file already in a data
-frame, and the typing starts at the question: customers.csv is c, and the next cell is c.head(2). train and test are tr
+A task's starter is its imports. This module adds the rest, so that a notebook opens with every file already in a data
+frame, the typing starts at the question, and the output names are already right. customers.csv is c, shown with
+display(c.head(2)). The last cell saves out, or tr and te for processed_train.csv and processed_test.csv, a chart from
+fig, and a text answer from best. train and test are tr
 and te, the two names that keep two letters. When two other files start with the same letter, the later one takes the
 next free letter of its name: customers is c and churn is h. Numbered files keep their number: deliveries_1.csv to
 deliveries_4.csv are d1 to d4.
@@ -12,10 +15,11 @@ it: a separator that is not a comma, or one JSON record on each line. Nested JSO
 because how to flatten it is part of the question.
 
 The cells travel as one string with a "# %%" line between them, the marker that Jupytext and VS Code use. The site
-splits the string into notebook cells.
+splits the string into notebook cells, empty ones included.
 
 Nothing here is taken on trust. The build runs each first cell in the task folder, with warnings as errors, and checks
 that every name is bound to what its read promises: a data frame with the columns of the file's header, or the nested data.
+It then runs the last cell on stand-in answers and checks that it writes every output file, and nothing else.
 """
 import ast
 import builtins
@@ -30,6 +34,7 @@ HEAD = "# The files in the task folder."      # the comment of the earlier singl
 CELL = "# %%"                                  # the line between two cells
 RESERVED = {"f"}                               # the file handle of a nested JSON read
 FIXED = {"train": "tr", "test": "te"}          # names that keep two letters, in every task
+EMPTY = 6                                      # empty cells between the first cell and the last
 
 
 def imported(starter):
@@ -116,17 +121,17 @@ def plan(starter, inputs, short=True, fixed=FIXED):
             sep = separator(text)
             columns = next(csv.reader(io.StringIO(text), delimiter=sep))
             lines = [f"{var} = pd.read_csv('{rel}')" if sep == "," else f"{var} = pd.read_csv('{rel}', sep={sep!r})"]
-            out.append(dict(var=var, lines=lines, columns=columns))
+            out.append(dict(rel=rel, var=var, lines=lines, columns=columns))
         elif ext == ".jsonl":
             columns = list(json.loads(text.splitlines()[0]))
-            out.append(dict(var=var, lines=[f"{var} = pd.read_json('{rel}', lines=True)"], columns=columns))
+            out.append(dict(rel=rel, var=var, lines=[f"{var} = pd.read_json('{rel}', lines=True)"], columns=columns))
         elif ext == ".json" and flat(text):
-            out.append(dict(var=var, lines=[f"{var} = pd.read_json('{rel}')"], columns=list(json.loads(text)[0])))
+            out.append(dict(rel=rel, var=var, lines=[f"{var} = pd.read_json('{rel}')"], columns=list(json.loads(text)[0])))
         elif ext == ".json":
             lines = [f"# {PurePosixPath(rel).name} is nested: lists and dicts.", f"with open('{rel}') as f:", f"    {var} = json.load(f)"]
             if short:
                 lines[0] = "# nested: lists and dicts"
-            out.append(dict(var=var, lines=lines, columns=None, kind=type(json.loads(text)).__name__))
+            out.append(dict(rel=rel, var=var, lines=lines, columns=None, kind=type(json.loads(text)).__name__))
         else:
             raise AssertionError(f"{rel}: no read for a {ext or 'file without an extension'}")
     return out
@@ -160,14 +165,72 @@ def first_cells(starter, inputs, fixed=FIXED):
     return f"\n{CELL}\n".join(cells) + "\n", files
 
 
-def legacy(starter, inputs):
+def first_cell(starter, files):
+    """The imports, every read, and a look at every file, in one cell."""
+    reads = "\n".join(ln for f in files for ln in f["lines"])
+    looks = "\n".join(f"display({peek(f)})" for f in files)
+    return imports_of(starter, files) + "\n\n" + reads + "\n\n" + looks
+
+
+def saver(outputs, files):
+    """The last cell: one line, or block, for each output file, in the order the task lists them. A CSV of a split
+    saves the frame that split was read into (processed_train.csv saves tr); any other CSV saves out, a chart saves fig,
+    and a text file writes best."""
+    by_split = {PurePosixPath(f["rel"]).stem.lower(): f["var"] for f in files}
+    lines, names = [], set()
+    for out in outputs:
+        ext = PurePosixPath(out).suffix.lower()
+        assert "'" not in out, f"{out}: this name can't go inside quotes"
+        if ext == ".csv":
+            split = next((s for s in ("train", "val", "test") if PurePosixPath(out).stem.lower() == f"processed_{s}"), None)
+            var = by_split.get(split, "out") if split else "out"
+            lines.append(f"{var}.to_csv('{out}', index=False)")
+            names.add(var)
+        elif ext == ".png":
+            lines.append(f"fig.savefig('{out}')")
+            names.add("fig")
+        elif ext == ".txt":
+            lines += [f"with open('{out}', 'w') as f:", "    f.write(best)"]
+            names.add("best")
+        else:
+            raise AssertionError(f"{out}: no save line for {ext} files")
+    return "\n".join(lines), names
+
+
+def notebook(starter, inputs, outputs):
+    """The starting notebook: the first cell, EMPTY empty cells, and the saving cell, as one string with CELL lines
+    between the cells. Returns the code, the plan, and the saving cell with the names it saves."""
+    files = plan(starter, inputs)
+    save, names = saver(outputs, files)
+    cells = [first_cell(starter, files)] + [""] * EMPTY + [save]
+    return f"\n{CELL}\n".join(cells) + "\n", files, save, names
+
+
+def stand_ins(names):
+    """Code that binds every name the saving cell needs, to something it can save."""
+    out = []
+    if "out" in names:
+        out.append("out = pd.DataFrame({'answer': [1]})")
+    if "fig" in names:
+        out += ["import matplotlib", "matplotlib.use('Agg')", "import matplotlib.pyplot as plt", "fig = plt.figure()"]
+    if "best" in names:
+        out.append("best = 'model'")
+    return "\n".join(out) + "\n"
+
+
+def legacy(starter, inputs, outputs):
     """The starting code of every earlier layout, word for word, so that the site still knows an untouched notebook
-    opened with one of them as a starter, and replaces it: the single cell with full names (10 December), and the
-    one-letter cells with train as t and test as e (11 December). A layout that matches today's is left out."""
+    opened with one of them as a starter, and replaces it: the single cell with full names (10 December), the
+    one-letter cells with train as t and test as e (11 December), and the cells with tr and te and a head(2) cell after
+    each read (11 December). Layouts that match today's, or each other, are left out."""
     files = plan(starter, inputs, short=False)
     one_cell = imports_of(starter, files) + "\n\n" + HEAD + "\n" + "\n".join(ln for f in files for ln in f["lines"]) + "\n\n"
-    t_and_e = first_cells(starter, inputs, fixed={})[0]
-    return [one_cell] + ([t_and_e] if t_and_e != first_cells(starter, inputs)[0] else [])
+    now = notebook(starter, inputs, outputs)[0]
+    out = []
+    for code in (one_cell, first_cells(starter, inputs, fixed={})[0], first_cells(starter, inputs)[0]):
+        if code != now and code not in out:
+            out.append(code)
+    return out
 
 
 def proof(files):
