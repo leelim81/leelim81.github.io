@@ -211,8 +211,8 @@ export default {
         { do: 'flag', set: 'sun_repelled' },
         { do: 'dialogue', place: 'sishui', lines: [
           ['narrator', 'Starved of grain, Sun Jian\'s army breaks against Sishui Gate.'],
-          ['huaxiong', 'Ha! Is this the famous Tiger? Run home to Changsha, kitten!'],
-          ['sunjian', 'Zu Mao wore my helmet and drew them off... I will not forget this, Hua Xiong.'],
+          ['huaxiong', 'Ha! Is this the famous Tiger? Run home to Changsha, kitten!', { pose: 'taunt' }],
+          ['sunjian', 'Zu Mao wore my helmet and drew them off… I will not forget this, Hua Xiong.', { pose: 'loss' }],
         ] },
       ],
     },
