@@ -8,7 +8,8 @@ import { EventSystem, encounterCtx, battleEndCtx } from './events.js';
 import { Tutorial } from './tutorial.js';
 import { SCENARIOS as REG } from '../content/index.js';
 import { deedsOf } from './profile.js';
-import { speakerOf, chapterCard, choiceCard, teaserCard, showLantern, annalsScreen } from './storyui.js';
+import { conversation, warmDialogue } from './dialogue.js';
+import { chapterCard, choiceCard, teaserCard, showLantern, annalsScreen } from './storyui.js';
 const HULAO = REG.wei_01_hulao;
 const PUYANG = REG.wei_02_puyang;
 const WANCHENG = REG.wei_03_wancheng;
@@ -360,6 +361,7 @@ export class App {
   }
 
   chapterIntro(sc) {
+    warmDialogue();
     this.clearLayer();
     const i = sc.chapter - 1;
     const box = el('div', 'chintro', `<div class="chapter-preview"><div class="preview-art"><span class="scene-paint" style="--tile:${i%3*50}% ${Math.floor(i/3)*100}%"></span></div>
@@ -417,6 +419,7 @@ export class App {
   }
 
   loadSlot(slot) {
+    warmDialogue();
     const raw = Game.readSave(slot);
     if (!raw) return;
     let s;
@@ -483,69 +486,7 @@ export class App {
   choice(a) { return choiceCard(this, a); }
   cleared(id) { return !!progress()[id]; }
   dialogue(lines, place, opts = {}) {
-    return new Promise((res) => {
-      if (place && this.mode === 'map' && CITY[place]) this.map.flyToCity(place, 40, 1.0);
-      const p = game.s?.player;
-      const d = el('div', 'dlg' + (opts.night ? ' night' : ''), `<div class="dlg-por l"></div><div class="dlg-por r"></div>
-        <div class="dlg-box panel"><div class="dlg-name"></div><div class="dlg-text"></div><div class="dlg-next">▼</div></div>
-        ${opts.night ? '<div class="dlg-night zh">夜話</div>' : ''}
-        <button class="btn ghost dlg-skip">Skip ›</button>`);
-      this.layer.appendChild(d);
-      this.modalDepth++;
-      const L = d.querySelector('.dlg-por.l'), R = d.querySelector('.dlg-por.r');
-      const nameEl = d.querySelector('.dlg-name'), textEl = d.querySelector('.dlg-text'), box = d.querySelector('.dlg-box');
-      let i = -1, typing = null, full = '', done = false;
-      const finish = () => { if (done) return; done = true; clearInterval(typing); d.remove(); this.modalDepth--; res(); };
-      const show = () => {
-        i++;
-        if (i >= lines.length) return finish();
-        const [who, text, lo = {}] = lines[i];
-        const g = speakerOf(who);
-        const narrator = !g;
-        d.classList.toggle('narrator', narrator);
-        for (const m of ['calm', 'angry', 'grief', 'wry']) box.classList.toggle('mood-' + m, lo.mood === m);
-        if (!narrator) {
-          const st = game.s?.gens?.[who];
-          const fid = st?.faction || g.faction;
-          const f = fac(fid);
-          const allied = fid === p || !fid || C.relations[p]?.[fid] === 'ally'; // the player's side, allies and the unaffiliated stand left
-          const left = lo.side ? lo.side === 'left' : allied;
-          const slot = left ? L : R, other = left ? R : L;
-          slot.style.backgroundImage = `url(${portrait(g, f)})`;
-          slot.style.setProperty('--fc', f.color);
-          slot.classList.add('on');
-          slot.classList.remove('dim');
-          for (const m of ['angry', 'grief', 'wry']) slot.classList.toggle('mood-' + m, lo.mood === m);
-          if (other.classList.contains('on')) other.classList.add('dim');
-          box.style.setProperty('--fc', f.color);
-          nameEl.innerHTML = `<span class="zh">${esc(g.zh || '')}</span> ${esc(g.name)}`;
-          nameEl.style.display = '';
-          box.classList.toggle('right', !left);
-        } else {
-          nameEl.style.display = 'none';
-          box.classList.remove('right');
-          box.style.removeProperty('--fc');
-        }
-        full = text;
-        let k = 0;
-        textEl.textContent = '';
-        clearInterval(typing);
-        const step = lo.mood === 'grief' ? 1 : 2;
-        typing = setInterval(() => {
-          k += step;
-          textEl.textContent = full.slice(0, k);
-          if (k >= full.length) { clearInterval(typing); typing = null; }
-        }, lo.mood === 'grief' ? 26 : 16);
-        Audio.sfx('click', { vol: 0.4 });
-      };
-      d.addEventListener('click', (e) => {
-        if (e.target.classList.contains('dlg-skip')) return;
-        if (typing) { clearInterval(typing); typing = null; textEl.textContent = full; return; }
-        show();
-      });
-      d.querySelector('.dlg-skip').addEventListener('click', finish);
-      show();
-    });
+    return conversation(this, lines, place, opts);
   }
 
   async credits() {
@@ -555,7 +496,7 @@ export class App {
     const m = this.modal(`<h2><span class="zh">謝</span>Credits</h2>
       <div class="scroll credits" style="max-height:60vh">
         <p><b>RTK Force</b> is a fan-made strategy game inspired by Dragon Force, Dynasty Warriors and Romance of the Three Kingdoms II.</p>
-        <p>The title painting, six chapter illustrations and painted portraits were created with generative AI. The council theme, <i>Lanterns at Dusk</i>, plays live using synthesised instruments.</p>
+        <p>The title painting, chapter illustrations, portraits and dialogue scenes were created with generative AI. The council theme, <i>Lanterns at Dusk</i>, plays live using synthesised instruments.</p>
         <p>Built with <b>three.js</b> (MIT). Cinzel, Barlow Condensed, Ma Shan Zheng and Noto Serif TC are distributed under the SIL Open Font License.</p>
         ${rows ? `<h3>Third-party assets</h3>${rows}` : ''}
       </div>

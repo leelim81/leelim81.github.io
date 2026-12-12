@@ -3,7 +3,8 @@
 // layer, sounds and dialogue.
 import { Audio } from './audio.js';
 import { game, GEN, CITY, fac } from './game.js';
-import { C } from './content.js';
+import { C, resolveOfficer } from './content.js';
+import { SCENARIOS } from '../content/index.js';
 import { portrait } from './portraits.js';
 import { el, esc, sleep } from './util.js';
 import { profile, annalsOf, deedsOf, forgetPath } from './profile.js';
@@ -13,7 +14,15 @@ const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
 export function speakerOf(id) {
   if (GEN[id]) return GEN[id];
   const n = (C.scenario?.npcs || []).find((x) => x.id === id);
-  if (!n) return null;
+  if (!n) {
+    // Annals can replay another chapter while the title screen has only Hulao loaded.
+    if (id === 'narrator') return null;
+    for (const sc of Object.values(SCENARIOS)) {
+      const rec = sc.officers.find(x => x.id === id);
+      if (rec) return resolveOfficer(rec);
+    }
+    return null;
+  }
   return { troops: ['sword'], look: {}, ...n, npc: true };
 }
 const facOfSpeaker = (g) => fac(game.s?.gens?.[g.id]?.faction || g.faction);
@@ -198,6 +207,6 @@ export function annalsScreen(app, paths, back) {
     const t = P.lines[b.dataset.t];
     if (!t) return;
     Audio.sfx('paper');
-    await app.dialogue(t.lines, null, { night: true });
+    await app.dialogue(t.lines, null, { night: true, replay:b.dataset.t });
   }));
 }
