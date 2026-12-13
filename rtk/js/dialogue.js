@@ -75,6 +75,13 @@ function expression(id, line, opts) {
   return id;
 }
 
+// Share the same cutouts and the officer's current appearance with the battlefield.
+export function battleBust(gen, actor = null, left = false) {
+  const key = gen.id === 'xiahoudun' && gen.look?.eyepatch ? 'dun_patch' : gen.id;
+  if (actor) showBust(actor, key, left);
+  else if (cast.has(key) && typeof Image !== 'undefined') load('cast-' + cast.get(key).no);
+}
+
 function showBust(actor, key, left) {
   if (actor.dataset.key === key) return;
   actor.dataset.key = key;

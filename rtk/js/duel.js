@@ -77,7 +77,7 @@ export const EFFECTS = { pierce: 'pierces the guard', drain: 'shakes the foe\'s 
 export const SIGNATURES = {
   // Wei
   caocao: { zh: '寧我負人', en: 'Betray the World', line: 'Better I betray the world than let the world betray me.', arche: 'feint', hits: 3, mul: 1.45, effect: 'insight', col: '#8fb6ff' },
-  xiahoudun: { zh: '拔矢啖睛', en: 'Eye of My Fathers', line: 'Born of my father, fed by my mother: I will not waste it!', arche: 'flurry', hits: 4, mul: 1.5, effect: 'heal', col: '#ff6a3a' },
+  xiahoudun: { zh: '拔矢啖睛', en: 'One-Eyed Vow', line: 'My parents gave me this eye. I will not cast it away!', arche: 'flurry', hits: 4, mul: 1.5, effect: 'heal', col: '#ff6a3a' },
   dianwei: { zh: '古之惡來', en: 'E Lai Reborn', line: 'Cao Cao named him the E Lai of old, the strongest man of a fallen age.', arche: 'quake', hits: 3, mul: 1.65, effect: 'ward', col: '#ffb040' },
   xiahouyuan: { zh: '三日五百', en: 'Divine Swiftness', line: 'Three days, five hundred li. Six days, a thousand.', arche: 'volley', hits: 4, mul: 1.5, effect: 'momentum', col: '#9be07a' },
   xuchu: { zh: '裸衣鬥', en: 'Bare-Chested Fury', line: 'He threw off his armour and fought on, a tiger gone mad.', arche: 'quake', hits: 3, mul: 1.6, effect: 'momentum', col: '#ffcf5a' },
@@ -137,6 +137,10 @@ const SIG_COL = { crescent: '#9be0ff', heaven: '#ffe08a', roar: '#ffb060', quake
 // The officer's signature move, with id (his own id, or 'tech_<weapon>') and own (true for a move of his own).
 export function signatureOf(gen) {
   const own = SIGNATURES[gen?.id];
+  // His four-hit flurry has the same properties on both sides of the Xiaopei story event.
+  if (gen?.id === 'xiahoudun' && gen.look?.eyepatch === false) {
+    return { id: gen.id, own: true, ...own, zh: '先鋒破陣', en: 'Vanguard Rush', line: 'I ride first. Follow through the breach!' };
+  }
   if (own) return { id: gen.id, own: true, ...own };
   const k = gen?.look?.weapon || 'sword';
   const t = TECHNIQUE[k] || TECHNIQUE.sword;

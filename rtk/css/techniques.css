@@ -1,0 +1,61 @@
+/* The speaker breaks through the ink band. Both fighters fit during a signature clash. */
+.cutin {
+  --art: min(37vw, 54vh, 420px);
+  --in: 7%;
+  --drift: -13%;
+  --edge: 90deg;
+  height: var(--art);
+  overflow: visible;
+  z-index: 12;
+}
+.cutin.r { --drift: 13%; --edge: 270deg; }
+.cutin .ci-band, .cutin.sig .ci-band {
+  top: 20%; bottom: 9%;
+  background: linear-gradient(var(--edge), #090f19ed 0%, color-mix(in srgb, var(--fc) 42%, #111622) 26%, #090e18ed 48%, #0a1018d9 69%, transparent 96%);
+  border-block: 1px solid #e4be7670;
+  transform: skewY(-2deg);
+  animation: ink-open .25s ease-out both;
+  mask-image: linear-gradient(var(--edge), black 73%, transparent);
+}
+.cutin .ci-por {
+  display: grid; align-items: end;
+  top: 0; bottom: 0;
+  width: var(--art);
+  mask-image: linear-gradient(black 74%, transparent 96%);
+  animation: art-slide .36s cubic-bezier(.22,.72,.16,1) both;
+}
+.cutin .ci-por canvas { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; filter: drop-shadow(0 0 11px #07090dc9); }
+.cutin.l .ci-por { left: var(--in); }
+.cutin.r .ci-por { right: var(--in); }
+.cutin .ci-txt {
+  top: 54%; width: min(51vw, 77vh, 500px); text-shadow: 0 2px 5px black;
+  animation: name-slide .32s .06s ease-out both;
+}
+.cutin.l .ci-txt { left: calc(var(--in) + var(--art) * .98); }
+.cutin.r .ci-txt { right: calc(var(--in) + var(--art) * .98); }
+.cutin .ci-txt .zh, .cutin.sig .ci-txt .zh { color: #ffde96; font-size: clamp(23px, min(6vw,8vh),66px); letter-spacing: .085em; text-shadow: 0 2px 5px #000; }
+.cutin .ci-txt .en { margin: .23em 0; color: #fff4db; font-size: clamp(16px,min(3.6vw,4.8vh),37px); line-height: 1.05; letter-spacing: .035em; text-wrap: balance; }
+.cutin .ci-txt .who { font-size: clamp(11px,min(2.4vw,2.9vh),20px); letter-spacing: .2em; }
+.cutin.sig .ci-line { display: inline-block; margin: .22em 0 0; font-size: clamp(11px, min(2.1vw,3vh),18px); line-height: 1.18; text-wrap: balance; }
+.cutin.sig:has(~ .cutin.sig) { top: 32%; }
+.cutin.sig ~ .cutin.sig { top: 68%; }
+.cutin.out { animation: ink-close .28s ease-in both; }
+@keyframes ink-open { from { transform: skewY(-2deg) scaleY(.04); opacity: 0; } }
+@keyframes ink-close { to { opacity: 0; } }
+@keyframes art-slide { from { opacity: 0; transform: translateX(var(--drift)); } }
+@keyframes name-slide { from { opacity: 0; transform: translate(var(--drift), -50%); } }
+@media (max-aspect-ratio: 6/5) {
+  .cutin { --art: 47vw; --in: -1%; }
+  .cutin .ci-txt { width: 52vw; }
+  .cutin .ci-band, .cutin.sig .ci-band { top: 12%; bottom: 4%; mask-image: none; background: linear-gradient(var(--edge), color-mix(in srgb,var(--fc) 35%,#0a1018), #0a1018f0 64%); }
+  .cutin .ci-txt .zh, .cutin.sig .ci-txt .zh { font-size: 5.5vw; }
+}
+.bhud:has(.cutin:not(.out)) :is(.dl-reveal,.glabel,.gbubble,.bh-stamp) { visibility: hidden; }
+@media (max-aspect-ratio: 4/5) {
+  .cutin.sig:has(~ .cutin.sig) { top: calc(50% - 20vw); }
+  .cutin.sig ~ .cutin.sig { top: calc(50% + 20vw); }
+  .cutin.sig .ci-txt .en { font-size: clamp(14px, 4vw, 20px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cutin, .cutin.out, .cutin .ci-band, .cutin .ci-txt, .cutin .ci-por { animation: none; }
+}

@@ -3,7 +3,8 @@ import { Engine, REDUCED_MOTION } from './engine.js';
 import { ArmyMesh, buildGeneral, animateGeneral, makeFlag, flagMaterial, WIND, buildCastle, treeGeos, mat, merge, cone, bakeModel } from './models.js';
 import { Lib, VatArmy, VAT_TYPES } from './chars.js';
 import { Env, groundMaterial, paintedSky, triplanar } from './materials.js';
-import { FX, Projectiles, Weather } from './fx.js';
+import { BladeTrail, FX, Projectiles, Weather } from './fx.js';
+import { battleBust } from './dialogue.js';
 import { Battlefield } from './field.js';
 import { buildBackdrop } from './backdrop.js';
 import { TROOPS, mult, genStats, LINES, defaultLine } from './troops.js';
@@ -207,6 +208,29 @@ class Grid {
 // the duel's moves, outcomes, combos, spirit and signature moves: js/duel.js
 
 const _EAR = new THREE.Vector3(), _EARF = new THREE.Vector3();
+// Opening and follow-through. The effects script still decides where and when hits land.
+export function artMotion(gen, weapon) {
+  const kind = gen.special?.kind;
+  const pair = (a, b) => [techClip(weapon, a), techClip(weapon, b)];
+  const cast = 'Ranged_Magic_Spellcasting', send = 'Ranged_Magic_Shoot', raise = 'Ranged_Magic_Raise';
+  if (weapon === 'bow') return ['Ranged_Bow_Release', 'Ranged_Bow_Release'];
+  if (gen.id === 'lubu') return pair('spin', 'chop');
+  if (gen.id === 'guanyu') return pair('sweep', 'chop');
+  if (gen.id === 'zhangfei') return pair('chop', 'spin');
+  switch (kind) {
+    case 'rally': return [raise, 'Cheering'];
+    case 'fire': return [cast, send];
+    case 'lightning': return [raise, cast];
+    case 'arrows': return [raise, send];
+    case 'tornado': return [cast, raise];
+    case 'quake': return pair('chop', 'sweep');
+    case 'pierce': return pair('stab', 'sweep');
+    case 'stampede': return pair('sweep', 'stab');
+    case 'dragon': return pair('stab', 'spin');
+    default: return pair('spin', 'sweep');
+  }
+}
+
 export class BattleScene {
   constructor(uiRoot) {
     this.uiRoot = uiRoot;
@@ -447,6 +471,7 @@ export class BattleScene {
     this.result = null;
     this.mode = 'intro';
     this.time = 0;
+    this.poseTime = 0;
     // an escape (cfg.endure = { side, secs }): the clock is the way out, and the side that lasts it wins
     this.timeLeft = cfg.endure?.secs ?? BATTLE_TIME;
     this.kos = [0, 0];
@@ -486,6 +511,7 @@ export class BattleScene {
     const fielded = (sd) => corpsSpec(sd).reduce((n, c) => n + Math.min(c.troops, TROOPS[c.type]?.maxCount || 100), 0);
     this.manScale = Math.min(1, FIELD_CAP / Math.max(1, ...cfg.sides.map(fielded)));
     this.armies = cfg.sides.map((sd, side) => this.makeArmy(sd, side));
+    for (const a of this.armies) battleBust(a.gen);
     this.armies[0].enemy = this.armies[1];
     this.armies[1].enemy = this.armies[0];
     for (const a of this.armies) { this.measureSide(a); for (const c of a.corps) this.measure(c); }
@@ -864,6 +890,7 @@ export class BattleScene {
       this.scene.remove(a.G.gm.root);
       freeGeo(a.G.gm.root);
       a.heroAura?.dispose();
+      a.blade?.dispose();
       a.ring?.dispose();
       a.kit?.dispose();
       this.scene.remove(a.aura);
@@ -1640,9 +1667,10 @@ export class BattleScene {
     c.style.setProperty('--fc', army.fac.color);
     artOf(army.gen);
     const sp = artName(army.gen, awake);
-    c.innerHTML = `<div class="ci-band"></div><div class="ci-por" style="background-image:url(${portrait(army.gen, army.fac, awake)})"></div>
+    c.innerHTML = `<div class="ci-band"></div><div class="ci-por"></div>
       <div class="ci-txt"><div class="zh">${esc(sp.zh || '無雙')}</div><div class="en">${esc(sp.name)}</div><div class="who">${esc(army.gen.name)}</div></div>`;
     this.hud.appendChild(c);
+    battleBust(army.gen, c.querySelector('.ci-por'), c.classList.contains('l'));
     setTimeout(() => c.classList.add('out'), 1100);
     setTimeout(() => c.remove(), 1600);
   }
@@ -1855,6 +1883,7 @@ export class BattleScene {
     this.proj.update(sdt, (p) => this.onProjectileHit(p), this.fx);
     this.updateVisuals(sdt);
     this.updateCamera(rawDt);
+    this.updateRanks();
     this.field.update(rawDt);
     // how hard the fighting is right now (blows a second), which thickens the dust in the air
     if ((this._heatT += sdt) > 0.5) {
@@ -2781,7 +2810,7 @@ export class BattleScene {
     if (Math.random() < 0.3) this.field.tread((u.x + t.x) / 2, (u.z + t.z) / 2, 1.1, 0.1);
     this.dealDamage(u, a, t, base);
     if (!this._clashed && !t.isGen && this.mode === 'fight') {
-      // the moment the two lines first meet: a jolt, a shockwave, a breath of slow motion
+      // the moment the two lines first meet: a jolt and a shockwave, without slowing the simulation
       this._clashed = true;
       const cx = (u.x + t.x) / 2, cz = (u.z + t.z) / 2;
       this.fx.ring(cx, cz, 1, 13, 0xfff0c8, 0.55, 0.2, 2.5);
@@ -2792,7 +2821,6 @@ export class BattleScene {
       Audio.sfx('clash', { vol: 0.8 });
       Audio.sfx('boom', { vol: 0.35 });
       Audio.sfx('charge', { vol: 0.45 });
-      if (!this.speedUp) { Engine.timeScale = 0.35; this.realEvents.push({ t: 0.28, fn: () => { if (this.mode === 'fight') Engine.timeScale = 1; } }); }
     }
     if (Math.random() < 0.35) this.fx.sparks((u.x + t.x) / 2, 1.3, (u.z + t.z) / 2, 4);
     // fewer, louder clashes: at 0.35 a blow they blurred into a hiss 15 dB under the rest of the mix
@@ -2941,8 +2969,11 @@ export class BattleScene {
     army.G.speed = (gm.mounted ? (gm.mount.kind === 'elephant' ? 5.5 : 8.5) : 5.6) * nxt.gs.speed;
     army.G.rad = gm.mounted ? 1.0 : 0.6;
     army.G.gm = gm;
+    army.blade?.dispose();
+    army.blade = null;
     army.G.gen = nxt.gen;
     army.gen = nxt.gen;
+    battleBust(army.gen);
     army.gs = nxt.gs;
     this.setClass(army);
     army.G.hp = nxt.hp;
@@ -3022,17 +3053,17 @@ export class BattleScene {
     G.cdT -= dt;
     G.retarget -= dt;
     this.updateRing(G, a, dt);
-    // his move's spin is over but its waves and blasts are still tearing through the enemy: rather than stand idle
-    // while they finish, he throws his head back and roars (mv.end lets the roar go with the move)
+    // Carry the opening pose through scripted leaps. On landing, finish the officer's own motion.
     const mv = this._move;
     // carried through the air by his own move (a scripted leap, not a fall): he keeps the swing of his spin rather than
     // standing in an idle pose eight metres up
     if (mv?.live && mv.a === a && !G.air && (G.y || 0) > 0.3 && (G.special < 0 || G.special > 0.9)) G.special = 0.9;
-    if (mv?.live && mv.a === a && G.cheer) mv.cheered = true; // a move with a roar of its own (Zhang Fei, Cao Cao) gets no second cry
-    if (mv?.live && mv.a === a && mv.endAt != null && !G.cheer && !G.air && G.special < 0 && (G.y || 0) <= 0 && mv.endAt - this.time > 0.5) {
-      G.cheer = true;
-      if (!mv.cheered) Audio.sfx('roar', { vol: 0.7, rate: 0.9 + Math.random() * 0.2 });
-      mv.cheered = true;
+    if (mv?.live && mv.a === a && G.cheer) mv.followed = true;
+    if (mv?.live && mv.a === a && !mv.followed && !G.air && G.special < 0 && (G.y || 0) <= 0 && mv.endAt - this.time > 0.45) {
+      mv.followed = true;
+      this.duelAct(G, mv.follow, Math.min(1.12, mv.endAt - this.time));
+      mv.pose = G.act;
+      if (mv.follow === 'Cheering') Audio.sfx('roar', { vol: 0.7 });
     }
     if (this.mode === 'end' || G.lock) {
       G.moving = Math.max(0, G.moving - dt * 3);
@@ -3610,9 +3641,11 @@ export class BattleScene {
     this.say(side, 'musou', true);
     this.mode = 'musou';
     this.musouActive = a;
+    const [opening, follow] = artMotion(a.gen, G.gm.weaponKind);
+    G.artClip = opening;
+    const hue = artOf(a.gen)?.color ?? a.fac.color;
     if (!REDUCED_MOTION()) {
-      this.fx.ring(a.G.x, a.G.z, .45, 7, 0xffcc77, .62, .12, 1.6);
-      this.fx.sparks(a.G.x, 1.2, a.G.z, Engine.qualityName === 'low' ? 12 : 26, [1,.68,.27], 7);
+      this.fx.aura(() => ({ x: G.x, z: G.z, y: (G.y || 0) + (G.gm.mounted ? 2.6 : 1.5) }), hue, 1.05);
     }
     if (side === 0) this.signal?.('musou');
     G.special = 0;
@@ -3622,20 +3655,18 @@ export class BattleScene {
     Audio.sfx(artOf(a.gen) ? 'sting' : 'musou');
     this.climax();
     this.cutIn(a);
-    this.fx.ring(G.x, G.z, 1, 7, a.fac.color2 || a.fac.color, 0.25, 0.2, 4);
-    for (let i = 0; i < 30; i++) {
-      const ang = Math.random() * Math.PI * 2;
-      this.fx.add.emit({ x: G.x + Math.cos(ang) * 3, y: 0.3, z: G.z + Math.sin(ang) * 3, vx: -Math.cos(ang) * 2, vy: 6, vz: -Math.sin(ang) * 2, life: 0.3, size: 0.7, size1: 0.1, r: 3, g: 2.4, b: 1 });
-    }
+    this.fx.ring(G.x, G.z, 1, 7, hue, 0.36, 0.2, 2.6);
     // One record per move. Every delayed step of it asks ok() first, so nothing more happens once the caster
     // is down, the battle is decided or a duel has begun; end() puts the officer and the scene back however
     // the move stops (cut = it was interrupted: he drops where he is, and the camera lets go).
     const mv = this._move = {
-      a, live: true,
+      a, live: true, follow, hue,
       ok: () => mv.live && !!this.armies && !this.result && !G.dead && this.mode !== 'duel',
       end: (cut) => {
         if (!mv.live) return;
         mv.live = false;
+        if (mv.pose && G.act === mv.pose) G.act = null;
+        if (cut) G.special = -1;
         G.lock = false;
         G.cheer = false;
         if (this.musouActive === a) this.musouActive = null;
@@ -4601,9 +4632,10 @@ export class BattleScene {
     if (!this.hud) return;
     const c = el('div', 'cutin sig ' + (this.duelLeft() === army.side ? 'l' : 'r'));
     c.style.setProperty('--fc', sg.col || army.fac.color);
-    c.innerHTML = `<div class="ci-band"></div><div class="ci-por" style="background-image:url(${portrait(army.gen, army.fac, !!army.gs?.awake)})"></div>
+    c.innerHTML = `<div class="ci-band"></div><div class="ci-por"></div>
       <div class="ci-txt"><div class="zh">${esc(sg.zh)}</div><div class="en">${esc(sg.en)}</div><div class="who">${esc(army.gen.name)}</div><div class="ci-line">${esc(sg.line)}</div></div>`;
     this.hud.appendChild(c);
+    battleBust(army.gen, c.querySelector('.ci-por'), c.classList.contains('l'));
     this._quietUntil = Math.max(this._quietUntil || 0, performance.now() / 1000 + 1.6);
     setTimeout(() => c.classList.add('out'), 1150);
     setTimeout(() => c.remove(), 1650);
@@ -4654,6 +4686,7 @@ export class BattleScene {
     const dmgOf = (att, def, mul) => 2.1 * (14 + att.gs.war * 0.9 + att.gs.lv * 2 - def.gs.war * 0.25) * mul * rand(0.9, 1.15);
     const arm = [A, Bv], mv = [pc, ec], S = [...D.side], M = D.mounted, R = D.R;
     const P = { mounted: M, side: S, clr: 0, end: 0, swap: false, mxNext: null, trk: [[], []], zt: [[], []], shove: [[], []], wheel: [null, null], lean: [[], []], trail: [null, null], skid: [[], []], aim: [[], []], turn: [[], []] };
+    P.lead = O.kind === 'win' || O.kind === 'sig' || O.kind === 'weathered' ? S[wSide] || 0 : 0;
     D.plan = P;
     D.ev = [];
     D.focus = null;
@@ -5508,15 +5541,40 @@ export class BattleScene {
   }
 
   // ---------------- visuals & camera ----------------
+  updateRanks() {
+    const camera = this.camera;
+    camera.updateMatrixWorld();
+    const vp = (this._vp ||= new THREE.Matrix4()).multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+    const view = (this._view ||= new THREE.Frustum()).setFromProjectionMatrix(vp);
+    const crowded = this.armies[0].start + this.armies[1].start >= 110;
+    const px = camera.projectionMatrix.elements[5] * window.innerHeight * .84;
+    const threshold = Engine.qualityName === 'high' ? 32 : Engine.qualityName === 'medium' ? 44 : 54;
+    for (const a of this.armies) for (const c of a.corps) {
+      const dx = camera.position.x-c.cx, dz = camera.position.z-c.cz;
+      const dist = Math.sqrt(dx*dx + dz*dz + camera.position.y**2);
+      // Hysteresis prevents the geometry popping back and forth as the camera tracks the line.
+      c.distant = crowded && px < dist * threshold * (c.distant ? 1.16 : 1);
+      c.mesh.update(c.units, Engine.time, view, c.distant);
+    }
+  }
+
   updateVisuals(dt) {
     const t = Engine.time;
+    // Duel tracks, hit stops and animation mixers must share one clock.
+    this.poseTime += dt;
     for (const a of this.armies) {
-      for (const c of a.corps) c.mesh.update(c.units, t);
       const G = a.G;
       G.gm.root.position.set(G.x, G.y || 0, G.z);
       G.gm.root.rotation.y = G.yaw;
       if (G.act && (G.act.left -= dt) <= 0) G.act = null;
-      animateGeneral(G.gm, { gait: true, moving: G.moving, walk: G.walk, atk: G.atk, special: G.special, dead: G.dead, deadT: G.deadT, fallFwd: G.fallFwd, act: G.act, back: G.back, twist: G.twist, turn: G.turnK, look: G.look, aim: this.mode === 'duel' ? G.aimP : null, hit: this.mode !== 'duel' && G.hitK && G.hitT > 0 ? { k: G.hitK, t: G.hitT, x: G.hitFrom.x, z: G.hitFrom.z } : null, chant: G.chant && !G.dead, cheer: (G.cheer && !G.dead) || (this.mode === 'end' && this.result?.winner === a.side && !G.dead) }, t);
+      animateGeneral(G.gm, { gait: true, moving: G.moving, walk: G.walk, atk: G.atk, special: G.special, artClip: G.artClip, dead: G.dead, deadT: G.deadT, fallFwd: G.fallFwd, act: G.act, back: G.back, twist: G.twist, turn: G.turnK, look: G.look, aim: this.mode === 'duel' ? G.aimP : null, hit: this.mode !== 'duel' && G.hitK && G.hitT > 0 ? { k: G.hitK, t: G.hitT, x: G.hitFrom.x, z: G.hitFrom.z } : null, chant: G.chant && !G.dead, cheer: (G.cheer && !G.dead) || (this.mode === 'end' && this.result?.winner === a.side && !G.dead) }, this.poseTime);
+      const art = this._move?.live && this._move.a === a ? this._move : null;
+      const swing = (this.mode === 'duel' || art) && !G.dead && G.gm.bladePoints &&
+        G.gm.cur.name?.includes('_Attack_') && !REDUCED_MOTION();
+      if (swing && !a.blade) a.blade = new BladeTrail(this.scene);
+      if (a.blade && (swing || a.blade.count)) {
+        a.blade.update(G.gm, swing, this.poseTime, art?.hue ?? a.fac.color2 ?? a.fac.color);
+      }
       if (a.heroAura) {
         // in a duel only the ground sigil and a few embers stay: a column of light around a rider reads as a stuck effect up close
         const inDuel = this.mode === 'duel';
@@ -5739,9 +5797,13 @@ export class BattleScene {
       } else if (F) { pad = portrait ? 0.9 : 1.6; dmin = D.mounted ? 10.5 : 8; }
       else if (hi - lo < 2 * D.R) { const m = (lo + hi) / 2; lo = m - D.R; hi = m + D.R; }
       const dist = clamp(((hi - lo) / 2 + pad) / (this._th * this._asp) * 1.05, dmin, portrait ? 44 : 30);
-      const orb = (portrait ? 0.6 : 0.12) + Math.sin(Engine.time * 0.15) * 0.12;
+      // A low tracking arc through the approach, then ease back to the two-shot.
+      const progress = D.phase === 'show' && !REDUCED_MOTION() ? clamp((D.t + 0.4) / (D.plan.end + 0.4), 0, 1) : 0;
+      const arc = Math.sin(progress * Math.PI);
+      const orb = (portrait ? 0.6 : 0.12) + Math.sin(Engine.time * 0.15) * 0.12 +
+        (D.plan?.lead || 0) * arc * (portrait ? 0.08 : 0.23);
       const cx = (lo + hi) / 2;
-      px = cx + Math.sin(orb) * dist; py = 2.4 + dist * 0.17; pz = D.mz + Math.cos(orb) * dist;
+      px = cx + Math.sin(orb) * dist; py = 2.4 + dist * 0.17 - arc * (D.mounted ? 0.95 : 0.72); pz = D.mz + Math.cos(orb) * dist;
       // on a landscape phone the fighters stand a little higher in the frame, clear of the banner under their feet
       tx = cx; ty = portrait ? 2.1 : D.mounted ? 2.2 : 1.7; tz = D.mz;
       // during an exchange it keeps up with riders galloping through to the far end

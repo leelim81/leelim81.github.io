@@ -654,8 +654,9 @@ export class CharRig {
   // st: {moving, walk, atk(0..1|-1), special(0..1|-1), dead, deadT, fallFwd, cheer, chant, hitT}
   // How far, about the vertical, the weapon in the right hand points off the line from that hand to (A.x, A.z):
   // positive means the body should turn further the way a positive twist turns it.
-  aimError(A) {
+  bladePoints(h, tip) {
     const hand = this.bones.handslotr;
+    if (!hand) return false;
     if (this._tipV === undefined) {
       // the blade end: the end of the weapon's long axis farther from the grip (found once)
       hand.updateWorldMatrix(true, true);
@@ -663,7 +664,7 @@ export class CharRig {
       hand.traverse((o) => { if (!o.isMesh || o === hand) return; const p = o.geometry.attributes.position; for (let i = 0; i < p.count; i += 1) pts.push([o, i, new THREE.Vector3().fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld).applyMatrix4(inv)]); });
       let far = null;
       for (const x of pts) if (!far || x[2].length() > far[2].length()) far = x;
-      if (!far || far[2].length() < 0.4) { this._tipV = null; return 0; }
+      if (!far || far[2].length() < 0.4) { this._tipV = null; return false; }
       const ax = far[2].clone().normalize();
       let lo = null, hi = null;
       for (const x of pts) { const d = x[2].dot(ax); if (!lo || d < lo[3]) lo = [...x, d]; if (!hi || d > hi[3]) hi = [...x, d]; }
@@ -671,11 +672,18 @@ export class CharRig {
       // which way a positive twist turns the weapon: try it on the chest
       this._twSign = null;
     }
-    if (!this._tipV) return 0;
-    hand.updateWorldMatrix(true, true);
+    if (!this._tipV) return false;
     const [o, i] = this._tipV;
-    const tip = _aimT.fromBufferAttribute(o.geometry.attributes.position, i).applyMatrix4(o.matrixWorld);
-    const h = hand.getWorldPosition(_aimH);
+    o.updateWorldMatrix(true, false);
+    tip.fromBufferAttribute(o.geometry.attributes.position, i).applyMatrix4(o.matrixWorld);
+    h.setFromMatrixPosition(hand.matrixWorld);
+    return true;
+  }
+
+  aimError(A) {
+    const h = _aimH, tip = _aimT, hand = this.bones.handslotr;
+    if (!this.bladePoints(h, tip)) return 0;
+    const [o, i] = this._tipV;
     let e = Math.atan2(A.x - h.x, A.z - h.z) - Math.atan2(tip.x - h.x, tip.z - h.z);
     e = Math.atan2(Math.sin(e), Math.cos(e));
     if (this._twSign == null) {
@@ -710,7 +718,8 @@ export class CharRig {
       this.play(st.fallFwd ? 'Death_B' : 'Death_A', { once: true, fade: 0.1 }); // Death_A falls backward, Death_B pitches forward
       if (this.mounted) this.playHorse('Death');
     } else if ((st.special ?? -1) >= 0) {
-      this.play(this.specialClip(), { once: true, dur: 1.0 });
+      const name = clipSet(this.han)[st.artClip] ? st.artClip : this.specialClip();
+      this.play(name, { once: true, dur: 1, fade: 0.09, restart: st.special < this.lastSpecial });
     } else if (st.act) {
       // a scripted move (duels): attack variants, blocks, hit reactions
       const fresh = st.act.key !== this.actKey;
@@ -735,6 +744,7 @@ export class CharRig {
     } else {
       this.play(this.idleClip());
     }
+    this.lastSpecial = st.special ?? -1;
     this.lastAtk = st.atk ?? -1;
     if (this.mounted && !st.dead) {
       const gal = m > 0.5 && !st.back, step = !gal && m > 0.06;
@@ -835,7 +845,29 @@ function collectSkinned(root) {
 }
 
 // Bake `clipsBySlot` ({slot: {upper, lower} | clipName}) of a skinned scene into VAT textures.
-function bake(scene, attachments, slots, colorFn) {
+// A second, shorter index list for ranks seen at a distance. Vertices still address the
+// original animation textures by gl_VertexID. Keep joints and materials separate, and
+// retain the full outline of slender equipment that would vanish in a coarse grid.
+function distantBody(P, colors, bones, weights, idx, end) {
+  const cells = new Map(), remap = new Uint32Array(P.length / 3), kept = [];
+  for (let v = 0; v < remap.length; v++) {
+    const j = v * 3, k = v * 4;
+    let joint = k;
+    for (let i = 1; i < 4; i++) if (weights[k+i] > weights[joint]) joint = k+i;
+    const cell = [Math.round(P[j]*13), Math.round(P[j+1]*13), Math.round(P[j+2]*13),
+      bones[joint], colors[j], colors[j+1], colors[j+2]].join('/');
+    if (!cells.has(cell)) cells.set(cell,v);
+    remap[v] = cells.get(cell);
+  }
+  for (let j = 0; j < end; j += 3) {
+    const a = remap[idx[j]], b = remap[idx[j+1]], c = remap[idx[j+2]];
+    if (a !== b && a !== c && c !== b) kept.push(a,b,c);
+  }
+  for (let j = end; j < idx.length; j++) kept.push(idx[j]);
+  return kept;
+}
+
+function bake(scene, attachments, slots, colorFn, crowd = false) {
   scene.updateMatrixWorld(true);
   const meshes = collectSkinned(scene);
   const skel = meshes[0].skeleton;
@@ -964,7 +996,8 @@ function bake(scene, attachments, slots, colorFn) {
   geo.setAttribute('color', new THREE.Float32BufferAttribute(COL, 3));
   geo.setAttribute('fmask', new THREE.Float32BufferAttribute(FM, 1));
   geo.setIndex(IDX);
-  return { geo, V, W, posTex: mk(posData), norTex: mk(norData), table, iSplit };
+  const distant = crowd ? distantBody(P, COL, SI, SW, IDX, iSplit) : null;
+  return { geo, V, W, posTex: mk(posData), norTex: mk(norData), table, iSplit, distant };
 }
 
 // Shield for the Han crowd: a lacquered faction-coloured board with a boss.
@@ -1000,7 +1033,7 @@ function bakeHanTroop(type) {
     if (spec.mounted && slot !== 'death') slots[slot] = [upperClip(clip, true), rideClip(true)].filter(Boolean);
     else slots[slot] = Lib.hclips[clip] || Lib.hclips.Idle_A;
   }
-  const res = bake(r.scene, att, slots);
+  const res = bake(r.scene, att, slots, null, true);
   res.han = true;
   return res;
 }
@@ -1092,7 +1125,10 @@ function instMesh(bk, material, depth, n, color = null) {
   const g = new THREE.BufferGeometry();
   for (const k of ['position', 'normal', 'uv', 'color']) g.setAttribute(k, bk.geo.attributes[k]);
   if (color) g.setAttribute('color', color);
-  g.setIndex(bk.geo.index);
+  if (bk.distant) {
+    g.setIndex([...bk.geo.index.array, ...bk.distant]);
+    g.setDrawRange(0,bk.geo.index.count);
+  } else g.setIndex(bk.geo.index);
   const aVat = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
   aVat.setUsage(THREE.DynamicDrawUsage);
   g.setAttribute('aVat', aVat);
@@ -1123,6 +1159,7 @@ export class VatArmy {
       body = instMesh(bk, material, depth, n);
     }
     this.body = body;
+    this.slots = new Int32Array(n).fill(-1);
     body.mesh.setColorAt(0, new THREE.Color(1, 1, 1)); // per-soldier tint, used for the flash when a special strikes
     this.lit = new Uint8Array(n);
     this.c = new THREE.Color();
@@ -1140,6 +1177,7 @@ export class VatArmy {
       const coats = ['#ffffff', '#8a6a52', '#c9a07a', '#5a4030', '#e8e0d6', '#a07850'];
       const c = new THREE.Color();
       for (let i = 0; i < n; i++) horse.mesh.setColorAt(i, c.set(coats[i % coats.length]));
+      this.coats = coats.map(c => new THREE.Color(c));
       this.horse = horse;
       scene.add(horse.mesh);
       this.meshes.push(horse.mesh);
@@ -1196,16 +1234,29 @@ export class VatArmy {
     out.array[i * 3 + 2] = f - Math.floor(f);
   }
 
-  update(units, time = performance.now() / 1000) {
-    const n = this.n;
-    const { m, q, e, p, s } = this;
-    for (let i = 0; i < n; i++) {
-      const u = units[i];
-      if (!u || u.hidden) {
-        m.makeScale(0, 0, 0);
-        this.body.mesh.setMatrixAt(i, m);
-        if (this.horse) this.horse.mesh.setMatrixAt(i, m);
-        continue;
+  update(units, time = performance.now() / 1000, frustum, distant = false) {
+    const { m, q, e, p, s, bk } = this;
+    if (bk.distant) {
+      const full = bk.geo.index.count;
+      this.body.mesh.geometry.setDrawRange(distant ? full : 0,distant ? bk.distant.length : full);
+    }
+    // Compact visible soldiers into the active prefix. Zero-scale instances still cost
+    // a full vertex shader and four animation samples per vertex, even for the fallen.
+    const bounds = this.bounds ||= new THREE.Sphere();
+    bounds.radius = this.mounted ? 5.6 : 4.2;
+    let visible = 0, tint = false, coats = false;
+    for (let source = 0; source < this.n; source++) {
+      const u = units[source];
+      if (!u || u.hidden) continue;
+      bounds.center.set(u.x,(u.y || 0)+1,u.z);
+      if (frustum && !frustum.intersectsSphere(bounds)) continue;
+      const i = visible++;
+      if (this.slots[i] !== source) {
+        this.slots[i] = source;
+        if (this.horse) {
+          this.horse.mesh.setColorAt(i,this.coats[source % this.coats.length]);
+          coats = true;
+        }
       }
       const phase = (u.idx * 0.137) % 1;
       let slot, lt;
@@ -1246,13 +1297,15 @@ export class VatArmy {
       this.body.mesh.setMatrixAt(i, m);
       // struck by a special (u.flashAt, set in supers.js launch): white-hot for a moment, then back to normal
       const fl = u.flashAt === undefined ? 0 : Math.max(0, 1 - (time - u.flashAt) / 0.32);
-      if (fl > 0 || this.lit[i]) { this.lit[i] = fl > 0 ? 1 : 0; this.body.mesh.setColorAt(i, this.c.setScalar(1 + fl * 3)); }
+      if (fl > 0 || this.lit[i]) { tint = true; this.lit[i] = fl > 0 ? 1 : 0; this.body.mesh.setColorAt(i, this.c.setScalar(1 + fl * 3)); }
     }
+    for (const m of this.meshes) m.count = visible;
+    if (!visible) return;
     for (const x of [this.body, this.horse]) {
       if (!x) continue;
       x.mesh.instanceMatrix.needsUpdate = true;
       x.aVat.needsUpdate = true;
-      if (x.mesh.instanceColor) x.mesh.instanceColor.needsUpdate = true;
+      if (x === this.body ? tint : coats) x.mesh.instanceColor.needsUpdate = true;
     }
   }
 
