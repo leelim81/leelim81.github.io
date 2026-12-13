@@ -916,6 +916,7 @@ export class BattleScene {
     this.pathMarks = [];
     this.stroke = null;
     this.drawMode = false;
+    this.withdrawPrompt = null;
     this.hud?.remove();
     this.hud = null;
     if (this._onResize) {
@@ -941,6 +942,43 @@ export class BattleScene {
       manual: this.cfg.manual !== false, // Manual is handed over at the first battle of chapter 2
     });
     this._safe = null; // the camera's safe frame follows the controls
+  }
+
+  setupWithdraw(h) {
+    const button = h.querySelector('.wd');
+    if (!button || this.armies[0].ai) return;
+    const prompt = el('dialog', 'withdraw-prompt', `
+      <div class="panel modal">
+        <h2 id="withdraw-title"><span class="zh">撤退</span>Withdraw?</h2>
+        <p id="withdraw-effect">Your army will retreat. This counts as a defeat.</p>
+        <div class="row">
+          <button type="button" class="btn danger" data-withdraw>Withdraw</button>
+          <button type="button" class="btn" data-stay autofocus>Keep Fighting</button>
+        </div>
+      </div>`);
+    prompt.setAttribute('aria-labelledby', 'withdraw-title');
+    prompt.setAttribute('aria-describedby', 'withdraw-effect');
+    button.setAttribute('aria-haspopup', 'dialog');
+    h.appendChild(prompt);
+    this.withdrawPrompt = prompt;
+    const allowed = () => this.mode === 'fight' && !this.dare && !this.result;
+    button.addEventListener('click', () => {
+      if (!allowed() || prompt.open) return;
+      prompt.showModal();
+      Audio.sfx('open');
+    });
+    // Escape and the backdrop also keep the army on the field. Only a deliberate
+    // tap on the separate confirmation can commit a withdrawal.
+    prompt.addEventListener('click', e => {
+      if (!prompt.open) return;
+      const withdraw = e.target.closest('[data-withdraw]');
+      if (!withdraw && e.target !== prompt && !e.target.closest('[data-stay]')) return;
+      prompt.close();
+      if (withdraw && allowed()) {
+        Audio.sfx('cancel');
+        this.finish(1, { withdraw: true });
+      } else Audio.sfx('close');
+    });
   }
 
   buildHUD() {
@@ -1030,12 +1068,7 @@ export class BattleScene {
       e.currentTarget.classList.toggle('on', this.speedUp);
       Audio.sfx('click');
     });
-    h.querySelector('.wd')?.addEventListener('click', () => {
-      if (this.mode !== 'fight' || this.dare) return; // a challenge is answered first
-      this.endPlan();
-      Audio.sfx('cancel');
-      this.finish(1, { withdraw: true });
-    });
+    this.setupWithdraw(h);
     h.querySelectorAll('.dl-btns button').forEach((b) => b.addEventListener('click', () => this.duelChoose(b.dataset.m)));
     this._map = this._mapG = this._mapV = null;
     const mapEl = h.querySelector('.bh-map');
@@ -1848,6 +1881,8 @@ export class BattleScene {
   // ---------------- main update ----------------
   update(dt, rawDt) {
     if (!this.armies) return;
+    // Freeze both the simulation and real-time callbacks without changing orders or speed.
+    if (this.withdrawPrompt?.open) { Audio.focusScore(true); return; }
     WIND.value += rawDt;
     this.sky.material.uniforms.uTime.value += rawDt;
     if (this.plan && this.mode !== 'fight') this.endPlan();
@@ -5500,6 +5535,7 @@ export class BattleScene {
 
   finish(winner, info = {}) {
     if (this.result) return;
+    if (this.withdrawPrompt?.open) this.withdrawPrompt.close();
     this.result = { winner, ...info };
     this.mode = 'end';
     this.duel = null;
