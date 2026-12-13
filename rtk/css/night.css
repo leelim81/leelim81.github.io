@@ -1,0 +1,55 @@
+.night-light { display: block; width: calc(26px * var(--k)); height: calc(30px * var(--k)); color: var(--gold2); }
+.mh-right .ic.night-action.lit {
+  border-color: #ffd687;
+  background: radial-gradient(ellipse at center, #af4921, #621e16 78%);
+  box-shadow: 0 0 calc(14px * var(--k)) #ffa94c83, inset 0 0 0 2px #4c180e;
+}
+.night-action.lit::after {
+  content: '!'; position: absolute; top: -13%; right: -10%; width: calc(19px * var(--k)); line-height: calc(19px * var(--k));
+  border-radius: 50%; color: #481600; background: #ffda89; box-shadow: 0 1px 4px #0009; font-weight: bold;
+}
+.lit .night-light { color: #ffe6a1; filter: drop-shadow(0 0 4px #ffac43); }
+.night-pin {
+  position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); pointer-events: auto;
+  display: flex; align-items: center; gap: .38em; border: 1px solid #ffcf7f; color: #fff2ce;
+  background: linear-gradient(#963b20,#521e14); border-radius: 4px; padding: .45em .7em;
+  font: 600 calc(14px * var(--k)) var(--ui); box-shadow: 0 0 10px #f9953f66, 0 2px 4px #0009;
+}
+.night-pin .zh { color: #ffda8f; }
+.night-card {
+  display: grid; justify-items: center; text-align: center; gap: calc(6px * var(--k));
+  padding: calc(15px * var(--k)); border-block: 1px solid #e1b87044;
+  background: radial-gradient(ellipse at 50% 0%, #33506b59, transparent 77%), #050f1f7d;
+}
+.night-card.lit { background-image: radial-gradient(ellipse at top, #b076353d, transparent 65%); }
+.night-card .night-light { width: calc(38px * var(--k)); height: calc(44px * var(--k)); }
+.night-card small { letter-spacing: .08em; color: #efd4a0; }
+.night-card b { font: 600 calc(22px * var(--k)) Georgia, serif; color: var(--gold2); }
+.modal .body .night-card p { margin: 0; max-width: 36ch; line-height: 1.36; }
+.modal .body .night-card p:last-child { color: #d3dce6; font-size: calc(16px * var(--k)); }
+@media (max-height: 520px) {
+  .night-card { padding-block: 6px; gap: 3px; }
+  .night-card .night-light { display: none; }
+  .modal .body .night-card p { max-width: 48ch; }
+}
+/* Keep the four map actions above a garrison panel on short and narrow displays. */
+@media (min-height: 521px) and (max-height: 760px) {
+  .mh-right { display: grid; grid-template-columns: repeat(2, 1fr); column-gap: calc(15px * var(--k)); }
+}
+@media (min-height: 521px) and (max-height: 760px) and (max-width: 600px) and (orientation: portrait) {
+  .mh-right { top: calc(98px * var(--k) + var(--sat)); }
+}
+@media (max-height: 520px) {
+  .mh-right .ic.cap { height: calc(40px * var(--k)); min-width: calc(42px * var(--k)); }
+  .mhud ~ .sheet { max-height: calc(100% - 116px * var(--k) - var(--sat)); overflow-y: auto; }
+}
+@media (min-height: 521px) and (max-height: 650px) {
+  .mhud ~ .sheet { max-height: calc(100% - 228px * var(--k) - var(--sat)); overflow-y: auto; }
+}
+/* Leave room for the Council button next to the time controls on a folded phone. */
+@media (max-width: 410px) {
+  .mh-top { gap: 5px; }
+  .mh-date { flex: 1; min-width: 0; font-size: 12px; letter-spacing: .055em; }
+  .mh-date small { font-size: 12px; letter-spacing: .025em; }
+  .mh-date .daybar { width: 100%; }
+}

@@ -139,31 +139,71 @@ export async function teaserCard(app, sc, next) {
   await tapToGo(n, 1600);
 }
 
-// Night Talk: a lantern chip on the map HUD and over the city's label. Tapping it plays the talk.
+// The same action is always available from the map and Council. The city pin is an extra
+// shortcut, so panning off the city or opening its sheet cannot hide an invitation.
+const lanternArt = `<svg aria-hidden="true" class="night-light" viewBox="0 0 32 36" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round">
+  <path d="M16 2v3M10 6h12M10 26h12M16 27v6m-2-4v3m4-3v3"/>
+  <rect x="4" y="8" width="24" height="16" rx="8" fill="currentColor" fill-opacity=".16"/>
+  <path d="M13 8c-5 4-5 12 0 16m6-16c5 4 5 12 0 16M16 9v14" stroke-width="1.3"/>
+</svg>`;
+const nightTitle = '<span class="zh">夜話</span>Night Talk';
+
 export function showLantern(app) {
   const L = game.s?.lantern;
-  app.map.setLantern?.(L ? L.city : null);
-  if (!app.hud) return;
-  let b = app.hud.querySelector('.mh-lantern');
-  if (!L) { b?.remove(); return; }
+  const open = () => visitLantern(app);
+  app.map.setLantern?.(L?.city || null, open);
+  const rail = app.hud?.querySelector('.mh-right');
+  if (!rail) return;
+  let b = rail.querySelector('.night-action');
   if (!b) {
-    b = el('button', 'mh-lantern', '');
-    b.addEventListener('click', () => { if (!app.running) app.queue(() => openLantern(app)); });
-    app.hud.appendChild(b);
+    b = el('button', 'ic cap night-action', lanternArt + '<small>Night Talk</small>');
+    b.dataset.a = 'night';
+    b.addEventListener('click', open);
+    rail.querySelector('.aff').after(b);
   }
-  const [x, y] = L.pair.map((id) => GEN[id]?.name || id);
-  b.innerHTML = `<span class="lamp">燈</span><span><b class="zh">夜話</b> Night Talk<small>${esc(x)} and ${esc(y)} · ${esc(CITY[L.city]?.name || '')}</small></span>`;
+  b.classList.toggle('lit', !!L);
+  b.title = L ? `Night Talk ready in ${CITY[L.city]?.name || L.city}` : 'Night Talk';
+  b.setAttribute('aria-label', b.title);
 }
+
+export function visitLantern(app) {
+  if (app.running || app.mode !== 'map') return;
+  app.queue(() => game.s.lantern ? openLantern(app) : app.ask(nightTitle,
+    `<div class="night-card">${lanternArt}<b>No invitation yet</b>
+    <p>${esc(app.events.talkHint())}</p></div>`,
+    [{ label: 'Close', v: false, cls: 'primary' }]));
+}
+
+// Run inside the weekly presentation queue. The campaign clock stays still until the
+// player chooses. Later leaves the original one-week window and the rewards untouched.
+export async function nightInvitation(app) {
+  const L = game.s?.lantern;
+  if (!L) return;
+  const names = L.pair.map(id => GEN[id]?.name || id).join(' and ');
+  Audio.sfx('edict', { vol: .84 });
+  const begin = await app.ask(nightTitle,
+    `<div class="night-card lit">${lanternArt}
+      <small>${esc(CITY[L.city]?.name || L.city)} · Week ${L.week}</small>
+      <b>${esc(L.title || names)}</b>
+      ${L.title ? `<p>${esc(names)}</p>` : ''}
+      <p>Join them now or tap Night Talk on the map before this week ends.</p>
+    </div>`,
+    [{ label: 'Later', v: false }, { label: 'Begin Night Talk', v: true, cls: 'primary' }]);
+  if (begin && game.s?.lantern === L) await openLantern(app);
+}
+
 export async function openLantern(app) {
   const L = app.events.takeLantern();
   if (!L) return;
   const was = app.paused;
   app.paused = true;
-  Audio.sfx('paper');
-  await app.dialogue(L.lines, L.city, { night: true });
-  for (const t of L.notes || []) { app.toast(t, 3000); await sleep(450); }
-  app.paused = was;
-  game.save('auto');
+  try {
+    await app.dialogue(L.lines, L.city, { night: true });
+    for (const t of L.notes || []) { app.toast(t, 3000); await sleep(450); }
+    game.save('auto');
+  } finally {
+    app.paused = was;
+  }
 }
 
 // The Annals: what each path remembers (memory, choices, executions), the deeds of officers and the

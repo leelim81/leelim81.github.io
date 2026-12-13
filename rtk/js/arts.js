@@ -518,8 +518,8 @@ function kit(c, o = {}) {
       else if (kind === 'fire') { b.fx.pillar(sx, sz, 10, 1.5, cc, 0.8); b.fx.fireBurst(sx, sz, 1.5); Audio.sfx('fire', ear(sx, sz, 0.6)); }
       else if (kind === 'ice') { spikes(b, sx, sz, cc, { n: 6, R: 2, h: 5.5 }); Audio.sfx('clink', ear(sx, sz, 0.9)); }
       else if (kind === 'rock') { spikes(b, sx, sz, cc, { n: 6, R: 2, h: 4.5, rock: true }); Audio.sfx('quake', ear(sx, sz, 0.6)); }
-      else if (kind === 'spear') { skyWeapon(b, sx, sz, cc, 'spear', { len: 9, fall: 0.22, stay: 0.6 }); Audio.sfx('blade', ear(sx, sz, 0.7)); }
-      else if (kind === 'blade') { skyBlade(b, sx, sz, cc, { len: 8, fall: 0.22, stay: 0.6 }); Audio.sfx('blade', ear(sx, sz, 0.7)); }
+      else if (kind === 'spear') { skyWeapon(b, sx, sz, cc, 'spear', { len: 9, fall: 0.22, stay: 0.6 }); Audio.sfx('dDraw', ear(sx, sz, 0.7)); }
+      else if (kind === 'blade') { skyBlade(b, sx, sz, cc, { len: 8, fall: 0.22, stay: 0.6 }); Audio.sfx('dDraw', ear(sx, sz, 0.7)); }
       else if (kind === 'star') { meteor(b, sx, sz, cc, { dx: rand(-8, 8), dz: rand(-4, 4), h: 28, fall: 0.3, r: 0.8 }); Audio.sfx('whoosh', ear(sx, sz, 0.6)); }
       else if (kind === 'petal') { b.fx.pillar(sx, sz, 6, 1.2, cc, 0.6); for (let j = 0; j < 12; j++) emit3(b, cc, { x: sx + rand(-1.5, 1.5), y: rand(0.5, 4), z: sz + rand(-1.5, 1.5), swirl: 6, cx: sx, cz: sz, up: 2, life: 0.8, size: 0.7, size1: 0.1 }); Audio.sfx('wind', ear(sx, sz, 0.5)); }
       const lag = kind === 'spear' || kind === 'blade' ? 0.22 : kind === 'star' ? 0.3 : 0;
@@ -594,7 +594,7 @@ function kit(c, o = {}) {
   });
   // phantom riders charging through
   K.stampede = (t, { L = 0, lanes = 3, w = 1, cc = col, r = 3 } = {}) => K.at(t, () => {
-    Audio.sfx('horse'); Audio.sfx('quake', { vol: 0.7 });
+    Audio.sfx('gallop'); Audio.sfx('quake', { vol: 0.7 });
     const len = L || Math.min(40, K.d + 9), n = Math.ceil(len / 1.7), sx = G.x, sz = G.z;
     for (let i = 0; i < n; i++) ev(i * 0.065, () => {
       const fx = sx + ux * (3 + i * 1.7), fz = sz + uz * (3 + i * 1.7);
@@ -641,7 +641,7 @@ function kit(c, o = {}) {
   // blades wheeling round him, cutting whoever is near
   K.orbit = (t, n = 6, { dur = 1.0, R = 4.6, w = 1, cc = col, ticks = 3 } = {}) => K.at(t, () => {
     orbitBlades(b, () => [G.x, G.z], cc, { n, R1: R * S, life: dur });
-    Audio.sfx('blade');
+    Audio.sfx('dDraw');
     for (let i = 0; i < ticks; i++) ev((i + 0.5) * dur / ticks, () => { K.hit(G.x, G.z, R + 1, { w, power: 0.9, fade: 18 }); Audio.sfx('slash', { vol: 0.5, rate: 1.3 }); });
   });
   // a spirit flies: 'line', 'dive', 'coil', 'rise', 'arc'; with w it strikes where it ends

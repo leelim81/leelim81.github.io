@@ -159,19 +159,39 @@ export class EventSystem {
     return !!talkPlace(t);
   }
 
-  // A Night Talk that waits only on its pair standing apart says so, once per talk, in a quiet week: a player
-  // has no other way to know that two officers resting in one city is what lights the lantern.
-  hintTalk(pre, ctx) {
-    const s = game.s, p = s.player;
-    if (s.lantern || s.week - (s.talkWeek ?? -99) < TALK_GAP) return;
+  // Read-only. The map can explain how to meet a pair without firing an event or revealing later scenes.
+  *talkCandidates(ctx = {}) {
+    const s = game.s;
     for (const ev of this.list) {
       const t = ev.trigger === 'week' && !s.fired[ev.id] && ev.actions.find((a) => a.do === 'nighttalk');
-      if (!t || s.talkHint?.[ev.id] || !this.check(ev.when || {}, ctx) || talkPlace(t)) continue;
-      const [x, y] = t.pair || [];
-      const free = (st) => st && st.status === 'active' && st.faction === p;
-      if (!free(s.gens[x]) || !free(s.gens[y])) continue;
-      (s.talkHint ||= {})[ev.id] = s.week;
-      pre.push({ do: 'toast', text: `<b>夜話 Night Talk</b> · ${nameOf(x)} would sit up one night with ${nameOf(y)}. Rest them in the same city.` });
+      if (!t || !this.check(ev.when || {}, ctx)) continue;
+      if (!t.pair.every(id => s.gens[id]?.status === 'active' && s.gens[id].faction === s.player)) continue;
+      yield { id: ev.id, names: t.pair.map(nameOf).join(' and '), city: talkPlace(t) };
+    }
+  }
+
+  talkHint() {
+    const s = game.s, pairs = [...this.talkCandidates()];
+    const together = pairs.find(t => t.city);
+    if (together) {
+      const earliest = Math.max(s.week + 1, (s.talkWeek ?? -99) + TALK_GAP);
+      return `Keep ${together.names} in ${CITY[together.city]?.name || together.city}. Their invitation can arrive at the start of a quiet week from Week ${earliest} onward.`;
+    }
+    if (pairs.length) return `Bring ${pairs[0].names} to the same city. Let both rest there until a quiet week begins.`;
+    if (s.scenario === 'wei_01_hulao' && !s.flags.wine && !s.flags.lubu_beaten)
+      return 'Defeat Hua Xiong at Sishui Gate. Then rest Cao Cao and Xiahou Dun in the same city until a quiet week begins, before you defeat Lü Bu.';
+    if (!this.list.some(ev => !s.fired[ev.id] && ev.actions.some(a => a.do === 'nighttalk')))
+      return 'There are no more Night Talks in this chapter.';
+    return 'Follow the chapter objectives. When a pair has a story to share, rest both officers in the same city until a quiet week begins.';
+  }
+
+  hintTalk(pre, ctx) {
+    const s = game.s;
+    if (s.lantern || s.week - (s.talkWeek ?? -99) < TALK_GAP) return;
+    for (const { id, names, city } of this.talkCandidates(ctx)) {
+      if (city || s.talkHint?.[id]) continue;
+      (s.talkHint ||= {})[id] = s.week;
+      pre.push({ do: 'toast', text: `<b>夜話 Night Talk</b> · Rest ${names} in the same city. Tap Night Talk for details.` });
       return;
     }
   }
@@ -437,7 +457,7 @@ export class EventSystem {
         s.lantern = { id: ev?.id || 'talk', city, pair: a.pair, effects: a.effects || [], lines: a.lines, week: s.week, title: a.title || null };
         s.talkWeek = s.week;
         game.emit('lantern', s.lantern);
-        pres.push({ do: 'toast', text: `<b>夜話 Night Talk</b> · A lantern burns in ${CITY[city]?.name || city}. Tap it before the week is out.`, lantern: true });
+        pres.push({ do: 'invite', id: s.lantern.id });
         break;
       }
       case 'burn':
@@ -515,6 +535,9 @@ export class EventSystem {
           if (app.mode === 'map') { app.map.flyToCity(a.city, a.distance ?? 45, 1.2); await new Promise((r) => setTimeout(r, 1000)); }
           break;
         case 'toast': app.toast(a.text, a.story ? 3000 : 4200); if (a.objective) app.updateHud(true); if (a.story) await new Promise((r) => setTimeout(r, 450)); break;
+        case 'invite':
+          if (game.s?.lantern?.id === a.id) await app.nightInvitation?.();
+          break;
         case 'tutorial': app.tutorial?.start(a.step, a); break;
         case 'fight': this.startFight(a); break;
         default: break;

@@ -896,9 +896,16 @@ export class MapScene {
   }
 
   // A Night Talk lantern hangs over one city's label (docs/STORY_ENGINE.md §6). null takes it down.
-  setLantern(id) {
+  setLantern(id, open) {
+    this.lanternPin?.remove();
+    this.lanternPin = null;
     this.lanternCity = id;
-    for (const [cid, ct] of Object.entries(this.cities)) ct.label?.classList.toggle('lantern', cid === id);
+    const label = this.cities[id]?.label;
+    if (!label || !open) return;
+    const pin = el('button', 'night-pin', '<span class="zh">夜話</span> Night Talk');
+    pin.addEventListener('click', e => { e.stopPropagation(); open(); });
+    label.appendChild(pin);
+    this.lanternPin = pin;
   }
 
   setLabelsVisible(v) {
