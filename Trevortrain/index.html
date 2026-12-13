@@ -16,7 +16,7 @@
   .lbl{font-size:10px;font-weight:800;letter-spacing:.16em;color:#9fc3b4;text-transform:uppercase}
   /* top instrument strip, left to right */
   #topbar{top:0;left:0;right:0;display:flex;align-items:stretch;gap:8px;padding:10px 12px;pointer-events:none}
-  #speedo{padding:7px 14px 6px;min-width:122px}
+  #speedo{padding:7px 14px 6px;min-width:122px;white-space:nowrap}
   #speedNum{font-size:38px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
   #speedUnit{font-size:11px;font-weight:700;letter-spacing:.14em;color:#d8b25a;margin-left:4px}
   #speedBarWrap{height:6px;background:rgba(255,255,255,.16);border-radius:3px;margin-top:6px;overflow:hidden}
@@ -278,9 +278,29 @@
 function initSim(){
 "use strict";
 var errBox=document.getElementById('err');
-function showErr(m){errBox.style.display='block';errBox.textContent='Something went wrong: '+m;}
-window.addEventListener('error',function(e){showErr(e.message||'error');});
-window.addEventListener('unhandledrejection',function(e){showErr(String(e.reason||'error'));});
+var errTimer=null;
+function hideErr(){errBox.style.display='none';}
+function showErr(m){
+  errBox.style.display='block';
+  errBox.textContent='Something went wrong: '+m;
+  /* never leave the message stuck on screen: it clears itself */
+  clearTimeout(errTimer);
+  errTimer=setTimeout(hideErr,6000);
+}
+window.addEventListener('error',function(e){
+  var msg=e.message||'';
+  /* ignore errors that are not the game's: browser extensions,
+     ResizeObserver noise and empty cross-origin script errors */
+  if(!msg||msg==='Script error.'||/ResizeObserver/.test(msg))return;
+  if(e.filename&&/^(chrome|moz|safari-web)-extension:/.test(e.filename))return;
+  showErr(msg);
+});
+window.addEventListener('unhandledrejection',function(e){
+  var r=e.reason;
+  var msg=r&&r.message?r.message:String(r||'');
+  if(!msg||/play\(\)|interrupted|AbortError/i.test(msg))return;
+  showErr(msg);
+});
 if(typeof THREE==='undefined'){showErr('3D engine failed to load.');return;}
 var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 var $=function(id){return document.getElementById(id);};
@@ -337,6 +357,20 @@ function box(w,h,d,color,rough,metal){
 function cyl(rt,rb,h,color,rough,metal,seg){
   var m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg||20),mat(color,rough,metal));
   m.castShadow=true;m.receiveShadow=true;return m;
+}
+/* dispose a removed object. A mesh's material can be an ARRAY of
+   materials (sign boards), and an array's .map is a function, not a
+   texture — treating it as one threw "o.material.map.dispose is not
+   a function" and left the game stuck after a crash. */
+function disposeObject(root){
+  root.traverse(function(o){
+    if(o.geometry)o.geometry.dispose();
+    var mats=Array.isArray(o.material)?o.material:(o.material?[o.material]:[]);
+    mats.forEach(function(m){
+      if(m.map&&m.map.dispose)m.map.dispose();
+      if(m.dispose)m.dispose();
+    });
+  });
 }
 
 /* ---------- the 20 train lines, 3 stops each ---------- */
@@ -1144,7 +1178,7 @@ function applyPaint(color){
   });
 }
 function rebuildConsist(carCount){
-  consist.forEach(function(c){scene.remove(c.obj);});
+  consist.forEach(function(c){scene.remove(c.obj);disposeObject(c.obj);});
   consist=[];allWheels=[];windowMats=[];paintMats=[];doorPanels=[];
   loco=buildLoco();scene.add(loco);
   consist.push({obj:loco,off:0});
@@ -1219,8 +1253,9 @@ function minTrainDist(a,b){
   return {d:m,x:mp?mp.x:0,z:mp?mp.z:0};
 }
 
-/* A train on every one of the 20 straight lines, very far apart.
-   The train on YOUR line stops and waits for you — trains never pass
+/* A train on every one of the 20 straight lines, very far apart, all
+   going FORWARD the same direction as your train. The train on YOUR
+   line follows behind you and stops and waits — trains never pass
    through each other. If you drive into it: bang, fire, Keep clear. */
 var autoTrains=[];
 (function(){
@@ -1244,7 +1279,7 @@ var autoTrains=[];
       if(u===1){
         var roof=new THREE.Mesh(roofGeo,darkMat);roof.position.y=3.42;unit.add(roof);
       }else{
-        /* a cab at each end, so the train can run either way */
+        /* cab at the front (+z, the way it travels), chimney behind it */
         var endSign=u===0?-1:1;
         var cab=new THREE.Mesh(cabGeo,colorMat);cab.position.set(0,3.75,endSign*2.2);unit.add(cab);
         var chim=new THREE.Mesh(chimGeo,darkMat);chim.position.set(0,3.8,endSign*3.1);unit.add(chim);
@@ -1252,54 +1287,73 @@ var autoTrains=[];
       group.add(unit);
       units.push({obj:unit,off:(u-1)*9.2});
     }
-    var cruise=8.5+(k%4)*1.0;
+    var cruise=12.5+(k%4)*1.5;
     autoTrains.push({
       line:line,group:group,units:units,
-      s:60+((k*67)%360),dir:(k%2?-1:1),
+      /* every other train goes FORWARD, the same direction as your
+         train — never backward */
+      s:60+((k*67)%360),dir:1,
       v:cruise,cruise:cruise,waiting:false,waitTimer:0,announced:false
     });
   });
 })();
 var AUTO_BRAKE=3.6,AUTO_ACCEL=1.6;
 function playerCenterS(){return state.s+trainCenterOff();}
-/* gap between the other train and you, if you are ahead of it */
+/* All the other trains go FORWARD, the same direction as your train.
+   gap > 0: the other train is BEHIND you, following you.
+   gap < 0: it is AHEAD of you, going forward away from you. */
 function autoGapToPlayer(at){
   if(at.line.idx!==activeLine.idx)return Infinity;
-  return (playerCenterS()-at.s)*at.dir-(trainLength()/2+13.2);
+  return (playerCenterS()-at.s)-(trainLength()/2+13.2);
 }
 function autoTargetSpeed(at){
   if(at.line.idx!==activeLine.idx)return at.cruise;
   var gap=autoGapToPlayer(at);
-  if(gap===Infinity||gap>110)return at.cruise;
-  if(gap<=14)return 0; /* stop and wait — never pass through */
-  return Math.min(at.cruise,Math.sqrt(2*AUTO_BRAKE*(gap-14)));
+  if(gap<0){
+    /* ahead of you: keep going forward, and speed up if you are
+       catching up behind it — it never stops in front of you */
+    if(gap>-80&&typeof state!=='undefined'&&state.v>at.v)
+      return Math.min(19.5,at.cruise+6);
+    return at.cruise;
+  }
+  if(gap>110)return at.cruise;
+  if(gap<=20)return 0; /* following you: stop and wait — never pass through */
+  return Math.min(at.cruise,Math.sqrt(2*AUTO_BRAKE*(gap-20)));
 }
 function placeAutoTrains(dt){
   autoTrains.forEach(function(at){
     at.group.visible=true;
+    at.dir=1; /* forward, always — the same way as your train */
     if(dt>0){
       var target=autoTargetSpeed(at);
+      /* at the far end, wait there instead of reappearing at the
+         start right behind you with no room to brake */
+      var holdAtEnd=at.s>=at.line.len-27&&at.line.idx===activeLine.idx&&
+        typeof state!=='undefined'&&playerCenterS()<175;
+      if(holdAtEnd)target=0;
       at.waiting=target<0.3&&at.v<0.3;
+      /* warn once if you reverse toward the train waiting behind you */
+      if(at.line.idx===activeLine.idx&&typeof state!=='undefined'){
+        var gapNow=autoGapToPlayer(at);
+        if(gapNow>0&&gapNow<45&&state.v<-1&&!at.announced){
+          at.announced=true;
+          toast('Careful — the other train is right behind you!',3200);
+        }
+        if(gapNow>80||gapNow<0)at.announced=false;
+      }
       if(at.v<target)at.v=Math.min(target,at.v+AUTO_ACCEL*dt);
       else at.v=Math.max(target,at.v-AUTO_BRAKE*dt);
-      at.s+=at.dir*at.v*dt;
-      /* end of the straight line: turn around and come back */
-      if(at.s<27){at.s=27;at.dir=1;}
-      if(at.s>at.line.len-27){at.s=at.line.len-27;at.dir=-1;}
-      /* waited long enough for you: back away to let you through */
-      if(at.line.idx===activeLine.idx&&at.waiting&&
-         typeof state!=='undefined'&&state.started&&!crashState){
-        at.waitTimer+=dt;
-        var awayDir=playerCenterS()<at.s?1:-1;
-        var roomAway=awayDir>0?at.s<at.line.len-60:at.s>60;
-        if(at.waitTimer>3.5&&roomAway){
-          at.dir=awayDir;at.waitTimer=0;
-          if(!at.announced){
-            at.announced=true;
-            toast('The other train is backing away to let you through.',3400);
-          }
-        }
-      }else at.waitTimer=0;
+      at.s+=at.v*dt; /* forward only */
+      if(at.s>at.line.len-27){
+        /* decide on reaching the end, not only once already there:
+           checking beforehand let it wrap straight behind a train
+           stopped at the first station and bang into it */
+        var mustHold=at.line.idx===activeLine.idx&&
+          typeof state!=='undefined'&&playerCenterS()<175;
+        if(mustHold){at.s=at.line.len-27;at.v=0;}
+        else at.s=27; /* end of the line: back to the start, still forward */
+      }
+      if(at.s<27)at.s=27;
     }
     at.units.forEach(function(u){
       var p=trackPos(at.line,at.s+u.off,false);
@@ -1355,7 +1409,7 @@ var weatherPts,weatherVel;
 var AC=null;
 function audio(){
   if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}
-  if(AC&&AC.state==='suspended')AC.resume();
+  if(AC&&AC.state==='suspended'){var pr=AC.resume();if(pr&&pr.catch)pr.catch(function(){});}
   return AC;
 }
 function hornSound(){
@@ -1532,13 +1586,14 @@ function selectLine(idx,silent){
     camPos.set(fr.pos.x-fr.tan.x*37*state.dir,15+activeLine.y,fr.pos.z-fr.tan.z*37*state.dir);
     camLook.set(fr.pos.x+fr.tan.x*10*state.dir,1.6+activeLine.y,fr.pos.z+fr.tan.z*10*state.dir);
   }
-  /* the train on your line starts far away, coming toward you;
-     it will stop and wait — it never passes through you */
+  /* the train on your line goes forward the same way as you, far
+     ahead of you — it never comes backward toward you */
   autoTrains.forEach(function(at){
     if(at.line.idx!==idx)return;
-    at.announced=false;at.waitTimer=0;
-    if(Math.abs(at.s-playerCenterS())<130){
-      at.s=388;at.dir=-1;at.v=at.cruise;
+    at.announced=false;at.waitTimer=0;at.dir=1;
+    if(Math.abs(at.s-playerCenterS())<150){
+      at.s=Math.min(at.line.len-40,playerCenterS()+210);
+      at.v=at.cruise;
     }
   });
   placeAutoTrains(0);
@@ -1573,6 +1628,7 @@ $('thrUp').addEventListener('click',function(){setThrottle(state.throttle+1);});
 $('thrDown').addEventListener('click',function(){setThrottle(state.throttle-1);});
 $('thrSlider').addEventListener('input',function(){setThrottle(Number(this.value));});
 $('brakeBtn').addEventListener('click',function(){
+  if(crashState){toast('Press Resume first to get back into the game.',2600);return;}
   startDriving();cancelAuto();
   state.brake=!state.brake;
   if(state.brake)state.throttle=0;
@@ -1585,6 +1641,7 @@ $('pauseBtn').addEventListener('click',function(){
   toast(state.paused?'Paused.':'Running again.',1600);
 });
 $('dirBtn').addEventListener('click',function(){
+  if(crashState){toast('Press Resume first to get back into the game.',2600);return;}
   startDriving();
   if(Math.abs(state.v)>2.5){toast('Too fast to change direction — brake first.');return;}
   cancelAuto();
@@ -1592,6 +1649,7 @@ $('dirBtn').addEventListener('click',function(){
   toast(state.dir>0?'Direction: forward.':'Direction: reverse.',1800);
 });
 $('stopBtn').addEventListener('click',function(){
+  if(crashState){toast('Press Resume first to get back into the game.',2600);return;}
   startDriving();cancelAuto();
   state.throttle=0;state.brake=true;refreshUI();
   toast('Emergency stop!',2000);
@@ -1617,8 +1675,8 @@ window.addEventListener('keydown',function(e){
   if(k==='arrowright'){e.preventDefault();selectLine((state.lineIdx+1)%20);}
   else if(k==='arrowleft'){e.preventDefault();selectLine((state.lineIdx+19)%20);}
   else if(k==='w'||k==='arrowup')setThrottle(state.throttle+1);
-  else if(k==='s'||k==='arrowdown'){startDriving();cancelAuto();state.brake=true;state.throttle=0;refreshUI();}
-  else if(k===' '){e.preventDefault();startDriving();cancelAuto();state.brake=!state.brake;if(state.brake)state.throttle=0;refreshUI();}
+  else if(k==='s'||k==='arrowdown'){if(!crashState){startDriving();cancelAuto();state.brake=true;state.throttle=0;refreshUI();}}
+  else if(k===' '){e.preventDefault();if(!crashState){startDriving();cancelAuto();state.brake=!state.brake;if(state.brake)state.throttle=0;refreshUI();}}
   else if(k==='h'){startDriving();hornSound();}
   else if(k==='b'){startDriving();bellSound();}
   else if(k==='c')$('camBtn').click();
@@ -1867,17 +1925,11 @@ function buildBypassRibbon(line,a,group){
 function clearFireAndBypass(){
   if(fireState&&fireState.group){
     scene.remove(fireState.group);
-    fireState.group.traverse(function(o){
-      if(o.geometry)o.geometry.dispose();
-      if(o.material&&o.material.map)o.material.map.dispose();
-    });
+    disposeObject(fireState.group);
   }
   if(bypassState&&bypassState.group){
     scene.remove(bypassState.group);
-    bypassState.group.traverse(function(o){
-      if(o.geometry)o.geometry.dispose();
-      if(o.material&&o.material.map)o.material.map.dispose();
-    });
+    disposeObject(bypassState.group);
   }
   fireState=null;bypassState=null;
   $('fireBanner').style.display='none';
@@ -2033,14 +2085,18 @@ function updateFire(realDt){
     p.sp.material.opacity=0.42*strength*Math.sin(Math.PI*Math.min(1,t*1.15));
   });
 }
+var bangArmed=true; /* re-arms only once the trains are well apart again */
 function startBang(contact,involvedLineIdx,playerInvolved){
   if(crashState)return;
   crashState={type:'bang',dir:state.dir};
+  bangArmed=false;
   state.throttle=0;state.brake=true;state.v=0;cancelAuto();
   autoTrains.forEach(function(at){at.v=0;});
   if(!state.started){state.started=true;$('startCard').style.display='none';}
   crashSound();
-  buildFireAndBypass(contact.x,contact.z,involvedLineIdx);
+  /* the Resume button must appear even if building the fire fails —
+     without it the game is stuck saying "press Resume" forever */
+  try{buildFireAndBypass(contact.x,contact.z,involvedLineIdx);}catch(e){}
   showResume('Bang! The trains crashed!',
     'Fire! Keep clear. A new track has opened beside the fire. Press Resume to get back into the game — trains will go around beside the fire on the new track.');
   refreshUI();
@@ -2051,6 +2107,7 @@ function pressResume(){
   crashState=null;state.paused=false;
   hideResume();
   state.v=0;state.throttle=0;state.brake=false;cancelAuto();
+  state.dir=1; /* back in the game facing forward, same way as the other trains */
   if(type==='derail'){
     derailAnim=0;
     state.s-=state.dir*9; /* back on the track, before the sharp curve */
@@ -2059,10 +2116,14 @@ function pressResume(){
   }else{
     if(bypassState)bypassState.active=true; /* you now use the new track */
     autoTrains.forEach(function(at){
-      at.v=0;at.waitTimer=0;
+      at.waitTimer=0;at.dir=1; /* forward, same way as you */
       if(at.line.idx===activeLine.idx){
-        at.dir=playerCenterS()<at.s?1:-1; /* back away from you */
-      }
+        /* the other train drives forward, well clear of you and the
+           fire, so you do not bang straight into it again */
+        var ahead=playerCenterS()+trainLength()/2+13.2+55;
+        at.s=ahead<=at.line.len-40?ahead:40;
+        at.v=at.cruise;
+      }else at.v=at.cruise;
     });
     placeTrain();placeAutoTrains(0);
     toast('Back in the game! Keep clear of the fire — go around beside it on the new track. Usual track back in '+
@@ -2107,7 +2168,7 @@ function nextStation(){
 }
 
 /* ---------- main loop ---------- */
-var lastT=performance.now(),lastRender=0,elapsed=0;
+var lastT=performance.now(),lastRender=0,elapsed=0,autoBrakeTimer=0,errFrameStreak=0;
 var lastKmh=-1,lastNsText='',lastNdText='',lastWarn=false;
 var camPos=camera.position.clone(),camLook=new THREE.Vector3(0,0,0);
 function placeTrain(){
@@ -2163,6 +2224,16 @@ function animate(){
       state.brake=false;state.throttle=state.resumeThrottle;refreshUI();
       toast('Departing — next stop '+nextStation().name+'.',2400);
     }
+    /* auto-stop must never get stuck: if it braked to a standstill
+       but stopped just short of (or past) the platform, drive on */
+    if(state.autoState==='braking'&&!crashState&&Math.abs(state.v)<0.05){
+      autoBrakeTimer+=dt;
+      if(autoBrakeTimer>2.5){
+        autoBrakeTimer=0;state.autoState=null;
+        state.brake=false;state.throttle=state.resumeThrottle||4;refreshUI();
+        toast('Missed that stop — driving on to '+nextStation().name+'.',3000);
+      }
+    }else autoBrakeTimer=0;
 
     /* Shinkansen speed: maximum 300 km/h, sharp-curve limit 200 km/h.
        (Scale speed for the model railway.) */
@@ -2218,7 +2289,8 @@ function animate(){
         var bat=autoTrains[bi];
         if(bat.line.idx!==activeLine.idx)continue;
         var hit=minTrainDist(pg,autoGeom(bat));
-        if(hit.d<1.4){
+        if(hit.d>9)bangArmed=true; /* well apart: a new bang can happen */
+        else if(bangArmed&&hit.d<1.4){
           startBang(hit,[activeLine.idx,bat.line.idx],true);
         }
         break;
@@ -2228,6 +2300,9 @@ function animate(){
 
     /* chug + smoke */
     var speedAbs=Math.abs(state.v);
+    if(state.doorsOpen&&speedAbs>2.5){ /* doors close as you pull away */
+      state.doorsOpen=false;refreshUI();
+    }
     chugDist+=speedAbs*dt;
     if(chugDist>3.4&&speedAbs>0.6){chugDist=0;chugSound(Math.min(1,state.throttle/8+speedAbs/30));}
     smokeTimer-=dt;
@@ -2399,7 +2474,14 @@ function animate(){
       camLook.set(trainPos.x,2+activeLine.y,trainPos.z);
     }
     renderer.render(scene,camera);
-  }catch(e){showErr(e.message||String(e));}
+    if(errFrameStreak>0){errFrameStreak=0;hideErr();} /* running clean again */
+  }catch(e){
+    /* one bad frame must not freeze the game or leave a permanent
+       "something went wrong" banner: only complain if it keeps
+       failing, and the banner clears itself when frames recover */
+    errFrameStreak++;
+    if(errFrameStreak>=30)showErr(e.message||String(e));
+  }
 }
 window.addEventListener('resize',function(){
   camera.aspect=window.innerWidth/window.innerHeight;
