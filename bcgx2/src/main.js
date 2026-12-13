@@ -7,6 +7,7 @@ import { deckView, roundView } from "./recall.js";
 import { drillsView } from "./drills.js";
 import { libraryView } from "./library.js";
 import { mockView } from "./mock.js";
+import { cheatsheetView } from "./cheatsheet.js";
 import { notebookWindow } from "./nbwindow.js";
 import { startOffline } from "./offline.js";
 import { startRuntime, startServiceWorker } from "./runtime.js";
@@ -22,7 +23,7 @@ let cleanup = null;
 // The fill-ins and code recall are judged by comparing text, so they need no Python. They are also the pages
 // that a phone opens for a quick round, where a 40 MB download and a running Python cost data, battery, and
 // memory for nothing. On those pages Python waits. It starts on any other page, or when something runs code.
-const needsPython = (hash = location.hash || "#/") => !/^#\/(fill|learn\/recall)(\/|$)/.test(hash);
+const needsPython = (hash = location.hash || "#/") => !/^#\/(fill|learn\/recall|cheatsheet)(\/|$)/.test(hash);
 let workerReady = false; // the service worker goes first, so that the download of Python lands in its cache
 
 function route() {
@@ -47,6 +48,7 @@ function route() {
   else if (hash === "#/learn") cleanup = learnView(view);
   else if (hash === "#/library") cleanup = libraryView(view);
   else if (hash === "#/drills") cleanup = drillsView(view);
+  else if (hash === "#/cheatsheet") cleanup = cheatsheetView(view);
   else if (hash === "#/settings") cleanup = settingsView(view);
   else cleanup = homeView(view);
   renderHeader(top);

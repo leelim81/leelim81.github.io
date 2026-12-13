@@ -115,9 +115,13 @@ export function renderHeader(el) {
   add(
     el,
     h("a", { class: "brand", href: "#/", "aria-label": "Ninety, home" }, h("span", { class: "brand-mark" }, "Ninety")),
-    h("nav", { class: "nav", "aria-label": "Main" }, link("#/", "Plan"), link("#/learn", "Refresher"), link("#/drills", "Drills"), link("#/fill", "Fill-ins"), link("#/library", "Library"), link("#/settings", "Settings")),
+    h("nav", { class: "nav", "aria-label": "Main" }, link("#/", "Plan"), link("#/learn", "Refresher"), link("#/drills", "Drills"), link("#/fill", "Fill-ins"), link("#/cheatsheet", "Cheatsheet"), link("#/library", "Library"), link("#/settings", "Settings")),
     h("div", { class: "top-end" }, chip.el, themeButton()),
   );
+  // on a phone the tabs scroll sideways: bring the current one into view
+  const nav = el.querySelector(".nav");
+  const cur = nav.querySelector('[aria-current="page"]');
+  if (cur && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = Math.max(0, cur.offsetLeft - nav.offsetLeft - (nav.clientWidth - cur.offsetWidth) / 2);
 }
 
 // A plain message page, for things that are missing or locked.
