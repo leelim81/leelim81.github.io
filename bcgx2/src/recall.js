@@ -5,7 +5,6 @@
 // run every accepted answer in Python.
 // A fill-in is answered in one of two ways. Tap, the way for a phone: one gap at a time, with four choices under
 // the code, so a round needs one thumb and no keyboard. Type: every gap is a text box.
-import { FILES } from "./build.js";
 import { B, X, cardState, recallProgress } from "./content.js";
 import { add, clear, h, icon, plural, toast } from "./dom.js";
 import { tokenRanges } from "./editor.js";
@@ -469,7 +468,7 @@ export function deckView(root, key = "recall") {
           "p",
           { class: "muted sec-note" },
           `${prog.known} of ${units(prog.total)} known${prog.once ? `, and ${prog.once} right once` : ""}. Each dot is a card, and only the first try at a card in a round counts. `,
-          D.key === "fill" ? "A snippet counts as right when every gap is right." : ["Pages 2 to 5 of ", h("a", { href: FILES.pdf, target: "_blank", rel: "noopener" }, "the cheatsheet"), " cover the same four questions."],
+          D.key === "fill" ? "A snippet counts as right when every gap is right." : ["The ", h("a", { href: "#/cheatsheet" }, "cheatsheet"), " covers the same four questions."],
         ),
         h(
           "p",

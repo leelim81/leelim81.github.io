@@ -16,7 +16,7 @@ It is a personal practice tool. It is not affiliated with or endorsed by CodeSig
 - **Code recall** for the four questions: 81 one-line cards on the imports, method names, and arguments that are easy to blank on. You type the missing piece. A round is 10 cards, a card you miss comes back before the round ends, and a line counts as known after two first tries in a row are right.
 - **Fill-ins**, a page of its own: the answer to each of the 39 drills as a whole snippet, with gaps where the method names, the arguments, and the imports go. The page is built for a phone: you fill one gap at a time by tapping one of four choices under the code, so a round of 5 snippets takes one thumb and about 3 minutes. The site header is hidden during a round, and Python does not load on this page. Type switches every gap to a text box, for practice at a keyboard. A snippet counts as known after two clean first tries in a row. It is the step between reading a solution and writing the drill from a blank notebook. The build fills each snippet, runs it in the drill's task folder, and puts the result through the drill's own checks, once for every accepted spelling. It also runs every wrong choice the same way and keeps only the ones that fail, so a choice that is marked wrong is wrong for that snippet (`dev/fillins.py`).
 - **A 13-lesson refresher** with a part for each question: clean numbers, groups and bands, and outliers and charts; reading files, joins, and SQL patterns in pandas; learning from train, encoding, and tidying text and dates; and fit, trees and boosting, metrics and thresholds, and validation and leakage.
-- **A ten-session plan** that orders the tasks and mocks, a library for free practice, and a 6-page cheatsheet.
+- **A ten-session plan** that orders the tasks and mocks, a library for free practice, and a Cheatsheet tab: the format, the minutes, the output contract, the code for each question, and the ideas behind the model, with the same page as a 9-page A4 PDF.
 
 ## How it works
 
@@ -58,6 +58,18 @@ Then bundle the app. This also stamps a build id into `index.html`, so browsers 
 npm install
 npm run build
 ```
+
+The cheatsheet is in `dev/cheatsheet.py`. Running it checks the house style, recomputes the numbers in the prose, runs every code block on sample data with its own assertions, and writes `src/cheatsheet-data.js`. The PDF is the Cheatsheet tab printed by headless Chromium with the print styles in `css/app.css`, so the two never differ:
+
+```
+python3 dev/cheatsheet.py
+npm run build
+pip install playwright pypdf && python3 -m playwright install chromium
+python3 dev/cheatsheet_pdf.py
+npm run build
+```
+
+The second `npm run build` stamps the new PDF's hash into the bundle, so the site fetches it.
 
 ## Run it locally
 
