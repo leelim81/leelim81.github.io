@@ -340,7 +340,11 @@
       .unit-row .unit-name { font-family: "Noto Serif SC", serif; font-weight: 900; font-size: 1rem; }
       .unit-row .unit-detail { color: var(--ink-dim); font-size: 0.84rem; line-height: 1.45; margin-top: 2px; }
       .unit-row .unit-bar { flex: 1 1 140px; }
-      .unit-row .pct { font-family: "Noto Serif SC", serif; font-weight: 900; font-size: 1.45rem; white-space: nowrap; }
+      .unit-row .pct { font-family: "Noto Serif SC", serif; font-weight: 900; font-size: 2rem; line-height: 1; white-space: nowrap; }
+      .unit-row .pct-delta { padding: 3px 10px; border-radius: 99px; white-space: nowrap; font-size: 0.95rem; font-weight: 900; border: 2px solid var(--gold); background: var(--panel); color: var(--gold); }
+      .unit-row .pct-delta.up { border-color: var(--jade); color: var(--good); }
+      .unit-row .pct-delta.down { border-color: var(--red); color: var(--bad); }
+      .formation-grid .btn .form-pcts { display: block; margin-top: 6px; font-weight: 900; font-size: 0.95rem; color: var(--gold); }
       .unit-row .word {
         padding: 3px 12px; border-radius: 99px; white-space: nowrap;
         font-size: 0.82rem; font-weight: 900; letter-spacing: 0.03em;
@@ -536,7 +540,7 @@
           <b>Everything is saved:</b> your gold, food, month, actions left, grade, losses toward rank down, matches counter, officers, levels, troops, MUSOU, buildings and cleared chapters. Open the game again and you go straight back into your saved campaign, exactly where you left off — and when you go to the next chapter, all your things remain the same.
         </div>
         <div class="howto">
-          <b>How to play:</b> each month you have actions to spend — build farms and markets, levy troops, train, reward your officers, hold banquets. Then march on the next chapter. <b>The fighting is RTK FORCE, in the supermarket:</b> aisles, shelves, shopping carts and checkout counters. <b>You move yourself</b> — drag on the battlefield (or use WASD / arrow keys) to <b>circle around the enemy soldiers</b>, who chase you and try to hit you. <b>You have health — 1,300 HP — and each enemy hit takes 100 HP off. Your people have health too: their health goes down hit by hit. After you hit the enemy general 100 times, then he will die. Circle around his soldiers, reach him, and hit him 100 times: his health goes down with every hit, and on the 100th hit he dies and you win. <b>Hit counts to die: archers 20 hits, the other soldiers/helpers around him 50 hits, the general 100 hits</b> — get close to an enemy soldier and you hit him, knocking him back.</b> Your army also fights in real time — Advance, Hold, Pull Back, and <b>MUSOU</b> (M-U-S-O-U) when the gauge glows gold — <b>MUSOU only works once every 30 seconds</b>, then you must wait 30 seconds before using it again. Spears pierce cavalry, cavalry tramples archers, archers feather spears — pick your formation wisely. <b>Formation strength:</b> Trevor has everything good — Trevor has an <b>80% chance to get 100%</b> formation and a <b>20% chance to get 90% or lower</b>. <b>Lee and Hazel: formation is 59% to 80%</b> when fighting. Everyone else is very unlikely to get more than 50% formation. <b>Arrowhead, Crane Wing, Square and Fish Scale each give your units a different % — switching formation changes the % shown, but never over your limit.</b> <b>Starting amounts:</b> Trevor has everything — including <b>100 to 200 of every drink and every food</b> in inventory. <b>Lee and Hazel start from 0 except formation: 0 gold, 0 food, 0 inventory drinks and foods, 0 actions, Month 1, grade F-, domestic levels 0, and no chapters completed — only their formation is 59% to 80%. Everyone else starts totally 0.</b> Buy drinks and food in the mall shops with GOLD, then press <b>FEED</b> and give them to your people to eat — feeding uses up the food (that item count goes down by 1 each time, and <b>your food at the top beside your GOLD also goes down by 20 every time you feed someone</b> — food goes down, not money, your gold stays the same — and you can't feed at 0), they get a small boost and better at fighting, stronger and more level, at <b>level 20</b> they become <b>very powerful</b>, and there is only a <b>1% chance</b> a feed makes them <b>100%</b> full power and level boost at once. You will see a <b>matches counter</b> — <b>MATCHES, M-A-T-C-H-E-S</b> — showing how many matches out of 100 you have done, like <b>23 / 100 matches (this chapter)</b>. Every battle you fight to a win or a loss is 1 match — fleeing a battle does not count. <b>When you finish 100 matches, you promote to the next chapter</b> and the counter starts again. Matches played are also shown for every officer: it takes <b>100 matches</b> to reach <b>100%</b>, and an officer who plays 100 matches becomes 100%, level 20 and very powerful. <b>When you win the fighting you earn food</b> — the food is added to your food total at the top beside GOLD, and the victory message shows how much food you earned. Win battles to climb the grades — from <b>F-</b> all the way up to <b>SSSSS+</b>. <b>It is not so easy to rank up your grade:</b> winning does not rank you up for sure. <b>People who are not Trevor have a 20% chance to rank up</b> each time they win, and <b>Trevor has a 35% chance to rank up</b> each time he wins. If the chance does not succeed, your grade stays the same — win again for another chance. <b>You will also rank down:</b> <b>people who are not Trevor rank down once if they lose 30 of 100 matches</b>, and <b>Trevor ranks down once if he loses 70 of 100 matches</b>. Your losses counting toward rank down are shown at the top, in <b>Your Grade</b>, and after every battle — like <b>5 / 30 losses</b> or, for Trevor, <b>5 / 70 losses</b>. <b>If you need to rank down and you are already at the lowest grade, F-, you still stay at F- — there is nothing below F-.</b> Fleeing does not count as a loss.
+          <b>How to play:</b> each month you have actions to spend — build farms and markets, levy troops, train, reward your officers, hold banquets. Then march on the next chapter. <b>The fighting is RTK FORCE, in the supermarket:</b> aisles, shelves, shopping carts and checkout counters. <b>You move yourself</b> — drag on the battlefield (or use WASD / arrow keys) to <b>circle around the enemy soldiers</b>, who chase you and try to hit you. <b>You have health — 1,300 HP — and each enemy hit takes 100 HP off. Your people have health too: their health goes down hit by hit. After you hit the enemy general 100 times, then he will die. Circle around his soldiers, reach him, and hit him 100 times: his health goes down with every hit, and on the 100th hit he dies and you win. <b>Hit counts to die: archers 20 hits, the other soldiers/helpers around him 50 hits, the general 100 hits</b> — get close to an enemy soldier and you hit him, knocking him back.</b> Your army also fights in real time — Advance, Hold, Pull Back, and <b>MUSOU</b> (M-U-S-O-U) when the gauge glows gold — <b>MUSOU only works once every 30 seconds</b>, then you must wait 30 seconds before using it again. Spears pierce cavalry, cavalry tramples archers, archers feather spears — pick your formation wisely. <b>First 5 games: you WILL WIN.</b> The first 5 matches you play are <b>guaranteed wins</b> — you cannot lose them. The top bar shows <b>how many guaranteed wins are left</b> (5, then 4, 3, 2, 1, 0). <b>After the first 5 games, normal winning and losing.</b> Fleeing a battle does not use up a guaranteed win. <b>Formation strength:</b> <b>tap Arrowhead, Crane Wing, Square or Fish Scale and EVERY unit's % changes, big and clear — at least 7 points every time you tap a different formation</b> (watch the ▲ / ▼ change beside each %). Each unit has a BEST formation with its highest %, then 2nd, 3rd and lowest. Trevor has everything good — each unit has an <b>80% chance to get 100%</b> in its best formation (the other formations are 90%, 82% and 74%) and a <b>20% chance to get 90% or lower</b> in every formation. <b>Lee and Hazel: formation is 59% to 80%</b> when fighting (80% best, then 73%, 66%, 59% lowest). Everyone else is very unlikely to get more than 50% formation (only a 1% chance, up to 60% in the best formation). Switching formation never goes over your limit. <b>Starting amounts: only the exact name Trevor gets all the good stuff — Trevor, TREVOR or trevor, any capitals, but the name must be exactly Trevor.</b> A name like <b>Trevo</b> does <b>NOT</b> get Trevor's good stuff — Trevo starts from 0 like everyone else. Trevor has everything — including <b>100 to 200 of every drink and every food</b> in inventory. <b>Lee and Hazel start from 0 except formation: 0 gold, 0 food, 0 inventory drinks and foods, 0 actions, Month 1, grade F-, domestic levels 0, and no chapters completed — only their formation is 59% to 80%. Everyone else starts totally 0.</b> Buy drinks and food in the mall shops with GOLD, then press <b>FEED</b> and give them to your people to eat — feeding uses up the food (that item count goes down by 1 each time, and <b>your food at the top beside your GOLD also goes down by 20 every time you feed someone</b> — food goes down, not money, your gold stays the same — and you can't feed at 0), they get a small boost and better at fighting, stronger and more level, at <b>level 20</b> they become <b>very powerful</b>, and there is only a <b>1% chance</b> a feed makes them <b>100%</b> full power and level boost at once. You will see a <b>matches counter</b> — <b>MATCHES, M-A-T-C-H-E-S</b> — showing how many matches out of 100 you have done, like <b>23 / 100 matches (this chapter)</b>. <b>Winning goes to the next match</b> — the matches counter goes up by 1. <b>If you lose, you do NOT go to the next match: losing does not advance the matches counter toward the next chapter, you stay on the same match and must win to go to the next match.</b> Fleeing a battle does not count either. <b>When you finish 100 matches, you promote to the next chapter</b> and the counter starts again. Matches played are also shown for every officer: it takes <b>100 matches</b> to reach <b>100%</b>, and an officer who plays 100 matches becomes 100%, level 20 and very powerful. <b>When you win the fighting you earn food</b> — the food is added to your food total at the top beside GOLD, and the victory message shows how much food you earned. Win battles to climb the grades — from <b>F-</b> all the way up to <b>SSSSS+</b>. <b>It is not so easy to rank up your grade:</b> winning does not rank you up for sure. <b>People who are not Trevor have a 20% chance to rank up</b> each time they win, and <b>Trevor has a 35% chance to rank up</b> each time he wins. If the chance does not succeed, your grade stays the same — win again for another chance. <b>You will also rank down:</b> <b>people who are not Trevor rank down once if they lose 30 of 100 matches</b>, and <b>Trevor ranks down once if he loses 70 of 100 matches</b>. Your losses counting toward rank down are shown at the top, in <b>Your Grade</b>, and after every battle — like <b>5 / 30 losses</b> or, for Trevor, <b>5 / 70 losses</b>. <b>If you need to rank down and you are already at the lowest grade, F-, you still stay at F- — there is nothing below F-.</b> Fleeing does not count as a loss.
         </div>
       </div>
       <footer class="note">A fan-made tribute to Romance of the Three Kingdoms and Dragon Force. All twelve chapters are playable in this version.</footer>
@@ -555,6 +559,7 @@
             <span class="r grade"><span class="glyph">級</span><small>Grade</small> <span id="resGrade">F-</span></span>
             <span class="r"><span class="glyph">戰</span><span id="resMatches">0 / 100</span> <small>matches (this chapter)</small></span>
             <span class="r"><span class="glyph">敗</span><small>Losses</small> <span id="resLosses">0 / 30</span> <small>to rank down</small></span>
+            <span class="r"><span class="glyph">勝</span><span id="resFirst5">5</span> <small>guaranteed wins left (first 5 games)</small></span>
           </div>
         </div>
       </div>
@@ -625,7 +630,7 @@
 
           <div class="panel pad">
             <h2 class="sect-title">The Twelve Chapters</h2>
-            <p class="sect-sub">12 chapters, and <b>each chapter is ONE game — one battle</b> in the supermarket. Win the battle to complete the chapter and open the next one — <b>when you win the fighting you earn food</b>, added to your food at the top beside GOLD. You can also see your <b>matches counter</b>: how many matches out of 100 you have done — <b>when you finish 100 matches, you promote to the next chapter</b>. <b>You will also rank down:</b> people who are not Trevor rank down once if they lose <b>30 of 100</b> matches, Trevor ranks down once if he loses <b>70 of 100</b> matches. The road ends at the Mall Throne.</p>
+            <p class="sect-sub">12 chapters, and <b>each chapter is ONE game — one battle</b> in the supermarket. Win the battle to complete the chapter and open the next one — <b>when you win the fighting you earn food</b>, added to your food at the top beside GOLD. You can also see your <b>matches counter</b>: how many matches out of 100 you have done — <b>when you finish 100 matches, you promote to the next chapter</b>. <b>First 5 games: you WILL WIN</b> (guaranteed wins left is shown at the top); after that, <b>winning goes to the next match and losing stays on the same match</b> — a loss does not advance the matches counter. <b>You will also rank down:</b> people who are not Trevor rank down once if they lose <b>30 of 100</b> matches, Trevor ranks down once if he loses <b>70 of 100</b> matches. The road ends at the Mall Throne.</p>
             <p class="sect-sub" id="chapterMatchesLine" style="font-weight:700"></p>
             <div class="bar feed" style="height:12px; margin:6px 0 14px" role="img" aria-label="Matches done out of 100 (this chapter)"><i id="chapterMatchesBar" style="width:0%"></i></div>
             <div id="chapterList"></div>
@@ -940,31 +945,66 @@
           objective: "Defeat Lu Xun and claim the Mall Throne. Unify the mall!" }
       ];
 
-      /* Each formation gives every unit a DIFFERENT formation %:
-         unitBonus is added to the unit's base % (see unitStrength),
-         and no two formations give the same bonus to the same unit,
-         so switching Arrowhead / Crane Wing / Square / Fish Scale
-         always changes the % shown. The bonus only moves the %
-         INSIDE the player's limit — it never goes over the limit:
+      /* Each formation gives every unit a BIG, CLEARLY DIFFERENT
+         formation %: every unit has a BEST formation (rank 0),
+         then 2nd (rank 1), 3rd (rank 2) and lowest (rank 3), and
+         no two formations give the same rank to the same unit.
+         The % steps between ranks are big (7 to 10 points — see
+         formationPct), so tapping Arrowhead / Crane Wing / Square /
+         Fish Scale changes EVERY unit's % by at least 7 points,
+         every time. The % still stays inside the player's limit:
          Trevor 100% or 90% or lower, Lee and Hazel 59% to 80%,
-         everyone else almost always 50% or lower. */
+         everyone else almost always 50% or lower.
+         Ranks: Cavalry best in Arrowhead, Archer best in
+         Crane Wing, Spear & Shield best in Square; in Fish Scale
+         Cavalry is 2nd, Archer 3rd and Spear & Shield lowest. */
       var FORMATIONS = {
-        arrowhead: { name: "Arrowhead", cn: "鋒矢", atk: 1.25, def: 1.15, musouGain: 30, desc: "Attack much stronger · Defence weaker · Cavalry % best here, Archer % weaker", unitBonus: { "Cavalry Unit": 6, "Archer Unit": -5, "Spear & Shield Unit": 1 } },
-        crane: { name: "Crane Wing", cn: "鶴翼", atk: 1.10, def: 1.00, musouGain: 45, desc: "Attack stronger · MUSOU charges much faster · Archer % best here, Cavalry % weaker", unitBonus: { "Cavalry Unit": -3, "Archer Unit": 6, "Spear & Shield Unit": 2 } },
-        square: { name: "Square", cn: "方圓", atk: 0.90, def: 0.75, musouGain: 30, desc: "Defence much stronger · Attack weaker · Spear & Shield % best here, Cavalry % weakest", unitBonus: { "Cavalry Unit": -6, "Archer Unit": 1, "Spear & Shield Unit": 6 } },
-        fish: { name: "Fish Scale", cn: "魚鱗", atk: 1.18, def: 0.95, musouGain: 30, desc: "Attack stronger · Defence a little stronger · Cavalry and Archer % strong, Spear & Shield % weaker", unitBonus: { "Cavalry Unit": 4, "Archer Unit": 3, "Spear & Shield Unit": -4 } }
+        arrowhead: { name: "Arrowhead", cn: "鋒矢", atk: 1.25, def: 1.15, musouGain: 30, desc: "Attack much stronger · Defence weaker · Cavalry % BEST (highest), Archer % lowest", unitRank: { "Cavalry Unit": 0, "Archer Unit": 3, "Spear & Shield Unit": 2 } },
+        crane: { name: "Crane Wing", cn: "鶴翼", atk: 1.10, def: 1.00, musouGain: 45, desc: "Attack stronger · MUSOU charges much faster · Archer % BEST (highest), Spear & Shield % 2nd", unitRank: { "Cavalry Unit": 2, "Archer Unit": 0, "Spear & Shield Unit": 1 } },
+        square: { name: "Square", cn: "方圓", atk: 0.90, def: 0.75, musouGain: 30, desc: "Defence much stronger · Attack weaker · Spear & Shield % BEST (highest), Cavalry % lowest", unitRank: { "Cavalry Unit": 3, "Archer Unit": 1, "Spear & Shield Unit": 0 } },
+        fish: { name: "Fish Scale", cn: "魚鱗", atk: 1.18, def: 0.95, musouGain: 30, desc: "Attack stronger · Defence a little stronger · Cavalry % 2nd best, Spear & Shield % lowest", unitRank: { "Cavalry Unit": 1, "Archer Unit": 2, "Spear & Shield Unit": 3 } }
       };
-      function formationUnitBonus(unitName) {
-        var key = (S && S.battle && FORMATIONS[S.battle.formation]) ? S.battle.formation : "arrowhead";
-        var bonus = FORMATIONS[key].unitBonus[unitName];
-        return typeof bonus === "number" ? bonus : 0;
+      function formationUnitRank(unitName, formationKey) {
+        var key = FORMATIONS[formationKey] ? formationKey
+          : (S && S.battle && FORMATIONS[S.battle.formation]) ? S.battle.formation : "arrowhead";
+        var rank = FORMATIONS[key].unitRank[unitName];
+        return typeof rank === "number" ? rank : 0;
+      }
+      /* The formation % for one unit, by its rank in the chosen
+         formation (0 = best formation for that unit, 3 = lowest).
+         Every step down a rank drops the % by 7 to 10 points, so
+         switching formation always changes the % clearly:
+         - Trevor (only the exact name Trevor): 80% chance the
+           unit gets 100% in its best formation, then 90%, 82%,
+           74% in the others; 20% chance it gets 90% or lower in
+           EVERY formation (best 84% to 90%, then 8 points less
+           each rank). Never 91% to 99%.
+         - Lee and Hazel: 80%, 73%, 66%, 59% — always 59% to 80%.
+         - Everyone else: best formation 40% to 50%, then 8 points
+           less each rank — always 50% or lower; very unlikely to
+           get more than 50%, only a 1% chance (then 60%, 52%,
+           44%, 36%). */
+      function formationPct(unitName, formationKey, roll) {
+        var rank = formationUnitRank(unitName, formationKey);
+        if (S && S.isTrevor) {
+          if (roll < 0.80) return [100, 90, 82, 74][rank];
+          var trevorTop = Math.min(90, 84 + Math.floor((roll - 0.80) / 0.20 * 7));
+          return trevorTop - rank * 8;
+        }
+        if (S && (S.isHazelOrLee || isHazelOrLeeName(S.name))) {
+          return [80, 73, 66, 59][rank];
+        }
+        if (roll < 0.01) return [60, 52, 44, 36][rank];
+        var top = 40 + Math.min(10, Math.floor((roll - 0.01) / 0.99 * 11));
+        return top - rank * 8;
       }
 
       /* Formation strength % rolls: one roll per unit, rolled once
          when a battle opens and saved with the battle, so picking a
          formation or reloading never re-rolls it. Picking a
-         different formation still changes the % shown, because
-         each formation adds its own unitBonus (above) — the %
+         different formation still changes the % shown, big and
+         clear, because each formation gives the unit a different
+         rank (above) and each rank step is 7 to 10 points — the %
          moves inside the player's limit, never over it.
          Trevor has everything good: an 80% chance the unit
          gets 100%, and a 20% chance it gets 90% or lower.
@@ -1033,9 +1073,12 @@
       }
       /* MATCHES (M-A-T-C-H-E-S), not meters: the 100 is 100
          MATCHES. You will see a counter of how many matches
-         out of 100 you have done — every battle fought to a
-         win or a loss is 1 match (fleeing does not count) —
-         and when you
+         out of 100 you have done — WINNING goes to the next
+         match: a win moves the matches counter up by 1.
+         LOSING does NOT go to the next match: a loss does not
+         advance the matches counter toward the next chapter,
+         you stay on the same match and must WIN to go to the
+         next match (fleeing does not count either) — and when you
          finish 100 matches, you promote to the next chapter:
          that chapter is COMPLETED, the next one opens, and
          the counter starts again at 0 / 100. The counter is
@@ -1057,6 +1100,38 @@
       }
       function matchesCounterText() { return fmt(matchesCounter()) + " / 100 matches (this chapter)"; }
       function matchesLeftToPromote() { return MATCHES_TO_PROMOTE - matchesCounter(); }
+      /* FIRST 5 GAMES: the first 5 matches a player plays are
+         guaranteed wins — the player WILL WIN their first 5
+         games and cannot lose them. After the first 5 games,
+         normal winning and losing. Matches only move when you
+         WIN (losing stays on the same match), so the matches
+         played total is also how many of the first 5 are done:
+         guaranteed wins left = 5 - matches played, never below
+         0. It is shown in the top bar, in camp and in battle.
+         Fleeing does not count as a match and does not use up
+         a guaranteed win. */
+      var FIRST_GAMES_GUARANTEED = 5;
+      function gamesPlayedTotal() {
+        return Math.max(0, Math.round((S && S.matchesPlayed) || 0));
+      }
+      function guaranteedWinsLeft() {
+        return Math.max(0, FIRST_GAMES_GUARANTEED - gamesPlayedTotal());
+      }
+      function guaranteedWinActive() {
+        return !!S && guaranteedWinsLeft() > 0 && !(S.battle && S.battle.matchCounted);
+      }
+      function guaranteedWinsText() {
+        var left = guaranteedWinsLeft();
+        if (left > 0) {
+          return '<b>First 5 games: you WILL WIN!</b> Guaranteed wins left: <b>' +
+            fmt(left) + ' of 5</b> — you cannot lose ' +
+            (left === 1 ? 'this game' : 'these games') +
+            '. After the first 5 games, normal winning and losing.';
+        }
+        return '<b>First 5 games done</b> — guaranteed wins left: <b>0 of 5</b>. ' +
+          'Now normal winning and losing: <b>winning goes to the next match, ' +
+          'losing stays on the same match</b>.';
+      }
       function officerMatches(o) { return Math.max(0, Math.round((o && o.matches) || 0)); }
       function officerPowerPct(o) {
         return o.lv >= MAX_OFFICER_LEVEL ? 100 : Math.min(100, officerMatches(o));
@@ -1067,8 +1142,12 @@
         o.troops = maxTroops(o);
         o.gauge = 100;
       }
-      /* One match played: count it for the campaign and for
-         every officer, and move the matches counter up by 1.
+      /* One match WON: count it for the campaign and for
+         every officer, and move the matches counter up by 1 —
+         winning goes to the next match. This is only called
+         on a WIN: losing does not go to the next match, the
+         matches counter does not move on a loss, and the
+         player stays on the same match until they win.
          Returns who reached 100 matches and became 100% /
          level 20 very powerful, and whether this match
          finished 100 matches — if it did, the player promotes
@@ -1199,8 +1278,16 @@
         var n = (name || "").trim().toLowerCase();
         return n === "hazel" || n === "lee";
       }
+      /* ONLY Trevor gets all the good stuff — only the EXACT
+         name Trevor, any capitals (Trevor, TREVOR, trevor).
+         A name like Trevo must NOT get Trevor's good stuff:
+         Trevo starts from 0 like everyone else. This one exact
+         check is used everywhere Trevor's good stuff is given. */
+      function isTrevorName(name) {
+        return (name || "").trim().toLowerCase() === "trevor";
+      }
       function newGame(name) {
-        var isTrevor = name.trim().toLowerCase() === "trevor";
+        var isTrevor = isTrevorName(name);
         var isHazelOrLee = isHazelOrLeeName(name);
         S = {
           name: name.trim(),
@@ -1219,7 +1306,7 @@
           cleared: isTrevor ? trevorCompleted() : {},
           shopBuys: {},
           inventory: {}, inventoryV1: false, inventoryV2: false, inventoryV3: false, inventoryV4: false, inventoryV5: false, inventoryV6: false,
-          matchesPlayed: isTrevor ? 10 : 0, matchesV1: true, chapter11V1: true, chapter11V2: true,
+          matchesPlayed: isTrevor ? 10 : 0, matchesV1: true, chapter11V1: true, chapter11V2: true, exactNameV1: true,
           replays: {},
           officers: officerRoster(isTrevor).map(function (o) { return makeOfficer(o, isTrevor); }),
           battle: null,
@@ -1257,7 +1344,7 @@
         if (!S) return;
         try {
           var data = {
-            name: S.name, isTrevor: S.isTrevor, isHazelOrLee: !!S.isHazelOrLee,
+            name: S.name, isTrevor: isTrevorName(S.name), isHazelOrLee: isHazelOrLeeName(S.name), exactNameV1: true,
             gold: S.gold, food: S.food, month: S.month, ap: clampActions(S.ap), actionsV2: true, levelBonusV2: !!S.levelBonusV2, resourcesV2: !!S.resourcesV2, resourcesV3: !!S.resourcesV3, gradeIndex: clampGrade(S.gradeIndex), gradeWins: 0, gradeWinsV1: true, gradeLosses: gradeLosses(), gradeRankedDownThis100: !!S.gradeRankedDownThis100, gradeLossesV1: true,
             farms: S.farms, markets: S.markets, walls: S.walls, training: S.training,
             banquetBoost: !!S.banquetBoost, nextChapter: S.nextChapter,
@@ -1279,8 +1366,31 @@
           if (!d || typeof d.gold !== "number" || typeof d.food !== "number" ||
               !Array.isArray(d.officers)) return null;
           d.name = name.trim();
-          d.isTrevor = name.trim().toLowerCase() === "trevor";
+          /* Only the exact name Trevor (any capitals) is Trevor.
+             A save under a name like Trevo that was given
+             Trevor's good stuff by an older version — saved as
+             Trevor, or with Trevor-only domestic levels above
+             everyone else's caps, or 100+ of EVERY drink and
+             food — is thrown away, so Trevo starts from 0 like
+             everyone else. Saves made by this version carry
+             exactNameV1 and are kept exactly as earned. */
+          var savedAsTrevor = d.isTrevor === true;
+          d.isTrevor = isTrevorName(name);
           d.isHazelOrLee = isHazelOrLeeName(name);
+          if (!d.isTrevor && !d.exactNameV1) {
+            var trevorDomestic = (d.farms || 0) > 6 || (d.markets || 0) > 6 ||
+              (d.training || 0) > 6 || (d.walls || 0) > 5;
+            var inv = (d.inventory && typeof d.inventory === "object") ? d.inventory : {};
+            var everyItem100 = true, itemKinds = 0;
+            SHOPS.forEach(function (sh) {
+              sh.items.forEach(function (it) {
+                itemKinds += 1;
+                if (Math.round(inv[it.id] || 0) < 100) everyItem100 = false;
+              });
+            });
+            if (savedAsTrevor || trevorDomestic || (itemKinds > 0 && everyItem100)) return null;
+          }
+          d.exactNameV1 = true;
           var roster = officerRoster(d.isTrevor);
           /* Trevor's team has 12 people; an older Trevor save with
              only the first 5 gets the other 7 added (with his +12
@@ -1546,6 +1656,7 @@
         S.gradeIndex = clampGrade(S.gradeIndex);
         $("resGrade").textContent = gradeName();
         $("resMatches").textContent = fmt(matchesCounter()) + " / 100";
+        $("resFirst5").textContent = fmt(guaranteedWinsLeft());
         $("resLosses").textContent = fmt(gradeLosses()) + " / " + fmt(gradeRankDownLossesNeeded());
         $("officerCount").textContent = S.officers.length + " people";
         $("campCap").textContent = S.won
@@ -1554,7 +1665,7 @@
       }
 
       function renderOfficers() {
-        $("matchesSummary").innerHTML = 'Matches counter: <b>' + matchesCounterText() + '</b> done — ' +
+        $("matchesSummary").innerHTML = guaranteedWinsText() + '<br>Matches counter: <b>' + matchesCounterText() + '</b> done — ' +
           '<b>' + fmt(matchesLeftToPromote()) + ' more ' + (matchesLeftToPromote() === 1 ? "match" : "matches") + '</b> to finish <b>100 matches</b> and <b>promote to the next chapter</b>' +
           (S.nextChapter <= 12 ? ' (Chapter ' + S.nextChapter + ')' : '') + '. ' +
           'Total matches played: <b>' + fmt(S.matchesPlayed || 0) + ' matches</b>. ' +
@@ -1762,7 +1873,7 @@
       }
 
       function renderChapters() {
-        $("chapterMatchesLine").innerHTML = 'Matches counter: <b>' + matchesCounterText() + '</b> done — ' +
+        $("chapterMatchesLine").innerHTML = guaranteedWinsText() + '<br>Matches counter: <b>' + matchesCounterText() + '</b> done — ' +
           '<b>' + fmt(matchesLeftToPromote()) + ' more ' + (matchesLeftToPromote() === 1 ? "match" : "matches") + '</b> to finish 100 matches and promote to the next chapter' +
           (S.nextChapter <= 12 ? ' (Chapter ' + S.nextChapter + ')' : '') + '.<br>' +
           gradeRankDownStatusHtml();
@@ -1785,6 +1896,7 @@
           var currentMatches = isNext
             ? '<div class="chapter-matches">You are working at this chapter: ' +
               matchesCounterText() +
+              '<br>Guaranteed wins left (first 5 games): <b>' + fmt(guaranteedWinsLeft()) + ' of 5</b>' +
               '<br>Losses toward rank down: ' + gradeLossesText() + ' (of 100 matches)' +
               '<div class="bar feed" role="img" aria-label="' + matchesCounter() + ' of 100 matches done (this chapter)"><i style="width:' + matchesCounter() + '%"></i></div></div>'
             : '';
@@ -2259,6 +2371,9 @@
         if (!o || o.troops <= 0) return 0;
         var capped = Math.min(Math.max(0, dmg), Math.max(1, maxTroops(o) * 0.12));
         var actual = Math.min(o.troops, capped);
+        /* First 5 games are guaranteed wins: an officer's troops
+           cannot fall to 0, so your army cannot be wiped out. */
+        if (guaranteedWinActive()) actual = Math.min(actual, Math.max(0, o.troops - 1));
         o.troops -= actual;
         if (o.troops < 0.5) o.troops = 0;
         return actual;
@@ -2321,7 +2436,8 @@
           '<h2>Chapter ' + c.n + ' of 12: ' + esc(c.name) + ' <span style="color:var(--ink-dim);font-size:1rem">' + c.year + ' AD</span></h2>' +
           '<div class="place">' + esc(c.place) + ' · The Supermarket</div>' +
           '<p class="obj"><b>Objective:</b> ' + esc(c.objective) + '</p>' +
-          '<p class="obj">Matches counter: <b>' + matchesCounterText() + '</b> done — finish <b>100 matches</b> to promote to the next chapter. This battle counts as 1 match if you win or lose — fleeing does not count.</p>' +
+          '<p class="obj">' + guaranteedWinsText() + (guaranteedWinsLeft() > 0 && !b.matchCounted ? ' <b>This game is one of them — you will win.</b>' : '') + '</p>' +
+          '<p class="obj">Matches counter: <b>' + matchesCounterText() + '</b> done — finish <b>100 matches</b> to promote to the next chapter. <b>Winning goes to the next match</b> (counter +1). <b>Losing does NOT go to the next match</b> — the counter does not move, you stay on the same match and must win to go to the next match. Fleeing does not count.</p>' +
           '<p class="obj">' + gradeRankDownStatusHtml() + ' A loss adds <b>1 loss</b> toward rank down — fleeing does not count as a loss.</p>' +
           (b.started ? '<p class="obj">Supermarket battle: drag to move yourself and circle around the enemy soldiers. Your health is <b>' + fmt(playerHp(b)) + ' / ' + fmt(PLAYER_MAX_HP) + ' HP</b> (hits taken <b>' + fmt(b.playerHits || 0) + ' / 13</b>); each hit takes 100 health off. Hit ' + esc(b.enemy.name) + ' <b>100 times</b>: his health goes down with every hit, and on the <b>100th hit</b> he dies and you win. Hits so far: <b>' + fmt(b.enemy.hits || 0) + ' / 100</b>. Archers die after <b>20 hits</b>, other soldiers/helpers after <b>50 hits</b>.</p>' : '<p class="obj">Choose your formation, then begin the battle in the supermarket. You move yourself and circle the enemy soldiers: you have <b>1,300 health</b> and each hit takes 100 off. Your people have health too. Hit the enemy general <b>100 times</b>, his health goes down with every hit, and on the <b>100th hit</b> he dies and you win. Archers die after <b>20 hits</b>, other soldiers/helpers after <b>50 hits</b>.</p>');
       }
@@ -2332,13 +2448,16 @@
          officers' levels, and its type matchup against the enemy.
          70% and above = Strong, 40% to 69% = Moderate, below 40% = Weak.
          Trevor has everything good: 80% chance a unit gets
-         100%, 20% chance it gets 90% or lower. Lee and Hazel
-         start from 0 except formation: 59% to 80%. Everyone
-         else starts totally 0: almost always 50% or lower,
-         very unlikely to get more than 50% (only a 1% chance).
+         100% in its best formation, 20% chance it gets 90% or
+         lower in every formation. Lee and Hazel start from 0
+         except formation: 59% to 80%. Everyone else starts
+         totally 0: almost always 50% or lower, very unlikely
+         to get more than 50% (only a 1% chance).
          Arrowhead, Crane Wing, Square and Fish Scale each give
-         a different %, so switching formation changes the %
-         shown, inside that limit and never over it. */
+         every unit a different rank, and each rank step is 7
+         to 10 points, so tapping a different formation changes
+         EVERY unit's % big and clear — at least 7 points, every
+         time — inside that limit and never over it. */
       function strengthWord(pct) {
         return pct >= 70 ? "Strong" : pct >= 40 ? "Moderate" : "Weak";
       }
@@ -2352,7 +2471,7 @@
           return { name: g.name, officers: S.officers.filter(function (o) { return g.types.indexOf(o.type) >= 0; }) };
         }).filter(function (u) { return u.officers.length > 0; });
       }
-      function unitStrength(unit, enemy) {
+      function unitStrength(unit, enemy, formationKey) {
         var troops = 0, cap = 0, levelWeighted = 0, matchupWeighted = 0, weight = 0;
         unit.officers.forEach(function (o) {
           var w = Math.max(1, o.troops);
@@ -2370,41 +2489,20 @@
           troopsScore * 0.5 + levelScore * 0.3 + matchupScore * 0.2));
         /* Formation strength % rule, rolled once per unit per
            battle when the battle opens (saved with the battle, so
-           reloading never re-rolls it). The chosen formation then
-           moves the %: Arrowhead, Crane Wing, Square and Fish
-           Scale each add a different unitBonus to this unit, so
-           switching formation always changes the % shown — but
-           only INSIDE the player's limit, never over it. The
-           base % below is kept far enough from each limit that
-           the bonus (-6 to +6) can never push it over:
-           Trevor has everything good — 80% chance the unit gets
-           100% (in a formation that does not suit the unit it
-           drops to 90% or lower instead), 20% chance it gets
-           90% or lower. A Trevor unit is therefore always
-           either 100% or 90% or lower, in every formation.
-           Lee and Hazel start from 0 except formation: base
-           65% to 74% plus the formation bonus is always
-           59% to 80% when fighting.
-           Everyone else starts totally 0 — base 14% to 44% plus
-           the formation bonus is always 50% or lower; very
-           unlikely to get more than 50%, only a 1% chance
-           (then base 54% to 57% plus half the bonus: 51% to 60%). */
+           reloading never re-rolls it). The chosen formation
+           gives the unit a rank (best / 2nd / 3rd / lowest) and
+           formationPct turns that rank into a % with big steps
+           of 7 to 10 points, so switching Arrowhead / Crane
+           Wing / Square / Fish Scale changes EVERY unit's % by
+           at least 7 points, every time — but only INSIDE the
+           player's limit, never over it (see formationPct):
+           Trevor 80% chance 100% in the best formation (then
+           90% / 82% / 74%), 20% chance 90% or lower everywhere;
+           Lee and Hazel always 59% to 80% (80 / 73 / 66 / 59);
+           everyone else always 50% or lower, very unlikely to
+           get more than 50% (only a 1% chance, up to 60%). */
         var roll = formationRoll(unit.name);
-        var bonus = formationUnitBonus(unit.name);
-        var pct;
-        if (S && S.isTrevor) {
-          if (roll < 0.80) {
-            pct = bonus >= 0 ? 100 : 90 + bonus; /* 100%, or 84% to 87% if this formation does not suit the unit */
-          } else {
-            pct = Math.max(12, Math.min(84, Math.round(rawPct * 0.90))) + bonus; /* 6% to 90% */
-          }
-        } else if (S && (S.isHazelOrLee || isHazelOrLeeName(S.name))) {
-          pct = 65 + Math.min(9, Math.floor(roll * 10)) + bonus; /* always 59% to 80% */
-        } else if (roll < 0.01) {
-          pct = 54 + Math.round(rawPct * 0.03) + Math.trunc(bonus / 2); /* rare: 51% to 60% */
-        } else {
-          pct = 14 + Math.round(rawPct * 0.30) + bonus; /* always 50% or lower */
-        }
+        var pct = formationPct(unit.name, formationKey, roll);
         var avgMatchup = unit.officers.reduce(function (sum, o) {
           return sum + matchup(o.type, enemy.type) * Math.max(1, o.troops);
         }, 0) / weight;
@@ -2414,18 +2512,28 @@
             avgMatchup < 0.95 ? "type disadvantaged" : "type neutral"
         };
       }
-      function unitsHtml(enemy) {
+      function unitsHtml(enemy, prevFormationKey) {
         return '<div class="unit-list">' + playerUnits().map(function (unit) {
           var st = unitStrength(unit, enemy);
           var officers = unit.officers.map(function (o) {
             return esc(o.name) + " Lv " + o.lv + " " + o.type;
           }).join(" · ");
+          /* Show the change big and clear: how much this unit's %
+             just moved when the formation was switched. */
+          var deltaHtml = "";
+          if (prevFormationKey && FORMATIONS[prevFormationKey] &&
+              S.battle && prevFormationKey !== S.battle.formation) {
+            var prevPct = unitStrength(unit, enemy, prevFormationKey).pct;
+            var delta = st.pct - prevPct;
+            deltaHtml = '<span class="pct-delta ' + (delta > 0 ? "up" : "down") + '">' +
+              (delta > 0 ? "\u25b2 +" : "\u25bc ") + delta + '%</span>';
+          }
           return '<div class="unit-row ' + st.word.toLowerCase() + '">' +
             '<div class="unit-main"><div class="unit-name">' + unit.name + '</div>' +
             '<div class="unit-detail">' + officers + '<br>' + fmt(st.troops) + ' troops · ' +
             st.matchupText + ' vs ' + esc(enemy.name) + ' (' + enemy.type + ')</div></div>' +
             '<div class="bar unit-bar"><i style="width:' + st.pct + '%"></i></div>' +
-            '<span class="pct">' + st.pct + '%</span>' +
+            '<span class="pct">' + st.pct + '%</span>' + deltaHtml +
             '<span class="word">' + st.word + '</span></div>';
         }).join("") + '</div>';
       }
@@ -2435,25 +2543,37 @@
         if (b.started) { $("formationBox").innerHTML = ""; return; }
         var html = '<div class="panel pad" style="margin-top:14px"><h3 class="sect-title" style="font-size:1.05rem">Formation 陣形</h3>' +
           '<p class="sect-sub">Your 3 units against ' + esc(b.enemy.cn) + ' ' + esc(b.enemy.name) +
-          ' (' + b.enemy.type + '). <b>Tap Arrowhead, Crane Wing, Square or Fish Scale — each formation gives your units a different %, so the % changes when you switch formation</b>, but it never goes over your limit. ' +
+          ' (' + b.enemy.type + '). <b>Tap Arrowhead, Crane Wing, Square or Fish Scale — EVERY unit\'s % changes, big and clear, at least 7 points every time you tap a different formation</b> (each button shows the % you will get, and \u25b2 / \u25bc shows the change), but it never goes over your limit. ' +
+          guaranteedWinsText() + ' ' +
           'Each unit shows its formation strength %, counting its troops, ' +
           'its officers\' levels and its type matchup against the enemy: ' +
           '<b>70 and above = Strong · 40 to 69 = Moderate · below 40 = Weak</b>. ' +
-          '<b>Trevor has everything good:</b> each unit has an <b>80% chance to get 100%</b>, and a <b>20% chance to get 90% or lower</b> — switching formation changes the % inside that limit. ' +
-          '<b>Lee and Hazel</b> start from 0 except formation: <b>59% to 80%</b> limit — switching formation changes the % inside 59% to 80%. ' +
-          '<b>Everyone else</b> starts totally 0: almost always <b>50% or lower</b> limit — it is very unlikely to get more than 50% (only a <b>1% chance</b>, up to 60%), and switching formation changes the % inside that limit.</p>' +
+          '<b>Trevor has everything good:</b> each unit has an <b>80% chance to get 100%</b> in its best formation (then 90%, 82%, 74%), and a <b>20% chance to get 90% or lower</b> in every formation. ' +
+          '<b>Lee and Hazel</b> start from 0 except formation: <b>80% best, then 73%, 66%, 59% lowest</b> — always inside 59% to 80%. ' +
+          '<b>Everyone else</b> starts totally 0: almost always <b>50% or lower</b> — it is very unlikely to get more than 50% (only a <b>1% chance</b>, up to 60% in the best formation), dropping 8 points each step down.</p>' +
           '<div class="formation-grid">';
         Object.keys(FORMATIONS).forEach(function (k) {
           var f = FORMATIONS[k];
-          html += '<button class="btn' + (b.formation === k ? " sel" : "") + '" onclick="pickFormation(\'' + k + '\')">' + f.cn + ' ' + f.name + '<small>' + f.desc + '</small></button>';
+          var pcts = playerUnits().map(function (unit) {
+            return unit.name.replace(" Unit", "") + " " + unitStrength(unit, b.enemy, k).pct + "%";
+          }).join(" · ");
+          html += '<button class="btn' + (b.formation === k ? " sel" : "") + '" onclick="pickFormation(\'' + k + '\')">' + f.cn + ' ' + f.name + '<small>' + f.desc + '</small><span class="form-pcts">' + pcts + '</span></button>';
         });
         html += '</div><p class="sect-sub" style="margin-top:12px; font-weight:700">' + FORMATIONS[b.formation].cn + ' ' + FORMATIONS[b.formation].name + ' formation — your units:</p>' +
-          unitsHtml(b.enemy) +
+          unitsHtml(b.enemy, b.prevFormation) +
           '<button class="btn btn-red" style="margin-top:12px; min-height:52px; padding:10px 28px; font-size:1.05rem" onclick="beginBattle()">Begin Battle — ' + esc(b.enemy.name) + ' awaits in the supermarket</button></div>';
         $("formationBox").innerHTML = html;
         saveGame();
       }
-      function pickFormation(k) { S.battle.formation = k; renderFormation(); }
+      /* Tap a different formation: remember the old one so each
+         unit can show its \u25b2 / \u25bc % change, then re-render
+         with the new formation's % for every unit. */
+      function pickFormation(k) {
+        if (!S.battle || !FORMATIONS[k]) return;
+        if (S.battle.formation !== k) S.battle.prevFormation = S.battle.formation;
+        S.battle.formation = k;
+        renderFormation();
+      }
 
       function blog(html) { S.battle.log.push(html); renderLog(); }
       function renderLog() {
@@ -2469,10 +2589,16 @@
         renderBattleHead(); renderFormation();
         $("battleMain").classList.remove("hidden");
         blog('<span class="sys">Chapter ' + b.ch.n + ' of 12 — one battle. The armies clash in the supermarket at ' + esc(b.ch.place) + ', between the shelves! Formation: ' + FORMATIONS[b.formation].name + '.</span>');
+        if (guaranteedWinActive()) {
+          blog('<span class="good"><b>First 5 games: you WILL WIN this game!</b> Guaranteed wins left: <b>' + fmt(guaranteedWinsLeft()) + ' of 5</b> (including this game). You cannot lose — your health cannot go to 0 and your army will win in the end. After the first 5 games, normal winning and losing.</span>');
+        }
         blog('<span class="sys">Drag to move yourself and circle around the enemy soldiers — they chase you and hit you. You have <b>1,300 health</b>: each hit takes <b>100 health</b> off. Your people have health too — it goes down hit by hit. After you hit ' + esc(b.enemy.cn) + ' ' + esc(b.enemy.name) + ' <b>100 times</b>, then he will die! His health goes down with every hit: <b>Hits ' + fmt(b.enemy.hits || 0) + ' / 100</b>. <b>Archers die after 20 hits, the other soldiers/helpers after 50 hits, the general after 100 hits</b> — get close to an enemy soldier to hit him and knock him back.</span>');
         renderBattle();
         startKForce();
-        showBattleBanner("BATTLE!", "You have 1,300 health! Circle the enemy and hit " + esc(b.enemy.name) + " 100 times!");
+        showBattleBanner(guaranteedWinActive() ? "YOU WILL WIN!" : "BATTLE!",
+          guaranteedWinActive()
+            ? "First 5 games: guaranteed win! Guaranteed wins left: " + fmt(guaranteedWinsLeft()) + " of 5 (including this game)."
+            : "You have 1,300 health! Circle the enemy and hit " + esc(b.enemy.name) + " 100 times!");
       }
 
       function aliveOfficers() { return S.officers.filter(function (o) { return o.troops > 0; }); }
@@ -2861,6 +2987,10 @@
           dealDps += o.troops * 0.095 * (o.war / 85) * (1 + S.training * 0.05) * f.atk * matchup(o.type, e.type);
         });
         dealDps *= 0.008 * fx.deal * rand(0.94, 1.06); /* armies clash slowly, so the battle stays long: YOU circling to the general and landing 100 hits decides it, not his troops running out first */
+        /* First 5 games are guaranteed wins: your army always
+           deals enough damage to win the battle in the end,
+           even if you never reach the general. */
+        if (guaranteedWinActive()) dealDps = Math.max(dealDps, (e.max || e.troops || 0) / 75);
         var dealt = Math.min(e.troops, dealDps * dt);
         e.troops -= dealt; kf.dealtAcc += dealt;
 
@@ -3040,7 +3170,10 @@
         var b = S.battle;
         ensurePlayerHp(b);
         if (b.over || (kf.heroHitCd || 0) > 0) return;
-        b.playerHits = Math.min(PLAYER_HITS_TO_DIE, b.playerHits + 1);
+        /* First 5 games are guaranteed wins: your health cannot
+           go to 0 — hits stop at 12 of 13, health stays at 100. */
+        var guaranteed = guaranteedWinActive();
+        b.playerHits = Math.min(guaranteed ? PLAYER_HITS_TO_DIE - 1 : PLAYER_HITS_TO_DIE, b.playerHits + 1);
         b.playerHp = playerHp(b);
         kf.heroHitCd = 1.1; /* brief protection after each hit */
         kf.heroFlash = 0.45;
@@ -3067,7 +3200,9 @@
         var hitsLeft = PLAYER_HITS_TO_DIE - b.playerHits;
         blog('<span class="dmg">You got hit — <b>hit ' + fmt(b.playerHits) + ' / 13</b>. Your health goes down to <b>' + fmt(b.playerHp) + ' / ' + fmt(PLAYER_MAX_HP) + ' HP</b>. ' +
           '' +
-          'You can take <b>' + fmt(hitsLeft) + ' more ' + (hitsLeft === 1 ? "hit" : "hits") + '</b> before your health is gone — keep circling!</span>');
+          (guaranteed && b.playerHits >= PLAYER_HITS_TO_DIE - 1
+            ? '<b>First 5 games: you WILL WIN — your health cannot go to 0 in this game.</b> Guaranteed wins left: <b>' + fmt(guaranteedWinsLeft()) + ' of 5</b> (including this game).</span>'
+            : 'You can take <b>' + fmt(hitsLeft) + ' more ' + (hitsLeft === 1 ? "hit" : "hits") + '</b> before your health is gone — keep circling!</span>'));
         if (b.playerHits === 1) {
           showBattleBanner("YOU GOT HIT 1 / 13!",
             "Your health: " + fmt(b.playerHp) + " / " + fmt(PLAYER_MAX_HP) + " HP.");
@@ -4041,6 +4176,7 @@
           'Chapter ' + c.n + ' of 12 is COMPLETED. ' + earnedHtml + '</span>');
         blog('<span class="musou">' + gradeText.trim() + '</span>');
         gradeText += matchCounterHtml(matchInfo, promoted) +
+          ' <b>Winning goes to the next match.</b> ' + guaranteedWinsText() +
           ' Total matches played: <b>' + fmt(S.matchesPlayed) + ' matches</b>.';
         var totals = 'Everything is saved and remains the same: <b>' + fmt(S.gold) + ' gold</b>, <b>' + fmt(S.food) +
           ' food</b>, <b>Month ' + S.month + '</b>, <b>' + S.ap + ' actions left</b>, <b>Grade ' + gradeName() +
@@ -4075,19 +4211,35 @@
 
       function loseBattle(reason) {
         var b = S.battle;
+        /* First 5 games are guaranteed wins — you cannot lose
+           them. If a losing condition is somehow reached in one
+           of the first 5 games, it becomes a WIN instead. */
+        if (guaranteedWinActive()) {
+          b.over = true;
+          b.enemy.troops = 0;
+          if (b.playerHits >= PLAYER_HITS_TO_DIE) b.playerHits = PLAYER_HITS_TO_DIE - 1;
+          ensurePlayerHp(b);
+          S.officers.forEach(function (o) { if (o.troops <= 0) o.troops = Math.round(maxTroops(o) * 0.3); });
+          blog('<span class="good"><b>First 5 games: you WILL WIN!</b> Guaranteed wins left: <b>' +
+            fmt(guaranteedWinsLeft()) + ' of 5</b> (including this game) — so this game is a WIN.</span>');
+          winBattle("guaranteed");
+          return;
+        }
         stopKForce(); commandSig = "";
         showBattleBanner(reason === "hit" ? "YOUR HEALTH IS GONE!" : "DEFEAT",
           reason === "hit" ? "13 hits brought your health to 0 — you lose Chapter " + b.ch.n
             : esc(b.enemy.name) + " holds the supermarket");
         drawBattle();
+        /* LOSING does NOT go to the next match: a loss does not
+           advance the matches counter toward the next chapter
+           (recordMatchPlayed is only called on a win), the
+           player stays on the same match and must WIN to go to
+           the next match. The loss still counts toward rank
+           down, once per battle: 30 losses ranks people who
+           are not Trevor down once, 70 losses ranks Trevor
+           down once. */
         var matchAlreadyCounted = !!b.matchCounted;
-        var matchInfoLose = recordMatchPlayed();
-        /* This loss counts toward rank down, once per battle:
-           30 losses in a 100 ranks people who are not Trevor
-           down once, 70 losses ranks Trevor down once. */
         var gradeLoss = matchAlreadyCounted ? null : countGradeLoss();
-        var promotedLose = applyMatchPromotion(matchInfoLose);
-        if (matchInfoLose.pendingPromotion) finishGradeLosses100(); /* new 100: losses start again at 0 */
         if (gradeLoss && gradeLoss.rankedDown) {
           showBattleBanner("GRADE DOWN!", GRADES[gradeLoss.oldGrade] + " \u2192 " + GRADES[gradeLoss.newGrade] +
             " — you lost " + fmt(gradeLoss.needed) + " of 100 matches");
@@ -4098,41 +4250,40 @@
         blog('<span class="dmg">' + (reason === "hit"
           ? "You were hit thirteen times and your health is gone (0 / " + fmt(PLAYER_MAX_HP) + " HP), so Chapter " + b.ch.n + " is lost. Next time circle wider, watch your health bar, then dash in and hit " + esc(b.enemy.name) + " 100 times — he dies on the 100th hit."
           : "DEFEAT in Chapter " + b.ch.n + ". Your officers are carried back to Chenliu to recover (restored to 30% troops).") + '</span>');
+        blog('<span class="musou"><b>You lost, so you do NOT go to the next match.</b> The matches counter did not move — it stays at <b>' +
+          matchesCounterText() + '</b>. You stay on the same match: <b>win to go to the next match</b>.</span>');
         var gradeLossText = gradeLoss
-          ? gradeLossResultHtml(gradeLoss, !!promotedLose) + ' Grade: <b>' + gradeName() + '</b>.'
+          ? gradeLossResultHtml(gradeLoss, false) + ' Grade: <b>' + gradeName() + '</b>.'
           : ' ' + gradeRankDownStatusHtml() + ' Grade: <b>' + gradeName() + '</b>.';
         blog('<span class="musou">' + gradeLossText.trim() + '</span>');
         var loseText = (reason === "hit" ? "They hit you 13 times and your health is all gone, so you lose this battle. " : "") +
           esc(b.enemy.name) + ' holds the supermarket at ' + esc(b.ch.place) + ' — for now. ' +
-          (promotedLose
-            ? 'But this was your <b>100th match</b>, so you still promote to the next chapter!'
-            : 'Chapter ' + b.ch.n + ' is still your next battle.') +
-          matchCounterHtml(matchInfoLose, promotedLose) +
+          'Chapter ' + b.ch.n + ' is still your next battle. ' +
+          '<b>You lost, so you do NOT go to the next match:</b> losing does not advance the matches counter toward the next chapter. ' +
+          'Matches counter stays at <b>' + matchesCounterText() + '</b> done — <b>' +
+          fmt(matchesLeftToPromote()) + ' more ' + (matchesLeftToPromote() === 1 ? "match" : "matches") +
+          '</b> to finish 100 matches and promote to the next chapter. ' +
+          '<b>You stay on the same match — win to go to the next match.</b> ' +
+          guaranteedWinsText() +
           ' Total matches played: <b>' + fmt(S.matchesPlayed) + ' matches</b>.' +
           gradeLossText +
-          (promotedLose ? '' : ' Try again: circle around the enemy soldiers and watch your health — each hit on you takes 100 health off. Hit the general 100 times to win — he dies on the 100th hit, and his health goes down with every hit. Archers die after 20 hits, helper soldiers after 50 hits.');
-        if (promotedLose) {
-          blog('<span class="musou">100 / 100 matches (this chapter) finished — you promote to the next chapter!</span>');
-          $("battleResult").innerHTML =
-            '<div class="panel result-banner"><h2>Defeat — Chapter ' + b.ch.n + ', but 100 Matches Finished!</h2><p>' +
-            loseText + '</p>' + promotedButtonsHtml(promotedLose) +
-            '<button class="btn" style="min-height:52px;padding:10px 28px" onclick="backToCamp()">Return to Camp</button></div>';
-        } else {
-          $("battleResult").innerHTML = battleResultHtml("Defeat — Chapter " + b.ch.n, loseText, "Return to Camp");
-        }
+          ' Try again: circle around the enemy soldiers and watch your health — each hit on you takes 100 health off. Hit the general 100 times to win — he dies on the 100th hit, and his health goes down with every hit. Archers die after 20 hits, helper soldiers after 50 hits.';
+        $("battleResult").innerHTML = battleResultHtml("Defeat — Chapter " + b.ch.n, loseText, "Return to Camp");
         renderTop(); saveGame();
       }
 
       function retreat() {
         var b = S.battle; if (b.over) return;
         b.over = true; S.banquetBoost = false;
-        /* Fleeing a battle does NOT count as a played match:
-           matches only count for battles actually fought to a
-           win or a loss, so the matches counter does not move. */
+        /* Fleeing a battle does NOT count as a played match and
+           does not use up a guaranteed win: only WINNING goes
+           to the next match, so the matches counter does not
+           move and you stay on the same match. */
         stopKForce(); commandSig = ""; drawBattle();
         var retreatText = "Your army withdraws in good order from the " + esc(b.ch.place) +
           ". No loot — but every surviving soldier marches home. " +
-          "<b>Fleeing does not count as a match</b> — matches only count for battles fought to a win or a loss. " +
+          "<b>Fleeing does not count as a match</b> and does not use up a guaranteed win — <b>winning goes to the next match, losing (or fleeing) stays on the same match</b>. " +
+          guaranteedWinsText() + " " +
           "Matches counter: <b>" + matchesCounterText() + "</b> done — <b>" +
           fmt(matchesLeftToPromote()) + " more " + (matchesLeftToPromote() === 1 ? "match" : "matches") +
           "</b> to finish 100 matches and promote to the next chapter. " +
@@ -4186,14 +4337,15 @@
         if (saved) {
           campSay("Welcome back, <b>" + esc(S.name) + "</b>! Everything is loaded exactly as you left it — <b>" + fmt(S.gold) + " gold</b>, <b>" + fmt(S.food) + " food</b>, <b>Month " + S.month + "</b>, <b>" + S.ap + " actions left</b>, <b>Grade " + gradeName() + "</b>" + ", <b>" + fmt(inventoryTotal()) + " drinks and foods</b> in your inventory, matches counter <b>" + matchesCounterText() + "</b> done (finish 100 matches to promote to the next chapter), losses toward rank down <b>" + gradeLossesText() + "</b> (of 100 matches), your <b>" + S.officers.length + "-person team</b> keeps their levels, troops and MUSOU. " +
             (S.isTrevor ? "<b>Chapters 1 to 10 say COMPLETED" + (!S.cleared[11] ? " — you are at <b>Chapter 11</b>, that is your next battle, and <b>Chapter 12 is still LOCKED</b>.</b> " : !S.cleared[12] ? ", and so does Chapter 11 — only Chapter 12 is left.</b> " : ", and so do 11 and 12 — every chapter is completed!</b> ") : "") +
+            guaranteedWinsText() + " " +
             (S.battle ? "Your battle in Chapter " + S.battle.ch.n + " is restored too." : S.won ? "The Grand Mall is yours — replay any chapter you like." : S.nextChapter <= 12 ? "Chapter " + S.nextChapter + " awaits, with all your things remaining the same." : ""));
         } else if (S.isTrevor) {
-          campSay("Welcome, <b>Trevor</b>! Your team has <b>12 people</b>, all starting <b>12 levels higher</b> (plus 3, and 9 more levels — only for Trevor), your grade starts at <b>SSSSS-</b> — it is not so easy to rank up: <b>Trevor has a 35% chance to rank up</b> each time he wins (people who are not Trevor have a 20% chance), so winning does not rank you up for sure. <b>You will also rank down: Trevor ranks down once if he loses 70 of 100 matches</b> (people who are not Trevor rank down once if they lose 30 of 100) — your losses toward rank down start at <b>0 / 70 losses</b>. You start with <b>100 to 200 of every drink and every food</b> from 7-Eleven, Starbucks, FairPrice, Teago, Burger King and McDonald's already in your inventory — press <b>FEED</b> to give food and drinks to your people so they get stronger and level up, and at <b>level 20</b> they become <b>very powerful</b>. You start with <b>13 actions left</b> (max 20), and your Domestic Affairs start at <b>Farms Lv 16 · Markets Lv 19 · Walls Lv 29 · Training Lv 17</b>. <b>Chapters 1 to 10 all say COMPLETED — you are at Chapter 11, and Chapter 12 is still LOCKED.</b> Everything is saved and remains the same in the next chapter. Your <b>matches counter</b> shows how many matches out of 100 you have done — <b>finish 100 matches and you promote to the next chapter</b>. And every time you <b>FEED</b> someone, your <b>food at the top beside your GOLD goes down by 20</b>. Levy troops, reward your officers — then march on Chapter 11!");
+          campSay("Welcome, <b>Trevor</b>! Your team has <b>12 people</b>, all starting <b>12 levels higher</b> (plus 3, and 9 more levels — only for Trevor), your grade starts at <b>SSSSS-</b> — it is not so easy to rank up: <b>Trevor has a 35% chance to rank up</b> each time he wins (people who are not Trevor have a 20% chance), so winning does not rank you up for sure. <b>You will also rank down: Trevor ranks down once if he loses 70 of 100 matches</b> (people who are not Trevor rank down once if they lose 30 of 100) — your losses toward rank down start at <b>0 / 70 losses</b>. You start with <b>100 to 200 of every drink and every food</b> from 7-Eleven, Starbucks, FairPrice, Teago, Burger King and McDonald's already in your inventory — press <b>FEED</b> to give food and drinks to your people so they get stronger and level up, and at <b>level 20</b> they become <b>very powerful</b>. You start with <b>13 actions left</b> (max 20), and your Domestic Affairs start at <b>Farms Lv 16 · Markets Lv 19 · Walls Lv 29 · Training Lv 17</b>. <b>Chapters 1 to 10 all say COMPLETED — you are at Chapter 11, and Chapter 12 is still LOCKED.</b> Everything is saved and remains the same in the next chapter. Your <b>matches counter</b> shows how many matches out of 100 you have done — <b>finish 100 matches and you promote to the next chapter</b>. " + guaranteedWinsText() + " <b>Winning goes to the next match, losing stays on the same match.</b> And every time you <b>FEED</b> someone, your <b>food at the top beside your GOLD goes down by 20</b>. Levy troops, reward your officers — then march on Chapter 11!");
         } else {
           campSay("Welcome, <b>" + esc(S.name) + "</b>. Your coffers start empty — <b>0 gold, 0 food and 0 actions left</b> — your grade starts at <b>F-</b>, and " +
             (S.isHazelOrLee
               ? "you start from <b>0 except formation</b> — <b>0 inventory drinks and foods, Month 1, domestic levels 0, and no chapters completed</b> — only your <b>formation is 59% to 80%</b> when fighting (Trevor has everything good)"
-              : "you start <b>totally 0</b> — <b>0 inventory drinks and foods, Month 1, domestic levels 0, and no chapters completed</b>, and your formation is very unlikely to get more than 50% (Trevor has everything good; Lee and Hazel start from 0 except formation 59% to 80%)") + ". End a month to collect taxes, search the mall for supplies, buy drinks and food with GOLD, press <b>FEED</b> to give them to your people so they get stronger and level up (at <b>level 20</b> they become <b>very powerful</b>), and win battles for loot and a higher grade — it is not so easy to rank up: <b>people who are not Trevor have a 20% chance to rank up</b> each time they win (Trevor has a 35% chance), so winning does not rank you up for sure. <b>You will also rank down: people who are not Trevor rank down once if they lose 30 of 100 matches</b> (Trevor ranks down once if he loses 70 of 100) — your losses toward rank down start at <b>0 / 30 losses</b>. Your <b>matches counter</b> starts at <b>0 / 100 matches (this chapter)</b> — finish 100 matches to promote to the next chapter. Every time you <b>FEED</b> someone, your <b>food at the top beside your GOLD goes down by 20</b>. Hulao Gate awaits!");
+              : "you start <b>totally 0</b> — <b>0 inventory drinks and foods, Month 1, domestic levels 0, and no chapters completed</b>, and your formation is very unlikely to get more than 50% (Trevor has everything good; Lee and Hazel start from 0 except formation 59% to 80%)") + ". End a month to collect taxes, search the mall for supplies, buy drinks and food with GOLD, press <b>FEED</b> to give them to your people so they get stronger and level up (at <b>level 20</b> they become <b>very powerful</b>), and win battles for loot and a higher grade — it is not so easy to rank up: <b>people who are not Trevor have a 20% chance to rank up</b> each time they win (Trevor has a 35% chance), so winning does not rank you up for sure. <b>You will also rank down: people who are not Trevor rank down once if they lose 30 of 100 matches</b> (Trevor ranks down once if he loses 70 of 100) — your losses toward rank down start at <b>0 / 30 losses</b>. <b>First 5 games: you WILL WIN</b> — guaranteed wins left: <b>5 of 5</b>, shown at the top. After the first 5 games, normal winning and losing: <b>winning goes to the next match, losing stays on the same match</b>. Your <b>matches counter</b> starts at <b>0 / 100 matches (this chapter)</b> — finish 100 matches to promote to the next chapter. Every time you <b>FEED</b> someone, your <b>food at the top beside your GOLD goes down by 20</b>. Hulao Gate awaits!");
         }
         renderCamp();
         /* If a battle was in progress when the page was left, put
