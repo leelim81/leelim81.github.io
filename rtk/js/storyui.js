@@ -139,8 +139,7 @@ export async function teaserCard(app, sc, next) {
   await tapToGo(n, 1600);
 }
 
-// The same action is always available from the map and Council. The city pin is an extra
-// shortcut, so panning off the city or opening its sheet cannot hide an invitation.
+// The map, city pin and Council offer the same action while an invitation is pending.
 const lanternArt = `<svg aria-hidden="true" class="night-light" viewBox="0 0 32 36" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round">
   <path d="M16 2v3M10 6h12M10 26h12M16 27v6m-2-4v3m4-3v3"/>
   <rect x="4" y="8" width="24" height="16" rx="8" fill="currentColor" fill-opacity=".16"/>
@@ -155,23 +154,23 @@ export function showLantern(app) {
   const rail = app.hud?.querySelector('.mh-right');
   if (!rail) return;
   let b = rail.querySelector('.night-action');
+  if (!L) {
+    b?.remove();
+    return;
+  }
   if (!b) {
-    b = el('button', 'ic cap night-action', lanternArt + '<small>Night Talk</small>');
+    b = el('button', 'ic cap night-action lit', lanternArt + '<small>Night Talk</small>');
     b.dataset.a = 'night';
     b.addEventListener('click', open);
     rail.querySelector('.aff').after(b);
   }
-  b.classList.toggle('lit', !!L);
-  b.title = L ? `Night Talk ready in ${CITY[L.city]?.name || L.city}` : 'Night Talk';
+  b.title = `Night Talk ready in ${CITY[L.city]?.name || L.city}`;
   b.setAttribute('aria-label', b.title);
 }
 
 export function visitLantern(app) {
-  if (app.running || app.mode !== 'map') return;
-  app.queue(() => game.s.lantern ? openLantern(app) : app.ask(nightTitle,
-    `<div class="night-card">${lanternArt}<b>No invitation yet</b>
-    <p>${esc(app.events.talkHint())}</p></div>`,
-    [{ label: 'Close', v: false, cls: 'primary' }]));
+  if (app.running || app.mode !== 'map' || !game.s?.lantern) return;
+  app.queue(() => openLantern(app));
 }
 
 // Run inside the weekly presentation queue. The campaign clock stays still until the

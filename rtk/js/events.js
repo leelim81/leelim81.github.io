@@ -159,39 +159,17 @@ export class EventSystem {
     return !!talkPlace(t);
   }
 
-  // Read-only. The map can explain how to meet a pair without firing an event or revealing later scenes.
-  *talkCandidates(ctx = {}) {
-    const s = game.s;
-    for (const ev of this.list) {
-      const t = ev.trigger === 'week' && !s.fired[ev.id] && ev.actions.find((a) => a.do === 'nighttalk');
-      if (!t || !this.check(ev.when || {}, ctx)) continue;
-      if (!t.pair.every(id => s.gens[id]?.status === 'active' && s.gens[id].faction === s.player)) continue;
-      yield { id: ev.id, names: t.pair.map(nameOf).join(' and '), city: talkPlace(t) };
-    }
-  }
-
-  talkHint() {
-    const s = game.s, pairs = [...this.talkCandidates()];
-    const together = pairs.find(t => t.city);
-    if (together) {
-      const earliest = Math.max(s.week + 1, (s.talkWeek ?? -99) + TALK_GAP);
-      return `Keep ${together.names} in ${CITY[together.city]?.name || together.city}. Their invitation can arrive at the start of a quiet week from Week ${earliest} onward.`;
-    }
-    if (pairs.length) return `Bring ${pairs[0].names} to the same city. Let both rest there until a quiet week begins.`;
-    if (s.scenario === 'wei_01_hulao' && !s.flags.wine && !s.flags.lubu_beaten)
-      return 'Defeat Hua Xiong at Sishui Gate. Then rest Cao Cao and Xiahou Dun in the same city until a quiet week begins, before you defeat Lü Bu.';
-    if (!this.list.some(ev => !s.fired[ev.id] && ev.actions.some(a => a.do === 'nighttalk')))
-      return 'There are no more Night Talks in this chapter.';
-    return 'Follow the chapter objectives. When a pair has a story to share, rest both officers in the same city until a quiet week begins.';
-  }
-
+  // Give a location hint once per talk without directing players to an unlit lantern.
   hintTalk(pre, ctx) {
     const s = game.s;
     if (s.lantern || s.week - (s.talkWeek ?? -99) < TALK_GAP) return;
-    for (const { id, names, city } of this.talkCandidates(ctx)) {
-      if (city || s.talkHint?.[id]) continue;
-      (s.talkHint ||= {})[id] = s.week;
-      pre.push({ do: 'toast', text: `<b>夜話 Night Talk</b> · Rest ${names} in the same city. Tap Night Talk for details.` });
+    for (const ev of this.list) {
+      if (ev.trigger !== 'week' || s.fired[ev.id] || s.talkHint?.[ev.id]) continue;
+      const t = ev.actions.find(a => a.do === 'nighttalk');
+      if (!t || !this.check(ev.when || {}, ctx) || talkPlace(t)) continue;
+      if (!t.pair.every(id => s.gens[id]?.status === 'active' && s.gens[id].faction === s.player)) continue;
+      (s.talkHint ||= {})[ev.id] = s.week;
+      pre.push({ do: 'toast', text: `<b>夜話 Night Talk</b> · Rest ${t.pair.map(nameOf).join(' and ')} in the same city until a quiet week begins.` });
       return;
     }
   }

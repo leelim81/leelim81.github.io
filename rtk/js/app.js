@@ -608,7 +608,7 @@ export class App {
     const m = this.modal(`<h2><span class="zh">軍議</span>Council</h2>
       <div class="row" style="flex-direction:column;align-items:stretch">
         <button class="btn" data-a="roster">Officers</button>
-        <button class="btn" data-a="night">Night Talk${game.s.lantern ? ' · Ready' : ''}</button>
+        ${game.s.lantern ? '<button class="btn" data-a="night">Night Talk · Ready</button>' : ''}
         <button class="btn" data-a="save">Save Game</button>
         <button class="btn" data-a="obj">Objectives</button>
         <button class="btn" data-a="set">Settings</button>
