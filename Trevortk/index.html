@@ -512,6 +512,33 @@
       .myfood-row .nm small { display:block; color:var(--ink-dim); font-weight:600; }
       .myfood-row .ct { font-weight:900; color:var(--jade); white-space:nowrap; }
       .myfood-row .btn { min-height:44px; padding:6px 10px; }
+      /* Giving food must work in ONE tap on a phone: big GIVE
+         buttons, officers two-across (not 12 stacked full-width
+         before any food appears), food two-across in FEED. */
+      .myfood-row .btn { min-height: 48px; min-width: 78px; font-size: 1rem; }
+      .shop-actions .btn { min-height: 48px; }
+      @media (max-width: 560px) {
+        .feed-pick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .feed-pick .btn { padding: 8px; font-size: 0.92rem; min-height: 48px; }
+        .feed-items { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .feed-items .shop-item { padding: 10px; }
+        .feed-items .shop-actions .btn { flex: 1 1 100%; padding: 10px 6px; font-size: 0.95rem; }
+        .feed-shops .btn { flex: 1 1 30%; min-height: 48px; padding: 8px 4px; }
+      }
+      /* Short confirmation that stays on screen wherever the
+         player tapped GIVE, so the -1 / -20 is seen at once.
+         It never blocks a tap. */
+      #foodToast {
+        position: fixed; left: 12px; right: 12px; z-index: 998;
+        bottom: calc(12px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        max-width: 640px; margin: 0 auto; padding: 12px 16px;
+        border-radius: 12px; border: 2px solid var(--gold-bright);
+        background: rgba(24, 12, 6, 0.94); color: #ffe9a8;
+        font-weight: 700; line-height: 1.45; font-size: 0.98rem;
+        box-shadow: 0 8px 26px rgba(0,0,0,0.5);
+        opacity: 0; pointer-events: none; transition: opacity 0.18s ease;
+      }
+      #foodToast.show { opacity: 1; }
       footer.note { text-align: center; color: var(--ink-dim); font-size: 0.82rem; padding: 0 16px 26px; line-height: 1.6; }
     </style>
   </head>
@@ -519,6 +546,7 @@
     <!-- The big X: always on screen, top-right, on every screen.
          Tap X to go to the front page. Everything is saved first. -->
     <button id="closeCross" type="button" aria-label="X — go to the front page" title="X — go to the front page">X</button>
+    <div id="foodToast" role="status" aria-live="polite"></div>
     <!-- ============ START SCREEN ============ -->
     <div id="startScreen">
       <div class="hero">
@@ -540,7 +568,7 @@
           <b>Everything is saved:</b> your gold, food, month, actions left, grade, losses toward rank down, matches counter, officers, levels, troops, MUSOU, buildings and cleared chapters. Open the game again and you go straight back into your saved campaign, exactly where you left off — and when you go to the next chapter, all your things remain the same.
         </div>
         <div class="howto">
-          <b>How to play:</b> each month you have actions to spend — build farms and markets, levy troops, train, reward your officers, hold banquets. Then march on the next chapter. <b>The fighting is RTK FORCE, in the supermarket:</b> aisles, shelves, shopping carts and checkout counters. <b>You move yourself</b> — drag on the battlefield (or use WASD / arrow keys) to <b>circle around the enemy soldiers</b>, who chase you and try to hit you. <b>You have health — 1,300 HP — and each enemy hit takes 100 HP off. Your people have health too: their health goes down hit by hit. After you hit the enemy general 200 times, then he will die. Circle around his soldiers, reach him, and hit him 200 times: his health goes down with every hit, and on the 200th hit he dies and you win. <b>Hit counts to die: archers 50 hits, the other soldiers/helpers around him 100 hits, the general 200 hits</b> — get close to an enemy soldier and you hit him, knocking him back.</b> Your army also fights in real time — Advance, Hold, Pull Back, and <b>MUSOU</b> (M-U-S-O-U) when the gauge glows gold — <b>MUSOU only works once every 30 seconds</b>, then you must wait 30 seconds before using it again. Spears pierce cavalry, cavalry tramples archers, archers feather spears — pick your formation wisely. <b>Trevor has all the good stuff.</b> Hit counts: <b>archers 50 hits to die, helpers/others 100 hits, general 200 hits</b>. <b>Formation strength:</b> <b>tap Arrowhead, Crane Wing, Square or Fish Scale and EVERY unit's % changes, big and clear — at least 7 points every time you tap a different formation</b> (watch the ▲ / ▼ change beside each %). Each unit has a BEST formation with its highest %, then 2nd, 3rd and lowest. Trevor has everything good — each unit has an <b>80% chance to get 100%</b> in its best formation (the other formations are 90%, 82% and 74%) and a <b>20% chance to get 90% or lower</b> in every formation. <b>Lee and Hazel: formation is 59% to 80%</b> when fighting (80% best, then 73%, 66%, 59% lowest). Everyone else is very unlikely to get more than 50% formation (only a 1% chance, up to 60% in the best formation). Switching formation never goes over your limit. <b>Starting amounts: only the exact name Trevor gets all the good stuff — Trevor, TREVOR or trevor, any capitals, but the name must be exactly Trevor.</b> <b>Every other name</b> does <b>NOT</b> get Trevor's good stuff — not Trevo, not any other name — <b>every other name starts from 0 everything</b>. Trevor has everything — including <b>100 to 200 of every drink and every food</b> in inventory. <b>Lee and Hazel start from 0 except formation: 0 gold, 0 food, 0 inventory drinks and foods, 0 actions, Month 1, grade F-, domestic levels 0, and no chapters completed — only their formation is 59% to 80%. Everyone else starts totally 0.</b> Buy drinks and food in the mall shops with GOLD, then press <b>FEED</b> and give them to your people to eat — feeding uses up the food (that item count goes down by 1 each time, and <b>your food at the top beside your GOLD also goes down by 20 every time you feed someone</b> — food goes down, not money, your gold stays the same — and you can't feed at 0), they get a small boost and better at fighting, stronger and more level, at <b>level 20</b> they become <b>very powerful</b>, and there is only a <b>1% chance</b> a feed makes them <b>100%</b> full power and level boost at once. You will see a <b>matches counter</b> — <b>MATCHES, M-A-T-C-H-E-S</b> — showing how many matches out of 100 you have done, like <b>23 / 100 matches (this chapter)</b>. <b>Winning goes to the next match</b> — the matches counter goes up by 1. <b>If you lose, you do NOT go to the next match: losing does not advance the matches counter toward the next chapter, you stay on the same match and win to go to the next match.</b> Fleeing a battle does not count either. <b>When you finish 100 matches, you promote to the next chapter</b> and the counter starts again. Matches played are also shown for every officer: it takes <b>100 matches</b> to reach <b>100%</b>, and an officer who plays 100 matches becomes 100%, level 20 and very powerful. <b>When you win the fighting you earn food</b> — the food is added to your food total at the top beside GOLD, and the victory message shows how much food you earned. Win battles to climb the grades — from <b>F-</b> all the way up to <b>SSSSS+</b>. <b>It is not so easy to rank up your grade:</b> winning does not rank you up for sure. <b>People who are not Trevor have a 20% chance to rank up</b> each time they win, and <b>Trevor has a 35% chance to rank up</b> each time he wins. If the chance does not succeed, your grade stays the same — win again for another chance. <b>You will also rank down:</b> <b>people who are not Trevor rank down once if they lose 30 of 100 matches</b>, and <b>Trevor ranks down once if he loses 70 of 100 matches</b>. Your losses counting toward rank down are shown at the top, in <b>Your Grade</b>, and after every battle — like <b>5 / 30 losses</b> or, for Trevor, <b>5 / 70 losses</b>. <b>If you need to rank down and you are already at the lowest grade, F-, you still stay at F- — there is nothing below F-.</b> Fleeing does not count as a loss.
+          <b>How to play:</b> each month you have actions to spend — build farms and markets, levy troops, train, reward your officers, hold banquets. Then march on the next chapter. <b>The fighting is RTK FORCE, in the supermarket:</b> aisles, shelves, shopping carts and checkout counters. <b>You move yourself</b> — drag on the battlefield (or use WASD / arrow keys) to <b>circle around the enemy soldiers</b>, who chase you and try to hit you. <b>You have health — 1,300 HP — and each enemy hit takes 100 HP off. Your people have health too: their health goes down hit by hit. After you hit the enemy general 200 times, then he will die. Circle around his soldiers, reach him, and hit him 200 times: his health goes down with every hit, and on the 200th hit he dies and you win. <b>Hit counts to die: archers 50 hits, the other soldiers/helpers around him 100 hits, the general 200 hits</b> — get close to an enemy soldier and you hit him, knocking him back.</b> Your army also fights in real time — Advance, Hold, Pull Back, and <b>MUSOU</b> (M-U-S-O-U) when the gauge glows gold — <b>MUSOU only works once every 30 seconds</b>, then you must wait 30 seconds before using it again. Spears pierce cavalry, cavalry tramples archers, archers feather spears — pick your formation wisely. <b>Trevor has all the good stuff.</b> <b>Your army and you are much stronger, and the enemy is weaker, so a normal player can win.</b> Hit counts: <b>archers 50 hits to die, helpers/others 100 hits, general 200 hits</b>. <b>Formation strength:</b> <b>tap Arrowhead, Crane Wing, Square or Fish Scale and EVERY unit's % changes, big and clear — at least 7 points every time you tap a different formation</b> (watch the ▲ / ▼ change beside each %). Each unit has a BEST formation with its highest %, then 2nd, 3rd and lowest. Trevor has everything good — each unit has an <b>80% chance to get 100%</b> in its best formation (the other formations are 90%, 82% and 74%) and a <b>20% chance to get 90% or lower</b> in every formation. <b>Lee and Hazel: formation is 59% to 80%</b> when fighting (80% best, then 73%, 66%, 59% lowest). Everyone else is very unlikely to get more than 50% formation (only a 1% chance, up to 60% in the best formation). Switching formation never goes over your limit. <b>Starting amounts: only the exact name Trevor gets all the good stuff — Trevor, TREVOR or trevor, any capitals, but the name must be exactly Trevor.</b> <b>Every other name</b> does <b>NOT</b> get Trevor's good stuff — not Trevo, not any other name — <b>every other name starts from 0 everything</b>. Trevor has everything — including <b>100 to 200 of every drink and every food</b> in inventory. <b>Lee and Hazel start from 0 except formation: 0 gold, 0 food, 0 inventory drinks and foods, 0 actions, Month 1, grade F-, domestic levels 0, and no chapters completed — only their formation is 59% to 80%. Everyone else starts totally 0.</b> Buy drinks and food in the mall shops with GOLD, then press <b>FEED</b> and give them to your people to eat — feeding uses up the food (that item count goes down by 1 each time, and <b>your food at the top beside your GOLD also goes down by 20 every time you feed someone</b> — food goes down, not money, your gold stays the same — and you can't feed at 0), they get a small boost and better at fighting, stronger and more level, at <b>level 20</b> they become <b>very powerful</b>, and there is only a <b>1% chance</b> a feed makes them <b>100%</b> full power and level boost at once. You will see a <b>matches counter</b> — <b>MATCHES, M-A-T-C-H-E-S</b> — showing how many matches out of 100 you have done, like <b>23 / 100 matches (this chapter)</b>. <b>Winning goes to the next match</b> — the matches counter goes up by 1. <b>If you lose, you do NOT go to the next match: losing does not advance the matches counter toward the next chapter, you stay on the same match and win to go to the next match.</b> Fleeing a battle does not count either. <b>When you reach 100 matches, you promote to the next chapter</b> and the counter keeps going up — 100 / 100, then 101 / 100 — it never resets and never goes back. Matches played are also shown for every officer: it takes <b>100 matches</b> to reach <b>100%</b>, and an officer who plays 100 matches becomes 100%, level 20 and very powerful. <b>When you win the fighting you earn only a small amount of GOLD</b> — not so much gold, and no food: your food total does not go up on a win. <b>You do not get food from winning or playing — food only if you buy it in the shops with gold.</b> Trevor keeps his starting food and inventory. Win battles to climb the grades — from <b>F-</b> all the way up to <b>SSSSS+</b>. <b>It is not so easy to rank up your grade:</b> winning does not rank you up for sure. <b>People who are not Trevor have a 20% chance to rank up</b> each time they win, and <b>Trevor has a 35% chance to rank up</b> each time he wins. If the chance does not succeed, your grade stays the same — win again for another chance. <b>You will also rank down:</b> <b>people who are not Trevor rank down once if they lose 30 of 100 matches</b>, and <b>Trevor ranks down once if he loses 70 of 100 matches</b>. Your losses counting toward rank down are shown at the top, in <b>Your Grade</b>, and after every battle — like <b>5 / 30 losses</b> or, for Trevor, <b>5 / 70 losses</b>. <b>If you need to rank down and you are already at the lowest grade, F-, you still stay at F- — there is nothing below F-.</b> Fleeing does not count as a loss.
         </div>
       </div>
       <footer class="note">A fan-made tribute to Romance of the Three Kingdoms and Dragon Force. All twelve chapters are playable in this version.</footer>
@@ -583,12 +611,14 @@
 
         <div class="panel pad" style="margin-top:18px" id="shopsPanel">
           <h2 class="sect-title">🛒 BUY FOOD — Mall Shops</h2>
-          <p class="sect-sub">Tap a shop, then tap <b>BUY</b> — you pay <b>GOLD</b> and the food goes into <b>MY FOOD</b>. 7-Eleven, Starbucks, FairPrice, Teago, Burger King and McDonald's each sell <b>20 foods</b>. <b>Use 1</b> eats one yourself (top food beside gold -1). <b>GIVE</b> feeds it to an officer (top food -20).</p>
+          <p class="sect-sub">Tap a shop, then tap <b>BUY</b> — you pay <b>GOLD</b> and the food goes into <b>MY FOOD</b>. 7-Eleven, Starbucks, FairPrice, Teago, Burger King and McDonald's each sell <b>20 foods</b>. <b>Use 1</b> eats one yourself (top food beside gold -1). <b>🎁 GIVE</b> feeds that food to an officer <b>right away, in one tap</b> — that food goes down by 1 and your top food beside GOLD goes down by 20.</p>
           <p class="sect-sub" id="inventorySummary" style="font-weight:700"></p>
           <div class="food-msg" id="shopMsg" role="status"></div>
-          <div id="myFoodBox"></div>
+          <!-- Shops first, MY FOOD list after: on a phone the
+               120-food list must never bury the shop buttons. -->
           <div class="shop-row" id="shopRow" style="margin-top:12px"></div>
           <div id="shopInside"></div>
+          <div id="myFoodBox"></div>
         </div>
 
         <div class="panel pad" style="margin-top:18px" id="feedPanel">
@@ -603,14 +633,14 @@
           <div>
             <div class="panel pad">
               <h2 class="sect-title">Your Officers <span class="tag gold" id="officerCount"></span></h2>
-              <p class="sect-sub">The generals of Wei, camped at Chenliu. Press <b>FEED</b>, pick an officer, and give them food and drinks from your inventory to eat — they get better at fighting, stronger and more level. At <b>level 20</b> they become <b>very powerful</b>. <b>Every time you feed someone, your food at the top beside your GOLD goes down by 20.</b> Your matches counter shows how many matches out of 100 you have done — <b>finish 100 matches and you promote to the next chapter</b>. Matches played are shown for every officer too — it takes <b>100 matches</b> to reach <b>100%</b>. You can also Reward an officer to raise their level.</p>
+              <p class="sect-sub">The generals of Wei, camped at Chenliu. Press <b>FEED</b>, pick an officer, and give them food and drinks from your inventory to eat — they get better at fighting, stronger and more level. At <b>level 20</b> they become <b>very powerful</b>. <b>Every time you feed someone, your food at the top beside your GOLD goes down by 20.</b> Your matches counter is steady — <b>X / 100 matches (this chapter)</b>: winning moves it up by 1 only, losing does not move it, and it never resets. <b>Reach 100 matches and you promote to the next chapter</b>, then it keeps going 101 / 100, 102 / 100. Matches played are shown for every officer too — it takes <b>100 matches</b> to reach <b>100%</b>. You can also Reward an officer to raise their level.</p>
               <p class="sect-sub" id="matchesSummary" style="font-weight:700"></p>
               <div id="officerList"></div>
             </div>
 
             <div class="panel pad" style="margin-top:18px">
               <h2 class="sect-title">Domestic Affairs</h2>
-              <p class="sect-sub">Each action costs 1令 action, and actions left can never go above 20. End the month to collect taxes and farm &amp; market income, and restore your actions.</p>
+              <p class="sect-sub">Each action costs 1令 action, and actions left can never go above 20. End the month to collect taxes and farm &amp; market gold, and restore your actions. No food is given — food only if you buy it in the shops with gold.</p>
               <div class="infra" id="infraLine"></div>
               <div class="dom-grid" id="domGrid"></div>
               <button class="btn btn-gold wide" id="endMonthBtn" style="width:100%; margin-top:10px">End Month<small>Collect taxes and income · restore your actions</small></button>
@@ -629,7 +659,7 @@
 
           <div class="panel pad">
             <h2 class="sect-title">The Twelve Chapters</h2>
-            <p class="sect-sub">12 chapters, and <b>each chapter is ONE game — one battle</b> in the supermarket. Win the battle to complete the chapter and open the next one — <b>when you win the fighting you earn food</b>, added to your food at the top beside GOLD. You can also see your <b>matches counter</b>: how many matches out of 100 you have done — <b>when you finish 100 matches, you promote to the next chapter</b>. <b>Normal winning and losing from the first game: winning goes to the next match and losing stays on the same match</b> — a loss does not advance the matches counter. <b>You will also rank down:</b> people who are not Trevor rank down once if they lose <b>30 of 100</b> matches, Trevor ranks down once if he loses <b>70 of 100</b> matches. The road ends at the Mall Throne.</p>
+            <p class="sect-sub">12 chapters, and <b>each chapter is ONE game — one battle</b> in the supermarket. Win the battle to complete the chapter and open the next one — <b>when you win the fighting you earn only a small amount of GOLD, no food</b> — food only if you buy it in the shops with gold. You can also see your <b>matches counter</b>: steady <b>X / 100 matches (this chapter)</b>, up by 1 only when you win, never resetting — <b>when you reach 100 matches, you promote to the next chapter</b> and it keeps going 101 / 100. <b>Normal winning and losing from the first game: winning goes to the next match and losing stays on the same match</b> — a loss does not advance the matches counter. <b>You will also rank down:</b> people who are not Trevor rank down once if they lose <b>30 of 100</b> matches, Trevor ranks down once if he loses <b>70 of 100</b> matches. The road ends at the Mall Throne.</p>
             <p class="sect-sub" id="chapterMatchesLine" style="font-weight:700"></p>
             <div class="bar feed" style="height:12px; margin:6px 0 14px" role="img" aria-label="Matches done out of 100 (this chapter)"><i id="chapterMatchesBar" style="width:0%"></i></div>
             <div id="chapterList"></div>
@@ -677,7 +707,7 @@
               </div>
             </div>
             <div class="command-bar" id="commandBar"></div>
-            <p class="kf-hint"><b>The supermarket battle:</b> <b>drag on the battlefield</b> (or WASD / arrow keys) to move <b>you</b> — the one with the gold ring. <b>Circle around the enemy soldiers</b> between the shelves: they chase you and hit you. You have <b>1,300 health</b>: each hit takes <b>100 health</b> off (watch <b>Your health</b> at the top and the bar over your head). Your people have health too — it goes down hit by hit. Reach the <b>enemy general</b> (red ring) and <b>hit him 200 times</b> — <b>after 200 hits, then he will die</b>. His health goes down with every hit, and on the <b>200th hit</b> he dies and you win. <b>Hit counts to die: archers 50 hits · other soldiers/helpers 100 hits · general 200 hits.</b> Get close to an enemy soldier and you hit him and knock him back — watch his hit bar go down. Your army fights too — Advance, Hold, Pull Back, <b>MUSOU</b> when it glows gold — only <b>once every 30 seconds</b>. Press the big <b>❚❚ PAUSE</b> button to freeze everything suddenly — soldiers, general and timer — and <b>Resume</b> to start again.</p>
+            <p class="kf-hint"><b>The supermarket battle:</b> <b>drag on the battlefield</b> (or WASD / arrow keys) to move <b>you</b> — the one with the gold ring. <b>Circle around the enemy soldiers</b> between the shelves: they chase you and hit you. You have <b>1,300 health</b>: each hit takes <b>100 health</b> off (watch <b>Your health</b> at the top and the bar over your head). Your people have health too — it goes down hit by hit. Reach the <b>enemy general</b> (red ring) and <b>hit him 200 times</b> — <b>after 200 hits, then he will die</b>. His health goes down with every hit, and on the <b>200th hit</b> he dies and you win. <b>Hit counts to die: archers 50 hits · other soldiers/helpers 100 hits · general 200 hits.</b> Get close to an enemy soldier and you hit him and knock him back — watch his hit bar go down. Your army fights too, and it is much stronger than the enemy now — Advance, Hold, Pull Back, <b>MUSOU</b> when it glows gold — only <b>once every 30 seconds</b>. Press the big <b>❚❚ PAUSE</b> button to freeze everything suddenly — soldiers, general and timer — and <b>Resume</b> to start again.</p>
           </div>
           <div class="panel enemy-card" id="enemyCard"></div>
           <div class="party-grid" id="partyGrid"></div>
@@ -1078,11 +1108,14 @@
          advance the matches counter toward the next chapter,
          you stay on the same match and WIN to go to the
          next match (fleeing does not count either) — and when you
-         finish 100 matches, you promote to the next chapter:
-         that chapter is COMPLETED, the next one opens, and
-         the counter starts again at 0 / 100. The counter is
-         your total matches played counted in hundreds, so it
-         is saved with everything else. Matches played are
+         reach 100 matches, you promote to the next chapter:
+         that chapter is COMPLETED and the next one opens.
+         The counter is steady and NEVER resets: it shows
+         X / 100 matches (this chapter), winning moves it up
+         by 1 only (99 / 100, 100 / 100, 101 / 100, ...),
+         losing and fleeing do not move it, and it never
+         goes back to 0 / 100 or 1 / 100. It is saved with
+         everything else. Matches played are
          shown for every officer too, and it takes 100 matches
          to reach 100% — at 100 matches an officer becomes
          100%, level 20 and very powerful. */
@@ -1094,11 +1127,20 @@
          in your inventory.) */
       var FEED_TOP_FOOD_COST = 20;
       function matchesCounter() {
-        var total = Math.max(0, Math.round((S && S.matchesPlayed) || 0));
-        return total % MATCHES_TO_PROMOTE;
+        /* Steady counter: total matches won, shown as
+           X / 100. No modulo, no reset — it only ever
+           goes up by 1 on a win. */
+        return Math.max(0, Math.round((S && S.matchesPlayed) || 0));
       }
       function matchesCounterText() { return fmt(matchesCounter()) + " / 100 matches (this chapter)"; }
-      function matchesLeftToPromote() { return MATCHES_TO_PROMOTE - matchesCounter(); }
+      function matchesNextMilestone() { return (Math.floor(matchesCounter() / MATCHES_TO_PROMOTE) + 1) * MATCHES_TO_PROMOTE; }
+      function matchesLeftToPromote() { return matchesNextMilestone() - matchesCounter(); }
+      function matchesBarPct() {
+        var t = matchesCounter();
+        if (t === 0) return 0;
+        var r = t % MATCHES_TO_PROMOTE;
+        return r === 0 ? 100 : r;
+      }
       /* Trevor has all the good stuff, including a strong army
          in battle. Everyone else has normal winning and losing
          from the first game, with the normal hit counts:
@@ -1160,7 +1202,8 @@
          opens (finishing Chapter 12 this way takes the Mall
          Throne). If the battle itself already won that chapter,
          that is the same one promotion — never two at once.
-         The counter then starts again at 0 / 100 matches. */
+         The counter does NOT reset: it keeps going up by 1
+         on the next win (100 / 100, then 101 / 100). */
       function applyMatchPromotion(info) {
         if (!info || !info.pendingPromotion) return null;
         var from = info.promotionFrom;
@@ -1174,7 +1217,7 @@
       function matchCounterHtml(info, promoted) {
         var html;
         if (promoted) {
-          html = ' Matches counter: <b>100 / 100 matches (this chapter)</b> finished!';
+          html = ' Matches counter: <b>' + matchesCounterText() + '</b> finished!';
           if (promoted.to > 12) {
             html += ' <b>You finished 100 matches and promoted past Chapter 12 — every chapter is COMPLETED and the Mall Throne is yours!</b>';
           } else if (promoted.alreadyDone) {
@@ -1183,11 +1226,12 @@
             html += ' <b>You finished 100 matches, so you promote to the next chapter: Chapter ' + promoted.from +
               ' is COMPLETED and Chapter ' + promoted.to + ' is open!</b>';
           }
-          html += ' The matches counter starts again at <b>0 / 100 matches (this chapter)</b>.';
+          html += ' The matches counter does not reset — it stays at <b>' + matchesCounterText() +
+            '</b> and the next win moves it up by 1 to <b>' + fmt(matchesCounter() + 1) + ' / 100 matches (this chapter)</b>.';
         } else {
           html = ' Matches counter: <b>' + matchesCounterText() + '</b> done — <b>' +
             fmt(matchesLeftToPromote()) + ' more ' + (matchesLeftToPromote() === 1 ? "match" : "matches") +
-            '</b> to finish 100 matches and promote to the next chapter' +
+            '</b> to reach ' + fmt(matchesNextMilestone()) + ' matches and promote to the next chapter' +
             (S.nextChapter <= 12 ? ' (Chapter ' + S.nextChapter + ')' : '') + '.';
         }
         if (info && info.reached100 && info.reached100.length) {
@@ -1318,6 +1362,11 @@
           mode: b.mode || "advance", enemyGauge: b.enemyGauge || 0,
           elapsed: b.elapsed || 0, duelCd: b.duelCd || 0, rationCd: b.rationCd || 0, musouCd: b.musouCd || 0,
           startPlayerTroops: b.startPlayerTroops || 0, playerHits: Math.max(0, Math.min(PLAYER_HITS_TO_DIE, Math.round(b.playerHits || 0))), matchCounted: !!b.matchCounted, formationRolls: sanitizeFormationRolls(b.formationRolls),
+          paused: !!b.paused, speed: Math.max(1, Math.min(3, b.speed || 1)),
+          heroPos: (typeof kf !== "undefined" && kf.builtFor === b) ? { x: Math.round(kf.hero.x), y: Math.round(kf.hero.y) } : (b.heroPos || null),
+          spriteHits: (typeof kf !== "undefined" && kf.builtFor === b)
+            ? kf.sprites.filter(function (sp) { return sp.side === "enemy"; }).map(function (sp) { return Math.max(0, Math.round(sp.hits || 0)); })
+            : (Array.isArray(b.spriteHits) ? b.spriteHits : []),
           acted: b.acted || {}, log: (b.log || []).slice(-40),
           enemy: { name: b.enemy.name, cn: b.enemy.cn, type: b.enemy.type, war: b.enemy.war, musou: b.enemy.musou, troops: b.enemy.troops, max: b.enemy.max, hp: b.enemy.hp, maxHp: b.enemy.maxHp, hits: b.enemy.hits || 0 }
         };
@@ -1326,7 +1375,7 @@
         if (!S) return;
         try {
           var data = {
-            name: S.name, isTrevor: isTrevorName(S.name), isHazelOrLee: isHazelOrLeeName(S.name), exactNameV1: true,
+            name: S.name, savedAt: Date.now(), isTrevor: isTrevorName(S.name), isHazelOrLee: isHazelOrLeeName(S.name), exactNameV1: true,
             gold: S.gold, food: S.food, month: S.month, ap: clampActions(S.ap), actionsV2: true, levelBonusV2: !!S.levelBonusV2, resourcesV2: !!S.resourcesV2, resourcesV3: !!S.resourcesV3, gradeIndex: clampGrade(S.gradeIndex), gradeWins: 0, gradeWinsV1: true, gradeLosses: gradeLosses(), gradeRankedDownThis100: !!S.gradeRankedDownThis100, gradeLossesV1: true,
             farms: S.farms, markets: S.markets, walls: S.walls, training: S.training,
             banquetBoost: !!S.banquetBoost, nextChapter: S.nextChapter,
@@ -1575,7 +1624,10 @@
               enemyGauge: Math.max(0, Math.min(100, sb.enemyGauge || 0)),
               elapsed: Math.max(0, sb.elapsed || 0),
               duelCd: Math.max(0, sb.duelCd || 0), rationCd: Math.max(0, sb.rationCd || 0), musouCd: Math.max(0, Math.min(30, sb.musouCd || 0)),
-              duel: null, paused: false, speed: 1,
+              duel: null, paused: !!sb.paused, speed: Math.max(1, Math.min(3, Math.round(sb.speed || 1))),
+              heroPos: (sb.heroPos && typeof sb.heroPos.x === "number" && typeof sb.heroPos.y === "number")
+                ? { x: Math.max(38, Math.min(922, sb.heroPos.x)), y: Math.max(266, Math.min(508, sb.heroPos.y)) } : null,
+              spriteHits: Array.isArray(sb.spriteHits) ? sb.spriteHits.map(function (n) { return Math.max(0, Math.round(n || 0)); }) : [],
               startPlayerTroops: Math.max(0, sb.startPlayerTroops || 0), playerHits: Math.max(0, Math.min(PLAYER_HITS_TO_DIE, Math.round(sb.playerHits || 0))), matchCounted: !!sb.matchCounted, formationRolls: sanitizeFormationRolls(sb.formationRolls),
               acted: (sb.acted && typeof sb.acted === "object") ? sb.acted : {},
               busy: false, over: false,
@@ -1601,7 +1653,7 @@
             try {
               var d = JSON.parse(localStorage.getItem(key));
               if (!d || !d.name) continue;
-              var score = (d.month || 0) * 1000000 + (d.gold || 0);
+              var score = (d.savedAt || 0);
               if (score > bestScore) { bestScore = score; best = d.name; }
             } catch (e) {}
           }
@@ -1649,7 +1701,7 @@
 
       function renderOfficers() {
         $("matchesSummary").innerHTML = battleNoteText() + '<br>Matches counter: <b>' + matchesCounterText() + '</b> done — ' +
-          '<b>' + fmt(matchesLeftToPromote()) + ' more ' + (matchesLeftToPromote() === 1 ? "match" : "matches") + '</b> to finish <b>100 matches</b> and <b>promote to the next chapter</b>' +
+          '<b>' + fmt(matchesLeftToPromote()) + ' more ' + (matchesLeftToPromote() === 1 ? "match" : "matches") + '</b> to reach <b>' + fmt(matchesNextMilestone()) + ' matches</b> and <b>promote to the next chapter</b>' +
           (S.nextChapter <= 12 ? ' (Chapter ' + S.nextChapter + ')' : '') + '. ' +
           'Total matches played: <b>' + fmt(S.matchesPlayed || 0) + ' matches</b>. ' +
           'It takes <b>100 matches</b> to reach <b>100%</b> — an officer who plays 100 matches becomes <b>100%, level 20 and very powerful</b>. ' +
@@ -1690,20 +1742,43 @@
       var feedOpen = true;
       var feedOfficerId = null;
       var feedShopId = "seven";
+      /* The officer who receives food when GIVE is tapped in
+         MY FOOD or in a shop: the officer picked in the FEED
+         panel, or the first officer who can still level up,
+         or simply the first officer. Never nobody — one tap
+         on GIVE always gives the food to someone. */
+      function currentFeedOfficer() {
+        var picked = S.officers.find(function (o) { return o.id === feedOfficerId; });
+        if (picked) return picked;
+        var hungry = S.officers.find(function (o) { return o.lv < MAX_OFFICER_LEVEL; });
+        var officer = hungry || S.officers[0] || null;
+        if (officer) feedOfficerId = officer.id;
+        return officer;
+      }
+      /* GIVE in MY FOOD / in a shop: give THIS food to an
+         officer right away — count -1, top food -20, officer
+         stronger. It must never just scroll somewhere else. */
+      function giveFoodNow(shopId, itemId) {
+        feedOpen = true;
+        feedShopId = shopId;
+        var officer = currentFeedOfficer();
+        if (!officer) return;
+        feedOfficer(officer.id, shopId, itemId);
+      }
+      /* The big FEED button always OPENS the panel (it is
+         always open) — tapping it must never close the food
+         away when the player wants to give food. */
       function toggleFeed() {
-        feedOpen = !feedOpen;
-        if (feedOpen && !feedOfficerId && S.officers.length) {
-          var hungry = S.officers.find(function (o) { return o.lv < MAX_OFFICER_LEVEL; });
-          feedOfficerId = (hungry || S.officers[0]).id;
-        }
+        feedOpen = true;
+        currentFeedOfficer();
         renderFeed();
-        if (feedOpen) $("feedBox").scrollIntoView({ behavior: "smooth", block: "nearest" });
+        $("feedBox").scrollIntoView({ behavior: "auto", block: "start" });
       }
       function openFeedFor(id) {
         feedOpen = true;
         feedOfficerId = id;
         renderFeed();
-        $("feedBox").scrollIntoView({ behavior: "smooth", block: "nearest" });
+        $("feedPanel").scrollIntoView({ behavior: "auto", block: "start" });
       }
       function pickFeedOfficer(id) { feedOfficerId = id; renderFeed(); }
       function pickFeedShop(id) { feedShopId = id; renderFeed(); }
@@ -1727,17 +1802,18 @@
               ' · ' + fmt(officerMatches(o)) + ' / 100 matches · ' + officerPowerPct(o) + '%</small></button>';
           }).join("") + '</div>';
         if (!officer) { box.innerHTML = head + '</div>'; return; }
-        if (officer.lv >= MAX_OFFICER_LEVEL) {
-          box.innerHTML = head +
-            '<p class="sect-sub"><b>' + esc(officer.name) + ' is VERY POWERFUL!</b> WAR ' + officer.war +
-            ', LEAD ' + officer.lead + ', INT ' + officer.intel + ', ' + fmt(officer.troops) + ' / ' + fmt(maxTroops(officer)) +
-            ' troops. Pick another officer to feed.</p></div>';
-          return;
-        }
-        box.innerHTML = head +
-          '<p class="sect-sub" style="margin-bottom:0">Feeding <b>' + esc(officer.name) + '</b> (WAR ' + officer.war + '): ' +
-          '<b>' + fmt(officer.feedXp || 0) + ' / ' + fmt(need) + ' XP</b>.</p>' +
-          '<div class="bar feed" style="height:12px; margin:6px 0 2px"><i style="width:' + Math.round((officer.feedXp || 0) / need * 100) + '%; background:linear-gradient(90deg, var(--gold), var(--gold-bright))"></i></div>' +
+        /* Even a level 20 VERY POWERFUL officer can be given
+           food — the food below always shows, and feeding
+           still makes them stronger (+1 WAR, +1 LEAD). */
+        var officerLine = officer.lv >= MAX_OFFICER_LEVEL
+          ? '<p class="sect-sub" style="margin-bottom:0">Feeding <b>' + esc(officer.name) + '</b> — <b>VERY POWERFUL · 100%</b> (WAR ' + officer.war +
+            ', LEAD ' + officer.lead + '). Tap <b>🎁 GIVE / FEED 1</b> below: that food goes down by 1, top food goes down by 20, and ' +
+            esc(officer.name) + ' gets stronger (+1 WAR, +1 LEAD).</p>' +
+            '<div class="bar feed" style="height:12px; margin:6px 0 2px"><i style="width:100%; background:linear-gradient(90deg, var(--gold), var(--gold-bright))"></i></div>'
+          : '<p class="sect-sub" style="margin-bottom:0">Feeding <b>' + esc(officer.name) + '</b> (WAR ' + officer.war + '): ' +
+            '<b>' + fmt(officer.feedXp || 0) + ' / ' + fmt(need) + ' XP</b>. Tap <b>🎁 GIVE / FEED 1</b> below to give food right away.</p>' +
+            '<div class="bar feed" style="height:12px; margin:6px 0 2px"><i style="width:' + Math.round((officer.feedXp || 0) / need * 100) + '%; background:linear-gradient(90deg, var(--gold), var(--gold-bright))"></i></div>';
+        box.innerHTML = head + officerLine +
           '<div class="feed-shops">' + SHOPS.map(function (sh) {
             return '<button class="btn' + (sh.id === shop.id ? " sel" : "") + '" onclick="pickFeedShop(\'' + sh.id + '\')">' + sh.name + '</button>';
           }).join("") + '</div>' +
@@ -1771,11 +1847,9 @@
         var it = sh && sh.items.find(function (x) { return x.id === itemId; });
         if (!o || !it) return;
         applyInventoryStart(S);
-        if (o.lv >= MAX_OFFICER_LEVEL) {
-          foodSay("<b>" + esc(o.name) + " is already VERY POWERFUL!</b> Feed somebody else.");
-          renderCamp();
-          return;
-        }
+        /* Level 20 officers can still be given food — they
+           get stronger (+1 WAR, +1 LEAD) every time. Giving
+           food is never blocked. */
         if (inventoryCount(it.id) < 1) {
           foodSay("You have <b>x0 " + esc(it.name) + "</b> left in your inventory — <b>you can't feed if you have 0 of that food left</b>. Buy some at <b>" + sh.name + "</b> with GOLD first.");
           renderCamp();
@@ -1789,10 +1863,19 @@
         var goldBefore = S.gold;
         o.fed = (o.fed || 0) + 1;
         var wasPowerful = !!o.power20;
+        var already20 = o.lv >= MAX_OFFICER_LEVEL;
+        var warBefore = o.war, leadBefore = o.lead;
         var hundredPercent = Math.random() < 0.01; /* only a 1% chance */
         var xp = feedValue(it);
         var levels = 0;
-        if (hundredPercent) {
+        if (already20) {
+          /* Already VERY POWERFUL: feeding still works and
+             still makes them stronger, every single time. */
+          o.war += 1; o.lead += 1;
+          o.troops = Math.min(maxTroops(o), (o.troops || 0) + 100);
+          o.gauge = Math.min(100, (o.gauge || 0) + 10);
+          o.feedXp = 0;
+        } else if (hundredPercent) {
           while (o.lv < MAX_OFFICER_LEVEL) { levelUpOfficer(o); levels += 1; }
           o.feedXp = 0;
           o.troops = maxTroops(o); /* 100% full troops */
@@ -1810,7 +1893,10 @@
           "That food is used up: your " + esc(it.name) + " count went <b>x" + fmt(before) + " → x" + fmt(inventoryCount(it.id)) + "</b>, " +
           "and your <b>food at the top beside your GOLD went " + fmt(foodBefore) + " → " + fmt(S.food) + " food</b> (down by " + fmt(foodUsed) + (foodUsed === FEED_TOP_FOOD_COST ? "" : " — all the top food you had, feeding takes 20") + " — food, not money). " +
           "Your gold did not change: <b>" + fmt(goldBefore) + " gold</b>. ";
-        if (hundredPercent) {
+        if (already20) {
+          msg += "<b>" + esc(o.name) + " got stronger!</b> VERY POWERFUL and stronger still — WAR <b>" + warBefore + " → " + o.war +
+            "</b>, LEAD <b>" + leadBefore + " → " + o.lead + "</b>. Fed x" + fmt(o.fed) + " food and drinks. Give more food any time!";
+        } else if (hundredPercent) {
           msg += "<b>1% CHANCE — IT HAPPENED! " + esc(o.name) + " became 100%!</b> 100% full power — <b>VERY POWERFUL</b>, full troops (" +
             fmt(o.troops) + " / " + fmt(maxTroops(o)) + ") and 100% MUSOU gauge! WAR <b>" + o.war + "</b>, LEAD <b>" + o.lead + "</b>, INT <b>" + o.intel + "</b>.";
         } else if (o.lv >= MAX_OFFICER_LEVEL && !wasPowerful) {
@@ -1838,13 +1924,13 @@
           (S.banquetBoost ? '<span class="tag gold">Banquet boost ready</span>' : "");
         var trainCost = 150 * (S.training + 1);
         var acts = [
-          { label: "Buy Food", sub: "100 gold → 180 food", fn: "buyFood()", ok: S.ap >= 1 && S.gold >= 100 },
+          { label: "Buy Food in Shop", sub: "100 gold → 180 food (buying is the only way to get food)", fn: "buyFood()", ok: S.ap >= 1 && S.gold >= 100 },
           { label: "Sell Food", sub: "180 food → 90 gold", fn: "sellFood()", ok: S.ap >= 1 && S.food >= 180 },
-          { label: "Build Farm", sub: "300 gold · +120 food / month", fn: "build('farms')", ok: S.ap >= 1 && S.gold >= 300 && S.farms < domesticCap("farms") },
+          { label: "Build Farm", sub: "300 gold · sell produce +60 gold / month", fn: "build('farms')", ok: S.ap >= 1 && S.gold >= 300 && S.farms < domesticCap("farms") },
           { label: "Build Market", sub: "300 gold · +120 gold / month", fn: "build('markets')", ok: S.ap >= 1 && S.gold >= 300 && S.markets < domesticCap("markets") },
           { label: "Build Walls", sub: "250 gold · enemy damage −5%", fn: "build('walls')", ok: S.ap >= 1 && S.gold >= 250 && S.walls < domesticCap("walls") },
           { label: "Levy Troops", sub: "60 gold + 60 food · +120 troops each", fn: "levy()", ok: S.ap >= 1 && S.gold >= 60 && S.food >= 60 },
-          { label: "Train Army", sub: trainCost + " food · all damage +5%", fn: "train()", ok: S.ap >= 1 && S.food >= trainCost },
+          { label: "Train Army", sub: trainCost + " food · all damage +5%", fn: "train()", ok: S.ap >= 1 && S.food >= trainCost && S.training < domesticCap("training") },
           { label: "Search", sub: "Scout the mall for supplies & recruits", fn: "searchMall()", ok: S.ap >= 1 },
           { label: "Hold Banquet", sub: "120 food + 60 gold · heal 25% · MUSOU boost", fn: "banquet()", ok: S.ap >= 1 && S.food >= 120 && S.gold >= 60 }
         ];
@@ -1857,16 +1943,15 @@
 
       function renderChapters() {
         $("chapterMatchesLine").innerHTML = battleNoteText() + '<br>Matches counter: <b>' + matchesCounterText() + '</b> done — ' +
-          '<b>' + fmt(matchesLeftToPromote()) + ' more ' + (matchesLeftToPromote() === 1 ? "match" : "matches") + '</b> to finish 100 matches and promote to the next chapter' +
+          '<b>' + fmt(matchesLeftToPromote()) + ' more ' + (matchesLeftToPromote() === 1 ? "match" : "matches") + '</b> to reach ' + fmt(matchesNextMilestone()) + ' matches and promote to the next chapter' +
           (S.nextChapter <= 12 ? ' (Chapter ' + S.nextChapter + ')' : '') + '.<br>' +
           gradeRankDownStatusHtml();
-        $("chapterMatchesBar").style.width = matchesCounter() + "%";
+        $("chapterMatchesBar").style.width = matchesBarPct() + "%";
         $("chapterList").innerHTML = CHAPTERS.map(function (c) {
           var cleared = !!S.cleared[c.n];
           var isNext = c.n === S.nextChapter;
           var locked = !cleared && !isNext;
-          var rewardG = Math.round((300 + c.n * 120) * (cleared ? 0.5 : 1));
-          var rewardF = Math.round((250 + c.n * 100) * (cleared ? 0.5 : 1));
+          var rewardG = Math.round((25 + c.n * 5) * (cleared ? 0.5 : 1)); /* small gold only, no food */
           var status = cleared ? '<span class="tag jade">COMPLETED</span>'
             : locked ? '<span class="tag">LOCKED</span>'
             : '<span class="tag red">NEXT BATTLE</span>';
@@ -1881,11 +1966,11 @@
               matchesCounterText() +
               '<br>' + battleNoteText() +
               '<br>Losses toward rank down: ' + gradeLossesText() + ' (of 100 matches)' +
-              '<div class="bar feed" role="img" aria-label="' + matchesCounter() + ' of 100 matches done (this chapter)"><i style="width:' + matchesCounter() + '%"></i></div></div>'
+              '<div class="bar feed" role="img" aria-label="' + matchesCounter() + ' / 100 matches (this chapter)"><i style="width:' + matchesBarPct() + '%"></i></div></div>'
             : '';
           return '<div class="panel chapter' + (cleared ? " cleared" : "") + (locked ? " locked" : "") + (isNext ? " current" : "") + '">' +
             '<div class="num">' + c.n + '</div>' +
-            '<div class="body"><h3>Chapter ' + c.n + ' of 12: ' + esc(c.name) + ' <span style="color:var(--ink-dim);font-size:0.85rem">' + c.year + ' AD</span></h3>' +
+            '<div class="body"><h3>Chapter ' + c.n + ': ' + esc(c.name) + ' <span style="color:var(--ink-dim);font-size:0.85rem">' + c.year + ' AD</span></h3>' +
             '<div class="place">' + esc(c.place) + ' · Supermarket</div>' +
             currentMatches +
             '<p class="desc">' + esc(c.desc) + '</p>' +
@@ -1893,7 +1978,7 @@
             '<span class="tag">One battle</span>' +
             '<span class="tag">' + c.bossCn + ' ' + esc(c.boss) + ' · ' + c.type + '</span>' +
             '<span class="tag">' + fmt(c.troops) + ' enemy troops</span>' +
-            '<span class="tag gold">Loot: ' + fmt(rewardG) + ' gold · ' + fmt(rewardF) + ' food</span></div></div>' +
+            '<span class="tag gold">Loot: ' + fmt(rewardG) + ' gold only</span></div></div>' +
             '<div class="side">' + btn + '</div></div>';
         }).join("");
       }
@@ -2069,29 +2154,39 @@
       }
       var openShopId = "seven";
       var myFoodOpen = false;
+      var foodToastTimer = null;
       function foodSay(html) {
         campSay(html);
         ["shopMsg", "feedMsg"].forEach(function (id) { var el = $(id); if (el) el.innerHTML = html; });
+        /* Also show it at the bottom of the phone screen, right
+           where the player tapped, so a GIVE is seen at once
+           even deep inside MY FOOD or a shop. */
+        var toast = $("foodToast");
+        if (toast) {
+          var plain = html.replace(/<[^>]*>/g, "");
+          toast.textContent = plain.length > 220 ? plain.slice(0, 217) + "…" : plain;
+          toast.classList.add("show");
+          if (foodToastTimer) clearTimeout(foodToastTimer);
+          foodToastTimer = setTimeout(function () { toast.classList.remove("show"); }, 4500);
+        }
       }
+      /* Jump straight there (no long smooth scroll past 120
+         foods on a phone, which looks like nothing happened). */
       function goMyFood() {
         myFoodOpen = true; renderShops();
-        $("myFoodBox").scrollIntoView({ behavior: "smooth", block: "start" });
+        $("myFoodBox").scrollIntoView({ behavior: "auto", block: "start" });
       }
       function goBuyFood() {
         if (!openShopId) openShopId = "seven";
         renderShops();
-        $("shopsPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+        $("shopsPanel").scrollIntoView({ behavior: "auto", block: "start" });
       }
       function goGiveFood(shopId) {
         feedOpen = true;
         if (shopId) feedShopId = shopId;
-        var cur = S.officers.find(function (o) { return o.id === feedOfficerId; });
-        if (!cur || cur.lv >= MAX_OFFICER_LEVEL) {
-          var hungry = S.officers.find(function (o) { return o.lv < MAX_OFFICER_LEVEL; });
-          if (hungry) feedOfficerId = hungry.id;
-        }
+        currentFeedOfficer();
         renderFeed();
-        $("feedPanel").scrollIntoView({ behavior: "smooth", block: "start" });
+        $("feedPanel").scrollIntoView({ behavior: "auto", block: "start" });
       }
       function goFoodFromBattle() {
         if (S.battle && S.battle.started && !S.battle.over) S.battle.paused = true;
@@ -2099,13 +2194,13 @@
         $("battleView").classList.add("hidden");
         $("campView").classList.remove("hidden");
         renderCamp(); saveGame();
-        $("foodHub").scrollIntoView({ behavior: "smooth", block: "start" });
+        $("foodHub").scrollIntoView({ behavior: "auto", block: "start" });
       }
       function returnToBattle() {
         if (!S.battle) return;
         $("campView").classList.add("hidden");
         $("battleView").classList.remove("hidden");
-        $("battleResult").innerHTML = "";
+        if (!S.battle.over) $("battleResult").innerHTML = ""; /* keep the victory/defeat result */
         renderBattleHead();
         if (S.battle.started) {
           $("formationBox").innerHTML = "";
@@ -2128,13 +2223,14 @@
             if (have > 0) rows.push({ sh: sh, it: it, have: have });
           });
         });
+        var giveTo = currentFeedOfficer();
         box.innerHTML = '<h3 class="sect-title" style="margin-top:14px">🎒 MY FOOD — ' + fmt(inventoryTotal()) + ' drinks and foods</h3>' +
           (rows.length
-            ? '<p class="sect-sub">This is all your food. Tap <b>🎁 GIVE</b> to feed it to an officer, or <b>Use</b> to eat/drink one yourself.</p><div class="myfood-list">' +
+            ? '<p class="sect-sub">This is all your food. Tap <b>🎁 GIVE</b> and that food is given to <b>' + esc(giveTo ? giveTo.name : "your officer") + '</b> right away — that food goes down by 1, your top food beside GOLD goes down by 20, and ' + esc(giveTo ? giveTo.name : "your officer") + ' gets stronger. (Pick a different officer in 🎁 GIVE FOOD below.) Or tap <b>Use</b> to eat/drink one yourself.</p><div class="myfood-list">' +
               rows.map(function (r) {
                 return '<div class="myfood-row"><span class="nm">' + esc(r.it.name) + '<small>' + esc(r.sh.name) + '</small></span>' +
                   '<span class="ct">x' + fmt(r.have) + '</span>' +
-                  '<button class="btn btn-red" onclick="goGiveFood(\'' + r.sh.id + '\')">🎁 GIVE</button>' +
+                  '<button class="btn btn-red" type="button" onclick="giveFoodNow(\'' + r.sh.id + '\',\'' + r.it.id + '\')">🎁 GIVE</button>' +
                   '<button class="btn btn-jade" onclick="useShopItem(\'' + r.sh.id + '\',\'' + r.it.id + '\')">Use</button></div>';
               }).join("") + '</div>'
             : '<p class="sect-sub">You have <b>0 food</b> right now. Tap a shop below and <b>BUY</b> food with GOLD — it will appear here.</p>');
@@ -2144,7 +2240,7 @@
         var hub = $("foodHubLine");
         if (hub) hub.innerHTML = 'You have <b>' + fmt(inventoryTotal()) + ' drinks and foods</b> in MY FOOD · <b>' + fmt(S.food) + ' food</b> at the top beside <b>' + fmt(S.gold) + ' GOLD</b>.';
         var backBtn = $("backToBattleBtn");
-        if (backBtn) backBtn.classList.toggle("hidden", !(S.battle && !S.battle.over));
+        if (backBtn) backBtn.classList.toggle("hidden", !S.battle);
         renderMyFood();
         $("inventorySummary").innerHTML = S.isTrevor
           ? 'Your inventory: <b>' + fmt(inventoryTotal()) + ' drinks and foods</b> — Trevor has everything: he starts with <b>100 to 200 of every drink and every food</b> from 7-Eleven, Starbucks, FairPrice, Teago, Burger King and McDonald\'s. Tap 🎒 MY FOOD above to see every food you have, or tap a shop below to BUY more.'
@@ -2160,7 +2256,7 @@
         if (!sh) { $("shopInside").innerHTML = ""; return; }
         $("shopInside").innerHTML =
           '<h3 class="sect-title" style="margin-top:16px">Inside ' + sh.name + '</h3>' +
-          '<p class="sect-sub">20 drinks and foods for sale. You have <b>' + fmt(S.gold) + ' gold</b>. Pay GOLD to buy — nothing is free — or Use one you already have in your inventory. <b>Using food makes your food at the top, beside your gold, go down by 1 — your gold stays the same.</b></p>' +
+          '<p class="sect-sub">20 drinks and foods for sale. You have <b>' + fmt(S.gold) + ' gold</b>. Pay GOLD to buy — nothing is free. <b>🎁 GIVE</b> gives that food to <b>' + esc((currentFeedOfficer() || {}).name || "your officer") + '</b> right away — that food goes down by 1 and your top food beside GOLD goes down by 20. <b>Use 1</b> eats one yourself (top food -1). Your gold stays the same when you give or use food.</p>' +
           '<div class="shop-items">' + sh.items.map(function (it) {
             var afford = S.gold >= it.price;
             var have = inventoryCount(it.id);
@@ -2173,7 +2269,7 @@
               (afford ? "" : "disabled") + '>🛒 BUY · ' + it.price + ' GOLD</button>' +
               '<button class="btn btn-jade" onclick="useShopItem(\'' + sh.id + '\',\'' + it.id + '\')" ' +
               (have > 0 ? "" : "disabled") + '>Use 1 · top food -1</button>' +
-              '<button class="btn btn-red" onclick="goGiveFood(\'' + sh.id + '\')" ' +
+              '<button class="btn btn-red" type="button" onclick="giveFoodNow(\'' + sh.id + '\',\'' + it.id + '\')" ' +
               (have > 0 ? "" : "disabled") + '>🎁 GIVE</button>' +
               '</span>' +
               (afford ? "" : '<span class="item-desc">Not enough gold — you can\'t buy this.</span>') +
@@ -2185,7 +2281,7 @@
         renderShops();
         var sh = SHOPS.find(function (x) { return x.id === id; });
         foodSay("You are inside <b>" + sh.name + "</b>. Tap <b>BUY</b> on any food below — you pay <b>GOLD</b> and it goes into <b>MY FOOD</b>.");
-        $("shopInside").scrollIntoView({ behavior: "smooth", block: "start" });
+        $("shopInside").scrollIntoView({ behavior: "auto", block: "start" });
       }
       function buyShopItem(shopId, itemId) {
         var sh = SHOPS.find(function (x) { return x.id === shopId; });
@@ -2216,6 +2312,13 @@
           renderShops();
           return;
         }
+        var canMusou = it.musou && S.officers.some(function (o) { return (o.gauge || 0) < 100; });
+        var canHeal = it.heal && S.officers.some(function (o) { return o.troops < maxTroops(o); });
+        if (!canMusou && !canHeal) {
+          foodSay("Everyone is already full — <b>" + esc(it.name) + "</b> was not used, nothing was spent.");
+          renderShops();
+          return;
+        }
         var haveBefore = inventoryCount(it.id);
         S.inventory[it.id] = haveBefore - 1;
         if (!S.inventory[it.id]) delete S.inventory[it.id];
@@ -2243,7 +2346,7 @@
 
       /* ---- domestic actions ---- */
       function spendAp() { S.ap -= 1; }
-      function buyFood() { if (S.ap < 1 || S.gold < 100) return; spendAp(); S.gold -= 100; S.food += 180; campSay("Bought <b>180 food</b> from the food court wholesalers for 100 gold."); renderCamp(); }
+      function buyFood() { if (S.ap < 1 || S.gold < 100) return; spendAp(); S.gold -= 100; S.food += 180; campSay("Bought <b>180 food</b> in the shop for 100 gold. Buying with gold is the only way to get food."); renderCamp(); }
       function sellFood() { if (S.ap < 1 || S.food < 180) return; spendAp(); S.food -= 180; S.gold += 90; campSay("Sold <b>180 food</b> to the night market for 90 gold."); renderCamp(); }
       function build(kind) {
         var cost = kind === "walls" ? 250 : 300;
@@ -2256,6 +2359,9 @@
       }
       function levy() {
         if (S.ap < 1 || S.gold < 60 || S.food < 60) return;
+        if (S.officers.every(function (o) { return o.troops >= maxTroops(o); })) {
+          campSay("Every officer is already at full strength — no levy needed, nothing spent."); return;
+        }
         spendAp(); S.gold -= 60; S.food -= 60;
         var gained = 0;
         S.officers.forEach(function (o) { var add = Math.min(120, maxTroops(o) - o.troops); o.troops += add; gained += add; });
@@ -2264,7 +2370,7 @@
       }
       function train() {
         var cost = 150 * (S.training + 1);
-        if (S.ap < 1 || S.food < cost) return;
+        if (S.ap < 1 || S.food < cost || S.training >= domesticCap("training")) return;
         spendAp(); S.food -= cost; S.training += 1;
         campSay("The army drilled on the rooftop parade ground. <b>Training level " + S.training + "</b> — all damage +5% per level.");
         renderCamp();
@@ -2274,7 +2380,7 @@
         spendAp();
         var roll = Math.random();
         if (roll < 0.38) { var g = Math.round(rand(120, 230)); S.gold += g; campSay("Scouts found an abandoned cash register and a generous sponsor: <b>+" + fmt(g) + " gold</b>."); }
-        else if (roll < 0.68) { var f = Math.round(rand(110, 190)); S.food += f; campSay("Scouts raided a forgotten stockroom behind the bakery: <b>+" + fmt(f) + " food</b>."); }
+        else if (roll < 0.68) { var g2 = Math.round(rand(60, 120)); S.gold += g2; campSay("Scouts sold forgotten stockroom goods to a shop: <b>+" + fmt(g2) + " gold</b>. (No food — food only if you buy it in the shops with gold.)"); }
         else if (roll < 0.9) {
           var weakest = S.officers.slice().sort(function (a, b) { return (a.troops / maxTroops(a)) - (b.troops / maxTroops(b)); })[0];
           var add = Math.min(110, maxTroops(weakest) - weakest.troops);
@@ -2285,6 +2391,9 @@
       }
       function banquet() {
         if (S.ap < 1 || S.food < 120 || S.gold < 60) return;
+        if (S.banquetBoost && S.officers.every(function (o) { return o.troops >= maxTroops(o); })) {
+          campSay("Everyone is already at full strength with the banquet boost ready — nothing spent."); return;
+        }
         spendAp(); S.food -= 120; S.gold -= 60;
         var healed = 0;
         S.officers.forEach(function (o) { var add = Math.round((maxTroops(o) - o.troops) * 0.25); o.troops += add; healed += add; });
@@ -2298,14 +2407,18 @@
         spendAp(); S.gold -= 120;
         var wasPowerful = !!o.power20;
         levelUpOfficer(o);
+        if (o.lv >= MAX_OFFICER_LEVEL) o.feedXp = 0;
         campSay("<b>" + esc(o.name) + "</b> received a treasure sword and a feast in his honour — now <b>level " + o.lv + "</b>, WAR " + o.war + ", troop cap " + fmt(maxTroops(o)) + "." +
           (o.lv >= MAX_OFFICER_LEVEL && !wasPowerful ? " <b>Level 20 — VERY POWERFUL!</b> +20 WAR, +20 LEAD, +10 INT, +1000 troops." : ""));
         renderCamp();
       }
       function endMonth() {
-        var g = 150 + S.markets * 120, f = 150 + S.farms * 120;
-        S.gold += g; S.food += f; S.month += 1; S.ap = monthActions();
-        campSay("Month " + (S.month - 1) + " ends. Taxes and trade brought <b>+" + fmt(g) + " gold</b> and <b>+" + fmt(f) + " food</b>. A new month begins — " + S.ap + " actions ready.");
+        /* Gold only at month end — no food is given. Food
+           only if you buy it in the shops with gold. Farms
+           sell their produce for gold; markets earn gold. */
+        var g = 150 + S.markets * 120 + S.farms * 60;
+        S.gold += g; S.month += 1; S.ap = monthActions();
+        campSay("Month " + (S.month - 1) + " ends. Taxes, markets and farm produce brought <b>+" + fmt(g) + " gold</b> — no food, food only if you buy it in the shops with gold. A new month begins — " + S.ap + " actions ready.");
         renderCamp();
       }
 
@@ -2352,7 +2465,7 @@
          their health is really gone. */
       function hurtOfficer(o, dmg) {
         if (!o || o.troops <= 0) return 0;
-        var capped = Math.min(Math.max(0, dmg), Math.max(1, maxTroops(o) * 0.12));
+        var capped = Math.min(Math.max(0, dmg), Math.max(1, maxTroops(o) * 0.07));
         var actual = Math.min(o.troops, capped);
         /* Trevor's army guard: an officer's troops stay
            above 0. */
@@ -2384,6 +2497,14 @@
         return GENERAL_HP_PER_HIT;
       }
       function openBattle(n) {
+        if (S.battle && !S.battle.over) {
+          /* A battle is already going (for example paused
+             while you went to FOOD) — go back to that same
+             battle instead of throwing it away. */
+          returnToBattle();
+          showBattleBanner("YOUR BATTLE IS STILL GOING", "Chapter " + S.battle.ch.n + " — nothing was lost.");
+          return;
+        }
         var total = S.officers.reduce(function (s, o) { return s + o.troops; }, 0);
         if (total < 100) { campSay("Your army is too weak to march — <b>Levy troops</b> or hold a <b>Banquet</b> first, then try again."); window.scrollTo({ top: 0, behavior: "smooth" }); return; }
         var c = CHAPTERS[n - 1];
@@ -2416,11 +2537,11 @@
       function renderBattleHead() {
         var b = S.battle, c = b.ch;
         $("battleHead").innerHTML =
-          '<h2>Chapter ' + c.n + ' of 12: ' + esc(c.name) + ' <span style="color:var(--ink-dim);font-size:1rem">' + c.year + ' AD</span></h2>' +
+          '<h2>Chapter ' + c.n + ': ' + esc(c.name) + ' <span style="color:var(--ink-dim);font-size:1rem">' + c.year + ' AD</span></h2>' +
           '<div class="place">' + esc(c.place) + ' · The Supermarket</div>' +
           '<p class="obj"><b>Objective:</b> ' + esc(c.objective) + '</p>' +
           '<p class="obj">' + battleNoteText() + '</p>' +
-          '<p class="obj">Matches counter: <b>' + matchesCounterText() + '</b> done — finish <b>100 matches</b> to promote to the next chapter. <b>Winning goes to the next match</b> (counter +1). <b>Losing does NOT go to the next match</b> — the counter does not move, you stay on the same match and win to go to the next match. Fleeing does not count.</p>' +
+          '<p class="obj">Matches counter: <b>' + matchesCounterText() + '</b> done — reach the next 100 matches to promote to the next chapter. The counter never resets. <b>Winning goes to the next match</b> (counter +1). <b>Losing does NOT go to the next match</b> — the counter does not move, you stay on the same match and win to go to the next match. Fleeing does not count.</p>' +
           '<p class="obj">' + gradeRankDownStatusHtml() + ' A loss adds <b>1 loss</b> toward rank down — fleeing does not count as a loss.</p>' +
           (b.started ? '<p class="obj">Supermarket battle: drag to move yourself and circle around the enemy soldiers. Your health is <b>' + fmt(playerHp(b)) + ' / ' + fmt(PLAYER_MAX_HP) + ' HP</b> (hits taken <b>' + fmt(b.playerHits || 0) + ' / 13</b>); each hit takes 100 health off. Hit ' + esc(b.enemy.name) + ' <b>200 times</b>: his health goes down with every hit, and on the <b>200th hit</b> he dies and you win. Hits so far: <b>' + fmt(b.enemy.hits || 0) + ' / 200</b>. Archers die after <b>50 hits</b>, other soldiers/helpers after <b>100 hits</b>.</p>' : '<p class="obj">Choose your formation, then begin the battle in the supermarket. You move yourself and circle the enemy soldiers: you have <b>1,300 health</b> and each hit takes 100 off. Your people have health too. Hit the enemy general <b>200 times</b>, his health goes down with every hit, and on the <b>200th hit</b> he dies and you win. Archers die after <b>50 hits</b>, other soldiers/helpers after <b>100 hits</b>.</p>');
       }
@@ -2571,7 +2692,7 @@
         if (!b.startPlayerTroops) b.startPlayerTroops = S.officers.reduce(function (s, o) { return s + Math.max(0, o.troops); }, 0);
         renderBattleHead(); renderFormation();
         $("battleMain").classList.remove("hidden");
-        blog('<span class="sys">Chapter ' + b.ch.n + ' of 12 — one battle. The armies clash in the supermarket at ' + esc(b.ch.place) + ', between the shelves! Formation: ' + FORMATIONS[b.formation].name + '.</span>');
+        blog('<span class="sys">Chapter ' + b.ch.n + ' — one battle. The armies clash in the supermarket at ' + esc(b.ch.place) + ', between the shelves! Formation: ' + FORMATIONS[b.formation].name + '.</span>');
         blog('<span class="sys">Drag to move yourself and circle around the enemy soldiers — they chase you and hit you. You have <b>1,300 health</b>: each hit takes <b>100 health</b> off. Your people have health too — it goes down hit by hit. After you hit ' + esc(b.enemy.cn) + ' ' + esc(b.enemy.name) + ' <b>200 times</b>, then he will die! His health goes down with every hit: <b>Hits ' + fmt(b.enemy.hits || 0) + ' / 200</b>. <b>Archers die after 50 hits, the other soldiers/helpers after 100 hits, the general after 200 hits</b> — get close to an enemy soldier to hit him and knock him back.</span>');
         renderBattle();
         startKForce();
@@ -2666,7 +2787,7 @@
       function duelChance(o) {
         if (!o) return 0;
         if (trevorBattleBoost()) return 1; /* Trevor's duel boost */
-        return Math.max(0.15, Math.min(0.92, 0.5 + ((o.war + o.lv) - (S.battle.enemy.war + 10)) / 55));
+        return Math.max(0.35, Math.min(0.97, 0.72 + ((o.war + o.lv) - (S.battle.enemy.war + 10)) / 55));
       }
 
       var commandSig = "";
@@ -2674,7 +2795,7 @@
         var b = S.battle; if (!b) return;
         var ready = readyMUSOUOfficer();
         var duelist = bestDuelOfficer();
-        var sig = [b.mode, b.paused, b.speed, b.over, !!b.duel,
+        var sig = [S.name, b.ch.n, b.enemy.name, b.mode, b.paused, b.speed, b.over, !!b.duel,
           ready ? ready.id : "-", (b.duelCd || 0) > 0, Math.ceil(b.musouCd || 0)].join("|");
         if (sig === commandSig && $("commandBar").innerHTML) return;
         commandSig = sig;
@@ -2702,7 +2823,7 @@
       var actionSig = "";
       function renderActionBar() {
         var b = S.battle;
-        var sig = [b.mode, b.over, !!b.duel, b.paused, S.food >= 60, (b.rationCd || 0) > 0].join("|");
+        var sig = [S.name, b.ch.n, b.mode, b.over, !!b.duel, b.paused, S.food >= 60, (b.rationCd || 0) > 0].join("|");
         if (sig === actionSig && $("actionBar").innerHTML) return;
         actionSig = sig;
         var modeText = { advance: "Your army is ADVANCING — full damage both ways.",
@@ -2723,7 +2844,7 @@
 
       function officerDamage(o, mult) {
         var b = S.battle, f = FORMATIONS[b.formation];
-        var base = o.troops * 0.095 * (o.war / 85) * (1 + S.training * 0.05) * f.atk * matchup(o.type, b.enemy.type);
+        var base = o.troops * 0.095 * (o.war / 85) * (1 + S.training * 0.05) * f.atk * matchup(o.type, b.enemy.type) * 3; /* your officers hit much harder now */
         return Math.max(5, Math.round(base * mult * rand(0.9, 1.12)));
       }
 
@@ -2752,6 +2873,7 @@
       function togglePause() {
         var b = S.battle; if (!b || b.over || !b.started) return;
         b.paused = !b.paused;
+        if (b.paused) { var bn = $("battleBanner"); if (bn) bn.classList.remove("show"); }
         kf.keys = {}; kf.dragging = false;
         kf.hero.tx = kf.hero.x; kf.hero.ty = kf.hero.y; kf.hero.moving = false;
         clearTimeout(kf.bannerTimer);
@@ -2795,7 +2917,7 @@
         var b = S.battle, d = b.duel; b.duel = null; b.duelCd = 20;
         var o = S.officers.find(function (x) { return x.id === d.officerId; }) || bestDuelOfficer();
         if (d.win) {
-          var dmg = Math.round(b.enemy.max * 0.09 + (o ? o.war * 4 : 0));
+          var dmg = Math.round(b.enemy.max * 0.14 + (o ? o.war * 6 : 0));
           b.enemy.troops -= dmg; b.moraleTimer = 10;
           if (o) o.gauge = Math.min(100, o.gauge + 40);
           kf.shake = 10; kf.effects.push({ kind: "duelWin", t: 0, side: "player" });
@@ -2804,7 +2926,7 @@
           blog('<span class="good">' + esc(o ? o.name : "Your general") + ' WINS the duel! ' + esc(b.enemy.name) + ' is wounded and his army\'s morale breaks — <span class="dmg">' + fmt(dmg) + ' troops</span> flee!</span>');
         } else {
           var loss = 0;
-          if (o) { loss = Math.round(hurtOfficer(o, Math.min(o.troops * 0.35, b.enemy.max * 0.04))); o.gauge = Math.min(100, o.gauge + 25); }
+          if (o) { loss = Math.round(hurtOfficer(o, Math.min(o.troops * 0.2, b.enemy.max * 0.02))); o.gauge = Math.min(100, o.gauge + 25); }
           kf.shake = 8;
           showBattleBanner("DUEL LOST", esc(b.enemy.name) + " drives " + esc(o ? o.name : "") + " back!");
           blog('<span class="dmg">' + esc(b.enemy.name) + ' wins the duel and drives ' + esc(o ? o.name : "your general") + ' back — ' + fmt(loss) + ' troops lost, but he fights on!</span>');
@@ -2852,7 +2974,7 @@
            200th hit. Archers die after 50 hits, helper
            soldiers after 100 hits. */
         hero: { x: 150, y: 400, tx: 150, ty: 400, dir: 1, moving: false },
-        keys: {}, dragging: false, grace: 0, generalHitCd: 0, generalFlash: 0, soldierHitCd: 0, lastSoldierHit: "", heroHitCd: 0, heroFlash: 0 };
+        keys: {}, dragging: false, grace: 0, builtFor: null, generalHitCd: 0, generalFlash: 0, soldierHitCd: 0, lastSoldierHit: "", heroHitCd: 0, heroFlash: 0 };
       var MODE_FX = {
         advance: { deal: 1, take: 1, musou: 1 },
         hold: { deal: 0.55, take: 0.45, musou: 1.7 },
@@ -2873,11 +2995,13 @@
 
       function buildSprites() {
         var b = S.battle;
+        kf.builtFor = b;
         kf.sprites = []; kf.projectiles = []; kf.floaters = []; kf.effects = [];
         var pt = playerTroops();
         var pCount = Math.max(14, Math.min(28, Math.round(pt / 300)));
         var eCount = Math.max(16, Math.min(30, 14 + b.ch.n));
-        kf.hero = { x: 150, y: 400, tx: 150, ty: 400, dir: 1, moving: false };
+        var hp0 = b.heroPos || { x: 150, y: 400 };
+        kf.hero = { x: hp0.x, y: hp0.y, tx: hp0.x, ty: hp0.y, dir: 1, moving: false };
         kf.grace = 1.5; kf.generalHitCd = 0; kf.generalFlash = 0; kf.soldierHitCd = 0; kf.lastSoldierHit = ""; kf.heroHitCd = 0; kf.heroFlash = 0; ensurePlayerHp(b);
         ensureGeneralHp(b);
         var bag = [];
@@ -2909,13 +3033,25 @@
            die) and other soldiers — spear, cavalry and shield
            helpers (100 hits to die). */
         var enemyTypes = ["Archer", "Spear", "Cavalry", "Archer", "Shield", "Spear"];
-        for (var j = 0; j < eCount; j++) kf.sprites.push(make("enemy", j, eCount, enemyTypes[j % enemyTypes.length]));
+        for (var j = 0; j < eCount; j++) {
+          var esp = make("enemy", j, eCount, enemyTypes[j % enemyTypes.length]);
+          /* Restore archer/helper hit counts saved mid-battle
+             (archers 50 hits to die, helpers 100). */
+          if (Array.isArray(b.spriteHits) && typeof b.spriteHits[j] === "number") {
+            esp.hits = Math.min(esp.hitsToDie, Math.max(0, Math.round(b.spriteHits[j])));
+            if (esp.hits >= esp.hitsToDie) { esp.dead = true; esp.heroKilled = true; }
+          }
+          kf.sprites.push(esp);
+        }
         kf.pSprites = pCount; kf.eSprites = eCount;
       }
 
       function startKForce() {
         if (!S.battle || !S.battle.started) return;
-        buildSprites();
+        /* Going to FOOD and back keeps the same battlefield:
+           your position and the archers'/helpers' hit counts
+           are not reset. Only a new battle rebuilds it. */
+        if (kf.builtFor !== S.battle) buildSprites();
         commandSig = "";
         updateKfHud(); renderCommandBar();
         drawBattle();
@@ -2966,18 +3102,19 @@
         aliveOfficers().forEach(function (o) {
           dealDps += o.troops * 0.095 * (o.war / 85) * (1 + S.training * 0.05) * f.atk * matchup(o.type, e.type);
         });
-        dealDps *= 0.008 * fx.deal * rand(0.94, 1.06); /* armies clash slowly, so the battle stays long: YOU circling to the general and landing 200 hits decides it, not his troops running out first */
-        /* Trevor's army boost: strong army damage (the enemy
-           troops fall in about 40 seconds, faster with MUSOU,
-           duels and your own hits). Everyone else fights
-           normally from the first game. */
-        if (trevorBattleBoost()) dealDps = Math.max(dealDps, (e.max || e.troops || 0) / 40);
+        dealDps *= 0.055 * fx.deal * rand(0.94, 1.06); /* your army is much stronger now */
+        /* Your army always hits hard enough to win the
+           fighting: even a normal player's army beats the
+           enemy troops in about 110 seconds at most, and
+           your own 200 hits on the general finish it sooner.
+           Trevor's army is stronger still (about 35 seconds). */
+        dealDps = Math.max(dealDps, (e.max || e.troops || 0) / (trevorBattleBoost() ? 35 : 110));
         var dealt = Math.min(e.troops, dealDps * dt);
         e.troops -= dealt; kf.dealtAcc += dealt;
 
         /* Enemy damage per second, focused on one officer at a
            time like the old enemy strikes. */
-        var takeDps = e.troops * 0.030 * (e.war / 85) * f.def * wallsFactor() * 0.08 * fx.take;
+        var takeDps = e.troops * 0.012 * (e.war / 85) * f.def * wallsFactor() * 0.08 * fx.take; /* enemy army is much weaker now */
         if (b.moraleTimer > 0) takeDps *= 0.55;
         if (b.mode === "pullback") takeDps *= 1.15;
         b.targetTimer = (b.targetTimer || 0) - dt;
@@ -2998,9 +3135,9 @@
         }
 
         /* MUSOU gauges charge while fighting — faster on Hold. */
-        var gain = 8.5 * (f.musouGain / 30) * fx.musou * dt;
+        var gain = 12 * (f.musouGain / 30) * fx.musou * dt;
         aliveOfficers().forEach(function (o) { o.gauge = Math.min(100, o.gauge + gain); });
-        b.enemyGauge = Math.min(100, (b.enemyGauge || 0) + 4.6 * dt + dealt * 0.004);
+        b.enemyGauge = Math.min(100, (b.enemyGauge || 0) + 3.0 * dt + dealt * 0.004);
         if (b.enemyGauge >= 100 && e.troops > 0 && aliveOfficers().length) enemyMUSOU();
 
         kf.dmgTimer += dt;
@@ -3022,7 +3159,7 @@
         kf.shake = 12; kf.effects.push({ kind: "musou", t: 0, side: "enemy" });
         showBattleBanner("ENEMY MUSOU!", esc(e.name) + " — “" + esc(e.musou) + "”");
         aliveOfficers().forEach(function (o) {
-          var dmg = Math.max(4, Math.round(e.troops * 0.016 * (e.war / 85) * f.def * wallsFactor() * matchup(e.type, o.type) * (o.type === "Shield" ? 0.8 : 1) * rand(0.9, 1.1)));
+          var dmg = Math.max(4, Math.round(e.troops * 0.007 * (e.war / 85) * f.def * wallsFactor() * matchup(e.type, o.type) * (o.type === "Shield" ? 0.8 : 1) * rand(0.9, 1.1)));
           hurtOfficer(o, dmg); o.gauge = Math.min(100, o.gauge + 20); /* one MUSOU hit cannot wipe out an officer */
           if (o.troops <= 0) { o.troops = 0; blog('<span class="dmg">' + esc(o.name) + ' is overwhelmed and carried from the field!</span>'); }
         });
@@ -3044,13 +3181,13 @@
         if (k.up) vy -= 1; if (k.down) vy += 1;
         if (vx || vy) {
           var len = Math.sqrt(vx * vx + vy * vy);
-          h.x += vx / len * 248 * dt; h.y += vy / len * 248 * dt;
+          h.x += vx / len * 300 * dt; h.y += vy / len * 300 * dt;
           h.tx = h.x; h.ty = h.y; h.moving = true;
           if (vx) h.dir = vx > 0 ? 1 : -1;
         } else {
           var dx = h.tx - h.x, dy = h.ty - h.y, d = Math.sqrt(dx * dx + dy * dy);
           if (d > 7) {
-            var step = Math.min(d, 248 * dt);
+            var step = Math.min(d, 300 * dt);
             h.x += dx / d * step; h.y += dy / d * step; h.moving = true;
             if (Math.abs(dx) > 4) h.dir = dx > 0 ? 1 : -1;
           } else h.moving = false;
@@ -3071,7 +3208,7 @@
         var dmg = heroHitDamage();
         b.enemy.hits = Math.min(GENERAL_HITS_TO_DIE, b.enemy.hits + 1);
         b.enemy.hp = generalHpForHits(b.enemy.hits);
-        kf.generalHitCd = 0.45;
+        kf.generalHitCd = 0.16; /* you swing much faster — still 200 hits for the general */
         kf.generalFlash = 0.3;
         kf.shake = Math.max(kf.shake, 5);
         addFloater(802, 118, "HIT " + fmt(b.enemy.hits) + "/" + fmt(GENERAL_HITS_TO_DIE) + "  -" + fmt(dmg) + "  HP " + fmt(b.enemy.hp) + "/" + fmt(b.enemy.maxHp), "#ffd34d", 26);
@@ -3079,11 +3216,11 @@
           if (sp.side !== "enemy" || sp.dead) return;
           var dx = sp.x - kf.hero.x, dy = sp.y - kf.hero.y;
           var d = Math.sqrt(dx * dx + dy * dy);
-          if (d < 150) {
-            sp.x += (d > 1 ? dx / d : 1) * 64;
-            sp.y += (d > 1 ? dy / d : 0) * 34;
+          if (d < 200) {
+            sp.x += (d > 1 ? dx / d : 1) * 95;
+            sp.y += (d > 1 ? dy / d : 0) * 50;
             sp.y = Math.max(262, Math.min(512, sp.y));
-            sp.stun = Math.max(sp.stun || 0, 0.8);
+            sp.stun = Math.max(sp.stun || 0, 1.8);
           }
         });
         if (b.enemy.hits >= GENERAL_HITS_TO_DIE) {
@@ -3096,15 +3233,17 @@
           return;
         }
         var hitsLeft = GENERAL_HITS_TO_DIE - b.enemy.hits;
-        blog('<span class="musou">Hit <b>' + fmt(b.enemy.hits) + ' / 200</b>! You hit ' + esc(b.enemy.name) + ' — his health goes down to <b>' + fmt(b.enemy.hp) + ' / ' + fmt(b.enemy.maxHp) + ' HP</b>. ' +
-          '' +
-          '<b>' + fmt(hitsLeft) + ' more ' + (hitsLeft === 1 ? "hit" : "hits") + '</b> and he dies!</span>');
+        if (b.enemy.hits === 1 || b.enemy.hits % 10 === 0 || hitsLeft === 1) {
+          blog('<span class="musou">Hit <b>' + fmt(b.enemy.hits) + ' / 200</b>! You hit ' + esc(b.enemy.name) + ' — his health goes down to <b>' + fmt(b.enemy.hp) + ' / ' + fmt(b.enemy.maxHp) + ' HP</b>. ' +
+            '<b>' + fmt(hitsLeft) + ' more ' + (hitsLeft === 1 ? "hit" : "hits") + '</b> and he dies!</span>');
+        }
         if (b.enemy.hits === 1) {
           showBattleBanner("HIT 1 / 200!", esc(b.enemy.name) + " — 199 more hits! HP " + fmt(b.enemy.hp) + "/" + fmt(b.enemy.maxHp));
         } else if (hitsLeft === 1) {
           showBattleBanner("HIT 199 / 200! One more hit!", "Hit " + esc(b.enemy.name) + " one more time — the 200th hit kills him! HP " + fmt(b.enemy.hp) + "/" + fmt(b.enemy.maxHp));
         }
-        updateKfHud(); renderBattle(); renderBattleHead();
+        updateKfHud();
+        if (b.enemy.hits % 5 === 0 || hitsLeft === 1) { renderBattle(); renderBattleHead(); }
       }
       /* Hit counts to die, per enemy: archers 50 hits, the
          other soldiers / helpers 100 hits (the general 200).
@@ -3117,14 +3256,14 @@
         if (!sp || sp.dead || sp.heroKilled) return;
         sp.hits = Math.min(sp.hitsToDie, (sp.hits || 0) + 1);
         sp.flash = 0.3;
-        kf.soldierHitCd = 0.45;
+        kf.soldierHitCd = 0.35; /* still 50 hits for archers, 100 for helpers */
         kf.shake = Math.max(kf.shake, 3);
         var kind = enemyKindName(sp.type);
         var dx = sp.x - kf.hero.x, dy = sp.y - kf.hero.y;
         var d = Math.sqrt(dx * dx + dy * dy) || 1;
-        sp.x += dx / d * 56;
-        sp.y = Math.max(262, Math.min(512, sp.y + dy / d * 30));
-        sp.stun = Math.max(sp.stun || 0, 0.85);
+        sp.x += dx / d * 62;
+        sp.y = Math.max(262, Math.min(512, sp.y + dy / d * 32));
+        sp.stun = Math.max(sp.stun || 0, 0.9);
         if (sp.hits >= sp.hitsToDie) {
           sp.dead = true; sp.deadT = 0; sp.heroKilled = true;
           var share = Math.ceil(Math.max(0, b.enemy.max || 0) / Math.max(1, kf.eSprites || 1));
@@ -3157,15 +3296,15 @@
         var heroGuarded = trevorBattleBoost();
         b.playerHits = Math.min(heroGuarded ? PLAYER_HITS_TO_DIE - 1 : PLAYER_HITS_TO_DIE, b.playerHits + 1);
         b.playerHp = playerHp(b);
-        kf.heroHitCd = 1.1; /* brief protection after each hit */
+        kf.heroHitCd = 1.6; /* long protection after each hit — the enemy cannot drain your health quickly */
         kf.heroFlash = 0.45;
         kf.shake = Math.max(kf.shake, 6);
         if (sp) {
           var dx = sp.x - kf.hero.x, dy = sp.y - kf.hero.y;
           var d = Math.sqrt(dx * dx + dy * dy) || 1;
-          sp.x += dx / d * 72;
-          sp.y = Math.max(262, Math.min(512, sp.y + dy / d * 38));
-          sp.stun = Math.max(sp.stun || 0, 1.2);
+          sp.x += dx / d * 125;
+          sp.y = Math.max(262, Math.min(512, sp.y + dy / d * 64));
+          sp.stun = Math.max(sp.stun || 0, 2.2);
           sp.flash = 0.3;
         }
         addFloater(kf.hero.x, kf.hero.y - 178,
@@ -3234,7 +3373,7 @@
             }
             var dx = tx - sp.x, dy = ty - sp.y, d = Math.sqrt(dx * dx + dy * dy);
             if (d > 3) {
-              var chase = Math.min(166, sp.speed * 1.42) * dt;
+              var chase = Math.min(132, sp.speed * 1.35) * dt; /* enemy soldiers chase much slower now */
               var mv = Math.min(d, chase);
               sp.x += dx / d * mv; sp.y += dy / d * mv;
             }
@@ -3261,7 +3400,7 @@
         if (!dueling && !b.over && kf.grace <= 0) {
           var h2 = kf.hero;
           var gd = Math.sqrt((h2.x - 802) * (h2.x - 802) + (h2.y - 300) * (h2.y - 300));
-          if (gd < 62 && kf.generalHitCd <= 0) { heroHitsGeneral(); if (b.over) return; }
+          if (gd < 68 && kf.generalHitCd <= 0) { heroHitsGeneral(); if (b.over) return; }
           else if (kf.soldierHitCd <= 0) {
             /* Get close to an enemy soldier and you hit him —
                archers die after 50 hits, others after 100. */
@@ -3283,7 +3422,7 @@
               var sp2 = kf.sprites[i];
               if (sp2.side !== "enemy" || sp2.dead || (sp2.stun || 0) > 0) continue;
               var ex = sp2.x - h2.x, ey = (sp2.y - h2.y) * 1.25;
-              if (ex * ex + ey * ey < 30 * 30) { enemyHitsHero(sp2); if (b.over) return; break; }
+              if (ex * ex + ey * ey < 28 * 28) { enemyHitsHero(sp2); if (b.over) return; break; }
             }
           }
         }
@@ -3451,7 +3590,7 @@
         ctx.beginPath(); ctx.roundRect(308, 12, 344, 34, 8); ctx.fill();
         ctx.strokeStyle = "rgba(243,201,107,0.8)"; ctx.lineWidth = 1.5; ctx.stroke();
         ctx.fillStyle = "#f3c96b"; ctx.font = "700 16px 'Noto Serif SC', serif"; ctx.textAlign = "center";
-        ctx.fillText("Chapter " + b.ch.n + " of 12 · " + b.ch.place + " · 超市", 480, 34);
+        ctx.fillText("Chapter " + b.ch.n + " · " + b.ch.place + " · 超市", 480, 34);
       }
       function drawSupermarketFallback(ctx, b) {
         /* only while the real supermarket photo is loading */
@@ -3519,7 +3658,7 @@
         ctx.fillStyle = "rgba(20,8,6,0.62)";
         ctx.beginPath(); ctx.roundRect(318, 238, 324, 34, 8); ctx.fill();
         ctx.fillStyle = "#f3c96b"; ctx.font = "700 16px 'Noto Serif SC', serif"; ctx.textAlign = "center";
-        ctx.fillText("Chapter " + b.ch.n + " of 12 · " + b.ch.place, 480, 260);
+        ctx.fillText("Chapter " + b.ch.n + " · " + b.ch.place, 480, 260);
       }
       function drawSupermarketFront(ctx) {
         if (supermarketReady()) {
@@ -4106,21 +4245,30 @@
          the same. */
       function winBattle(reason) {
         var b = S.battle, c = b.ch;
-        if (b.rewardGiven) return; /* food is earned once per win */
+        if (b.rewardGiven) return; /* the small gold reward is earned once per win */
         b.rewardGiven = true;
+        b.over = true;
         stopKForce(); commandSig = "";
-        /* When you win the fighting you earn food: it is added
-           straight to your food total at the top, beside GOLD. */
-        var g = Math.round((300 + c.n * 120) * (b.replay ? 0.5 : 1));
-        var f = Math.round((250 + c.n * 100) * (b.replay ? 0.5 : 1));
-        var foodBefore = Math.max(0, S.food || 0);
-        S.gold += g; S.food = foodBefore + f;
-        var earnedHtml = '🍔 <b>You earned +' + fmt(f) + ' food!</b> Your <b>food at the top beside GOLD went ' +
-          fmt(foodBefore) + ' → ' + fmt(S.food) + ' food</b> (and +' + fmt(g) + ' gold).';
-        renderTop(); /* top food beside GOLD goes up right away */
+        /* Winning earns only a SMALL amount of GOLD — not so
+           much gold, and NO food: your food total does not go
+           up on a win. Food only comes from buying it in the
+           shops with gold. (Trevor keeps his starting food
+           and inventory.) */
+        var g = Math.round((25 + c.n * 5) * (b.replay ? 0.5 : 1));
+        var goldBefore = S.gold;
+        S.gold += g;
+        /* Your officers rest after winning: they recover half
+           their missing troops, so a normal player can keep
+           marching chapter to chapter. */
+        S.officers.forEach(function (o) {
+          o.troops += Math.round((maxTroops(o) - o.troops) * 0.5);
+          if (o.troops < Math.round(maxTroops(o) * 0.3)) o.troops = Math.round(maxTroops(o) * 0.3);
+        });
+        var earnedHtml = '🪙 <b>You earned +' + fmt(g) + ' gold</b> (gold ' + fmt(goldBefore) + ' → ' + fmt(S.gold) +
+          '). <b>Gold only</b> — your food does not go up; buy food in the shops with gold. Your officers rest and recover half their missing troops.';
+        renderTop();
         showBattleBanner(reason === "general" ? "THE GENERAL FALLS!" : "VICTORY!",
-          esc(b.enemy.name) + " is defeated — Chapter " + c.n + " complete! 🍔 You earned +" + fmt(f) +
-          " food! Food at the top beside GOLD: " + fmt(foodBefore) + " → " + fmt(S.food) + " food.");
+          esc(b.enemy.name) + " is defeated — Chapter " + c.n + " complete! You earned +" + fmt(g) + " gold only.");
         drawBattle();
         var matchInfo = recordMatchPlayed();
         var lossesAtWin = gradeLosses(), lossesNeededAtWin = gradeRankDownLossesNeeded();
@@ -4155,7 +4303,7 @@
         blog('<span class="good">' + (reason === "general"
           ? "You circled around the enemy soldiers and hit " + esc(b.enemy.name) + " 200 times — on the 200th hit his health was gone, he dies, and you win! "
           : "VICTORY! ") +
-          'Chapter ' + c.n + ' of 12 is COMPLETED. ' + earnedHtml + '</span>');
+          'Chapter ' + c.n + ' is COMPLETED. ' + earnedHtml + '</span>');
         blog('<span class="musou">' + gradeText.trim() + '</span>');
         gradeText += matchCounterHtml(matchInfo, promoted) +
           ' <b>Winning goes to the next match.</b> ' + battleNoteText() +
@@ -4205,6 +4353,7 @@
           winBattle("army");
           return;
         }
+        b.over = true;
         stopKForce(); commandSig = "";
         showBattleBanner(reason === "hit" ? "YOUR HEALTH IS GONE!" : "DEFEAT",
           reason === "hit" ? "13 hits brought your health to 0 — you lose Chapter " + b.ch.n
@@ -4265,7 +4414,7 @@
           battleNoteText() + " " +
           "Matches counter: <b>" + matchesCounterText() + "</b> done — <b>" +
           fmt(matchesLeftToPromote()) + " more " + (matchesLeftToPromote() === 1 ? "match" : "matches") +
-          "</b> to finish 100 matches and promote to the next chapter. " +
+          "</b> to reach " + fmt(matchesNextMilestone()) + " matches and promote to the next chapter. " +
           "Total matches played: <b>" + fmt(S.matchesPlayed || 0) + " matches</b>. " +
           "<b>Fleeing does not count as a loss</b> toward rank down. " + gradeRankDownStatusHtml();
         $("battleResult").innerHTML = battleResultHtml("A Strategic Retreat", retreatText, "Return to Camp");
@@ -4277,7 +4426,7 @@
         S.battle = null;
         $("battleView").classList.add("hidden");
         $("campView").classList.remove("hidden");
-        campSay(S.won ? "The Grand Mall is yours, " + esc(S.name) + " — all 12 chapters complete! Matches counter: <b>" + matchesCounterText() + "</b>." : "Back at Chenliu base camp. Everything is saved and remains the same — <b>" + fmt(S.gold) + " gold</b>, <b>" + fmt(S.food) + " food</b>, <b>Month " + S.month + "</b>, <b>" + S.ap + " actions left</b>, matches counter <b>" + matchesCounterText() + "</b> (finish 100 matches to promote to the next chapter), losses toward rank down <b>" + gradeLossesText() + "</b>. Tend to your officers and your coffers, then march again.");
+        campSay(S.won ? "The Grand Mall is yours, " + esc(S.name) + " — all 12 chapters complete! Matches counter: <b>" + matchesCounterText() + "</b>." : "Back at Chenliu base camp. Everything is saved and remains the same — <b>" + fmt(S.gold) + " gold</b>, <b>" + fmt(S.food) + " food</b>, <b>Month " + S.month + "</b>, <b>" + S.ap + " actions left</b>, matches counter <b>" + matchesCounterText() + "</b> (reach the next 100 matches to promote to the next chapter; the counter never resets), losses toward rank down <b>" + gradeLossesText() + "</b>. Tend to your officers and your coffers, then march again.");
         renderCamp();
         window.scrollTo({ top: 0, behavior: "smooth" });
       }
@@ -4314,17 +4463,17 @@
         $("startScreen").classList.add("hidden");
         $("gameScreen").classList.remove("hidden");
         if (saved) {
-          campSay("Welcome back, <b>" + esc(S.name) + "</b>! Everything is loaded exactly as you left it — <b>" + fmt(S.gold) + " gold</b>, <b>" + fmt(S.food) + " food</b>, <b>Month " + S.month + "</b>, <b>" + S.ap + " actions left</b>, <b>Grade " + gradeName() + "</b>" + ", <b>" + fmt(inventoryTotal()) + " drinks and foods</b> in your inventory, matches counter <b>" + matchesCounterText() + "</b> done (finish 100 matches to promote to the next chapter), losses toward rank down <b>" + gradeLossesText() + "</b> (of 100 matches), your <b>" + S.officers.length + "-person team</b> keeps their levels, troops and MUSOU. " +
+          campSay("Welcome back, <b>" + esc(S.name) + "</b>! Everything is loaded exactly as you left it — <b>" + fmt(S.gold) + " gold</b>, <b>" + fmt(S.food) + " food</b>, <b>Month " + S.month + "</b>, <b>" + S.ap + " actions left</b>, <b>Grade " + gradeName() + "</b>" + ", <b>" + fmt(inventoryTotal()) + " drinks and foods</b> in your inventory, matches counter <b>" + matchesCounterText() + "</b> done (reach the next 100 matches to promote to the next chapter; the counter never resets), losses toward rank down <b>" + gradeLossesText() + "</b> (of 100 matches), your <b>" + S.officers.length + "-person team</b> keeps their levels, troops and MUSOU. " +
             (S.isTrevor ? "<b>Chapters 1 to 10 say COMPLETED" + (!S.cleared[11] ? " — you are at <b>Chapter 11</b>, that is your next battle, and <b>Chapter 12 is still LOCKED</b>.</b> " : !S.cleared[12] ? ", and so does Chapter 11 — only Chapter 12 is left.</b> " : ", and so do 11 and 12 — every chapter is completed!</b> ") : "") +
             battleNoteText() + " " +
             (S.battle ? "Your battle in Chapter " + S.battle.ch.n + " is restored too." : S.won ? "The Grand Mall is yours — replay any chapter you like." : S.nextChapter <= 12 ? "Chapter " + S.nextChapter + " awaits, with all your things remaining the same." : ""));
         } else if (S.isTrevor) {
-          campSay("Welcome, <b>Trevor</b>! Your team has <b>12 people</b>, all starting <b>12 levels higher</b> (plus 3, and 9 more levels — only for Trevor), your grade starts at <b>SSSSS-</b> — it is not so easy to rank up: <b>Trevor has a 35% chance to rank up</b> each time he wins (people who are not Trevor have a 20% chance), so winning does not rank you up for sure. <b>You will also rank down: Trevor ranks down once if he loses 70 of 100 matches</b> (people who are not Trevor rank down once if they lose 30 of 100) — your losses toward rank down start at <b>0 / 70 losses</b>. You start with <b>100 to 200 of every drink and every food</b> from 7-Eleven, Starbucks, FairPrice, Teago, Burger King and McDonald's already in your inventory — press <b>FEED</b> to give food and drinks to your people so they get stronger and level up, and at <b>level 20</b> they become <b>very powerful</b>. You start with <b>13 actions left</b> (max 20), and your Domestic Affairs start at <b>Farms Lv 16 · Markets Lv 19 · Walls Lv 29 · Training Lv 17</b>. <b>Chapters 1 to 10 all say COMPLETED — you are at Chapter 11, and Chapter 12 is still LOCKED.</b> Everything is saved and remains the same in the next chapter. Your <b>matches counter</b> shows how many matches out of 100 you have done — <b>finish 100 matches and you promote to the next chapter</b>. " + battleNoteText() + " <b>Winning goes to the next match, losing stays on the same match.</b> And every time you <b>FEED</b> someone, your <b>food at the top beside your GOLD goes down by 20</b>. Levy troops, reward your officers — then march on Chapter 11!");
+          campSay("Welcome, <b>Trevor</b>! Your team has <b>12 people</b>, all starting <b>12 levels higher</b> (plus 3, and 9 more levels — only for Trevor), your grade starts at <b>SSSSS-</b> — it is not so easy to rank up: <b>Trevor has a 35% chance to rank up</b> each time he wins (people who are not Trevor have a 20% chance), so winning does not rank you up for sure. <b>You will also rank down: Trevor ranks down once if he loses 70 of 100 matches</b> (people who are not Trevor rank down once if they lose 30 of 100) — your losses toward rank down start at <b>0 / 70 losses</b>. You start with <b>100 to 200 of every drink and every food</b> from 7-Eleven, Starbucks, FairPrice, Teago, Burger King and McDonald's already in your inventory — press <b>FEED</b> to give food and drinks to your people so they get stronger and level up, and at <b>level 20</b> they become <b>very powerful</b>. You start with <b>13 actions left</b> (max 20), and your Domestic Affairs start at <b>Farms Lv 16 · Markets Lv 19 · Walls Lv 29 · Training Lv 17</b>. <b>Chapters 1 to 10 all say COMPLETED — you are at Chapter 11, and Chapter 12 is still LOCKED.</b> Everything is saved and remains the same in the next chapter. Your <b>matches counter</b> shows how many matches out of 100 you have done — <b>reach 100 matches and you promote to the next chapter, and the counter keeps going up without resetting</b>. " + battleNoteText() + " <b>Winning goes to the next match, losing stays on the same match.</b> And every time you <b>FEED</b> someone, your <b>food at the top beside your GOLD goes down by 20</b>. Levy troops, reward your officers — then march on Chapter 11!");
         } else {
           campSay("Welcome, <b>" + esc(S.name) + "</b>. Your coffers start empty — <b>0 gold, 0 food and 0 actions left</b> — your grade starts at <b>F-</b>, and " +
             (S.isHazelOrLee
               ? "you start from <b>0 except formation</b> — <b>0 inventory drinks and foods, Month 1, domestic levels 0, and no chapters completed</b> — only your <b>formation is 59% to 80%</b> when fighting (Trevor has everything good)"
-              : "you start <b>totally 0</b> — <b>0 inventory drinks and foods, Month 1, domestic levels 0, and no chapters completed</b>, and your formation is very unlikely to get more than 50% (Trevor has everything good; Lee and Hazel start from 0 except formation 59% to 80%)") + ". End a month to collect taxes, search the mall for supplies, buy drinks and food with GOLD, press <b>FEED</b> to give them to your people so they get stronger and level up (at <b>level 20</b> they become <b>very powerful</b>), and win battles for loot and a higher grade — it is not so easy to rank up: <b>people who are not Trevor have a 20% chance to rank up</b> each time they win (Trevor has a 35% chance), so winning does not rank you up for sure. <b>You will also rank down: people who are not Trevor rank down once if they lose 30 of 100 matches</b> (Trevor ranks down once if he loses 70 of 100) — your losses toward rank down start at <b>0 / 30 losses</b>. <b>Normal winning and losing from the first game: winning goes to the next match, losing stays on the same match</b>. Your <b>matches counter</b> starts at <b>0 / 100 matches (this chapter)</b> — finish 100 matches to promote to the next chapter. Every time you <b>FEED</b> someone, your <b>food at the top beside your GOLD goes down by 20</b>. Hulao Gate awaits!");
+              : "you start <b>totally 0</b> — <b>0 inventory drinks and foods, Month 1, domestic levels 0, and no chapters completed</b>, and your formation is very unlikely to get more than 50% (Trevor has everything good; Lee and Hazel start from 0 except formation 59% to 80%)") + ". End a month to collect taxes, search the mall for supplies, buy drinks and food with GOLD, press <b>FEED</b> to give them to your people so they get stronger and level up (at <b>level 20</b> they become <b>very powerful</b>), and win battles for loot and a higher grade — it is not so easy to rank up: <b>people who are not Trevor have a 20% chance to rank up</b> each time they win (Trevor has a 35% chance), so winning does not rank you up for sure. <b>You will also rank down: people who are not Trevor rank down once if they lose 30 of 100 matches</b> (Trevor ranks down once if he loses 70 of 100) — your losses toward rank down start at <b>0 / 30 losses</b>. <b>Normal winning and losing from the first game: winning goes to the next match, losing stays on the same match</b>. Your <b>matches counter</b> starts at <b>0 / 100 matches (this chapter)</b> — reach the next 100 matches to promote to the next chapter. Every time you <b>FEED</b> someone, your <b>food at the top beside your GOLD goes down by 20</b>. Hulao Gate awaits!");
         }
         renderCamp();
         /* If a battle was in progress when the page was left, put
@@ -4340,7 +4489,8 @@
             renderLog();
             renderBattle();
             startKForce();
-            showBattleBanner("BATTLE RESUMED", "Your army fights on — Trevor Version");
+            updatePauseUi();
+            if (!S.battle.paused) showBattleBanner("BATTLE RESUMED", "Your army fights on — Trevor Version");
           } else {
             $("battleMain").classList.add("hidden");
             renderFormation();
