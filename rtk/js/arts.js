@@ -712,7 +712,7 @@ const FIN = {
 // fin (the awakened beat: a FIN name, or [name, argument], or a function (K, T)). fn(K) lays out the beats and
 // returns how long the move lasts.
 const art = (o, fn) => ({
-  aim: o.aim, self: !!o.self, zh1: o.zh,
+  aim: o.aim, self: !!o.self, zh1: o.zh, color: o.col,
   run(c) {
     const K = kit(c, o);
     let T = fn(K) || 2.2;
@@ -1982,6 +1982,7 @@ const FIRST_COL = { guanyu: 0x3dff7a, lubu: 0xff2238, zhangfei: 0xff7a24, zhaoyu
 for (const [id, f] of Object.entries(FIRST_FIN)) {
   const sup = SUPERS[id], run0 = sup.run;
   sup.zh1 = FIRST_ZH[id];
+  sup.color = FIRST_COL[id];
   sup.run = (c) => {
     let T = run0.call(sup, c) || 2.2;
     if (c.awake) { const KF = kit(c, { col: FIRST_COL[id], zh: FIRST_ZH[id], hits: 1, D: FIN_D, Dg: FIN_DG }); T = (Array.isArray(f) ? FIN[f[0]](KF, T, f[1]) : FIN[f](KF, T)) || T; }

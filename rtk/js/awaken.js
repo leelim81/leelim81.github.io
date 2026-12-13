@@ -113,5 +113,6 @@ export const AWAKE_LINE = {
 };
 
 export function awakeLine(gen) {
+  if (gen.id === 'xiahoudun' && gen.look?.eyepatch === false) return 'Point the way, my lord. I will open the road.';
   return AWAKE_LINE[gen.id] || gen.quote || '';
 }

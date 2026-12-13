@@ -131,6 +131,7 @@ export const Engine = {
     this.grade = new ShaderPass(GradeShader);
     comp.addPass(this.grade);
     this.composer = comp;
+    this.scaledBattle = false;
   },
 
   setQuality(name) {
@@ -182,6 +183,9 @@ export const Engine = {
 
   setScene(s) {
     if (this.current && this.current !== s) this.current.exit?.();
+    if (this.scaledBattle) this.composer.setPixelRatio(this.renderer.getPixelRatio());
+    this.scaledBattle = false;
+    this.sampleTime = this.sampleFrames = 0;
     this.current = s;
     this.sceneT = this.time;
     if (s) {
@@ -267,6 +271,7 @@ export const Engine = {
         cam.updateProjectionMatrix();
         this.punchK *= Math.pow(0.004, rawDt);
       }
+      this.budgetBattle(rawDt);
       this.composer.render(rawDt);
       if (!this.lost && this.time - this.blackT > 2.3 && this.time - this.sceneT > 4) { this.blackT = this.time; this.checkBlack(); }
       if (fov0) { cam.fov = fov0; cam.updateProjectionMatrix(); }
@@ -317,18 +322,61 @@ export const Engine = {
   // A few pixels of the finished frame, read straight after it is drawn. Pure black at nearly all of them, three
   // checks running, means the card is failing at this quality.
   checkBlack() {
+    // Read the same sixteen points through a pixel pack buffer. Waiting on the CPU for each
+    // of these reads used to interrupt a busy GPU every few seconds.
     const r = this.renderer, gl = r.getContext?.();
-    if (!gl?.readPixels || gl.isContextLost()) return;
+    if (!gl?.fenceSync || gl.isContextLost() || this.sampling || this.qualityName === 'low') return;
+    const buf = gl.createBuffer();
+    if (!buf) return;
     r.setRenderTarget(null);
-    const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, px = new Uint8Array(4);
-    let black = 0;
+    const W = gl.drawingBufferWidth, H = gl.drawingBufferHeight;
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buf);
+    gl.bufferData(gl.PIXEL_PACK_BUFFER, 64, gl.STREAM_READ);
     for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
-      gl.readPixels(Math.floor(W * (0.15 + i * 0.233)), Math.floor(H * (0.15 + j * 0.233)), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-      if (Math.max(px[0], px[1], px[2]) <= 8) black++; // the grade lifts pure black to about (0, 1, 6)
+      gl.readPixels(Math.floor(W * (0.15 + i * 0.233)), Math.floor(H * (0.15 + j * 0.233)), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, 4 * (4 * i + j));
     }
-    this.blackN = black >= 14 ? this.blackN + 1 : 0;
-    if (this.blackN >= 3) { this.blackN = 0; this.stepDown('the picture came out black'); }
+    gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+    const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+    if (!fence) { gl.deleteBuffer(buf); return; }
+    gl.flush();
+    this.sampling = true;
+    const scene = this.current, comp = this.composer;
+    const poll = () => {
+      const stale = gl.isContextLost() || this.current !== scene || this.composer !== comp;
+      const state = stale ? gl.WAIT_FAILED : gl.clientWaitSync(fence, 0, 0);
+      if (state === gl.TIMEOUT_EXPIRED) { requestAnimationFrame(poll); return; }
+      this.sampling = false;
+      gl.deleteSync(fence);
+      if (state === gl.WAIT_FAILED) { gl.deleteBuffer(buf); return; }
+      const px = new Uint8Array(64);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, buf);
+      gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, px);
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      gl.deleteBuffer(buf);
+      let black = 0;
+      for (let i = 0; i < 64; i += 4) if (Math.max(px[i], px[i + 1], px[i + 2]) <= 8) black++;
+      this.blackN = black >= 14 ? this.blackN + 1 : 0;
+      if (this.blackN >= 3) { this.blackN = 0; this.stepDown('the picture came out black'); }
+    };
+    requestAnimationFrame(poll);
   },
+
+  // One downshift at most per battlefield. Change only the 3D render targets, leaving
+  // the HUD, controls, player preference and other scenes at their original resolution.
+  budgetBattle(dt) {
+    const b = this.current;
+    if (this.scaledBattle || !b?.armies || b.mode !== 'fight' || b.plan || b.manualPaused ||
+        b.armies[0].start + b.armies[1].start < 110 || this.time - this.sceneT < 1 || document.hidden) return;
+    this.sampleTime += dt;
+    this.sampleFrames++;
+    if (this.sampleTime < 1.4 || this.sampleFrames < 18) return;
+    if (this.sampleFrames / this.sampleTime < 38) {
+      this.composer.setPixelRatio(this.renderer.getPixelRatio() * 0.8);
+      this.scaledBattle = true;
+    }
+    this.sampleTime = this.sampleFrames = 0;
+  },
+
   stepDown(why) {
     const next = { high: 'medium', medium: 'low' }[this.qualityName];
     if (!next) return false;

@@ -51,6 +51,7 @@ export class Particles {
     });
     this.points = new THREE.Points(g, this.mat);
     this.points.frustumCulled = false;
+    this.points.visible = false;
     this.points.renderOrder = additive ? 10 : 9;
     scene.add(this.points);
     this.p = [];
@@ -71,6 +72,8 @@ export class Particles {
   }
   update(dt) {
     const P = this.p;
+    this.points.visible = P.length > 0;
+    if (!P.length) { this.geo.setDrawRange(0,0); return; }
     let w = 0;
     for (let i = 0; i < P.length; i++) {
       const q = P[i];
@@ -105,7 +108,14 @@ export class Particles {
       this.alpha[i] = q.a * (1 - k) * fi;
     }
     this.geo.setDrawRange(0, n);
-    for (const k of ['position', 'aColor', 'aSize', 'aAlpha']) this.geo.attributes[k].needsUpdate = true;
+    // Only upload the live prefix, instead of all 9,400 slots every frame.
+    this.points.visible = n > 0;
+    if (n) for (const k of ['position', 'aColor', 'aSize', 'aAlpha']) {
+      const a = this.geo.attributes[k];
+      a.clearUpdateRanges();
+      a.addUpdateRange(0,n*a.itemSize);
+      a.needsUpdate = true;
+    }
     this.mat.uniforms.uScale.value = window.innerHeight * 0.9;
   }
   dispose() {
@@ -160,6 +170,90 @@ function getRingTex() {
   return ringTex;
 }
 
+// A short, tapered sweep from the moving hand and the actual blade tip. Sample in
+// simulation time so a hit stop also arrests the blade and its afterimage.
+const TRAIL_N = 14, TRAIL_LIFE = 0.145;
+export class BladeTrail {
+  constructor(scene) {
+    this.points = Array.from({ length: TRAIL_N }, () => ({ h: new THREE.Vector3(), tip: new THREE.Vector3(), time: 0 }));
+    this.next = this.count = 0;
+    const geo = new THREE.BufferGeometry(), idx = [];
+    for (let i = 0; i < (TRAIL_N - 1) * 2; i += 2) idx.push(i, i+1, i+2, i+1, i+3, i+2);
+    geo.setIndex(idx);
+    for (const key of ['position', 'color']) {
+      geo.setAttribute(key, new THREE.BufferAttribute(new Float32Array(TRAIL_N * 6), 3).setUsage(THREE.DynamicDrawUsage));
+    }
+    const mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+    mat.forceSinglePass = true;
+    this.mesh = new THREE.Mesh(geo, mat);
+    this.mesh.frustumCulled = this.mesh.visible = false;
+    this.mesh.renderOrder = 10;
+    scene.add(this.mesh);
+  }
+
+  update(gm, active, time, tint) {
+    const { points, mesh } = this;
+    const prev = points[(this.next + TRAIL_N - 1) % TRAIL_N];
+    if (active && (!this.count || time - prev.time >= 0.009)) {
+      const p = points[this.next];
+      if (gm.bladePoints(p.h, p.tip)) {
+        const d = p.tip.distanceToSquared(prev.tip);
+        if (time - prev.time > 0.09 || d > 25) this.count = 0;
+        if (!this.count || d > 0.002) {
+          p.time = time;
+          this.next = (this.next + 1) % TRAIL_N;
+          this.count = Math.min(TRAIL_N, this.count + 1);
+          mesh.material.color.set(tint).lerp(white, 0.32);
+        }
+      }
+    }
+    const { position, color } = mesh.geometry.attributes;
+    for (let i = 0; i < this.count; i++) {
+      const p = points[(this.next - 1 - i + TRAIL_N) % TRAIL_N];
+      const k = 1 - (time - p.time) / TRAIL_LIFE;
+      if (k <= 0) { this.count = i; break; }
+      const v = 2 * i, a = k * k;
+      p.tip.toArray(position.array, 3 * v);
+      inner.lerpVectors(p.tip, p.h, 0.46 * k).toArray(position.array, 3 * (v + 1));
+      color.setXYZ(v, 1.45 * a, 1.45 * a, 1.45 * a);
+      color.setXYZ(v + 1, 0, 0, 0);
+    }
+    mesh.visible = this.count > 1;
+    if (!mesh.visible) return;
+    mesh.geometry.setDrawRange(0, 6 * (this.count - 1));
+    position.needsUpdate = color.needsUpdate = true;
+  }
+
+  dispose() {
+    this.mesh.removeFromParent();
+    this.mesh.geometry.dispose();
+    this.mesh.material.dispose();
+  }
+}
+const white = new THREE.Color(0xffffff), inner = new THREE.Vector3();
+const flatRing = new THREE.PlaneGeometry(2, 2);
+const crescents = new Map();
+function crescent(arc) {
+  // Fixed angular increments keep this cache bounded even for procedural sweeps.
+  const step = Math.max(1, Math.min(48, Math.round(arc * 24 / Math.PI)));
+  if (crescents.has(step)) return crescents.get(step);
+  const pos = [], uv = [], index = [];
+  for (let i = 0; i <= 36; i++) {
+    const u = i / 36, angle = (u - 0.5) * step * Math.PI / 24;
+    const width = 0.39 * Math.pow(Math.sin(Math.PI * u), 0.62);
+    for (const r of [1 - width, 1]) pos.push(r * Math.cos(angle), r * Math.sin(angle), 0);
+    uv.push(u, 0, u, 1);
+    const j = i * 2;
+    if (i) index.push(j-2, j-1, j, j-1, j+1, j);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(index);
+  crescents.set(step, geo);
+  return geo;
+}
+
 // Transient mesh effects
 export class FX {
   constructor(scene) {
@@ -180,8 +274,7 @@ export class FX {
       const d = it.real ? rawDt : dt;
       it.t += d;
       if (it.t >= it.life) {
-        this.scene.remove(it.obj);
-        it.obj.traverse?.((o) => { if (o.geometry && !o.userData.keepGeo) o.geometry.dispose(); if (o.material && !o.userData.keepMat) o.material.dispose?.(); });
+        this.removeEffect(it);
         continue;
       }
       it.fn(it.t / it.life, it.obj, d, it.t);
@@ -194,8 +287,12 @@ export class FX {
     this.items.push({ obj, life, t: 0, fn, real });
     return obj;
   }
+  removeEffect(it) {
+    this.scene.remove(it.obj);
+    it.obj.traverse?.((o) => { if (o.geometry && !o.userData.keepGeo) o.geometry.dispose(); if (o.material && !o.userData.keepMat) o.material.dispose?.(); });
+  }
   clear() {
-    for (const it of this.items) this.scene.remove(it.obj);
+    for (const it of this.items) this.removeEffect(it);
     this.items.length = 0;
     this.add.p.length = 0;
     this.smoke.p.length = 0;
@@ -206,9 +303,10 @@ export class FX {
   // as {x, z, y}. Nothing of it is left at the spot when they ride off.
   aura(pos, color = 0xffd77a, dur = 1.0) {
     const c = new THREE.Color(color);
-    const geo = new THREE.PlaneGeometry(2, 2);
+    const geo = flatRing;
     const m = new THREE.MeshBasicMaterial({ map: getRingTex(), color: c.clone().multiplyScalar(2.2), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
     const ring = new THREE.Mesh(geo, m);
+    ring.userData.keepGeo = true;
     ring.rotation.x = -Math.PI / 2;
     ring.renderOrder = 11;
     const P = pos();
@@ -245,28 +343,27 @@ export class FX {
     for (let i = 0; i < 4; i++) this.smoke.emit({ x, y, z, vx: (Math.random() - 0.5) * 3, vy: Math.random() * 2, vz: (Math.random() - 0.5) * 3, life: 0.4, size: 0.25, size1: 0.1, r: 0.45, g: 0.04, b: 0.03, a: 0.9, grav: 9 });
   }
   slash(x, y, z, yaw, radius = 2, color = 0xffffff, arc = Math.PI * 0.9, life = 0.35, tilt = 0) {
-    const geo = new THREE.RingGeometry(radius * 0.55, radius, 32, 1, -arc / 2, arc);
-    const uv = geo.attributes.uv, pos = geo.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const a = Math.atan2(pos.getY(i), pos.getX(i));
-      const r = Math.hypot(pos.getX(i), pos.getY(i));
-      uv.setXY(i, (a + arc / 2) / arc, (r - radius * 0.55) / (radius * 0.45));
-    }
     const m = new THREE.MeshBasicMaterial({ map: getSlashTex(), color, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-    const mesh = new THREE.Mesh(geo, m);
+    m.forceSinglePass = true;
+    const mesh = new THREE.Mesh(crescent(arc), m);
+    mesh.userData.keepGeo = true;
     mesh.position.set(x, y, z);
-    mesh.rotation.set(-Math.PI / 2 + tilt, 0, -yaw + Math.PI / 2);
+    const angle = -yaw + Math.PI / 2;
+    mesh.rotation.set(-Math.PI / 2 + tilt, 0, angle);
+    mesh.scale.setScalar(radius);
     mesh.renderOrder = 11;
     return this.spawn(mesh, life, (k, o) => {
-      o.material.opacity = 1 - k;
-      o.rotation.z += 0.12;
-      o.scale.setScalar(1 + k * 0.4);
+      const sweep = 1 - (1 - k) ** 2;
+      o.material.opacity = 1 - k * k;
+      o.rotation.z = angle + sweep * Math.min(2.45, arc * 0.8);
+      o.scale.setScalar(radius * (1 + sweep * 0.36));
     });
   }
   ring(x, z, r0, r1, color = 0xffffff, life = 0.6, y = 0.15, intensity = 2) {
-    const geo = new THREE.PlaneGeometry(2, 2);
+    const geo = flatRing;
     const m = new THREE.MeshBasicMaterial({ map: getRingTex(), color: new THREE.Color(color).multiplyScalar(intensity), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
     const mesh = new THREE.Mesh(geo, m);
+    mesh.userData.keepGeo = true;
     mesh.rotation.x = -Math.PI / 2;
     mesh.position.set(x, y, z);
     mesh.renderOrder = 11;
