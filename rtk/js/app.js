@@ -9,7 +9,7 @@ import { Tutorial } from './tutorial.js';
 import { SCENARIOS as REG } from '../content/index.js';
 import { deedsOf } from './profile.js';
 import { conversation, warmDialogue } from './dialogue.js';
-import { chapterCard, choiceCard, teaserCard, showLantern, annalsScreen } from './storyui.js';
+import { chapterCard, choiceCard, teaserCard, showLantern, nightInvitation, visitLantern, annalsScreen } from './storyui.js';
 const HULAO = REG.wei_01_hulao;
 const PUYANG = REG.wei_02_puyang;
 const WANCHENG = REG.wei_03_wancheng;
@@ -484,6 +484,7 @@ export class App {
   // side: 'left' | 'right' (default: the player's side and its allies on the left). mood: calm, angry, grief, wry.
   // opts.night: the dark-blue tint of a Night Talk.
   choice(a) { return choiceCard(this, a); }
+  nightInvitation() { return nightInvitation(this); }
   cleared(id) { return !!progress()[id]; }
   dialogue(lines, place, opts = {}) {
     return conversation(this, lines, place, opts);
@@ -607,6 +608,7 @@ export class App {
     const m = this.modal(`<h2><span class="zh">軍議</span>Council</h2>
       <div class="row" style="flex-direction:column;align-items:stretch">
         <button class="btn" data-a="roster">Officers</button>
+        <button class="btn" data-a="night">Night Talk${game.s.lantern ? ' · Ready' : ''}</button>
         <button class="btn" data-a="save">Save Game</button>
         <button class="btn" data-a="obj">Objectives</button>
         <button class="btn" data-a="set">Settings</button>
@@ -619,6 +621,7 @@ export class App {
       const a = b.dataset.a;
       m.close();
       if (a === 'roster') this.roster();
+      if (a === 'night') visitLantern(this);
       if (a === 'save') this.saveMenu();
       if (a === 'set') this.settings();
       if (a === 'obj') this.ask('<span class="zh">目標</span>Objectives', `<p>${esc(game.s.objective || '')}</p>${(C.scenario?.objectives?.lose || []).map((o) => `<p style="color:var(--muted);font-size:calc(15px * var(--k))">Defeat if: ${esc(loseLine(o))}</p>`).join('')}`, [{ label: 'Close', v: 1, cls: 'primary' }]);

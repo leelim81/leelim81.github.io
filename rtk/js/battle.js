@@ -1730,7 +1730,7 @@ export class BattleScene {
         q.al.innerHTML = al === 'rout' ? `<b>${whoz}潰走</b> Routed` : al === 'rear' ? `<b>${whoz}背擊</b> Hit from behind` : al === 'flank' ? `<b>${whoz}側擊</b> Flanked` : '';
         if (al === 'rear' && was !== 'rear' && this.mode === 'fight') {
           const now = performance.now() / 1000;
-          if (now - (a._rearSay || -99) > 9) { a._rearSay = now; this.say(a.side, 'flanked'); Audio.sfx('sting', { vol: 0.35 }); }
+          if (now - (a._rearSay || -99) > 9) { a._rearSay = now; this.say(a.side, 'flanked'); Audio.sfx('alert', { vol: .86, pan: a.side ? .32 : -.32 }); }
         }
       }
       if (q.v.mu !== mu) { q.v.mu = mu; q.muI.style.transform = `scaleX(${mu / 100})`; }
@@ -2925,7 +2925,7 @@ export class BattleScene {
     if (src?.isGen && Math.random() < 0.06) this.say(killer.side, 'kill');
     killer.musou = Math.min(100, killer.musou + (src?.isGen ? 1.2 : MUSOU_KILL) * killer.F.musou);
     army.musou = Math.min(100, army.musou + 0.3);
-    if (Math.random() < 0.3) Audio.sfx('die', this.ear(u.x, u.z, 0.55));
+    if (Math.random() < 0.3) Audio.sfx(u.idx % 4 === 0 ? 'die' : 'lamellar', this.ear(u.x, u.z, .52));
     this.fx.blood(u.x, 1.2, u.z);
     if (!u.air) this.field.blood(u.x, u.z);
     this.field.drop(u.type, u.x, u.z, army.fac.color);
@@ -2946,7 +2946,7 @@ export class BattleScene {
     const G = army.G;
     G.hp = Math.max(1, G.hp);
     this.msg(`${esc(army.gen.name)} withdraws from the field!`, army.side === 0 ? 'bad' : 'good');
-    Audio.sfx('horse');
+    Audio.sfx(G.gm.mounted ? 'gallop' : 'march', { vol: .73 });
     this.fx.ring(G.x, G.z, 1, 8, army.fac.color, 0.8);
     this.finish(1 - army.side, { retreated: true });
   }
@@ -2988,7 +2988,7 @@ export class BattleScene {
     if (gb) gb.outerHTML = classBadge(nxt.gen);
     this.msg(`${esc(nxt.gen.name)} rides in!`, 'good');
     this.fx.ring(army.G.x, army.G.z, 1, 6, army.fac.color, 0.6);
-    Audio.sfx('horse');
+    Audio.sfx(gm.mounted ? 'gallop' : 'brace', { pan: army.side ? .4 : -.4 });
     this.renderTag();
     if (this.duel) this.renderSpirit();
     return true;
@@ -3029,8 +3029,8 @@ export class BattleScene {
     G.hp = 0;
     G.fallYaw = fallYaw;
     G.fallFwd = fallFwd;
-    Audio.sfx('cry');
-    Audio.sfx('gong');
+    Audio.sfx('lamellar', { vol: .81, rate: .81, pan: army.side ? .25 : -.25 });
+    Audio.sfx('gong', { vol: .62, rate: .91 });
     this.fx.sparks(G.x, 2, G.z, 30, [1, 0.9, 0.6], 9);
     this.fx.ring(G.x, G.z, 1, 10, army.fac.color, 0.8);
     this.slowmo = 1.2;
@@ -3191,8 +3191,7 @@ export class BattleScene {
     G.atk = 0;
     this.fx.streak(G.x, 1.8, G.z, G.x + ux * len, 1.8, G.z + uz * len, a.C.color, 1.1, 0.45);
     this.fx.dust(G.x, G.z, 5, undefined, 1.5);
-    Audio.sfx('charge', this.ear(G.x, G.z, 0.7));
-    Audio.sfx('horse', this.ear(G.x, G.z, 0.6));
+    Audio.sfx('gallop', this.ear(G.x, G.z, .98));
     if (t.isGen && this.mode === 'fight') this.floatText(G, a.C.move.zh, 'tech');
     return true;
   }
@@ -3319,7 +3318,7 @@ export class BattleScene {
       if (Math.abs(G.x + ux * len) > FX_X - 3 || Math.abs(G.z + uz * len) > FX_Z - 3) { ux = -ux; uz = -uz; }
       if (Math.abs(G.x + ux * len) > FX_X - 3 || Math.abs(G.z + uz * len) > FX_Z - 3) return; // cornered both ways: stand and fight
       G.dash = { t: 0, len, went: 0, ux, uz, hit: new Set(), col };
-      Audio.sfx('horse', this.ear(G.x, G.z, 0.6));
+      Audio.sfx('gallop', this.ear(G.x, G.z, .74));
       this.fx.dust(G.x, G.z, 6, undefined, 1.6);
       return;
     }
@@ -3555,9 +3554,9 @@ export class BattleScene {
       if (block && Math.random() < block) {
         this.fx.sparks(t.x, 1.4, t.z, t.isGen ? 7 : 3, [1.3, 1.2, 1], 5);
         if (t.isGen) {
-          Audio.sfx('clink', this.ear(t.x, t.z, 0.6));
+          Audio.sfx('glance', this.ear(t.x, t.z, 0.6));
           if (this.mode === 'fight' && this.time - (t._blockMsg ?? -9) > 2.5) { t._blockMsg = this.time; this.floatText(t, '擋', 'tech'); }
-        } else if (Math.random() < 0.15) Audio.sfx('clink', this.ear(t.x, t.z, 0.35));
+        } else if (Math.random() < 0.15) Audio.sfx('glance', this.ear(t.x, t.z, 0.35));
         return;
       }
     }
@@ -3652,7 +3651,9 @@ export class BattleScene {
     G.lock = true;
     Engine.timeScale = 0.12;
     Engine.grade.uniforms.uLetterbox.value = 1;
-    Audio.sfx(artOf(a.gen) ? 'sting' : 'musou');
+    const voice = { sweep: 'crescent', pierce: 'flurry', arrows: 'volley', stampede: 'charge', tornado: 'feint' };
+    const kind = a.gen.special?.kind;
+    Audio.sfx('signature', { officer: a.gen.id, arche: voice[kind] || kind, pan: a.side ? .22 : -.22 });
     this.climax();
     this.cutIn(a);
     this.fx.ring(G.x, G.z, 1, 7, hue, 0.36, 0.2, 2.6);
@@ -3863,7 +3864,7 @@ export class BattleScene {
         const L = Math.max(22, d0 + 10), x0 = G.x - ux * 2, z0 = G.z - uz * 2;
         const once = new Map(), tD = gs.atk * genVsTroop(gs.war) * 1.6, gD = gs.vsGen * GEN_VS_GEN * 0.8;
         Audio.sfx('horn', { vol: 0.7 });
-        ev(0.1, () => { inAura((u) => { if (u.c.T.mount) u.mom = 1; }); Audio.sfx('charge', { vol: 0.9 }); Audio.sfx('horse', { vol: 0.8 }); });
+        ev(0.1, () => { inAura((u) => { if (u.c.T.mount) u.mom = 1; }); Audio.sfx('charge', { vol: 0.9 }); Audio.sfx('gallop', { vol: .92 }); });
         const N = 8;
         for (let k = 1; k <= N; k++) ev(0.15 + k * 0.09, () => {
           const f = k / N, cx = x0 + ux * L * f, cz = z0 + uz * L * f;
@@ -4220,7 +4221,7 @@ export class BattleScene {
     Engine.grade.uniforms.uLetterbox.value = 1;
     if (!this.cfg.duelOnly) this.stamp('一騎討', 'DUEL');
     Audio.music('duel');
-    Audio.sfx('gong');
+    Audio.sfx('gong', { vol: .84, dur: .95 });
     this.hud.classList.add('dueling');
     // the player's own bar carries a "YOU" tab for the whole duel: the bars change ends with the riders
     this.hudEls.sides[0].classList.toggle('dl-you', !this.armies[0].ai);
@@ -4534,7 +4535,7 @@ export class BattleScene {
     if (this.mode !== 'duel' || this.duel.phase !== 'choose' || this.armies[0].ai) return;
     if (m === 'sig' && (this.armies[0].spirit || 0) < SPIRIT_MAX) return;
     this.duel.choice = m;
-    Audio.sfx(m === 'sig' ? 'gong' : 'select', m === 'sig' ? { vol: 0.45 } : undefined);
+    Audio.sfx(m === 'sig' ? 'dDraw' : 'select', { vol: .76 });
   }
 
   // Fighting spirit (氣): pips under each officer's health bar, and the player's signature button, lit when full.
@@ -4708,10 +4709,13 @@ export class BattleScene {
     const guard = (i, until) => {
       act(i, -0.42, 'Melee_Block', 0.3);
       act(i, -0.12, 'Melee_Blocking', until + 0.12);
-      at(-0.4, () => { const G = arm[i].G; D.arcs[i] = this.fx.guardArc(G.x - S[i] * 0.35, chest(G) - 0.1, G.z, -S[i], colOf(arm[i]), G.gm.mounted ? 1.5 : 1.3); Audio.sfx('blade', { vol: 0.35 }); });
+      at(-0.4, () => { const G = arm[i].G; D.arcs[i] = this.fx.guardArc(G.x - S[i] * 0.35, chest(G) - 0.1, G.z, -S[i], colOf(arm[i]), G.gm.mounted ? 1.5 : 1.3); Audio.sfx('brace', { vol: .8, pan: S[i] * .36 }); });
     };
     // the aggressor's rush: a trail in their colour from t0 until the blow lands
-    const rush = (i, t0, t1, col) => { P.trail[i] = { t0, t1, col: col || rgb(arm[i]) }; at(t0, () => Audio.sfx('duelDash', { vol: 0.9 })); };
+    const rush = (i, t0, t1, col) => { P.trail[i] = { t0, t1, col: col || rgb(arm[i]) }; at(t0, () => {
+      if (M) Audio.sfx('gallop', { vol: .58, pan: S[i] * .31, rate: 1.22, dur: .72 });
+      Audio.sfx('duelDash', { vol: .76, pan: S[i] * .27 });
+    }); };
     // riders wheel round at the far end to face each other again from the other side
     const wheel = (i, t0, dur) => { P.wheel[i] = { t0, dur, x: X(i, 2 * R) }; return t0 + dur; };
     // on foot the champions re-form where the exchange left them, so a beaten fighter is driven back across the field
@@ -4780,11 +4784,13 @@ export class BattleScene {
       Engine.addShake(fatal ? 1.1 : big ? 0.85 : 0.6);
       Engine.punch(fatal ? 0.09 : big ? 0.06 : 0.04);
       if (fatal) Engine.haptic([30, 40, 60]);
-      // the blow itself (the weapon's own sound: a thrust, a cut, a chop), a taiko accent under it, and only a
-      // finishing blow gets the deep boom
-      Audio.sfx(o.sfx || 'duelHit', { pan: S[l] * 0.3 });
-      Audio.sfx('drum', { vol: big || fatal ? 0.85 : 0.55, rate: big ? 0.92 : 1.05 });
-      if (fatal) Audio.sfx('boom', { vol: 0.7 });
+      // Resolve the sound from the actual outcome, on the same beat as the damage.
+      const guarded = O.kind === 'weathered', pan = S[l] * .31;
+      const contact = guarded ? 'duelGuard' : o.sfx || (label === 'break' ? 'dChop' : label === 'sig' ? 'dSweep' : 'duelHit');
+      Audio.sfx(contact, { pan, vol: big ? .93 : 1, rate: guarded ? .86 : 1 });
+      if (ends || (big && !guarded)) Audio.sfx('finishingHit', { vol: ends ? .98 : .75, pan: pan * .52 });
+      else Audio.sfx('hide', { vol: guarded ? .37 : .53, rate: guarded ? 1.22 : 1.08 });
+      if (ends) Audio.sfx('boom', { vol: .43 });
       // text and HUD: the banner's arrows run the way the blow went; the winner's bar lights, the loser's shakes
       const n = Math.round(dmg), hits = o.hits || 1, total = Math.round(o.total ?? dmg);
       this.callout(WG, call[0], '', wc, 'win', LG);
@@ -4795,7 +4801,11 @@ export class BattleScene {
       this.duelHudFx(l, 'dl-hit');
       this.renderSpirit();
       win.cheerT = 1.7;
-      if (win.alive > 3) Audio.sfx('cheer', { vol: 0.3, pan: S[w] * 0.4 });
+      if (win.alive > 3 && !fatal && (big || hits >= 3)) {
+        this.realEvents.push({ t: .24, fn: () => {
+          if (this.duel === D && D.phase === 'show') Audio.sfx('cheer', { vol: .48, pan: S[w] * .4 });
+        } });
+      }
       this.say(w, 'duelWin', true);
       setTimeout(() => this.armies && this.say(l, 'duelHit', true), 650);
       // freeze on contact, then slow motion while the victim is driven back; a killing blow hangs longer
@@ -4831,7 +4841,7 @@ export class BattleScene {
       this.comboCount(w, nth, total);
       this.callout(LG, `−${Math.round(d)}`, '', '#ff7a6a', 'lose', WG, 700);
       Engine.addShake(0.28);
-      Audio.sfx('duelHit', { vol: 0.6, rate: 1 + nth * 0.06 });
+      Audio.sfx(O.kind === 'weathered' ? 'duelGuard' : 'duelHit', { vol: .61, rate: 1 + nth * .046, pan: S[l] * .3 });
       Engine.timeScale = 0.12;
       slow([[0.05, 1]]);
     };
@@ -4854,7 +4864,7 @@ export class BattleScene {
       this.comboCount(w, nth, total);
       this.callout(LG, `−${Math.round(d)}`, '', '#ff7a6a', 'lose', WG, 650);
       Engine.addShake(T.fx === 'chop' || T.fx === 'butt' ? 0.34 : 0.26);
-      Audio.sfx(T.sfx, { vol: 0.85, rate: 1 + Math.min(4, nth) * 0.04, pan: S[l] * 0.3 });
+      Audio.sfx(O.kind === 'weathered' ? 'duelGuard' : T.sfx, { vol: .7, rate: 1 + Math.min(4, nth) * 0.04, pan: S[l] * 0.3 });
       Engine.timeScale = 0.1;
       slow([[0.06, 1]]);
     };
@@ -4984,7 +4994,10 @@ export class BattleScene {
       const gap = M ? 0 : 2.4 + (A.G.gm.mounted ? 1.1 : 0) + (Bv.G.gm.mounted ? 1.1 : 0);
       const ti = M ? 0.75 : 0.52, um = (2 * R - gap) / 2;
       if (big) {
-        at(0, () => { this.sigCard(arm[this.duelLeft()], sg[this.duelLeft()]); Audio.sfx('dDraw'); Audio.sfx('cry', { vol: 0.7, rate: 0.85 }); });
+        at(0, () => {
+          this.sigCard(arm[this.duelLeft()], sg[this.duelLeft()]);
+          Audio.sfx('twinCall');
+        });
         at(0.02, () => { this.sigCard(arm[1 - this.duelLeft()], sg[1 - this.duelLeft()]); });
         at(0, () => { Engine.timeScale = 0.05; slow([[1.2, 1]]); for (let i = 0; i < 2; i++) this.sigAura(arm[i], sg[i]); });
       }
@@ -5010,7 +5023,7 @@ export class BattleScene {
         for (let k = 0; k < 5; k++) at(ti + 0.04 + k * (hold / 5), () => {
           const x = (A.G.x + Bv.G.x) / 2, z = (A.G.z + Bv.G.z) / 2, y = (chest(A.G) + chest(Bv.G)) / 2;
           this.fx.sparks(x, y, z, 14, [1, 0.85, 0.5], 9);
-          Audio.sfx('blade', { vol: 0.3, rate: 0.8 + k * 0.1 });
+          Audio.sfx('edge', { vol: .34, rate: .84 + k * .09, dur: .075, pan: k % 2 ? .2 : -.2 });
         });
         at(ti + 0.02, () => { for (let i = 0; i < 2; i++) P.lean[i].push({ t0: D.t, a: 0.12, hold: hold - 0.05, out: 0.1 }); });
       }
@@ -5024,7 +5037,7 @@ export class BattleScene {
         this.fx.sparks(x, y, z, big ? 90 : 44, [1, 0.9, 0.6], big ? 15 : 11);
         this.fx.ring(x, z, 0.5, big ? 8 : 4.5, '#ffe0a0', 0.45, 0.2, 1.4);
         this.fx.slash(x, y, z, 0, 1.4, new THREE.Color('#fff2c0').multiplyScalar(1.6), Math.PI * 2, 0.3, Math.PI / 2);
-        if (big) { this.fx.ring(x, z, 0.6, 7, sg[0].col, 0.5, 0.18, 1.8); this.fx.ring(x, z, 0.4, 5, sg[1].col, 0.45, 0.16, 1.5); this.fx.dust(x, z, 8, undefined, 1.4); Audio.sfx('drum', { vol: 0.9, rate: 0.8 }); Audio.sfx('dPierce', { vol: 0.8 }); }
+        if (big) { this.fx.ring(x, z, 0.6, 7, sg[0].col, 0.5, 0.18, 1.8); this.fx.ring(x, z, 0.4, 5, sg[1].col, 0.45, 0.16, 1.5); this.fx.dust(x, z, 8, undefined, 1.4); Audio.sfx('finishingHit', { rate: .91 }); }
         for (let i = 0; i < 2; i++) {
           const G = arm[i].G;
           this.duelAct(G, i ? 'Hit_A' : 'Hit_B', 0.5);
@@ -5039,8 +5052,8 @@ export class BattleScene {
         Engine.grade.uniforms.uFlash.value = big ? 0.24 : 0.14;
         Engine.grade.uniforms.uFlashColor.value.set('#fff3d0');
         Engine.addShake(big ? 1.0 : 0.55);
-        Audio.sfx('clash');
-        Audio.sfx('duelGuard', { vol: 0.7 });
+        Audio.sfx('duelGuard', { vol: .87 });
+        if (!big) Audio.sfx('hide', { vol: .67, rate: 1.12 });
         if (Math.random() < 0.6) this.say(Math.random() < 0.5 ? 0 : 1, 'duelClash');
         Engine.timeScale = 0.04;
         slow([[0.08, 0.35], [0.3, 1]]);
@@ -5181,8 +5194,7 @@ export class BattleScene {
             // nothing there: the cut whistles through the space the winner left
             this.fx.streak(LG.x, chest(LG), LG.z, LG.x - S[l] * 2.4, 0.5, LG.z, new THREE.Color('#e8f0ff'), 0.35, 0.3);
             this.callout({ x: px, cy: py + 1.3, z: WG.z }, '空', 'MISSED', '#dfe8f5', 'fail', null, 520);
-            Audio.sfx('miss');
-            Audio.sfx('whoosh', { vol: 0.5 });
+            Audio.sfx('evade', { pan: S[l] * .37 });
           }
           this.duelAct(LG, 'Hit_B', 0.42);
           D.fl[l] = { col: '#ffffff', t: 0, dur: 0.35, k: 3.5, tint: 0.2 };
@@ -5301,10 +5313,7 @@ export class BattleScene {
       this.sigCard(win, sg);
       this.sigAura(win, sg);
       this.duelAct(win.G, this.duelClip(win.G.gm, 'spin'), 0.9);
-      // the weapon drawn and brandished with a shout (and the horse answers): no synth swell, no gong
-      Audio.sfx('dDraw', { pan: S[w] * 0.3 });
-      Audio.sfx('cry', { vol: 0.8, rate: 0.85 });
-      if (M) Audio.sfx('horse', { vol: 0.55 });
+      Audio.sfx('signature', { officer: win.gen.id, arche: sg.arche, pan: S[w] * .28 });
       Engine.timeScale = 0.05;
       slow([[1.15, 1]]);
       Engine.grade.uniforms.uFlash.value = 0.12;
@@ -5322,7 +5331,10 @@ export class BattleScene {
     switch (sg.arche) {
       case 'crescent':
         // a moon blade leaves the weapon and flies ahead of the officer; it strikes first
-        at(0.1, () => { const G = win.G; crescentWave(this, G.x + dir * 0.6, G.z, dir, 0, sg.col, { w: 3.6, h: G.gm.mounted ? 4 : 2.6, speed: 22, life: 0.42 }); Audio.sfx('slash', { vol: 0.8 }); });
+        at(0.1, () => { const G = win.G; crescentWave(this, G.x + dir * 0.6, G.z, dir, 0, sg.col, { w: 3.6, h: G.gm.mounted ? 4 : 2.6, speed: 22, life: 0.42 });
+          Audio.sfx('windcut', { vol: .94, rate: .89, pan: S[w] * .28 });
+          Audio.sfx('edge', { vol: .42, rate: .82, pan: S[l] * .21, dur: .26 });
+        });
         ta = M ? 0.95 : 0.66;
         break;
       case 'heaven': {
@@ -5370,7 +5382,7 @@ export class BattleScene {
         // an afterimage steps in and draws the foe's cut; the real blade comes from the side
         const s = Math.random() < 0.5 ? 1 : -1;
         ghost(0.08);
-        at(0.3, () => { const F = lose.G; if (!F.dead) { this.duelAct(F, this.duelClip(F.gm, 'strike'), 0.4); this.fx.streak(F.x, chest(F), F.z, F.x - S[l] * 2.2, 0.5, F.z, new THREE.Color('#e8f0ff'), 0.3, 0.25); Audio.sfx('miss'); } });
+        at(0.3, () => { const F = lose.G; if (!F.dead) { this.duelAct(F, this.duelClip(F.gm, 'strike'), 0.4); this.fx.streak(F.x, chest(F), F.z, F.x - S[l] * 2.2, 0.5, F.z, new THREE.Color('#e8f0ff'), 0.3, 0.25); Audio.sfx('evade', { pan: S[l] * .31 }); } });
         zkey(w, 0.1, 0); zkey(w, 0.36, 1.3 * s, 'out'); zkey(w, 0.62, 0.4 * s, 'in');
         ta = M ? 0.95 : 0.62;
         break;
@@ -5378,7 +5390,7 @@ export class BattleScene {
       case 'charge':
         // a headlong rush that drives the foe back across the field
         for (let k = 0; k < 6; k++) at(0.08 + k * 0.08, () => { const G = win.G; this.fx.dust(G.x, G.z, 2, undefined, 1); });
-        at(0.1, () => { const G = win.G; this.fx.arrowTrail(G.x, G.z + 0.9, G.x + dir * 2 * R, G.z + 0.9, col.clone().multiplyScalar(1.4), 3, 0.9); Audio.sfx('charge', { vol: 0.6 }); });
+        at(0.1, () => { const G = win.G; this.fx.arrowTrail(G.x, G.z + 0.9, G.x + dir * 2 * R, G.z + 0.9, col.clone().multiplyScalar(1.4), 3, 0.9); Audio.sfx('hide', { vol: .68, rate: .82 }); });
         ta = M ? 0.85 : 0.52; approach = 'acc';
         break;
       case 'dragon': {

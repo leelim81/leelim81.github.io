@@ -136,14 +136,19 @@ function buildGraph() {
   const duck = gain(1); duck.connect(master);
   const musicBus = gain(0), focus = filt('lowpass',20000,.7), focusGain = gain(1);
   musicBus.connect(focus); focus.connect(focusGain); focusGain.connect(duck);
-  const sfxBus = gain(0); sfxBus.connect(master);
+  const sfxBus = gain(0);
+  // Tame the brittle top of repeated metal impacts without dulling the music.
+  const sheen = filt('highshelf', 4300, .7, -2.1);
+  sfxBus.connect(sheen); sheen.connect(master);
   const verbIn = gain(1);
   const pre = ctx.createDelay(0.2); pre.delayTime.value = 0.022;
   const conv = ctx.createConvolver(); conv.buffer = makeIR(2.8);
   const verbOut = gain(0.85);
   verbIn.connect(pre); pre.connect(conv); conv.connect(verbOut); verbOut.connect(master);
   const musicWet = gain(0); musicWet.connect(verbIn);
-  const sfxWet = gain(0); sfxWet.connect(verbIn);
+  const sfxWet = gain(0);
+  const room = filt('lowpass', 5200, .7);
+  sfxWet.connect(room); room.connect(verbIn);
   N = { comp, lim, master, duck, focus, focusGain, musicBus, musicWet, sfxBus, sfxWet, verbIn };
   SFXD = { dry: sfxBus, wet: sfxWet };
 }
@@ -501,15 +506,25 @@ function bird(t, dest, o) {
 // ---------------------------------------------------------------- sound effects
 // One recording of `name` as a layer inside a composed effect. o.only = file numbers to choose from,
 // o.dur cuts it short. Returns false when the recordings are not loaded (callers then synthesize).
+let synthOnly = false;
 function smp(name, t, o = {}) {
+  if (synthOnly) return false;
   let list = SAMPLE_BUF[name];
   if (!list || !list.length) return false;
-  if (o.only) { const f = list.filter((x) => o.only.some((k) => x.url.endsWith('/' + k + '.mp3'))); if (f.length) list = f; }
-  const it = pickVar(list), v = Math.max((o.vol ?? 1) * it.vol, 0.0002);
+  if (o.only) {
+    list = list.filter(x => o.only.some(k => x.url.endsWith('/' + k + '.mp3')));
+    if (!list.length) return false;
+  }
+  const chosen = typeof o.variant === 'number' ? list[o.variant % list.length] :
+    o.variant && list.find(x => x.url.includes(o.variant));
+  const it = chosen || pickVar(list), v = Math.max((o.vol ?? 1) * it.vol, 0.0002);
   const s = A.createBufferSource(); s.buffer = it.buf; s.playbackRate.value = o.rate || 1;
   const g = A.createGain(); g.gain.value = v; g.gain.setValueAtTime(v, t);
-  const len = it.buf.duration / (o.rate || 1);
-  s.connect(g); route(g, o.dest, o.wet ?? 0.12, o.pan || 0); s.start(t);
+  // Skip the quiet lead-in on these takes so a short envelope still catches the transient.
+  const offset = name === 'paper' && it.url.endsWith('/1.mp3') ? .45 :
+    name === 'arrow' && it.url.endsWith('/3.mp3') ? .404 : 0;
+  const len = (it.buf.duration - offset) / (o.rate || 1);
+  s.connect(g); route(g, o.dest, o.wet ?? 0.12, o.pan || 0); s.start(t, offset);
   if (o.dur && o.dur < len) { g.gain.setValueAtTime(v, t + o.dur); g.gain.setTargetAtTime(0, t + o.dur, o.rel || 0.05); s.stop(t + o.dur + (o.rel || 0.05) * 6); }
   return true;
 }
@@ -522,8 +537,147 @@ function voices(t, o, n, spread, c = {}) {
   }
   return ok;
 }
+// Original dry recordings are short enough to layer without loading an entire
+// performance per officer. Each one has a Web Audio equivalent for cold starts.
+function layer(name, t, o, amount, rate = 1, pan = o.pan, dur) {
+  const part = { ...o, vol: o.vol * amount, rate: o.rate * rate, pan: clamp(pan, -1, 1), dur };
+  if (!smp(name, t, part)) SFX[name]?.(t, part);
+}
+
+// A pitched glint over a dull strike. Inharmonic upper modes die away first.
+function glint(t, o, f, volume, len) {
+  for (const [ratio, a, tail] of [[1, 1, 1], [1.504, .54, .79], [2.71, .28, .52], [4.16, .13, .25]]) {
+    const tone = osc('sine', f * ratio * o.rate, t);
+    const g = perc(t, a * volume * o.vol, tail * len, .003);
+    tone.connect(g); route(g, o.dest, .23, o.pan);
+    tone.start(t); tone.stop(t + tail * len + .01);
+  }
+}
+
+// The card occupies just over a second on the real clock. The last swell
+// breathes out before the first swing. Impacts are triggered by the animation.
+function announce(t, o) {
+  const side = o.pan;
+  const note = (offset, midi, vol, bend) => pluck(t + offset, midi, o.dest,
+    { inst: 'pipa', vol: vol * o.vol, pan: side * .6, wet: .24, dur: .42, bend });
+  const beat = (dt, vol, rate = 1) => layer('hide', t + dt, o, vol, rate);
+  const edge = (dt, vol, rate = 1) => layer('edge', t + dt, o, vol, rate);
+  const air = (dt, vol, rate = 1) => layer('windcut', t + dt, o, vol, rate);
+  duckMusic(t, .68, .72);
+  if (o.officer === 'guanyu') {
+    layer('jade', t, o, 1);
+    note(.09, 50, .22, 'up');
+    note(.275, 57, .14);
+    return;
+  }
+  switch (o.arche) {
+    case 'feint':
+      note(0, 62, .31); note(.082, 69, .22); note(.28, 60, .28, 'down');
+      layer('paper', t + .035, o, .34, .93); air(.57, .43, .81);
+      break;
+    case 'volley':
+      for (let i = 0; i < 3; i++) note(i * .113, [50, 57, 62][i], .29);
+      layer('arrow', t + .36, o, .64, .88); air(.61, .52, 1.24);
+      break;
+    case 'heaven':
+      beat(0, .75, .86); edge(.07, .65, .79); edge(.22, .44, 1.15);
+      glint(t + .26, o, 440, .11, 1.1); air(.56, .69, .8);
+      break;
+    case 'quake':
+      beat(0, .98, .85); beat(.145, .53, 1.2); beat(.425, .79, .92);
+      layer('lamellar', t + .44, o, .55, .89); air(.7, .48);
+      break;
+    case 'roar':
+      beat(0, .92); beat(.113, .74, 1.3); beat(.29, .91, .82);
+      note(.29, 45, .24); air(.45, .8, .7);
+      break;
+    case 'flurry':
+      for (let i = 0; i < 3; i++) layer('edge', t + i * .132, o, .54, .97 + .14 * i, i % 2 ? -side : side, .195);
+      beat(.27, .77); air(.59, .6);
+      break;
+    case 'charge':
+      beat(0, .86); layer('gallop', t + .04, o, .76, 1.05); edge(.53, .63, .83);
+      break;
+    case 'dragon':
+      beat(0, .76); note(.04, 50, .22, 'up'); note(.145, 57, .22); note(.215, 62, .21);
+      air(.31, .63, .66); edge(.65, .55, 1.15);
+      break;
+    case 'fire':
+      beat(0, .71); layer('fire', t + .05, o, .66, 1.27, side, .64);
+      note(.25, 50, .22); air(.49, .72, .75);
+      break;
+    case 'lightning':
+      edge(0, .57, 1.42); edge(.12, .43, 1.7); beat(.245, .87, .83);
+      glint(t + .29, o, 587, .11, .76); air(.52, .56);
+      break;
+    case 'rally':
+      beat(0, .86); beat(.23, .57, 1.28);
+      note(.04, 50, .24); note(.165, 57, .22); note(.36, 62, .29, 'up'); air(.53, .47);
+      break;
+    case 'crescent':
+    default:
+      edge(0, .84, .9); beat(.073, .85); note(.22, 57, .19, 'up');
+      air(.47, .74, .74);
+  }
+}
+
 // Each fn(t, o) with o = {vol, pan, rate, dest}.
 const SFX = {
+  signature: announce,
+  jade(t, o) {
+    drum(t, o.dest, { freq: 76, decay: .9, vol: .57 * o.vol, pan: o.pan });
+    glint(t + .03, o, 294, .12, 1.13); glint(t + .23, o, 440, .15, 1.29);
+    whoosh(t + .54, o.dest, 360, 1900, .55, .28 * o.vol, { pan: o.pan, peak: .64 });
+  },
+  hide(t, o) { drum(t, o.dest, { freq: 86 * o.rate, decay: .7, vol: .54 * o.vol, pan: o.pan }); },
+  edge(t, o) {
+    thock(t, o.dest, { freq: 970 * o.rate, vol: .32 * o.vol, pan: o.pan });
+    glint(t, o, 675, .17, .68);
+  },
+  windcut(t, o) { whoosh(t, o.dest, 1650 * o.rate, 240, .35 / o.rate, .43 * o.vol, { pan: o.pan, peak: .38, q: .76 }); },
+  gallop(t, o) { SFX.horse(t, o); },
+  lamellar(t, o) {
+    SFX.hit(t + .03, { ...o, vol: o.vol * .63 });
+    glint(t + .065, o, 510, .072, .17); glint(t + .115, o, 725, .053, .13);
+  },
+  // The two contestants share one opening accent during simultaneous signatures.
+  twinCall(t, o) {
+    layer('edge', t, o, .82, .9, -.42);
+    layer('edge', t + .138, o, .76, 1.17, .42);
+    layer('hide', t + .155, o, .88, .92, 0);
+    layer('windcut', t + .61, o, .71, .78, 0);
+    duckMusic(t, .68, .7);
+  },
+  brace(t, o) {
+    layer('wood', t, o, .63, .92);
+    layer('edge', t + .026, o, .54, .81, o.pan, .145);
+  },
+  glance(t, o) {
+    layer('edge', t, o, .69, 1.34, o.pan, .092);
+    layer('arrowhit', t + .007, o, .78, 1.15);
+  },
+  evade(t, o) {
+    layer('windcut', t, o, .71, 1.5);
+    layer('step', t + .087, o, .8, .87, -o.pan);
+  },
+  finishingHit(t, o) {
+    layer('hide', t, o, .9, .84);
+    layer('edge', t + .048, o, .58, .71);
+    glint(t + .05, o, 293.66, .093, .9);
+    duckMusic(t, .65, .34);
+  },
+  alert(t, o) {
+    thock(t, o.dest, { freq: 620, vol: .34 * o.vol, pan: o.pan });
+    for (const [offset, midi] of [[0, 57], [.135, 50]]) {
+      pluck(t + offset, midi, o.dest, { inst: 'pipa', vol: .29 * o.vol, dur: .33, pan: o.pan });
+    }
+  },
+  page(t, o) {
+    layer('paper', t, o, .23, 1.21, o.pan, .135);
+    thock(t, o.dest, { freq: 815, decay: .043, vol: .2 * o.vol, wet: .08, pan: o.pan });
+  },
+  chop(t, o) { SFX.hit(t, o); },
+  glass(t, o) { glint(t, o, 1220, .12, .34); },
   // A four-note rising call for a chapter, answered by the court's short seal cadence.
   chapter(t, o) {
     drum(t,o.dest,{freq:74,decay:1.1,vol:.48*o.vol,wet:.45});
@@ -542,40 +696,33 @@ const SFX = {
     swell(t,.32,o.dest,{vol:.16*o.vol});
   },
   click(t, o) {
-    const sum = gain(1);
-    const s = osc('triangle', 2000 * o.rate, t); s.frequency.exponentialRampToValueAtTime(1100 * o.rate, t + 0.03);
-    const g = perc(t, 0.25 * o.vol, 0.045); s.connect(g); g.connect(sum); s.start(t); s.stop(t + 0.07);
-    const n = noise(t, BUF.white, t + 0.03); const hp = filt('highpass', 3000); const ng = perc(t, 0.06 * o.vol, 0.015);
-    n.connect(hp); hp.connect(ng); ng.connect(sum);
-    route(sum, o.dest, 0.04, o.pan);
+    if (!smp('click', t, { ...o, vol: .56 * o.vol, rate: .84 * o.rate, wet: .025 }))
+      thock(t, o.dest, { freq: 990, vol: .15 * o.vol, decay: .04, pan: o.pan });
+    thock(t, o.dest, { freq: 590, vol: .14 * o.vol, decay: .057, wet: .055, pan: o.pan });
   },
   select(t, o) {
-    const r = semis(o.rate);
-    pluck(t, 79 + r, o.dest, { vol: 0.3 * o.vol, pan: o.pan, wet: 0.2 });
-    pluck(t + 0.05, 86 + r, o.dest, { vol: 0.24 * o.vol, pan: o.pan, wet: 0.2 });
+    smp('select', t, { ...o, vol: .42 * o.vol, rate: .92 * o.rate, wet: .04 });
+    pluck(t, 69 + semis(o.rate), o.dest, { inst: 'pipa', vol: .19 * o.vol, dur: .085, pan: o.pan, wet: .085 });
   },
   confirm(t, o) {
-    const r = semis(o.rate);
-    [74, 79, 83, 86].forEach((m, i) => pluck(t + i * 0.045, m + r, o.dest, { vol: (0.26 - i * 0.02) * o.vol, pan: o.pan + (i - 1.5) * 0.1, wet: 0.25 }));
-    drum(t, o.dest, { freq: 170, decay: 0.16, vol: 0.25 * o.vol, skin: 0.4, wet: 0.1, pan: o.pan });
+    thock(t, o.dest, { freq: 655, decay: .065, vol: .19 * o.vol, pan: o.pan });
+    for (const [dt, m] of [[0, 62], [.069, 69]]) pluck(t + dt, m + semis(o.rate), o.dest, { vol: .215 * o.vol, dur: .23, wet: .18, pan: o.pan });
   },
   cancel(t, o) {
-    const r = semis(o.rate);
-    pluck(t, 81 + r, o.dest, { vol: 0.26 * o.vol, pan: o.pan, wet: 0.2 });
-    pluck(t + 0.065, 74 + r, o.dest, { vol: 0.24 * o.vol, pan: o.pan, wet: 0.2, bend: 'down' });
-    drum(t, o.dest, { freq: 110, decay: 0.14, vol: 0.18 * o.vol, wet: 0.05, pan: o.pan });
+    smp('cancel', t, { ...o, vol: .32 * o.vol, rate: .79 * o.rate, wet: .04 });
+    pluck(t, 57 + semis(o.rate), o.dest, { inst: 'pipa', vol: .18 * o.vol, dur: .11, wet: .09, pan: o.pan });
   },
   open(t, o) {
-    whoosh(t, o.dest, 500 * o.rate, 2800 * o.rate, 0.22, 0.32 * o.vol, { pan: o.pan, q: 0.9 });
-    pluck(t + 0.04, 86 + semis(o.rate), o.dest, { vol: 0.16 * o.vol, pan: o.pan, wet: 0.3 });
+    layer('paper', t, o, .38, 1.1, o.pan, .22);
+    pluck(t + .034, 67 + semis(o.rate), o.dest, { vol: .17 * o.vol, dur: .15, pan: o.pan, wet: .15 });
   },
   close(t, o) {
-    whoosh(t, o.dest, 2600 * o.rate, 450 * o.rate, 0.2, 0.45 * o.vol, { pan: o.pan, q: 0.9 });
-    pluck(t + 0.03, 74 + semis(o.rate), o.dest, { vol: 0.13 * o.vol, pan: o.pan, wet: 0.3 });
+    layer('paper', t, o, .27, 1.31, o.pan, .13);
+    thock(t + .048, o.dest, { freq: 512, vol: .22 * o.vol, decay: .065, pan: o.pan });
   },
   march(t, o) {
-    const sum = gain(1), real = !!(SAMPLE_BUF.step && SAMPLE_BUF.step.length);
-    if (real) for (let k = 0; k < 18; k++) smp('step', t + k * 0.066 + rnd() * 0.04, { vol: (1 + rnd() * 0.9) * o.vol, rate: (0.8 + rnd() * 0.3) * o.rate, pan: clamp(o.pan + (rnd() - 0.5) * 0.9, -1, 1), dest: o.dest, wet: 0.15 });
+    const sum = gain(1), real = !synthOnly && !!(SAMPLE_BUF.step && SAMPLE_BUF.step.length);
+    if (real) for (let k = 0; k < 10; k++) smp('step', t + k * 0.091 + rnd() * 0.023, { vol: (1 + rnd() * 0.9) * o.vol, rate: (0.8 + rnd() * 0.3) * o.rate, pan: clamp(o.pan + (rnd() - 0.5) * 0.9, -1, 1), dest: o.dest, wet: 0.15 });
     for (let k = real ? 7 : 0; k < 14; k++) {
       const tt = t + k * 0.075 + rnd() * 0.04;
       const n = noise(tt, BUF.brown, tt + 0.12); const lp = filt('lowpass', 220 + rnd() * 160, 0.8);
@@ -634,8 +781,8 @@ const SFX = {
     route(sum, o.dest, 0.12, o.pan);
   },
   charge(t, o) {
-    // an army's war cry: a dozen recorded yells pitched down a little, over a rumble and a war drum
-    if (!voices(t, o, 11, 0.3, { rate: 0.88, vol: 0.42, wet: 0.4 })) for (let k = 0; k < 6; k++) {
+    // an army's war cry: a small chorus of short calls, over a rumble and a war drum
+    if (!voices(t, o, 5, .24, { only: [1, 2, 5], rate: .99, vol: .31, dur: .32, rel: .061, wet: .26 })) for (let k = 0; k < 6; k++) {
       vox(t + rnd() * 0.25, o.dest, { f0: (115 + rnd() * 110) * o.rate, dur: 1.0 + rnd() * 0.6, vowel: rnd() < 0.5 ? 'a' : 'o', vol: 0.22 * o.vol, rise: 1.2 + rnd() * 0.15, fall: 0.9, pan: o.pan + (rnd() - 0.5) * 0.8, wet: 0.35 });
     }
     const n = noise(t, BUF.pink, t + 1.8); const bp = filt('bandpass', 700, 0.6); const g = env(t, 0.35 * o.vol, 0.4, 1.7);
@@ -754,18 +901,14 @@ const SFX = {
     drum(t, o.dest, { freq: 48, decay: 1.3, vol: 0.7 * o.vol, skin: 0.7, wet: 0.4 }); // levels kept under full scale so the limiter does not crush it
     duckMusic(t, 0.4, 1.4);
   },
-  // war cry of a giant: three stacked voices plus a growl
+  // A rolling drum and a tightly gated unison shout, only for explicit roar moves.
   roar(t, o) {
-    const D = 1.5;
-    const giant = [[0.5, -0.2], [0.58, 0.2], [0.66, 0]].map(([r, pan]) => smp('cry', t + rnd() * 0.03, { only: ['4', '7', '8'], rate: r * o.rate, vol: 0.6 * o.vol, pan: clamp(o.pan + pan, -1, 1), dest: o.dest, wet: 0.4 }));
-    if (!giant.some(Boolean)) for (const [f, sh, pan] of [[96, 0.9, -0.2], [128, 1, 0.2], [72, 0.8, 0]]) vox(t + rnd() * 0.03, o.dest, { f0: f * o.rate, dur: D, vowel: 'a', vol: 0.55 * o.vol, rise: 1.35, fall: 0.8, shift: sh, pan: o.pan + pan, wet: 0.35 });
-    const sum = gain(1);
-    const n = noise(t, BUF.brown, t + D); const lp = filt('lowpass', 420, 2);
-    const am = osc('square', 31, t), amg = gain(0.5); am.connect(amg);
-    const g = env(t, 0.9 * o.vol, 0.08, D); amg.connect(g.gain); am.start(t); am.stop(t + D);
-    n.connect(lp); lp.connect(g); g.connect(sum);
-    route(sum, o.dest, 0.3, o.pan);
-    duckMusic(t, 0.4, 1.2);
+    layer('hide', t, o, .94, .87);
+    if (!voices(t + .04, o, 4, .052, { only: [1, 2, 5], vol: .4, rate: .92, dur: .31, rel: .084, wet: .31 })) {
+      layer('windcut', t + .04, o, .79, .68);
+    }
+    layer('hide', t + .176, o, .54, 1.18);
+    duckMusic(t, .68, .43);
   },
   // dragon roar: formant-swept growl with tremolo and wind
   dragon(t, o) {
@@ -799,19 +942,17 @@ const SFX = {
     const f1 = filt('peaking', 800, 1.5, 8); lp.connect(f1); f1.connect(amp); amp.connect(sum);
     route(sum, o.dest, 0.6, o.pan);
   },
-  // musou cut-in stinger: accelerating taiko roll, brass stab, gong
+  // A short roll for reversals of fortune.
   sting(t, o) {
-    const hits = [0, 0.16, 0.29, 0.39, 0.47, 0.54, 0.6, 0.65, 0.7];
-    hits.forEach((dt, i) => drum(t + dt, o.dest, { freq: i === hits.length - 1 ? 52 : 70 + (i % 2) * 18, decay: i === hits.length - 1 ? 1.2 : 0.35, vol: (0.45 + i * 0.05) * o.vol, skin: 0.55, wet: 0.3, pan: (i % 2 ? 0.25 : -0.25) }));
-    const h = t + 0.72;
-    horn(h, o.dest, { rate: o.rate, vol: 0.4 * o.vol, dur: 1.6, pan: -0.15 });
-    horn(h, o.dest, { rate: o.rate * 1.498, vol: 0.3 * o.vol, dur: 1.6, pan: 0.15 });
-    cymbal(h, o.dest, { vol: 0.35 * o.vol, dur: 2.4 });
-    duckMusic(t, 0.3, 2.2);
+    layer('hide', t, o, .73, .91);
+    layer('hide', t + .136, o, .51, 1.13);
+    layer('edge', t + .195, o, .61, .72);
+    pluck(t + .21, 48, o.dest, { inst: 'pipa', vol: .32 * o.vol, wet: .2, pan: o.pan });
+    duckMusic(t, .66, .5);
   },
   gong(t, o) { gong(t, o.dest, { freq: 82 * o.rate, dur: 5.5, vol: 0.65 * o.vol, bend: -0.035, pan: o.pan }); },
   drum(t, o) { // war drum: the recorded bass drum is nearly all sub-bass, so a stick attack is layered on it
-    if (smp('drum', t, { vol: o.vol, rate: o.rate, pan: o.pan, dest: o.dest, wet: 0.2, dur: o.dur })) thock(t, o.dest, { freq: 470 * o.rate, vol: 0.5 * o.vol, decay: 0.11, q: 1.2, pan: o.pan, wet: 0.2 });
+    if (smp('drum', t, { vol: .84 * o.vol, rate: o.rate, pan: o.pan, dest: o.dest, wet: .14, dur: o.dur ?? .51, rel: .088 })) thock(t, o.dest, { freq: 470 * o.rate, vol: 0.5 * o.vol, decay: 0.11, q: 1.2, pan: o.pan, wet: 0.2 });
     else drum(t, o.dest, { freq: 62 * o.rate, decay: 0.9, vol: 0.9 * o.vol, skin: 0.5, wet: 0.35, pan: o.pan });
   },
   horn(t, o) { horn(t, o.dest, { rate: o.rate, vol: 0.45 * o.vol, pan: o.pan }); duckMusic(t, 0.6, 1.6); },
@@ -857,40 +998,24 @@ const SFX = {
     duckMusic(t, 0.5, 1.6);
   },
   duelHit(t, o) {
-    play('clash', t, { ...o, rate: o.rate * 0.82 });
-    play('hit', t, { ...o, vol: o.vol * 0.9 });
-    drum(t, o.dest, { freq: 85, decay: 0.3, vol: 0.55 * o.vol, wet: 0.15, pan: o.pan });
+    if (!smp('duelHit', t, { ...o, vol: .89 * o.vol, dur: .2, rel: .025 })) play('hit', t, o);
+    thock(t + .005, o.dest, { freq: 510 * o.rate, vol: .25 * o.vol, decay: .083, pan: o.pan });
   },
   duelGuard(t, o) {
-    play('clash', t, { ...o, rate: o.rate * 1.12, vol: o.vol * 0.85 });
-    const s = osc('sine', 3300 * o.rate, t); const g = perc(t, 0.08 * o.vol, 0.7);
-    s.connect(g); route(g, o.dest, 0.3, o.pan); s.start(t); s.stop(t + 0.75);
+    if (!smp('duelGuard', t, { ...o, vol: .76 * o.vol, wet: .1 })) play('clash', t, { ...o, vol: .48 * o.vol });
+    layer('edge', t + .007, o, .51, 1.12, o.pan, .165);
   },
-  // a blow turned aside: the blade rings off the guard, pitch sliding up
   duelParry(t, o) {
-    play('clash', t, { ...o, rate: o.rate * 1.3, vol: o.vol * 0.9 });
-    for (const [f, a, d] of [[2640, 0.12, 0.6], [3960, 0.07, 0.45]]) {
-      const s = osc('sine', f * o.rate, t); s.frequency.exponentialRampToValueAtTime(f * o.rate * 1.12, t + d);
-      const g = perc(t, a * o.vol, d); s.connect(g); route(g, o.dest, 0.35, o.pan); s.start(t); s.stop(t + d + 0.05);
-    }
+    layer('edge', t, o, .83, 1.29);
+    layer('windcut', t + .007, o, .43, 1.34, -o.pan);
+    glint(t + .024, o, 878, .056, .48);
   },
-  // a guard smashed open: a crack, a spray of bright fragments, a low thud underneath
   duelBreak(t, o) {
-    const sum = gain(1);
-    const n = noise(t, BUF.white, t + 0.2); const hp = filt('highpass', 1800 * o.rate, 0.8); const ng = perc(t, 0.7 * o.vol, 0.12);
-    n.connect(hp); hp.connect(ng); ng.connect(sum);
-    for (let i = 0; i < 7; i++) {
-      const tt = t + 0.02 + i * 0.028 + rnd() * 0.02, f = (5200 - i * 430 + rnd() * 300) * o.rate;
-      const s = osc('triangle', f, tt), g = perc(tt, 0.11 * o.vol, 0.09 + rnd() * 0.08);
-      s.connect(g); g.connect(sum); s.start(tt); s.stop(tt + 0.22);
-    }
-    const k = osc('triangle', 640 * o.rate, t); k.frequency.exponentialRampToValueAtTime(260 * o.rate, t + 0.07);
-    const kg = perc(t, 0.4 * o.vol, 0.09); k.connect(kg); kg.connect(sum); k.start(t); k.stop(t + 0.12);
-    route(sum, o.dest, 0.25, o.pan);
-    drum(t, o.dest, { freq: 70, decay: 0.35, vol: 0.5 * o.vol, wet: 0.15, pan: o.pan });
+    layer('wood', t, o, .81, .84);
+    layer('lamellar', t + .019, o, .89, 1.2);
+    layer('edge', t + .021, o, .52, 1.42, -o.pan, .155);
   },
-  // the winner closing the distance: a short rush of air
-  duelDash(t, o) { whoosh(t, o.dest, 700 * o.rate, 3600 * o.rate, 0.26, 0.75 * o.vol, { pan: o.pan, peak: 0.7, q: 1.2 }); },
+  duelDash(t, o) { layer('windcut', t, o, .68, 1.28); },
   // ---- the blows of a duel on horseback (js/duel.js RIDE_TECH). Each is recorded weapon and armour sounds
   // layered at the moment of impact (the swing's rush of air is played by the duel as the swing starts), with a
   // mid-range knock so it still lands on a phone speaker. Nothing here swells or rings on: a blow is short. ----
@@ -934,12 +1059,9 @@ const SFX = {
     thock(t, o.dest, { freq: 640 * o.rate, vol: 0.42 * o.vol, decay: 0.07, pan: o.pan });
     drum(t, o.dest, { freq: 74, decay: 0.38, vol: 0.55 * o.vol, wet: 0.15, pan: o.pan });
   },
-  // a signature move begins: the weapon whips round with a ring of steel, and one taiko beat
   dDraw(t, o) {
-    whoosh(t, o.dest, 700 * o.rate, 3000 * o.rate, 0.28, 0.32 * o.vol, { pan: o.pan, peak: 0.6, q: 1.3 });
-    if (!smp('clash', t + 0.12, { only: ['7', '8'], rate: 1.3 * o.rate, vol: 0.45 * o.vol, pan: o.pan, dest: o.dest, dur: 0.55, rel: 0.12 })) play('clash', t + 0.12, { ...o, rate: o.rate * 1.3, vol: o.vol * 0.6 });
-    drum(t + 0.12, o.dest, { freq: 66, decay: 0.6, vol: 0.75 * o.vol, skin: 0.6, wet: 0.25, pan: o.pan });
-    thock(t + 0.12, o.dest, { freq: 480, vol: 0.35 * o.vol, decay: 0.08, pan: o.pan });
+    layer('windcut', t, o, .42, 1.35);
+    layer('edge', t + .061, o, .68, 1.07, o.pan, .27);
   },
   // ---- court & domestic affairs ----
   hammer(t, o) { // mallet on stone: a recorded rock strike under a bright chisel knock
@@ -982,7 +1104,7 @@ const SFX = {
     const n = noise(t, BUF.pink, t + dur + 0.1); const bp = filt('bandpass', 900, 0.6);
     bp.frequency.setValueAtTime(700, t); bp.frequency.linearRampToValueAtTime(1300, t + 0.4); bp.frequency.linearRampToValueAtTime(900, t + dur);
     const g = env(t, 0.22 * o.vol, 0.3, dur); n.connect(bp); bp.connect(g); route(g, o.dest, 0.4, o.pan);
-    if (!voices(t, o, 12, 0.55, { rate: 1.08, vol: 0.5, wet: 0.45 })) for (let i = 0; i < 6; i++) vox(t + rnd() * 0.5, o.dest, { f0: (130 + rnd() * 140) * o.rate, dur: 0.5 + rnd() * 0.5, vowel: pick(['a', 'o', 'e']), vol: (0.1 + rnd() * 0.1) * o.vol, rise: 1.2, fall: 0.9, pan: rnd() * 1.6 - 0.8, wet: 0.4 });
+    if (!voices(t, o, 6, .43, { only: [1, 2, 5], rate: 1.08, vol: .32, dur: .35, rel: .069, wet: .36 })) for (let i = 0; i < 6; i++) vox(t + rnd() * 0.5, o.dest, { f0: (130 + rnd() * 140) * o.rate, dur: 0.5 + rnd() * 0.5, vowel: pick(['a', 'o', 'e']), vol: (0.1 + rnd() * 0.1) * o.vol, rise: 1.2, fall: 0.9, pan: rnd() * 1.6 - 0.8, wet: 0.4 });
   },
   // Troops drilling: the whole squad shouts one short "Ha!" as their feet land together.
   drill(t, o) {
@@ -1001,29 +1123,18 @@ const SFX = {
     pluck(t, 69 + semis(o.rate), o.dest, { vol: 0.34 * o.vol, pan: o.pan, wet: 0.4 });
     pluck(t + 0.2, 64 + semis(o.rate), o.dest, { vol: 0.34 * o.vol, pan: o.pan, wet: 0.4, bend: 'down' });
   },
-  blade(t, o) { // the executioner's stroke: a heavy swing, the cut, then silence
-    const n = noise(t, BUF.white, t + 0.3); const bp = filt('bandpass', 900, 1.2);
-    bp.frequency.setValueAtTime(700, t); bp.frequency.exponentialRampToValueAtTime(4200, t + 0.16);
-    const g = env(t, 0.55 * o.vol, 0.1, 0.24); n.connect(bp); bp.connect(g); route(g, o.dest, 0.2, o.pan);
-    const s = osc('sawtooth', 1900, t + 0.15); s.frequency.exponentialRampToValueAtTime(3400, t + 0.2);
-    const hp = filt('highpass', 2500); const sg = perc(t + 0.15, 0.1 * o.vol, 0.5); s.connect(hp); hp.connect(sg); route(sg, o.dest, 0.5, o.pan); s.start(t + 0.15); s.stop(t + 0.7);
-    smp('chop', t + 0.1, { only: ['1'], vol: 0.8 * o.vol, rate: 0.9, pan: o.pan, dest: o.dest, wet: 0.3 });
-    smp('chop', t + 0.21, { only: ['2'], vol: 0.7 * o.vol, rate: 0.8, pan: o.pan, dest: o.dest, wet: 0.3 });
-    drum(t + 0.2, o.dest, { freq: 55, decay: 0.5, vol: 0.7 * o.vol, skin: 0.3, wet: 0.4, pan: o.pan });
+  blade(t, o) {
+    layer('windcut', t, o, .79, 1.19);
+    layer('chop', t + .144, o, .71, .89);
+    layer('hide', t + .147, o, .75, .8, o.pan, .29);
   },
-  tick(t, o) { // a wood block: time is running out
-    const s = osc('square', 1150 * o.rate, t); const bp = filt('bandpass', 1150 * o.rate, 6); const g = perc(t, 0.22 * o.vol, 0.05);
-    s.connect(bp); bp.connect(g); route(g, o.dest, 0.15, o.pan); s.start(t); s.stop(t + 0.08);
+  tick(t, o) {
+    thock(t, o.dest, { freq: 1060 * o.rate, vol: .26 * o.vol, decay: .063, wet: .06, pan: o.pan });
+    glint(t, o, 710, .055, .14);
   },
   coin(t, o) {
-    const sum = gain(1);
-    for (const [f, dt, d] of [[1318, 0, 0.07], [1760, 0.07, 0.45]]) {
-      const s = osc('square', f * o.rate, t + dt); const lp = filt('lowpass', 5000); const g = perc(t + dt, 0.12 * o.vol, d);
-      s.connect(lp); lp.connect(g); g.connect(sum); s.start(t + dt); s.stop(t + dt + d + 0.02);
-      const s2 = osc('sine', f * 2 * o.rate, t + dt); const g2 = perc(t + dt, 0.05 * o.vol, d * 0.8);
-      s2.connect(g2); g2.connect(sum); s2.start(t + dt); s2.stop(t + dt + d);
-    }
-    route(sum, o.dest, 0.2, o.pan);
+    smp('coin', t, { ...o, vol: .54 * o.vol, rate: .88 * o.rate, dur: .26 });
+    glint(t + .038, o, 985, .072, .34);
   },
   week(t, o) {
     let tt = t, iv = 0.13;
@@ -1054,7 +1165,7 @@ const SFX = {
 };
 
 // Frequently fired effects are pre-rendered offline into a few variants (cheap playback on phones).
-const PRE = { click: 1, clash: 4, hit: 3, slash: 3, arrow: 3, arrowhit: 3, cry: 5, die: 4, horse: 2, coin: 1 };
+const PRE = { clash: 4, hit: 3, slash: 3, arrow: 3, arrowhit: 3, cry: 3, die: 2, horse: 2 };
 const PRE_LEN = { click: 0.1, clash: 0.7, hit: 0.3, slash: 0.3, arrow: 0.5, arrowhit: 0.15, cry: 0.7, die: 0.8, horse: 1.2, march: 1.3, coin: 0.6 };
 const PRE_PEAK = { click: 0.3, clash: 0.5, hit: 0.65, slash: 0.4, arrow: 0.4, arrowhit: 0.45, cry: 0.5, die: 0.5, horse: 0.55, march: 0.5, coin: 0.35 };
 const PRE_WET = { click: 0.03, clash: 0.22, hit: 0.08, slash: 0.1, arrow: 0.12, arrowhit: 0.06, cry: 0.25, die: 0.2, horse: 0.12, march: 0.12, coin: 0.2 };
@@ -1095,7 +1206,7 @@ function prerender() {
 function playCached(name, t, o) {
   const arr = CACHE.get(name);
   if (!arr || !arr.length) return false;
-  const s = A.createBufferSource(); s.buffer = arr[(rnd() * arr.length) | 0];
+  const s = A.createBufferSource(); s.buffer = pickVar(arr);
   s.playbackRate.value = o.rate * (0.95 + rnd() * 0.1);
   const g = gain(o.vol); s.connect(g);
   route(g, o.dest, PRE_WET[name] ?? 0.15, o.pan);
@@ -1107,31 +1218,57 @@ function play(name, t, o) {
   const fn = SFX[name]; if (fn) fn(t, o);
 }
 
-const sfxHist = new Map();
-let sfxAll = [];
-// Long stings are not repeated back to back (a battle's end and its results panel both ask for them).
-const COOLDOWN = { victory: 7000, defeat: 7000 };
-const lastPlayed = {};
-function throttled(name) {
-  const now = (globalThis.performance || Date).now();
-  if (COOLDOWN[name]) { if (now - (lastPlayed[name] || -1e9) < COOLDOWN[name]) return true; lastPlayed[name] = now; }
-  let arr = sfxHist.get(name); if (!arr) sfxHist.set(name, arr = []);
-  while (arr.length && now - arr[0] > 100) arr.shift();
-  while (sfxAll.length && now - sfxAll[0] > 100) sfxAll.shift();
-  if (arr.length >= 6 || sfxAll.length >= 24) return true;
-  arr.push(now); sfxAll.push(now);
-  return false;
+// A burst of soldier contacts must not consume the slots for an officer or a command.
+// Use the same time windows when rendering a replay offline.
+const LIMIT_MS = {
+  victory: 7000, defeat: 7000, capture: 1200, week: 2500, levelUp: 115, ready: 500,
+  hit: 42, clash: 49, slash: 42, arrow: 61, arrowhit: 53, step: 74, glance: 82,
+  charge: 710, cheer: 630, horse: 490, gallop: 290, cry: 550, die: 375, lamellar: 110,
+  drum: 82, horn: 720, gong: 880, fire: 215, thunder: 215, roar: 420, boom: 152,
+  quake: 210, wind: 310, heaven: 390, dragon: 450, whoosh: 60, blade: 110,
+  wood: 48, clink: 55, click: 41, select: 42, confirm: 95, cancel: 80, page: 62,
+  paper: 92, stamp: 87, open: 80, close: 80, march: 520, alert: 640,
+};
+const BACKGROUND = new Set(['hit', 'clash', 'slash', 'arrow', 'arrowhit', 'step', 'glance', 'die', 'lamellar', 'cry', 'horse']);
+const FOREGROUND = new Set(['signature', 'twinCall', 'finishingHit', 'duelParry', 'duelBreak', 'duelGuard', 'duelHit', 'brace', 'evade',
+  'dThrust', 'dSweep', 'dChop', 'dHook', 'dButt', 'dPierce', 'ready', 'alert', 'confirm', 'victory', 'defeat', 'chapter', 'capture']);
+function scheduler() {
+  const last = new Map(), crowd = [], misc = [];
+  return (name, now) => {
+    if (now - (last.get(name) ?? -Infinity) < (LIMIT_MS[name] ?? 19)) return 0;
+    const minor = BACKGROUND.has(name), recent = minor ? crowd : misc;
+    while (recent.length && now - recent[0] >= 100) recent.shift();
+    if (!FOREGROUND.has(name) && recent.length >= (minor ? 5 : 10)) return 0;
+    last.set(name, now);
+    recent.push(now);
+    return minor ? 1 / Math.sqrt(1 + (recent.length - 1) * .38) : 1;
+  };
 }
-// ---------------------------------------------------------------- recorded samples & music files
-// Optional CC0/CC-BY recordings layered over the synth: SAMPLE_URLS {name: [{url, vol}]},
-// MUSIC_FILES {track: url}. Anything missing falls back to the procedural sound.
-// Playback level of each recorded sound (the recordings are normalised; this is the mix).
-const SAMPLE_VOL = { click: 0.35, select: 0.4, confirm: 0.5, cancel: 1, open: 0.45, close: 0.45, clash: 0.8, duelGuard: 0.75,
-  duelHit: 0.8, hit: 0.4, slash: 0.5, arrow: 0.4, arrowhit: 0.35, horse: 0.6, cry: 0.65, die: 0.5, gong: 0.9, drum: 0.8,
-  horn: 1.6, thunder: 0.8, fire: 0.7, quake: 0.8, wind: 0.6, coin: 0.5,
-  hammer: 0.7, wood: 0.7, step: 0.9, paper: 0.8, stamp: 0.45, chop: 0.6, glass: 0.5 };
-// Effects that layer a recording with other sounds: their function runs even though a recording of that name exists.
-const LAYERED = new Set(['drum', 'hammer', 'stamp']);
+const admit = scheduler();
+
+// Match the short-term levels of the recordings, particularly the louder yells,
+// deep drums and wide effects. Keep the melodic signals audible over the score.
+const MIX = {
+  chapter: .94, edict: 1.15, muster: .91, march: .8, charge: .85, cheer: .85, drill: .83,
+  boom: .56, musou: .52, thunder: .81, fire: .82, quake: .82, wind: .83, whoosh: .8,
+  gong: .81, horn: .88, drum: .82, roar: .86, dragon: .91, heaven: .87, sting: .87,
+  duelHit: .93, duelBreak: .91, dPierce: .72, dChop: .82, dThrust: .89, dButt: .88,
+  dSweep: .94, hammer: .84, stamp: .88, woodblock: .85, paper: .75, clink: .81,
+  capture: .67, victory: .61, defeat: .85, week: .66, weekTap: .87, levelup: .86,
+  ready: 1.32, levelUp: 1.12, blade: .91, miss: .86, tick: .91,
+};
+const SAMPLE_VOL = {
+  jade: .43, hide: .43, edge: .37, windcut: .32, gallop: .42, lamellar: .35,
+  click: .32, select: .35, confirm: .36, cancel: .54, open: .3, close: .3,
+  clash: .57, duelGuard: .67, duelHit: .74, hit: .37, slash: .39, arrow: .49, arrowhit: .39,
+  horse: .39, cry: .42, die: .27, gong: .73, drum: .71, horn: 1.24,
+  thunder: .67, fire: .65, quake: .78, wind: .6, coin: .43,
+  hammer: .65, wood: .67, step: .88, paper: .63, stamp: .41, chop: .52, glass: .45,
+};
+const LAYERED = new Set(['drum', 'hammer', 'stamp', 'duelHit', 'duelGuard', 'coin', 'click', 'select', 'confirm', 'cancel', 'open', 'close']);
+// Short decays leave room for subsequent contacts. Long tails belong to transitions.
+const TAIL = { hit: .2, clash: .19, slash: .24, arrow: .3, die: .25, cry: .3, horse: .87, thunder: 1.83, wind: 1.14, gong: 1.47, horn: 1.33, paper: .32 };
+const JITTER = { slash: .055, hit: .057, clash: .043, step: .062, arrow: .078, arrowhit: .058, horse: .032, wood: .04, paper: .035 };
 const SAMPLE_URLS = {};
 const SAMPLE_BUF = {};
 let sampleJobs = [];
@@ -1150,34 +1287,33 @@ function loadSamples() {
     }
   }
 }
-function playSample(name, o, at) {
-  const list = SAMPLE_BUF[name];
-  if (!list || !list.length) return false;
-  const it = pickVar(list);
-  const t = at ?? ctx.currentTime + 0.005;
-  const src = ctx.createBufferSource();
-  src.buffer = it.buf;
-  src.playbackRate.value = o.rate * (0.94 + rnd() * 0.12);
-  const g = ctx.createGain();
-  g.gain.value = o.vol * it.vol;
-  src.connect(g);
-  route(g, o.dest || SFXD, 0.12, o.pan);
-  src.start(t);
-  if (name === 'musou' || name === 'thunder' || name === 'quake' || name === 'gong') duckMusic(t, 0.5, 1.2);
+function playSample(name, o, t) {
+  const spread = JITTER[name] || 0;
+  const rate = o.rate * (1 + (spread ? (rnd() * 2 - 1) * spread : 0));
+  const long = name === 'gong' || name === 'horn' || name === 'thunder';
+  if (!smp(name, t, { ...o, rate, dur: o.dur ?? TAIL[name], rel: long ? .22 : .044, wet: long ? .2 : .085 })) return false;
+  if (long && o.vol >= .5) duckMusic(t, .72, .62);
   return true;
+}
+
+function cue(name, t, o, dest, trim) {
+  const vol = clamp(num(o.vol, 1), 0, 4) * (MIX[name] ?? 1) * trim;
+  if (vol <= .001) return;
+  const po = { ...o, vol, pan: clamp(num(o.pan, 0), -1, 1), rate: clamp(num(o.rate, 1), .25, 4), dest };
+  if (!LAYERED.has(name) && playSample(name, po, t)) return;
+  if (A === ctx) play(name, t, po);
+  else SFX[name]?.(t, po);
 }
 
 function sfx(name, opts) {
   if (globalThis.__sfxLog) globalThis.__sfxLog.push({ name, t: (globalThis.performance || Date).now() / 1000, o: opts || {} });
-  if (!ctx || !N || ctx.state !== 'running' || settings.muted) return;
+  if (!ctx || !N || ctx.state !== 'running' || settings.muted || !settings.sfx) return;
   if (!SFX[name] && !SAMPLE_URLS[name]) return;
-  const o = opts || {};
-  const vol = clamp(num(o.vol, 1), 0, 4);
-  if (vol <= 0.001 || throttled(name)) return;
+  if (num(opts?.vol, 1) <= .001) return;
+  const t = ctx.currentTime, trim = admit(name, 1000 * t);
+  if (!trim) return;
   A = ctx;
-  const po = { vol, pan: clamp(num(o.pan, 0), -1, 1), rate: clamp(num(o.rate, 1), 0.25, 4), dest: SFXD, dur: o.dur };
-  if (!(LAYERED.has(name) && SFX[name]) && playSample(name, po)) return;
-  if (SFX[name]) play(name, ctx.currentTime + 0.005, po);
+  cue(name, t + .005, opts || {}, SFXD, trim);
 }
 
 // Streaming music through the music bus (keeps volume, mute and ducking).
@@ -1908,8 +2044,7 @@ function ambienceLevel(k) {
 // A spot sound in the ambience: the recording when one is loaded, the synth otherwise. It goes through the
 // ambience's own bus (distance filter, reverb), at the time the scheduler gives it.
 function ambPlay(name, t, o) {
-  if (!LAYERED.has(name) && playSample(name, o, t)) return;
-  play(name, t, o);
+  cue(name, t, o, o.dest, 1);
 }
 function ambTick(until) {
   const a = amb; if (!a) return;
@@ -1917,15 +2052,21 @@ function ambTick(until) {
   while (a.next < until && guard++ < 8) {
     const t = Math.max(a.next, ctx.currentTime + 0.01);
     if (a.name === 'battle') {
+      // Duels keep the wind, weather and distant crowd. There are no random
+      // casualties, neighs or battle calls between the two officers.
+      if (curName === 'duel' || curName === 'victory' || curName === 'defeat') {
+        a.next = t + .35;
+        continue;
+      }
       const k = a.k === undefined ? 0.6 : a.k;
       const r = rnd(), o = { vol: (0.07 + rnd() * 0.13) * (0.7 + 0.5 * k), pan: rnd() * 1.6 - 0.8, rate: 0.85 + rnd() * 0.3, dest: a.dest };
-      if (k < 0.06) { // nobody is fighting yet: harness, hooves and a far-off shout
-        if (r < 0.6) ambPlay(r < 0.4 ? 'horse' : 'cry', t, { ...o, vol: o.vol * 0.7 });
+      if (k < 0.06) { // nobody is fighting yet: harness and hooves
+        if (r < 0.6) ambPlay(r < 0.4 ? 'gallop' : 'step', t, { ...o, vol: o.vol * 0.7 });
         if (rnd() < 0.12) drum(t, a.dest, { freq: 60, decay: 1, vol: 0.16, wet: 0.5, pan: o.pan });
         a.next = t + 0.7 + rnd() * 1.6;
         continue;
       }
-      ambPlay(r < 0.55 ? 'clash' : r < 0.72 ? 'cry' : r < 0.82 ? 'hit' : r < 0.88 ? 'arrow' : r < 0.93 ? 'horse' : 'die', t, o);
+      ambPlay(r < .49 ? 'clash' : r < .65 ? 'windcut' : r < .8 ? 'hit' : r < .88 ? 'arrow' : r < .93 ? 'gallop' : 'lamellar', t, o);
       if (rnd() < 0.04) drum(t, a.dest, { freq: 60, decay: 1, vol: 0.2, wet: 0.5, pan: o.pan });
       a.next = t + (0.12 + rnd() * rnd() * 0.9) * (1.9 - 1.3 * k);
     } else {
@@ -2001,23 +2142,16 @@ function renderOffline(list, dur, sr = 44100, opt = {}) {
   }
   const prev = A; A = oac;
   try {
-    const recent = [];
+    const accept = scheduler();
     for (const ev of [...list].sort((x, y) => x.t - y.t)) {
-      // same throttle as live play: at most 3 of a sound and 12 in total per 0.1 s
-      while (recent.length && ev.t - recent[0].t > 0.1) recent.shift();
-      if (recent.length >= 12 || recent.filter((r) => r.name === ev.name).length >= 3) continue;
-      recent.push(ev);
       const o = ev.o || {};
-      const po = { vol: clamp(num(o.vol, 1), 0, 4), pan: clamp(num(o.pan, 0), -1, 1), rate: clamp(num(o.rate, 1), 0.25, 4), dest: { dry: out, wet: null }, dur: o.dur };
-      const t = Math.max(0.001, ev.t);
-      const recs = o.synth || (LAYERED.has(ev.name) && SFX[ev.name]) ? null : SAMPLE_BUF[ev.name];
-      if (recs && recs.length) {
-        const it = (typeof o.variant === 'number' ? recs[o.variant % recs.length] : o.variant && recs.find((x) => x.url.includes(o.variant))) || pick(recs);
-        const src = oac.createBufferSource(); src.buffer = it.buf; src.playbackRate.value = po.rate;
-        const g = gain(po.vol * it.vol); src.connect(g); route(g, po.dest, 0, po.pan); src.start(t);
-      } else if (SFX[ev.name]) SFX[ev.name](t, po);
+      if (num(o.vol, 1) <= .001) continue;
+      const trim = accept(ev.name, ev.t * 1000);
+      if (!trim) continue;
+      synthOnly = !!o.synth;
+      cue(ev.name, Math.max(.001, ev.t), o, { dry: out, wet: null }, trim);
     }
-  } finally { A = prev; }
+  } finally { A = prev; synthOnly = false; }
   return oac.startRendering();
 }
 
@@ -2056,7 +2190,7 @@ const Audio = {
     loadSamples();
   }),
   // Load the recorded one-shots listed in <base>index.json ({name: [file, ...]}); the synth stays as fallback.
-  loadSfxIndex: (base) => fetch(base + 'index.json').then((r) => (r.ok ? r.json() : null)).then((idx) => {
+  loadSfxIndex: (base) => fetch(base + 'index.json?v=20261213b').then((r) => (r.ok ? r.json() : null)).then((idx) => {
     if (!idx) return;
     const map = {};
     for (const [name, files] of Object.entries(idx)) map[name] = files.map((url) => ({ url, vol: SAMPLE_VOL[name] ?? 0.6 }));

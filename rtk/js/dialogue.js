@@ -225,7 +225,7 @@ export function conversation(app, lines, place, opts = {}) {
         }
         anim = requestAnimationFrame(type);
       }
-      Audio.sfx('click', {vol:.4});
+      if (index === 1 || lines[index - 2][0] !== id) Audio.sfx('page', { vol: index === 1 ? .92 : .63 });
     }
     d.addEventListener('click',e => skip.contains(e.target) ? finish() : next());
     d.addEventListener('keydown',e => {
