@@ -4,7 +4,7 @@
   "name": "KayKit Adventurers 2.0 (Knight, Barbarian, Rogue, Rogue Hooded, Mage, Ranger, Druid)",
   "author": "Kay Lousberg",
   "license": "CC0 1.0",
-  "source": "https://kaylousberg.com — mirror github.com/GeorgeQLe/assets-kaykit-3d-characters",
+  "source": "https://kaylousberg.com (mirror: github.com/GeorgeQLe/assets-kaykit-3d-characters)",
   "files": [
    "assets/models/kaykit/characters/"
   ],
@@ -15,7 +15,7 @@
   "name": "KayKit Mystery Monthly characters (Ninja, Black Knight)",
   "author": "Kay Lousberg",
   "license": "CC0 1.0",
-  "source": "https://kaylousberg.com — mirror github.com/GeorgeQLe/assets-kaykit-3d-characters",
+  "source": "https://kaylousberg.com (mirror: github.com/GeorgeQLe/assets-kaykit-3d-characters)",
   "files": [
    "assets/models/kaykit/characters/Ninja.glb",
    "assets/models/kaykit/characters/BlackKnight.glb"
@@ -26,7 +26,7 @@
   "name": "KayKit Character Animations 1.1 (Rig_Medium clip library, trimmed)",
   "author": "Kay Lousberg",
   "license": "CC0 1.0",
-  "source": "https://kaylousberg.com — mirror github.com/GeorgeQLe/assets-kaykit-3d-characters",
+  "source": "https://kaylousberg.com (mirror: github.com/GeorgeQLe/assets-kaykit-3d-characters)",
   "files": [
    "assets/models/kaykit/anims/"
   ]
@@ -36,7 +36,7 @@
   "name": "KayKit Fantasy Weapons Bits 1.0 (spears, halberd, swords, shields, bow)",
   "author": "Kay Lousberg",
   "license": "CC0 1.0",
-  "source": "https://kaylousberg.com — mirror github.com/GeorgeQLe/assets-kaykit-3d-props",
+  "source": "https://kaylousberg.com (mirror: github.com/GeorgeQLe/assets-kaykit-3d-props)",
   "files": [
    "assets/models/kaykit/weapons/"
   ]
@@ -66,7 +66,7 @@
   "name": "Han Chinese architecture (gate, walls, towers, fortress) and texture",
   "author": "Wildfire Games (0 A.D.)",
   "license": "CC BY-SA 3.0",
-  "source": "https://play0ad.com — https://www.wildfiregames.com/",
+  "source": "https://play0ad.com and https://www.wildfiregames.com/",
   "files": [
    "assets/models/zeroad/"
   ],
@@ -261,7 +261,7 @@
  },
  {
   "kind": "music",
-  "name": "10 Fanfares (Chinese-inspired) — fanfare 4 (victory)",
+  "name": "10 Fanfares (Chinese-inspired), fanfare 4 (victory)",
   "author": "Spring Spring",
   "license": "CC0 1.0",
   "source": "https://opengameart.org/content/10-fanfares",
@@ -334,7 +334,7 @@
  {
   "kind": "sfx",
   "name": "Horse neigh and snorts, thunder, fireballs, wooshes (CC0 files from the mod-sounds collection)",
-  "author": "foxen10, madklown, 0_ciz (horse); bajko, Josh74000MC (thunder); Julien Matthey (fire); denao270, mrickey13, BranndyBottle, JuanD20 (woosh) — collected by AntumMT",
+  "author": "foxen10, madklown, 0_ciz (horse); bajko, Josh74000MC (thunder); Julien Matthey (fire); denao270, mrickey13, BranndyBottle, JuanD20 (woosh); collected by AntumMT",
   "license": "CC0 1.0",
   "source": "https://github.com/AntumMT/mod-sounds (sources.md lists each file's origin)",
   "files": [
@@ -354,7 +354,7 @@
  },
  {
   "kind": "sfx",
-  "name": "Druid Spell Impacts — Earth and Wind (musou quake/wind)",
+  "name": "Druid Spell Impacts: Earth and Wind (musou quake/wind)",
   "author": "lentikula (via the CC0 '150 game effect sounds' compilation)",
   "license": "CC0 1.0",
   "source": "https://opengameart.org/node/195932",
