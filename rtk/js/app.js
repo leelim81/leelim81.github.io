@@ -1,4 +1,5 @@
-import { Engine } from './engine.js';
+import { Engine, shakeMode, setShakeMode, hapticsOn, setHaptics } from './engine.js';
+import { textSize, setTextSize } from './uiscale.js';
 import { classBadge, classInfo, CLASSES } from './classes.js';
 import { Audio } from './audio.js';
 import { game, Game, CITY, GEN, ITEM, fac, DAY_SEC, ADJ, difficultyFor, WALL_DEF, DRILL } from './game.js';
@@ -9,13 +10,22 @@ import { Tutorial } from './tutorial.js';
 import { SCENARIOS as REG } from '../content/index.js';
 import { deedsOf } from './profile.js';
 import { conversation, warmDialogue } from './dialogue.js';
-import { chapterCard, choiceCard, teaserCard, showLantern, nightInvitation, visitLantern, annalsScreen } from './storyui.js';
+import { chapterCard, choiceCard, teaserCard, pathEnding, showLantern, nightInvitation, visitLantern, annalsScreen } from './storyui.js';
+import { hallScreen, meetCast, noteAwake } from './hall.js';
 const HULAO = REG.wei_01_hulao;
 const PUYANG = REG.wei_02_puyang;
 const WANCHENG = REG.wei_03_wancheng;
 const XIAPI = REG.wei_04_xiapi;
 const GUANDU = REG.wei_05_guandu;
 const CHIBI = REG.wei_06_chibi;
+const TONGGUAN = REG.wei_07_tongguan;
+const FANCHENG = REG.wei_08_fancheng;
+
+// A chapter's painting. The first six are a sheet of three columns and two rows (assets/art/campaigns.webp); the
+// seventh and eighth sit side by side on a second sheet (campaigns-b.webp, css/campaign.css .scene-paint.b).
+const scenePaint = (i) => (i < 6
+  ? `<span class="scene-paint" style="--tile:${i % 3 * 50}% ${Math.floor(i / 3) * 100}%"></span>`
+  : `<span class="scene-paint b" style="--tile:${(i - 6) * 100}% 0"></span>`);
 // One lose objective as the Objectives panel says it ("Defeat if: ..."); a scenario can word it itself with `short`.
 function loseLine(o) {
   if (o.short) return o.short;
@@ -62,8 +72,8 @@ const CHAPTERS = [
     { title: 'The Flood of Xiapi', zh: '下邳之戰', year: 198, scenario: XIAPI, after: 'wei_03_wancheng' },
     { title: 'Battle of Guandu', zh: '官渡之戰', year: 200, scenario: GUANDU, after: 'wei_04_xiapi' },
     { title: 'Battle of Chibi', zh: '赤壁之戰', year: 208, scenario: CHIBI, after: 'wei_05_guandu' },
-    { title: 'Tong Pass', zh: '潼關之戰', year: 211 },
-    { title: 'Battle of Fan Castle', zh: '樊城之戰', year: 219 },
+    { title: 'Tong Pass', zh: '潼關之戰', year: 211, scenario: TONGGUAN, after: 'wei_06_chibi' },
+    { title: 'The Flood at Fan Castle', zh: '樊城之戰', year: 219, scenario: FANCHENG, after: 'wei_07_tongguan' },
   ] },
   { id: 'shu', name: 'Path of Shu', zh: '蜀', color: '#2fa84f', chapters: [
     { title: 'Yellow Turban Rebellion', zh: '黃巾之亂', year: 184 }, { title: 'Battle of Changban', zh: '長坂之戰', year: 208 }, { title: 'Battle of Dingjun Mountain', zh: '定軍山', year: 219 },
@@ -137,6 +147,7 @@ export class App {
     // 覺醒: whether an officer is awakened is read from the level he has reached in this campaign
     setAwakeResolver((g) => isAwake(g, game.s?.gens?.[g.id]));
     game.on('awaken', (id, lv0) => {
+      noteAwake(id); // the Hall of Heroes shows his awakened form from now on
       this.map?.refreshToken?.(id);
       if (game.st(id)?.faction === game.s.player) this.queue(() => this.awakening(id, lv0));
       else this.feed(`${GEN[id].name} has awakened: ${awakeTitle(GEN[id]).name}.`, game.st(id)?.faction);
@@ -296,6 +307,7 @@ export class App {
         <nav aria-label="Main menu" class="front-menu">
           ${has ? '<button class="start" data-a="cont"><span class="zh">續</span>Continue</button>' : ''}
           <button class="${has ? '' : 'start'}" data-a="new"><span class="zh">戰</span>Chronicle</button>
+          <button data-a="hall"><span class="zh">將</span>Heroes</button>
           <button data-a="set"><span class="zh">設</span>Settings</button>
           <button data-a="credits"><span class="zh">謝</span>Credits</button>
         </nav>
@@ -305,6 +317,7 @@ export class App {
       const a = b.dataset.a;
       if (a === 'new') this.chapterSelect();
       if (a === 'cont') this.loadMenu();
+      if (a === 'hall') hallScreen(this, () => this.title());
       if (a === 'set') this.settings();
       if (a === 'credits') this.credits();
     }));
@@ -337,14 +350,17 @@ export class App {
     const path = ch.find(p => p.chapters.some(c => c.scenario));
     const playable = path.chapters.filter(c => c.scenario);
     const next = playable.find(c => state(c) === 'open' && !done[c.scenario.id]);
+    // a path whose last chapter (the one with the ending, scenario `finale`) is cleared is marked complete
+    const last = path.chapters[path.chapters.length - 1]?.scenario;
+    const complete = !!(last?.finale && done[last.id]);
     const m = el('div', 'chronicle', `
       <header><button class="back btn ghost">Back</button><h1>Chronicle</h1><button class="btn annals-btn">Annals</button></header>
-      <div class="path-title"><span class="seal" style="--fc:${path.color}">${path.zh}</span> ${esc(path.name)} <small>${playable.filter(c=>done[c.scenario.id]).length} / ${playable.length} cleared</small></div>
-      <div class="volumes scroll">${playable.map((c,i) => {
+      <div class="path-title${complete ? ' done' : ''}"><span class="seal" style="--fc:${path.color}">${path.zh}</span> <span class="pt-name">${esc(path.name)}</span> <small>${playable.filter(c=>done[c.scenario.id]).length} / ${playable.length} cleared</small>${complete ? '<span class="path-done"><span class="zh">完</span>Path complete</span>' : ''}</div>
+      <div class="volumes scroll${playable.length > 6 ? ' many' : ''}">${playable.map((c,i) => {
         const ready = state(c) === 'open';
         const status = !ready ? 'Clear chapter ' + i : done[c.scenario.id] ? 'Replay' : 'Begin';
         return `<button class="volume ${ready ? 'open' : 'sealed'} ${next === c ? 'next' : ''}" data-p="${path.id}" data-i="${path.chapters.indexOf(c)}" ${ready ? '' : 'disabled'}>
-          <span class="scene-paint" style="--tile:${i%3*50}% ${Math.floor(i/3)*100}%"></span>
+          ${scenePaint(i)}
           <span class="folio">${String(i+1).padStart(2,'0')} <i></i> ${c.year} AD</span>
           <span class="zh">${esc(c.zh)}</span><b>${esc(c.title)}</b>
           <small>${status}</small></button>`;
@@ -364,7 +380,7 @@ export class App {
     warmDialogue();
     this.clearLayer();
     const i = sc.chapter - 1;
-    const box = el('div', 'chintro', `<div class="chapter-preview"><div class="preview-art"><span class="scene-paint" style="--tile:${i%3*50}% ${Math.floor(i/3)*100}%"></span></div>
+    const box = el('div', 'chintro', `<div class="chapter-preview"><div class="preview-art">${scenePaint(i)}</div>
       <div class="panel modal"><div class="eyebrow">Chapter ${sc.chapter} &nbsp; / &nbsp; ${sc.year} AD</div>
       <h2><span class="zh">${esc(sc.zh)}</span>${esc(sc.title)}</h2>
       <p>${esc(sc.blurb)}</p>
@@ -394,6 +410,7 @@ export class App {
     this.map.refreshOwners();
     this.map.clearTokens();
     clearPortraits(); // a chapter may give an officer another look than the last one did
+    meetCast(C.GENERALS); // the Hall of Heroes (js/hall.js)
     prewarm(game.gensOf(sc.player).map((id) => GEN[id]));
     this.enterMap();
     this.paused = true;
@@ -427,6 +444,7 @@ export class App {
     if (s.scenario && SCENARIOS[s.scenario]) useScenario(SCENARIOS[s.scenario]); else useConquest();
     indexContent();
     try { game.load(s); } catch (e) { console.error(e); this.toast('Save could not be loaded.'); return; }
+    meetCast(C.GENERALS);
     applyDifficulty(s.difficulty || 'normal');
     this.tutorialOn = !!s.tutorial;
     this.map.loadContent();
@@ -1643,6 +1661,8 @@ export class App {
     // difficulty scales every enemy army's fielded numbers (`real` keeps the campaign count to convert back)
     const several = !ov.duel && myCorps?.length && foeCorps?.length;
     const fielded = several ? foeCorps.map((c) => ({ ...c, real: c.troops, troops: Math.min(TROOPS[c.type]?.maxCount || 100, Math.round(c.troops * (R.fac.id === game.s.player ? 1 : k))) })) : null;
+    // an awakened officer on this field has been seen in his awakened form (the Hall of Heroes)
+    for (const x of [L, R]) if (isAwake(x.gen, x.state)) noteAwake(x.gen.id);
     Engine.setScene(this.battle);
     Engine.tintTarget.setRGB(1, 1, 1);
     Engine.tint.setRGB(1, 1, 1);
@@ -1786,7 +1806,7 @@ export class App {
       ${sc ? `<p style="font-size:calc(15px * var(--k));letter-spacing:.2em;color:var(--gold2)">${kind === 'victory' ? 'CHAPTER COMPLETE' : 'CHAPTER FAILED'} · ${esc(sc.title.toUpperCase())}</p>` : ''}
       <p>${esc(text)}</p>
       <div class="end-stats"><span><b>${game.s.week}</b>weeks</span><span><b>${st.battles}</b>battles</span><span><b>${st.wins}</b>won</span><span><b>${st.captured}</b>captured</span></div>
-      <div class="row">${kind !== 'victory' && sc ? '<button class="btn" data-a="retry">Try Again</button>' : ''}${kind === 'victory' && sc?.story?.teaser ? '<button class="btn primary" data-a="next">Continue</button>' : '<button class="btn primary" data-a="title">Return to Title</button>'}</div>`);
+      <div class="row">${kind !== 'victory' && sc ? '<button class="btn" data-a="retry">Try Again</button>' : ''}${kind === 'victory' && (sc?.story?.teaser || sc?.finale) ? '<button class="btn primary" data-a="next">Continue</button>' : '<button class="btn primary" data-a="title">Return to Title</button>'}</div>`);
     this.layer.appendChild(e);
     const city = sc ? (sc.ending?.[kind]?.city || (kind === 'victory' ? winCity : sc.camera?.city)) : C.FACTIONS[p].capital;
     if (city && CITY[city]) this.map.flyToCity(city, 90, 3);
@@ -1800,7 +1820,9 @@ export class App {
       const k = list.findIndex((c) => c.scenario?.id === sc.id);
       const next = list.slice(k + 1).find((c) => c.scenario)?.scenario || null;
       e.remove();
-      await teaserCard(this, sc, next);
+      // the last chapter of a path has no teaser: the Storyteller reads the whole path back (scenario `finale`)
+      if (sc.finale) await pathEnding(this, sc, CHAPTERS.find((x) => x.id === sc.path));
+      else await teaserCard(this, sc, next);
       this.title();
       this.chapterSelect();
     } else this.title();
@@ -1809,28 +1831,37 @@ export class App {
   // ---------- settings ----------
   settings() {
     const q = Engine.qualityName;
+    const seg = (key, cur, opts) => `<div class="seg">${opts.map(([v, label]) => `<button data-${key}="${v}" class="${cur === v ? 'on' : ''}">${label}</button>`).join('')}</div>`;
+    const buzz = typeof navigator !== 'undefined' && 'vibrate' in navigator; // (iPhones have no vibration for web pages)
     const m = this.modal(`<h2><span class="zh">設定</span>Settings</h2>
-      <div class="set-row">Graphics<div class="seg">${['low', 'medium', 'high'].map((k) => `<button data-q="${k}" class="${q === k ? 'on' : ''}">${k}</button>`).join('')}</div></div>
+      <div class="set-grid">
+      <div class="set-col">
+      <div class="set-row">Graphics${seg('q', q, [['low', 'low'], ['medium', 'medium'], ['high', 'high']])}</div>
+      <div class="set-row">Text size${seg('t', textSize(), [['normal', 'Normal'], ['large', 'Large'], ['larger', 'Larger']])}</div>
+      <div class="set-row">Camera shake${seg('s', shakeMode(), [['full', 'Full'], ['less', 'Less'], ['off', 'Off']])}</div>
+      ${buzz ? `<div class="set-row">Vibration${seg('h', hapticsOn() ? '1' : '0', [['1', 'On'], ['0', 'Off']])}</div>` : ''}
+      </div><div class="set-col">
       <div class="set-row">Music<input class="vol" type="range" min="0" max="1" step="0.05" value="${Audio.musicVolume ?? 0.7}" data-v="music" aria-label="Music volume"></div>
       <div class="set-row">Effects<input class="vol" type="range" min="0" max="1" step="0.05" value="${Audio.sfxVolume ?? 0.8}" data-v="sfx" aria-label="Effects volume"></div>
-      <div class="set-row">Sound<div class="seg"><button data-m="0" class="${Audio.muted ? '' : 'on'}">On</button><button data-m="1" class="${Audio.muted ? 'on' : ''}">Off</button></div></div>
-      <p style="font-size:calc(14px * var(--k));color:var(--muted)">Some graphics changes need a reload.</p>
-      <div class="row"><button class="btn primary">Done</button></div>`, '', { dismiss: true });
-    m.querySelectorAll('[data-q]').forEach((b) => b.addEventListener('click', () => {
-      Engine.setQuality(b.dataset.q);
-      m.querySelectorAll('[data-q]').forEach((x) => x.classList.toggle('on', x === b));
-      Audio.sfx('click');
+      <div class="set-row">Sound${seg('m', Audio.muted ? '1' : '0', [['0', 'On'], ['1', 'Off']])}</div>
+      </div></div>
+      <div class="set-foot"><p class="set-note">Some graphics changes need a reload. Less camera shake also softens the flashes of light.</p><button class="btn primary">Done</button></div>`, 'settings', { dismiss: true });
+    // one choice of a row: mark it, then do it
+    const pick1 = (key, fn) => m.querySelectorAll(`[data-${key}]`).forEach((b) => b.addEventListener('click', () => {
+      m.querySelectorAll(`[data-${key}]`).forEach((x) => x.classList.toggle('on', x === b));
+      fn(b.dataset[key]);
     }));
+    pick1('q', (v) => { Engine.setQuality(v); Audio.sfx('click'); });
+    pick1('t', (v) => { setTextSize(v); Audio.sfx('click'); });
+    pick1('s', (v) => { setShakeMode(v); Audio.sfx('click'); if (v !== 'off') Engine.addShake?.(0.5); });
+    pick1('h', (v) => { setHaptics(v === '1'); Audio.sfx('click'); Engine.haptic(20); });
+    pick1('m', (v) => Audio.setMuted(v === '1'));
     // the gold fill of a volume slider follows its thumb (--p in .vol, css)
     const fill = (r) => r.style.setProperty('--p', `${Math.round(+r.value * 100)}%`);
     m.querySelectorAll('input.vol').forEach(fill);
     m.querySelector('[data-v=music]').addEventListener('input', (e) => { fill(e.target); Audio.setMusicVolume(+e.target.value); });
     m.querySelector('[data-v=sfx]').addEventListener('input', (e) => { fill(e.target); Audio.setSfxVolume(+e.target.value); Audio.sfx('click'); });
-    m.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => {
-      Audio.setMuted(b.dataset.m === '1');
-      m.querySelectorAll('[data-m]').forEach((x) => x.classList.toggle('on', x === b));
-    }));
-    m.querySelector('.row .btn').addEventListener('click', () => { Audio.sfx('close'); m.close(); });
+    m.querySelector('.set-foot .btn').addEventListener('click', () => { Audio.sfx('close'); m.close(); });
   }
 }
 

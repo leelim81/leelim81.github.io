@@ -1147,6 +1147,8 @@ export function heroOptions(gen, fac, awake = false) {
     fierce: (gen.war || 0) >= 85, eyepatch: !!L.eyepatch, mirror: true,
     seed: [...gen.id].reduce((a, c) => (a * 33 + c.charCodeAt(0)) >>> 0, 5381),
     ...sig,
+    // a chapter may dress him in another cape for a while (`look.capeColor`: Cao Cao's red robe before Tong Pass)
+    ...(L.capeColor ? { capeColor: L.capeColor } : {}),
   };
   if (!awake) return base;
   // Awakened 覺醒: the same man in the dress of a legend. His colours deepen, every edge takes his metal, a cape

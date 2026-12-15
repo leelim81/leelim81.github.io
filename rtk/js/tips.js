@@ -31,7 +31,8 @@ export function installTips(root) {
     tip.style.left = `${x}px`;
     tip.style.top = `${y}px`;
     tip.style.setProperty('--ax', `${clamp(r.left + r.width / 2 - x, 14, bw - 14)}px`);
-    if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) { /* not allowed */ }
+    // (the Vibration setting, kept in rtk.haptic by js/engine.js)
+    if (navigator.vibrate) try { if (localStorage.getItem('rtk.haptic') !== '0') navigator.vibrate(8); } catch (e) { /* not allowed */ }
   };
   root.addEventListener('pointerdown', (e) => {
     hide();

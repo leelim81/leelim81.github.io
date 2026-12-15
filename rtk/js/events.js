@@ -150,6 +150,21 @@ export class EventSystem {
     return { matched: matched.length || pre.length, override: Object.keys(override).length ? override : null, present: () => this.play(pres) };
   }
 
+  // The ending of a path (scenario `finale`, read by storyui.js pathEnding): the first telling of each verse
+  // whose `when` holds now (a verse with none is passed over), and the judgement the profile's memory earns:
+  // `order` flags against `chaos` flags, one saying if it leads by `lead` or more, both sayings if neither does.
+  finale(sc = C.scenario) {
+    const F = sc?.finale;
+    if (!F || !game.s) return null;
+    const verses = (F.verses || []).map((v) => v.find((t) => this.check(t.when || {}, {}))?.text).filter(Boolean);
+    const J = F.judgement;
+    if (!J) return { verses, judgement: null };
+    const count = (list) => (list || []).filter((f) => recalls(f)).length;
+    const d = count(J.order) - count(J.chaos), lead = J.lead ?? 3;
+    const key = d >= lead ? 'order' : d <= -lead ? 'chaos' : 'both';
+    return { verses, judgement: { key, ...J.tellings[key] } };
+  }
+
   // A Night Talk event is only taken (and marked fired) in a week when its talk can be offered.
   ready(ev) {
     const t = ev.actions.find((a) => a.do === 'nighttalk');
@@ -273,6 +288,8 @@ export class EventSystem {
     if (w.hungryGte !== undefined && (s.hungry || 0) < w.hungryGte) return false; // weeks in a row the army has gone without grain
     // at: { officer: city } he is active and standing in that city, not on the march (Cao Cao aboard the fleet at Wulin)
     if (w.at) for (const [o, c] of Object.entries(w.at)) if (!game.standsIn(o, c)) return false;
+    // notAt: { officer: city } he is not standing there: elsewhere, on the march, or out of the story (Pang De off the low ground)
+    if (w.notAt) for (const [o, c] of Object.entries(w.notAt)) if (game.standsIn(o, c)) return false;
     if (w.any && !w.any.some((x) => this.check(x, ctx))) return false; // any: [conditions, ...] at least one holds
     return true;
   }
@@ -393,6 +410,8 @@ export class EventSystem {
         break;
       case 'flood': // a city is drowned: its walls count for `fort` (default 0), its garrison thins each week and fights hungry
         if (!s.cities[a.city]) break;
+        // { city, off: true }: the water goes down (the walls stay as the flood left them)
+        if (a.off) { if (s.flooded?.[a.city]) { delete s.flooded[a.city]; game.emit('flood', a.city, false); } break; }
         (s.flooded ||= {})[a.city] = true;
         s.cities[a.city].fort = Math.max(0, Math.min(5, a.fort ?? 0));
         game.emit('flood', a.city, true);
@@ -442,10 +461,11 @@ export class EventSystem {
         s.burning[a.city] = true;
         game.emit('burn', a.city);
         break;
-      case 'ai': // a faction changes its mind: { faction, aggression?, rulerRides?, graceWeeks? } (read by Game.aiMilitary)
+      case 'ai': // a faction changes its mind: { faction, aggression?, rulerRides?, graceWeeks?, holds? } (read by Game.aiMilitary)
         s.aiMods ||= {};
         // (graceWeeks: a side that kept to its own bank until now may march from this week: Wu after the fire)
-        s.aiMods[facId(a.faction)] = { ...s.aiMods[facId(a.faction)], ...(a.aggression !== undefined ? { aggression: a.aggression } : {}), ...(a.rulerRides !== undefined ? { rulerRides: a.rulerRides } : {}), ...(a.graceWeeks !== undefined ? { graceWeeks: a.graceWeeks } : {}) };
+        s.aiMods[facId(a.faction)] = { ...s.aiMods[facId(a.faction)], ...(a.aggression !== undefined ? { aggression: a.aggression } : {}), ...(a.rulerRides !== undefined ? { rulerRides: a.rulerRides } : {}), ...(a.graceWeeks !== undefined ? { graceWeeks: a.graceWeeks } : {}),
+          ...(a.holds !== undefined ? { holds: a.holds } : {}) }; // holds: [officers] who keep to their walls from now on (Guan Yu inside his rings)
         break;
       case 'famine': // a hard season for everyone: { weeks, recovery (troop refill multiplier), orders (per week) }
         s.famine = { until: s.week + (a.weeks || 4), recovery: a.recovery ?? 0.5, orders: a.orders ?? -1 };

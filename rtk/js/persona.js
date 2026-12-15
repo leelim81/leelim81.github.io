@@ -2,7 +2,7 @@
 //
 // 性 Nature: one of eight characters. It decides how an officer answers a lord's offer, takes mercy,
 // meets the axe, and speaks at court. Famous officers are set by hand; the rest follow from their stats.
-// 縁 Bonds: sworn brothers, kin, friends, devoted retainers, grudges, and lords who covet a talent.
+// 緣 Bonds: sworn brothers, kin, friends, devoted retainers, grudges, and lords who covet a talent.
 
 export const NATURES = {
   righteous: { zh: '義', name: 'Honour-bound', note: 'Keeps every oath and every debt. Will not swear falsely, and is hard to turn while the old lord lives.' },
