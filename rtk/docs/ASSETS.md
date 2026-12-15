@@ -1,9 +1,9 @@
-# RTK Force — Assets, Licences and Sourcing
+# RTK Force: Assets, Licences and Sourcing
 
 This file is the single source of truth for every third-party file in the repository. It tells you:
 
 - what is shipped today and under which licence (section 3, generated from `assets/credits.json`);
-- the rules any new asset must follow (sections 1–2);
+- the rules any new asset must follow (sections 1-2);
 - how each asset was processed and how the code loads it (section 4);
 - size and performance budgets (section 5);
 - a vetted library of further free assets for the full game, with download links (section 6).
@@ -51,13 +51,13 @@ Generated from `assets/credits.json`, which the in-game **Credits** screen also 
 
 | Kind | Asset | Author | License | Files | Source |
 |---|---|---|---|---|---|
-| model | KayKit Adventurers 2.0 (Knight, Barbarian, Rogue, Rogue Hooded, Mage, Ranger, Druid) | Kay Lousberg | CC0 1.0 | `assets/models/kaykit/characters/` | https://kaylousberg.com — mirror github.com/GeorgeQLe/assets-kaykit-3d-characters |
-| model | KayKit Mystery Monthly characters (Ninja, Black Knight) | Kay Lousberg | CC0 1.0 | `assets/models/kaykit/characters/Ninja.glb`, `assets/models/kaykit/characters/BlackKnight.glb` | https://kaylousberg.com — mirror github.com/GeorgeQLe/assets-kaykit-3d-characters |
-| model | KayKit Character Animations 1.1 (Rig_Medium clip library, trimmed) | Kay Lousberg | CC0 1.0 | `assets/models/kaykit/anims/` | https://kaylousberg.com — mirror github.com/GeorgeQLe/assets-kaykit-3d-characters |
-| model | KayKit Fantasy Weapons Bits 1.0 (spears, halberd, swords, shields, bow) | Kay Lousberg | CC0 1.0 | `assets/models/kaykit/weapons/` | https://kaylousberg.com — mirror github.com/GeorgeQLe/assets-kaykit-3d-props |
+| model | KayKit Adventurers 2.0 (Knight, Barbarian, Rogue, Rogue Hooded, Mage, Ranger, Druid) | Kay Lousberg | CC0 1.0 | `assets/models/kaykit/characters/` | https://kaylousberg.com (mirror: github.com/GeorgeQLe/assets-kaykit-3d-characters) |
+| model | KayKit Mystery Monthly characters (Ninja, Black Knight) | Kay Lousberg | CC0 1.0 | `assets/models/kaykit/characters/Ninja.glb`, `assets/models/kaykit/characters/BlackKnight.glb` | https://kaylousberg.com (mirror: github.com/GeorgeQLe/assets-kaykit-3d-characters) |
+| model | KayKit Character Animations 1.1 (Rig_Medium clip library, trimmed) | Kay Lousberg | CC0 1.0 | `assets/models/kaykit/anims/` | https://kaylousberg.com (mirror: github.com/GeorgeQLe/assets-kaykit-3d-characters) |
+| model | KayKit Fantasy Weapons Bits 1.0 (spears, halberd, swords, shields, bow) | Kay Lousberg | CC0 1.0 | `assets/models/kaykit/weapons/` | https://kaylousberg.com (mirror: github.com/GeorgeQLe/assets-kaykit-3d-props) |
 | model | Horse (Farm Animals Pack) | Quaternius | CC0 1.0 | `assets/models/horse/horse.glb` | https://opengameart.org/content/lowpoly-animated-farm-animal-pack |
 | model | Ultimate Nature Pack trees (Pine, Common, Willow) | Quaternius | CC0 1.0 | `assets/models/nature/` | https://opengameart.org/content/low-poly-nature-pack-1 |
-| model | Han Chinese architecture (gate, walls, towers, fortress) and texture | Wildfire Games (0 A.D.) | CC BY-SA 3.0 | `assets/models/zeroad/` | https://play0ad.com — https://www.wildfiregames.com/ |
+| model | Han Chinese architecture (gate, walls, towers, fortress) and texture | Wildfire Games (0 A.D.) | CC BY-SA 3.0 | `assets/models/zeroad/` | https://play0ad.com and https://www.wildfiregames.com/ |
 | texture | Forest Ground 01 | Rob Tuytel | CC0 1.0 | `assets/textures/forrest_ground_01/` | https://polyhaven.com/a/forrest_ground_01 |
 | texture | Dirt Floor | eye-candy.xyz | CC0 1.0 | `assets/textures/dirt_floor/` | https://polyhaven.com/a/dirt_floor |
 | texture | Brown Mud 02 | Rob Tuytel | CC0 1.0 | `assets/textures/brown_mud_02/` | https://polyhaven.com/a/brown_mud_02 |
@@ -76,22 +76,22 @@ Generated from `assets/credits.json`, which the in-game **Credits** screen also 
 | music | Tiny Swords Duel (duels) | Alexandr Zhelanov | CC BY 4.0 | `assets/audio/music/duel.mp3` | https://opengameart.org/content/tiny-swords-duel |
 | music | Cinematic Oriental Trailer II (chapter intro) | Gregor Quendel | CC BY 4.0 | `assets/audio/music/intro.mp3` | https://opengameart.org/content/free-cinematic-trailer-music |
 | music | Liyan (domestic / affairs) | elerya | CC BY 3.0 | `assets/audio/music/domestic.mp3` | https://opengameart.org/content/liyan |
-| music | 10 Fanfares (Chinese-inspired) — fanfare 4 (victory) | Spring Spring | CC0 1.0 | `assets/audio/music/victory.mp3` | https://opengameart.org/content/10-fanfares |
+| music | 10 Fanfares (Chinese-inspired), fanfare 4 (victory) | Spring Spring | CC0 1.0 | `assets/audio/music/victory.mp3` | https://opengameart.org/content/10-fanfares |
 | music | Death of a Ninja (defeat) | Joth | CC0 1.0 | `assets/audio/music/defeat.mp3` | https://opengameart.org/content/death-of-a-ninja-game-over |
 | music | Battle Theme B for RPG (battle climax / musou) | cynicmusic | CC0 1.0 | `assets/audio/music/climax.mp3` | https://opengameart.org/content/battle-theme-b-for-rpg |
 | sfx | Interface Sounds, Impact Sounds, RPG Audio (UI clicks, armour/body/wood/rock/glass impacts, footsteps, coins, book pages, knife) | Kenney | CC0 1.0 | `assets/audio/sfx/{click,select,confirm,cancel,open,close,hit,duelHit,arrowhit,coin,hammer,wood,step,paper,stamp,chop,glass}/` | https://kenney.nl/assets/interface-sounds ; https://kenney.nl/assets/impact-sounds ; https://kenney.nl/assets/rpg-audio |
 | sfx | Medieval Sound Effects: Weapon Impacts & Weapon Textures (blade and haft clashes, recurve bow) | Still North Media | CC0 1.0 | `assets/audio/sfx/{clash,duelGuard,arrow}/` | https://opengameart.org/content/medieval-sound-effects-weapon-impacts ; https://opengameart.org/content/medieval-sound-effects-weapon-textures |
 | sfx | VCSL (gong, bass drum) | Versilian Studios | CC0 1.0 | `assets/audio/sfx/gong/`, `assets/audio/sfx/drum/` | https://github.com/sgossner/VCSL |
 | sfx | VSCO 2 Community Edition (French horn sustain, used as war horn) | Versilian Studios | CC0 1.0 | `assets/audio/sfx/horn/` | https://github.com/sgossner/VSCO-2-CE |
-| sfx | Horse neigh and snorts, thunder, fireballs, wooshes (CC0 files from the mod-sounds collection) | foxen10, madklown, 0_ciz (horse); bajko, Josh74000MC (thunder); Julien Matthey (fire); denao270, mrickey13, BranndyBottle, JuanD20 (woosh) — collected by AntumMT | CC0 1.0 | `assets/audio/sfx/{horse,thunder,fire,slash}/` | https://github.com/AntumMT/mod-sounds (sources.md lists each file's origin) |
+| sfx | Horse neigh and snorts, thunder, fireballs, wooshes (CC0 files from the mod-sounds collection) | foxen10, madklown, 0_ciz (horse); bajko, Josh74000MC (thunder); Julien Matthey (fire); denao270, mrickey13, BranndyBottle, JuanD20 (woosh); collected by AntumMT | CC0 1.0 | `assets/audio/sfx/{horse,thunder,fire,slash}/` | https://github.com/AntumMT/mod-sounds (sources.md lists each file's origin) |
 | sfx | Male Grunt/Yelling Sounds (officer cries, soldier deaths) | haeldb | CC0 1.0 | `assets/audio/sfx/cry/`, `assets/audio/sfx/die/` | https://opengameart.org/content/male-gruntyelling-sounds |
-| sfx | Druid Spell Impacts — Earth and Wind (musou quake/wind) | lentikula (via the CC0 '150 game effect sounds' compilation) | CC0 1.0 | `assets/audio/sfx/quake/`, `assets/audio/sfx/wind/` | https://opengameart.org/node/195932 |
+| sfx | Druid Spell Impacts: Earth and Wind (musou quake/wind) | lentikula (via the CC0 '150 game effect sounds' compilation) | CC0 1.0 | `assets/audio/sfx/quake/`, `assets/audio/sfx/wind/` | https://opengameart.org/node/195932 |
 | sfx | Woodblock clack 醒木 of the Storyteller's chapter card | none: synthesized at run time by `woodblock` in `js/audio.js` | no file, nothing to credit | none | none |
 | code | three.js r170 (incl. GLTFLoader, RGBELoader, SkeletonUtils, meshopt decoder) | three.js authors | MIT | `vendor/three/` | https://threejs.org |
 
 ### Required attribution text (CC BY / CC BY-SA)
 
-- Copyright (C) Wildfire Games, from 0 A.D., licensed CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/). Converted from DAE to GLB for this project; the converted files remain CC BY-SA 3.0. (https://play0ad.com — https://www.wildfiregames.com/)
+- Copyright (C) Wildfire Games, from 0 A.D., licensed CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/). Converted from DAE to GLB for this project; the converted files remain CC BY-SA 3.0. (https://play0ad.com and https://www.wildfiregames.com/)
 - "Views From Atop the Jade Kings Throne" by HitCtrl (www.hitctrlmusic.com), CC BY 3.0. Trimmed to a 125 s loop and loudness-normalised. (https://opengameart.org/content/views-from-atop-the-jade-kings-throne)
 - "RPG - Misty Mountains" by HitCtrl (www.hitctrlmusic.com), CC BY 3.0. Trimmed to its 128 s loop and normalised. (https://opengameart.org/content/rpg-misty-mountains)
 - "Blackmoor Ninjas" by Matthew Pablo (http://www.matthewpablo.com), CC BY 3.0. Trimmed and normalised. (https://opengameart.org/content/blackmoor-ninjas-battle-theme)
@@ -117,7 +117,7 @@ Everything degrades gracefully: if any file fails to load, the game falls back t
 | Poly Haven HDRIs | 1k `.hdr` → `PMREMGenerator` at load. Used as `scene.environment` (intensity 0.3). | `js/assets.js` `envFromHdr`; `js/battle.js` `setTime` |
 | Kenney skies | 2k equirect JPG on a back-facing sphere, rotated so the painted sun lines up with the directional light. | `js/materials.js` `paintedSky()` |
 | Music | `ffmpeg`: trim to a loop (phrase-aligned), `loudnorm=I=-16:TP=-1.5`, 96 kbps stereo MP3. MP3 because Ogg is unreliable on older iOS Safari. | `js/main.js` → `Audio.useMusic({...})`; streamed through the music bus so volume, mute and ducking still apply |
-| SFX | `ffmpeg`: trim silence, mono, 44.1 kHz, ~64–96 kbps MP3, peak-normalised. Several variations per sound name are picked at random with slight pitch jitter. | `js/audio.js` → `Audio.useSamples({...})` |
+| SFX | `ffmpeg`: trim silence, mono, 44.1 kHz, ~64-96 kbps MP3, peak-normalised. Several variations per sound name are picked at random with slight pitch jitter. | `js/audio.js` → `Audio.useSamples({...})` |
 
 Example commands:
 
@@ -159,7 +159,7 @@ Targets for a mid-range phone on the `medium` quality tier. The current total is
 
 ## 6. Candidate library for the full game
 
-Assets found and checked by the asset-scout pass (December 2026). Each was downloaded from a host reachable from the cloud sandbox, and its license was read from the pack or its page. **Quality** and **Fit** are 1–5 scores (visual quality, fit with the stylised Three Kingdoms look). Before shipping one, re-check its license page, add it to `assets/credits.json`, and follow the budgets above.
+Assets found and checked by the asset-scout pass (December 2026). Each was downloaded from a host reachable from the cloud sandbox, and its license was read from the pack or its page. **Quality** and **Fit** are 1-5 scores (visual quality, fit with the stylised Three Kingdoms look). Before shipping one, re-check its license page, add it to `assets/credits.json`, and follow the budgets above.
 
 
 ### Characters
@@ -279,7 +279,7 @@ Assets found and checked by the asset-scout pass (December 2026). Each was downl
 
 ### Architecture
 
-> I downloaded every pick and inspected its glTF/GLB data (tri counts, sizes, materials). Each pick was also rendered to a preview with a small software rasteriser; previews are in /tmp/claude-0/-home-user-rtkforce/assetscout/architecture/_tools/*.png.  **Main finding:** no CC0 or CC-BY East-Asian 3D architecture exists on any reachable host. The best CC0 route uses Western stylised kits that recolour well: 1. **Kenney Castle Kit 2.0:** modular walls, gates and towers plus a ram, siege tower, trebuchet and banners on one 7.5 KB palette. Its sandstone walls already read as rammed earth. 3. **KayKit Medieval Hexagon:** per-faction coloured castles for the campaign map. 4. **Quaternius Ultimate Fantasy RTS:** wooden palisades, gate towers and watchtowers for camps (GitHub mirror). 5–6. **Kenney Nature and Survival kits:** war tents, stake barricades, arched stone bridge, campfires. 7. **Quate…
+> I downloaded every pick and inspected its glTF/GLB data (tri counts, sizes, materials). Each pick was also rendered to a preview with a small software rasteriser; previews are in /tmp/claude-0/-home-user-rtkforce/assetscout/architecture/_tools/*.png.  **Main finding:** no CC0 or CC-BY East-Asian 3D architecture exists on any reachable host. The best CC0 route uses Western stylised kits that recolour well: 1. **Kenney Castle Kit 2.0:** modular walls, gates and towers plus a ram, siege tower, trebuchet and banners on one 7.5 KB palette. Its sandstone walls already read as rammed earth. 3. **KayKit Medieval Hexagon:** per-faction coloured castles for the campaign map. 4. **Quaternius Ultimate Fantasy RTS:** wooden palisades, gate towers and watchtowers for camps (GitHub mirror). 5-6. **Kenney Nature and Survival kits:** war tents, stake barricades, arched stone bridge, campfires. 7. **Quate…
 
 | Pick | License | Q | Fit | MB | Use for | Download |
 |---|---|---|---|---|---|---|
@@ -297,7 +297,7 @@ Assets found and checked by the asset-scout pass (December 2026). Each was downl
 
 <details><summary>Rejected candidates and why</summary>
 
-- **Poly Haven models (chinese_chandelier, chinese_screen_panels, large_castle_door, modular_fort_01, wooden_lantern_01)**: CC0 and reachable, but photoreal and heavy: 1.7–10.6 MB each at 1k glTF. They would clash with the stylised kits. The only Asian items on Poly Haven are furniture, with no architecture.
+- **Poly Haven models (chinese_chandelier, chinese_screen_panels, large_castle_door, modular_fort_01, wooden_lantern_01)**: CC0 and reachable, but photoreal and heavy: 1.7-10.6 MB each at 1k glTF. They would clash with the stylised kits. The only Asian items on Poly Haven are furniture, with no architecture.
 - **OGA 'Shrine, Shinto, Japan' (gladius.s)**: CC-BY-SA 3.0 / LGPL, which is not on the approved list. It is Japanese, a .7z of an old model, and offers no advantage over the 0 A.D. Han set.
 - **OGA 'Low-poly tower (Glest)' and 'Jade Dragon'**: CC-BY-SA/GPL and GPL 2.0 respectively, .blend only.
 - **OGA Medieval Gatehouse (Daniel Andersson), Battering ram (Sketlux), Medieval Tents (AnyRPG), Watchtower-Wood (atze), China_gong (Sanja)**: CC0, but .blend/.7z only. This sandbox has no Blender to convert them, and the Kenney kits already cover a ram, tents and towers. China_gong would make a nice camp prop if someone converts it with Blender.
