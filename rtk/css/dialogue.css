@@ -49,6 +49,8 @@
 .conversation .actor.speaking {
   z-index:2; filter:drop-shadow(0 .25em 1.2em #08090f75); transform:scale(1);
 }
+/* an officer with no painting stands as his model at dusk (js/portraits.js duskBust): already dark, so he dims less */
+.conversation .actor.standin:not(.speaking) {filter:brightness(.8) saturate(.8)}
 .conversation.moon .actor.speaking {filter:brightness(.94) sepia(.13) drop-shadow(0 0 1.4em #ffbf623d)}
 .conversation[data-mood="grief"] .actor.speaking {filter:brightness(.88) saturate(.68)}
 .conversation[data-mood="angry"] .actor.speaking {filter:contrast(1.07) drop-shadow(0 0 1.2em #e6632d50)}
