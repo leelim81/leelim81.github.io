@@ -1,14 +1,15 @@
 // The player's profile: what outlasts a single game (docs/STORY_ENGINE.md §4.1).
 // Stored under localStorage 'rtk.profile', next to 'rtk.progress':
 //   { v: 1, memory: { flag: { path, chapter, at } }, deeds: { officer: [text] },
-//     annals: { path: [text] }, talks: { talkId: 'seen' | 'missed' }, lines: { talkId: [[who, text], ...] } }
+//     annals: { path: [text] }, talks: { talkId: 'seen' | 'missed' }, lines: { talkId: [[who, text], ...] },
+//     met: { officer: 1 }, awake: { officer: 1 } }   (the Hall of Heroes, js/hall.js)
 // Works without localStorage (node tools, private browsing): it then lives in memory only.
 const KEY = 'rtk.profile';
 let cache = null;
 const store = () => { try { return globalThis.localStorage || null; } catch (e) { return null; } };
 
 function blank() {
-  return { v: 1, memory: {}, deeds: {}, annals: {}, talks: {}, lines: {}, from: {} };
+  return { v: 1, memory: {}, deeds: {}, annals: {}, talks: {}, lines: {}, from: {}, met: {}, awake: {} };
 }
 
 export function profile() {
@@ -16,7 +17,7 @@ export function profile() {
   let p = null;
   try { p = JSON.parse(store()?.getItem(KEY) || 'null'); } catch (e) { p = null; }
   cache = { ...blank(), ...(p && typeof p === 'object' ? p : {}) };
-  for (const k of ['memory', 'deeds', 'annals', 'talks', 'lines', 'from']) if (!cache[k] || typeof cache[k] !== 'object') cache[k] = {};
+  for (const k of ['memory', 'deeds', 'annals', 'talks', 'lines', 'from', 'met', 'awake']) if (!cache[k] || typeof cache[k] !== 'object') cache[k] = {};
   return cache;
 }
 export function saveProfile() {
@@ -88,3 +89,24 @@ export function forgetPath(path) {
   }
   saveProfile();
 }
+
+// The Hall of Heroes: officers the player has met (the cast of every chapter begun) and the awakened forms seen
+// (his own officers' awakenings, and any awakened officer on a field he fought on). Not tied to a path: forgetting
+// a path does not empty the hall.
+export function meet(ids) {
+  const m = profile().met;
+  let n = 0;
+  for (const id of ids || []) if (id && !m[id]) { m[id] = 1; n++; }
+  if (n) saveProfile();
+  return n;
+}
+export function sawAwake(id) {
+  const p = profile();
+  if (!id || p.awake[id]) return false;
+  p.awake[id] = 1;
+  p.met[id] = 1;
+  saveProfile();
+  return true;
+}
+export const hasMet = (id) => !!profile().met[id];
+export const hasSeenAwake = (id) => !!profile().awake[id];

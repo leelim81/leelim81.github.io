@@ -3093,12 +3093,18 @@ export class BattleScene {
     // carried through the air by his own move (a scripted leap, not a fall): he keeps the swing of his spin rather than
     // standing in an idle pose eight metres up
     if (mv?.live && mv.a === a && !G.air && (G.y || 0) > 0.3 && (G.special < 0 || G.special > 0.9)) G.special = 0.9;
-    if (mv?.live && mv.a === a && G.cheer) mv.followed = true;
-    if (mv?.live && mv.a === a && !mv.followed && !G.air && G.special < 0 && (G.y || 0) <= 0 && mv.endAt - this.time > 0.45) {
+    // A move with a roar of its own (Zhang Fei, Cao Cao) lets the roar out first. A weapon follow-through still comes
+    // after it if the move has time left (Zhang Fei stood idle for up to a second); a second cheer does not.
+    if (mv?.live && mv.a === a && G.cheer) { mv.cheered = true; if (mv.follow === 'Cheering') mv.followed = true; }
+    if (mv?.live && mv.a === a && !mv.followed && !G.cheer && !G.air && G.special < 0 && (G.y || 0) <= 0 && mv.endAt - this.time > 0.45) {
       mv.followed = true;
       this.duelAct(G, mv.follow, Math.min(1.12, mv.endAt - this.time));
       mv.pose = G.act;
       if (mv.follow === 'Cheering') Audio.sfx('roar', { vol: 0.7 });
+    } else if (mv?.live && mv.a === a && mv.pose && !G.act && !G.cheer && !G.air && G.special < 0 && (G.y || 0) <= 0 && mv.endAt - this.time > 0.6) {
+      // a long move (an archer's rain, a storm) outlasts one follow-through: he draws again rather than stand and watch
+      this.duelAct(G, mv.follow, Math.min(1.12, mv.endAt - this.time));
+      mv.pose = G.act;
     }
     if (this.mode === 'end' || G.lock) {
       G.moving = Math.max(0, G.moving - dt * 3);

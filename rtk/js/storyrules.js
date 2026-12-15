@@ -38,6 +38,12 @@ export const MEMORY_FLAGS = {
   unchained: { by: 'wei_06_chibi', line: 'The fleet was not chained at Red Cliffs' },
   huarong_debt: { by: 'wei_06_chibi', line: 'Guan Yu let Cao Cao pass at Huarong: the debt between them is paid' },
   huarong_blood: { by: 'wei_06_chibi', line: 'Cao Cao broke through Guan Yu at Huarong' },
+  mateng_unmourned: { by: 'wei_07_tongguan', line: 'Cao Cao said only that Ma Teng was a plotter who had been caught' },
+  mateng_mourned: { by: 'wei_07_tongguan', line: 'Cao Cao sent Ma Teng\'s coffin home to Xiliang with a general\'s rites' },
+  pangde_seen: { by: 'wei_07_tongguan', line: 'Cao Cao saw Pang De ride at Ma Chao\'s right hand before Tong Pass, and asked his name' },
+  hansui_turned: { by: 'wei_07_tongguan', line: 'Han Sui came over to Cao Cao at the Wei' },
+  liang_left: { by: 'wei_07_tongguan', line: 'Cao Cao turned for home from Chang\'an and left the west to Xiahou Yuan' },
+  liang_guarded: { by: 'wei_07_tongguan', line: 'Cao Cao wintered in the west and garrisoned Liang before he went home' },
 };
 
 // Night Talks: at most one lantern at a time, and one talk every TALK_GAP weeks.

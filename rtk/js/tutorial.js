@@ -135,7 +135,7 @@ export class Tutorial {
         b.style.setProperty('--ax', `${Math.min(bw - 20, Math.max(20, cx - x))}px`);
         this.ring(r);
       } else this.ring(null);
-      b.className = 'tut ' + dir;
+      b.className = 'tut ' + (st.guide ? 'guide ' : '') + dir;
       b.style.width = bw + 'px';
       b.style.transform = `translate(${x}px, ${y}px)`;
       this.raf = requestAnimationFrame(place);
