@@ -72,6 +72,21 @@ function detectQuality() {
 const RM = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
 export const REDUCED_MOTION = () => !!(RM && RM.matches);
 
+// Comfort settings (Settings screen). Camera shake: 'full', 'less' or 'off' scales the shake, the zoom punch and the
+// screen flashes; with nothing chosen, a device set to reduce motion gets 'less'. Vibration can be switched off.
+// Each row: [shake, punch, flash].
+const SHAKE_K = { full: [1, 1, 1], less: [0.35, 0.3, 0.6], off: [0, 0, 0.3] };
+const stored = (key) => { try { return globalThis.localStorage?.getItem(key) ?? null; } catch (e) { return null; } };
+const keep = (key, v) => { try { globalThis.localStorage?.setItem(key, v); } catch (e) { /* private mode */ } };
+let shakeChoice = stored('rtk.shake'); if (!(shakeChoice in SHAKE_K)) shakeChoice = null;
+let hapticChoice = stored('rtk.haptic'); // '1', '0' or nothing chosen (then a device set to reduce motion stays still)
+/** The camera shake setting in force: 'full', 'less' or 'off'. */
+export const shakeMode = () => shakeChoice || (REDUCED_MOTION() ? 'less' : 'full');
+export function setShakeMode(m) { if (m in SHAKE_K) { shakeChoice = m; keep('rtk.shake', m); } }
+export const hapticsOn = () => (hapticChoice === '1' || hapticChoice === '0' ? hapticChoice === '1' : !REDUCED_MOTION());
+export function setHaptics(on) { hapticChoice = on ? '1' : '0'; keep('rtk.haptic', hapticChoice); }
+const comfort = (i) => SHAKE_K[shakeMode()][i];
+
 export const Engine = {
   renderer: null,
   composer: null,
@@ -245,10 +260,10 @@ export const Engine = {
       const cam = this.current.camera;
       // Camera shake: smooth noise (a few incommensurate sines) instead of a new random jolt every frame, which on
       // a 120 Hz phone read as blur. Squaring the decaying level gives a hard hit and a soft tail; a little roll
-      // makes big blows feel heavy. Reduced-motion settings keep a third of it.
+      // makes big blows feel heavy. The camera shake setting scales it (a third on 'less', none on 'off').
       let ox = 0, oy = 0, roll = 0;
       if (this.shake > 0.001) {
-        const k = this.shake * Math.min(1, this.shake * 2.2 + 0.35) * (REDUCED_MOTION() ? 0.35 : 1), t = this.time * 21;
+        const k = this.shake * Math.min(1, this.shake * 2.2 + 0.35) * comfort(0), t = this.time * 21;
         ox = k * 0.5 * (Math.sin(t * 1.0 + 0.3) * 0.6 + Math.sin(t * 2.31 + 1.7) * 0.4);
         oy = k * 0.5 * (Math.sin(t * 1.37 + 2.1) * 0.6 + Math.sin(t * 2.79 + 0.4) * 0.4);
         roll = k * 0.02 * Math.sin(t * 0.83 + 0.9);
@@ -267,7 +282,7 @@ export const Engine = {
       let fov0 = 0;
       if (this.punchK > 0.001 && cam.isPerspectiveCamera) {
         fov0 = cam.fov;
-        cam.fov = fov0 * (1 - this.punchK * (REDUCED_MOTION() ? 0.3 : 1));
+        cam.fov = fov0 * (1 - this.punchK * comfort(1));
         cam.updateProjectionMatrix();
         this.punchK *= Math.pow(0.004, rawDt);
       }
@@ -398,12 +413,12 @@ export const Engine = {
   flashDecay: 0.002,
   flash(color, k = 0.2, decay = 0.002) {
     this.grade.uniforms.uFlashColor.value.set(color);
-    this.flashK = Math.max(this.flashK, k);
+    this.flashK = Math.max(this.flashK, k * comfort(2));
     this.flashDecay = decay;
   },
   // A tap of the phone's vibration motor for the biggest moments (Android; iPhones ignore it).
   haptic(pattern) {
-    try { if (!REDUCED_MOTION() && navigator.vibrate) navigator.vibrate(pattern); } catch (e) { /* ignore */ }
+    try { if (hapticsOn() && navigator.vibrate) navigator.vibrate(pattern); } catch (e) { /* ignore */ }
   },
 };
 

@@ -255,6 +255,87 @@ export function portrait(gen, facOverride, awakeOverride) {
 
 export function clearPortraits() {
   cache.clear();
+  busts.clear();
+}
+
+// A head-and-shoulders cut-out of the 3D model on a clear ground, BUST px square, as a canvas. A dialogue scene and
+// the special-move band show it for an officer who has no painted bust (js/dialogue.js): one a later chapter brings
+// in, or a custom scenario's. He looks to the viewer's right; the caller mirrors him to face the other way.
+const BUST = 640;
+const busts = new Map();
+export function rigBust(gen, facOverride, awakeOverride) {
+  const fac = facOverride || facOf(gen);
+  const awake = awakeOverride ?? genAwake(gen);
+  const k = gen.id + '|' + fac.id + (awake ? '|awake' : '');
+  if (busts.has(k)) return busts.get(k);
+  if (!R) init();
+  const gm = buildGeneral(gen, fac, { mount: false, scale: 1, awake });
+  const lent = new Map(); // (shared materials borrow the studio for this picture only, as in portrait())
+  if (awake) gm.root.traverse((o) => { const m = o.isMesh && o.material; if (m && !lent.has(m) && (m.userData?.finish || m.metalness > 0.5)) { lent.set(m, [m.envMap, m.envMapIntensity]); m.envMap = studio; m.envMapIntensity = 1; } });
+  animateGeneral(gm, { moving: 0, walk: 0, atk: -1, special: -1 }, 0.3);
+  gm.root.rotation.y = 0.5;
+  if (gm.head) gm.head.rotation.y = -0.22;
+  scene.add(gm.root);
+  let headY = 0.95 + 0.84 + 0.2;
+  if (gm.isRig) {
+    for (let i = 0; i < 3; i++) animateGeneral(gm, { moving: 0 }, 0.3 + i * 0.2);
+    // (the weapon stays out of the picture: a spear shaft across the stage reads as a line through the other speaker)
+    for (const slot of [gm.bones.handslotr, gm.bones.handslotl]) if (slot) slot.visible = false;
+    gm.root.updateMatrixWorld(true);
+    const hv = new THREE.Vector3();
+    gm.bones.head.getWorldPosition(hv);
+    headY = hv.y + (gm.headCenter ?? 0.5) * gm.scale;
+  }
+  // head to chest, the crown of the head a little under the top edge: the painted busts are framed the same way
+  // (an awakened officer a little wider, for the plumes, flags or wheel behind him)
+  const a0 = cam.aspect, d = awake ? 2.1 : 1.8;
+  R.setSize(BUST, BUST, false);
+  cam.aspect = 1;
+  cam.updateProjectionMatrix();
+  cam.position.set(0.36, headY + 0.02, d);
+  cam.lookAt(0, headY - (awake ? 0.1 : 0.06), 0);
+  // the paintings are lit low and warm from the front with a thin light behind; the cards' own lights are brighter
+  const lit = [key.intensity, rim.intensity, fill.intensity, key.position.clone(), R.toneMappingExposure];
+  key.position.set(2.2, 2.4, 3.6);
+  key.intensity = 1.9;
+  fill.intensity = 0.32;
+  R.toneMappingExposure = 0.92;
+  rim.color.set(awake ? metalOf(gen)[2] : '#ffd9a8');
+  rim.intensity = awake ? 7 : 3.4;
+  scene.updateMatrixWorld(true);
+  R.render(scene, cam);
+  for (const [m, [e, i]] of lent) { m.envMap = e; m.envMapIntensity = i; }
+  const out = document.createElement('canvas');
+  out.width = out.height = BUST;
+  const g = out.getContext('2d');
+  g.drawImage(R.domElement, 0, 0);
+  if (awake) {
+    // his polished metal and stones give off light, as on his card
+    g.save();
+    g.globalCompositeOperation = 'lighter';
+    g.globalAlpha = 0.4;
+    g.filter = 'blur(7px) brightness(0.55) contrast(3.2)';
+    g.drawImage(R.domElement, 0, 0);
+    g.restore();
+  }
+  // the chest falls into shadow at the foot of the picture, where the paintings fade into the speech panel
+  const fade = g.createLinearGradient(0, BUST * 0.7, 0, BUST);
+  fade.addColorStop(0, 'rgba(0,0,0,0)');
+  fade.addColorStop(1, 'rgba(0,0,0,0.9)');
+  g.globalCompositeOperation = 'source-atop';
+  g.fillStyle = fade;
+  g.fillRect(0, 0, BUST, BUST);
+  g.globalCompositeOperation = 'source-over';
+  scene.remove(gm.root);
+  if (!gm.isRig) gm.root.traverse((o) => { if (o.isMesh) o.geometry.dispose(); });
+  [key.intensity, rim.intensity, fill.intensity] = lit;
+  key.position.copy(lit[3]);
+  R.toneMappingExposure = lit[4];
+  R.setSize(W, H, false);
+  cam.aspect = a0;
+  cam.updateProjectionMatrix();
+  busts.set(k, out);
+  return out;
 }
 
 // Warm the cache in idle time so menus open instantly.
