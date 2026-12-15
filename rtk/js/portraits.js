@@ -303,10 +303,13 @@ export function rigBust(gen, facOverride, awakeOverride) {
   rim.color.set(awake ? metalOf(gen)[2] : '#ffd9a8');
   rim.intensity = awake ? 7 : 3.4;
   scene.updateMatrixWorld(true);
+  cam.updateMatrixWorld(true);
+  const face = new THREE.Vector3(0, headY, 0).project(cam);
   R.render(scene, cam);
   for (const [m, [e, i]] of lent) { m.envMap = e; m.envMapIntensity = i; }
   const out = document.createElement('canvas');
   out.width = out.height = BUST;
+  out.face = [(face.x + 1) / 2, (1 - face.y) / 2]; // (where his face is, for duskBust)
   const g = out.getContext('2d');
   g.drawImage(R.domElement, 0, 0);
   if (awake) {
@@ -335,6 +338,57 @@ export function rigBust(gen, facOverride, awakeOverride) {
   cam.aspect = a0;
   cam.updateProjectionMatrix();
   busts.set(k, out);
+  return out;
+}
+
+// The same cut-out as he stands at dusk, for the dialogue stage: the light is behind him, his face is turned from it
+// and his armour keeps half its colour. Beside the painted busts a brightly lit model reads as a toy; a figure in
+// shadow with light on his edges reads as a man the scene has not shown yet. Compositing only (no canvas filter is
+// needed for the shading itself, so it is the same picture in every browser).
+const dusks = new WeakMap();
+function edgeLight(src, dx, dy, color, blur) {
+  const n = src.width, cut = document.createElement('canvas'), lit = document.createElement('canvas');
+  cut.width = cut.height = lit.width = lit.height = n;
+  const c = cut.getContext('2d'), l = lit.getContext('2d');
+  c.drawImage(src, 0, 0);
+  c.globalCompositeOperation = 'destination-out'; // (what is left is the strip of him the shifted copy does not cover)
+  c.drawImage(src, dx, dy);
+  c.globalCompositeOperation = 'source-in';
+  c.fillStyle = color;
+  c.fillRect(0, 0, n, n);
+  l.filter = `blur(${blur}px)`;
+  l.drawImage(cut, 0, 0);
+  l.filter = 'none';
+  l.globalCompositeOperation = 'destination-in'; // (and the glow stays on him)
+  l.drawImage(src, 0, 0);
+  return lit;
+}
+export function duskBust(gen, facOverride, awakeOverride) {
+  const src = rigBust(gen, facOverride, awakeOverride);
+  if (dusks.has(src)) return dusks.get(src);
+  const n = src.width, out = document.createElement('canvas');
+  out.width = out.height = n;
+  const g = out.getContext('2d'), INK = '12,9,8';
+  g.drawImage(src, 0, 0);
+  g.globalCompositeOperation = 'source-atop';
+  const wash = g.createLinearGradient(0, 0, 0, n);
+  wash.addColorStop(0, `rgba(${INK},0.42)`);
+  wash.addColorStop(1, `rgba(${INK},0.66)`);
+  g.fillStyle = wash;
+  g.fillRect(0, 0, n, n);
+  const [fx, fy] = src.face || [0.5, 0.4], shade = g.createRadialGradient(fx * n, fy * n, n * 0.04, fx * n, fy * n, n * 0.27);
+  shade.addColorStop(0, `rgba(${INK},0.8)`);
+  shade.addColorStop(0.6, `rgba(${INK},0.62)`);
+  shade.addColorStop(1, `rgba(${INK},0)`);
+  g.fillStyle = shade;
+  g.fillRect(0, 0, n, n);
+  g.globalCompositeOperation = 'lighter';
+  g.drawImage(edgeLight(src, n * 0.015, n * 0.008, '#ffe2b8', n * 0.005), 0, 0);
+  g.globalAlpha = 0.5;
+  g.drawImage(edgeLight(src, -n * 0.01, n * 0.005, '#8fa6cc', n * 0.005), 0, 0);
+  g.globalAlpha = 1;
+  g.globalCompositeOperation = 'source-over';
+  dusks.set(src, out);
   return out;
 }
 

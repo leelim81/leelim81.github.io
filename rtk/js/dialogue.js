@@ -6,7 +6,7 @@ import { C } from './content.js';
 import { speakerOf } from './storyui.js';
 import { Engine, REDUCED_MOTION } from './engine.js';
 import { el, esc } from './util.js';
-import { rigBust } from './portraits.js';
+import { rigBust, duskBust } from './portraits.js';
 
 const cast = new Map();
 function sheet(no, xs, ys, ids) {
@@ -88,9 +88,9 @@ export function battleBust(gen, actor = null, left = false) {
 
 // An officer with no painted bust (one a later chapter brings in, a custom scenario's) stands as his 3D model, cut out
 // on a clear ground: the stage is never empty beside a name. The model looks to the viewer's right.
-function showRig(actor, gen, left) {
+function showRig(actor, gen, left, dusk) {
   let bust = null;
-  try { bust = gen?.look ? rigBust(gen) : null; } catch (e) { /* no WebGL for a second renderer: the stage stays bare */ }
+  try { bust = gen?.look ? (dusk ? duskBust : rigBust)(gen) : null; } catch (e) { /* no WebGL for a second renderer: the stage stays bare */ }
   if (!bust) return;
   const canvas = document.createElement('canvas');
   canvas.width = bust.width;
@@ -102,12 +102,13 @@ function showRig(actor, gen, left) {
   actor.appendChild(canvas);
 }
 
-function showBust(actor, key, left, gen = null) {
+function showBust(actor, key, left, gen = null, dusk = false) {
   if (actor.dataset.key === key) return;
   actor.dataset.key = key;
   actor.replaceChildren();
   const part = cast.get(key);
-  if (!part) { showRig(actor, gen, left); return; }
+  actor.classList.toggle('standin', !part && dusk); // (css/dialogue.css: he is already in shadow, so listening dims him less)
+  if (!part) { showRig(actor, gen, left, dusk); return; }
   function draw(cell) {
     load('cast-' + cell.no).then(img => {
       if (!actor.isConnected || actor.dataset.key !== key) return;
@@ -225,7 +226,7 @@ export function conversation(app, lines, place, opts = {}) {
         actor.classList.add('speaking');
         other.classList.remove('speaking');
         d.classList.toggle('duo',!!other.dataset.id);
-        showBust(actor,expression(id,line,opts),left,g);
+        showBust(actor,expression(id,line,opts),left,g,true);
         who.innerHTML = `<span class="zh">${esc(g.zh || '')}</span><b>${esc(g.name)}</b>`;
       } else {
         who.replaceChildren();
