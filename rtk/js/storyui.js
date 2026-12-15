@@ -147,6 +147,106 @@ const lanternArt = `<svg aria-hidden="true" class="night-light" viewBox="0 0 32 
 </svg>`;
 const nightTitle = '<span class="zh">夜話</span>Night Talk';
 
+// The ending of a path: after the last chapter's victory card the Storyteller reads the path back by what this
+// telling of it kept (scenario `finale`, events.js finale), then the judgement, the path's Annals, a credits
+// roll and the seal. `path` is the Chronicle's entry for the path (its name, seal and chapters).
+export async function pathEnding(app, sc, path) {
+  const F = sc?.finale, told = app.events.finale(sc);
+  if (!F || !told) return;
+  app.modalDepth++;
+  const leave = (n, res) => { n.classList.add('leaving'); setTimeout(() => { n.remove(); res(); }, 380); };
+  const card = (cls, html) => { const n = el('div', `chcard pathend ${cls}`, html); app.layer.appendChild(cover(n, 46)); return n; };
+  // 1. the verses, three to a leaf
+  const leaves = [];
+  for (let i = 0; i < told.verses.length; i += 3) leaves.push(told.verses.slice(i, i + 3));
+  if (!leaves.length) leaves.push([]);
+  for (const [k, leaf] of leaves.entries()) {
+    const n = card('leaf', `<div class="pe-head"><span class="zh">${esc(F.zh)}</span>${esc(F.title)}<small>${k + 1} / ${leaves.length}</small></div>
+      ${k === 0 && F.open ? `<div class="pe-open">${esc(F.open)}</div>` : ''}
+      <div class="pe-verses">${leaf.map((t, i) => `<p style="animation-delay:${(0.4 + i * 0.7).toFixed(1)}s">${esc(t)}</p>`).join('')}</div>
+      <div class="cc-tap">Tap to turn the page</div>`);
+    await tapToGo(n, 1200);
+  }
+  // 2. the judgement
+  if (told.judgement) {
+    const J = told.judgement;
+    const n = card('judge', `<div class="pe-judge zh">${esc(J.zh)}</div>
+      <div class="pe-en">${esc(J.en)}</div>
+      <div class="pe-text">${esc(J.text)}</div>
+      <div class="cc-tap">Tap to continue</div>`);
+    await sleep(900);
+    Audio.sfx('woodblock');
+    n.classList.add('told');
+    await tapToGo(n, 1400);
+  }
+  // 3. the Annals of this path: a scroll to read, so it is left by its button, not by a tap
+  const annals = annalsOf(sc.path);
+  if (annals.length) {
+    await new Promise((res) => {
+      const n = card('annal', `<div class="pe-head"><span class="zh">史書</span>The Annals of ${esc((path?.name || '').replace(/^Path of /, '') || 'this path')}</div>
+        <ol class="an-scroll scroll">${annals.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
+        <div class="row"><button class="btn primary">Continue</button></div>`);
+      n.querySelector('.btn').addEventListener('click', () => { Audio.sfx('paper', { vol: 0.6 }); leave(n, res); });
+    });
+  }
+  // 4. the credits roll: the chapters, the officers who served, the project and its borrowed assets
+  let assets = [];
+  try { assets = await (await fetch('assets/credits.json')).json(); } catch (e) { /* no asset credits */ }
+  const chapters = (path?.chapters || []).filter((c) => c.scenario);
+  const cast = [], seen = new Set();
+  for (const c of chapters) {
+    const events = JSON.stringify(c.scenario.events || []);
+    for (const o of c.scenario.officers || []) {
+      const joins = events.includes(`"do":"join","officer":"${o.id}","faction":"player"`);
+      if (seen.has(o.id) || (o.faction !== c.scenario.player && !joins)) continue;
+      seen.add(o.id);
+      const g = resolveOfficer(o);
+      if (g?.name) cast.push(g);
+    }
+  }
+  const by = (kind) => assets.filter((a) => a.kind === kind);
+  const kinds = [...new Set(assets.map((a) => a.kind))];
+  const roll = `<div class="pr-seal zh" style="--fc:${path?.color || 'var(--red)'}">${esc(F.seal || path?.zh || '')}</div>
+    <h2>${esc(path?.name || 'The Chronicle')}</h2>
+    <h3>The Chapters</h3>
+    ${chapters.map((c) => `<p><span class="zh">${esc(c.zh)}</span> ${esc(c.title)} <small>${c.year} AD</small></p>`).join('')}
+    <h3>Those Who Served</h3>
+    <div class="pr-cast">${cast.map((g) => `<span><b class="zh">${esc(g.zh || '')}</b>${esc(g.name)}</span>`).join('')}</div>
+    <h3>RTK Force</h3>
+    <p>A fan-made strategy game inspired by Dragon Force, Dynasty Warriors and Romance of the Three Kingdoms II.</p>
+    <p>Story after Luo Guanzhong, and the Records of Chen Shou.</p>
+    <p>The title painting, chapter illustrations, portraits and dialogue scenes were created with generative AI.</p>
+    <p>Built with three.js. Fonts: Cinzel, Barlow Condensed, Ma Shan Zheng and Noto Serif TC.</p>
+    ${kinds.map((k) => `<h3>${esc(k[0].toUpperCase() + k.slice(1))} assets</h3>${by(k).map((a) => `<p>${esc(a.name)}<small>${esc(a.author || '')} · ${esc(a.license || '')}</small></p>`).join('')}`).join('')}
+    <h3>And you</h3>
+    <p>Thank you for playing.</p>`;
+  const still = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const lines = chapters.length + Math.ceil(cast.length / 3) + assets.length * 2 + 16;
+  await new Promise((res) => {
+    const n = card(`roll${still ? ' still' : ''}`, `<div class="pe-roll${still ? ' scroll' : ''}" style="--d:${Math.max(24, Math.round(lines * 0.9))}s">${roll}</div>
+      ${still ? '<div class="row"><button class="btn primary">Continue</button></div>' : '<div class="cc-tap">Tap to skip</div>'}`);
+    let done = false;
+    const end = () => { if (done) return; done = true; leave(n, res); };
+    const t0 = performance.now();
+    if (still) n.querySelector('.btn').addEventListener('click', end);
+    else {
+      n.querySelector('.pe-roll').addEventListener('animationend', end);
+      n.addEventListener('click', () => { if (performance.now() - t0 > 1500) end(); });
+    }
+  });
+  // 5. the seal (the card's class is `fin`: `seal` is the small faction badge)
+  const n = card('fin', `<div class="pe-stamp zh" style="--fc:${path?.color || 'var(--red)'}">${esc(F.seal || path?.zh || '')}</div>
+    <div class="pe-done"><span class="zh">完</span>${esc(path?.name || 'The path')} · Complete</div>
+    <div class="pe-text">${esc(F.close || '')}</div>
+    <div class="cc-tap">Tap to return to the Chronicle</div>`);
+  await sleep(700);
+  Audio.sfx('stamp');
+  n.classList.add('told');
+  await tapToGo(n, 1400);
+  app.modalDepth--;
+}
+
+// Night Talk: a lantern chip on the map HUD and over the city's label. Tapping it plays the talk.
 export function showLantern(app) {
   const L = game.s?.lantern;
   const open = () => visitLantern(app);

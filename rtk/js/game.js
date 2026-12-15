@@ -50,7 +50,7 @@ export function indexContent() {
   for (const [a, b, opt] of C.ROADS) {
     ADJ[a].push(b);
     ADJ[b].push(a);
-    if (opt?.lock) ROAD_LOCK[rk(a, b)] = { flag: opt.lock, by: opt.by || null };
+    if (opt?.lock) ROAD_LOCK[rk(a, b)] = { flag: opt.lock, by: opt.by || null, until: opt.until || null };
     else if (opt?.shut) ROAD_LOCK[rk(a, b)] = { shut: opt.shut, by: opt.by || null };
     const A = CITY[a], B = CITY[b];
     ROAD_LEN[rk(a, b)] = Math.hypot(toX(A.lon) - toX(B.lon), toZ(A.lat) - toZ(B.lat)) * 1.08;
@@ -252,7 +252,8 @@ class Game {
     const L = ROAD_LOCK[rk(a, b)];
     if (L?.shut) return !this.s?.flags?.[L.shut] || (!!f && L.by === f);
     if (!L || this.s?.flags?.[L.flag]) return true;
-    if (f && L.by === f) return true;
+    // (`until`: the side that barred the road stops using it itself once that flag is set, and while it is set)
+    if (f && L.by === f && !(L.until && this.s?.flags?.[L.until])) return true;
     return !!f && this.s.cities[a].owner === f && this.s.cities[b].owner === f;
   }
   isCapital(c) { const o = this.s.cities[c]?.owner; return !!o && C.FACTIONS[o]?.capital === c; }
@@ -796,7 +797,7 @@ class Game {
       case 'lose_city': return s.cities[o.city]?.owner !== s.player;
       case 'lose_all': return (o.cities || []).every((c) => s.cities[c]?.owner !== s.player); // every listed city lost
       case 'captured': return ['captive', 'dead'].includes(s.gens[o.officer]?.status);
-      case 'deadline': return s.week > o.week;
+      case 'deadline': return s.week > o.week && !(o.unless && s.flags[o.unless]); // unless: a flag that stops the clock (the siege is broken)
       case 'flag': return !!s.flags[o.flag];
       case 'faction_fallen': return !s.facs[o.faction]?.alive;
       case 'hungry': return (s.hungry || 0) >= (o.weeks || 1); // the army has gone this many weeks in a row without grain
@@ -1109,7 +1110,10 @@ class Game {
   trainingXp(id) {
     const st = this.st(id);
     const yard = st.city && roleId(CITY[st.city]) === 'barracks' && this.s.cities[st.city].owner === st.faction;
-    return (60 + st.lv * 25) * (yard ? 1.5 : 1);
+    // about what a won battle teaches (150 to 200): three orders a level, two in a garrison town. It was
+    // 60 + 25 a level, two or three battles' worth, and Cao Cao drilled to the eve of his awakening by week 10
+    // of chapter 3 (the owner, 9 December 2026).
+    return (45 + st.lv * 9) * (yard ? 1.5 : 1);
   }
   actTrain(id) {
     if (!this.canAct()) return NO_ORDERS();
@@ -1469,7 +1473,7 @@ class Game {
         else rest.push(id);
       }
       // the ruler prefers to stay home unless the faction is small
-      free[c] = rest.filter((id) => !GEN[id].hold && s.gens[id].troops > this.maxTroops(id) * 0.45 && s.gens[id].hp > this.stats(id).maxhp * 0.5 && !(F.ruler === id && !F.rulerRides && own.length > 2 && chance(0.6)));
+      free[c] = rest.filter((id) => !GEN[id].hold && !F.holds?.includes(id) && s.gens[id].troops > this.maxTroops(id) * 0.45 && s.gens[id].hp > this.stats(id).maxhp * 0.5 && !(F.ruler === id && !F.rulerRides && own.length > 2 && chance(0.6)));
     }
     const targets = [...new Set(own.flatMap((c) => ADJ[c].filter((n) => this.hostile(s.cities[n].owner, f) && this.roadOpen(c, n, f))))];
     const plans = [];

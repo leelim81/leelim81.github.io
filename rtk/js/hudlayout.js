@@ -7,7 +7,7 @@
 // Boxes are { x, y, w, h } in design pixels from the top left of the screen: CSS pixels divided by the UI
 // scale k (js/uiscale.js), which is 1 on phones. applyBattleHUD multiplies them back by k.
 
-import { uiScaleFor } from './uiscale.js';
+import { uiScaleFor, textSize, TEXT_SIZES } from './uiscale.js';
 
 export const MIN_TAP = 44;
 const GAP = 8; // the least space between two controls
@@ -313,7 +313,7 @@ export function applyBattleHUD(h, opts) {
   const host = h.getBoundingClientRect?.();
   const topBar = top && host && top.height ? top.bottom - host.top : undefined;
   // lay out in design pixels (the screen divided by the UI scale), then scale back up to screen pixels
-  const k = uiScaleFor(vw, vh);
+  const k = uiScaleFor(vw, vh, TEXT_SIZES[textSize()], safe);
   const tb = Number.isFinite(topBar) && topBar > 0 && topBar < vh / 2 ? topBar / k : undefined;
   const lay = layoutBattleHUD({ W: vw / k, H: vh / k, safe: { t: safe.t / k, r: safe.r / k, b: safe.b / k, l: safe.l / k }, topBar: tb, ...opts });
   lay.k = k;

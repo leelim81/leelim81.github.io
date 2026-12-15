@@ -6,6 +6,7 @@ import { C } from './content.js';
 import { speakerOf } from './storyui.js';
 import { Engine, REDUCED_MOTION } from './engine.js';
 import { el, esc } from './util.js';
+import { rigBust } from './portraits.js';
 
 const cast = new Map();
 function sheet(no, xs, ys, ids) {
@@ -78,16 +79,35 @@ function expression(id, line, opts) {
 // Share the same cutouts and the officer's current appearance with the battlefield.
 export function battleBust(gen, actor = null, left = false) {
   const key = gen.id === 'xiahoudun' && gen.look?.eyepatch ? 'dun_patch' : gen.id;
-  if (actor) showBust(actor, key, left);
-  else if (cast.has(key) && typeof Image !== 'undefined') load('cast-' + cast.get(key).no);
+  if (actor) showBust(actor, key, left, gen);
+  else if (typeof Image === 'undefined') return;
+  else if (cast.has(key)) load('cast-' + cast.get(key).no);
+  // (an officer with no painting: his model is drawn ahead of time, so his first special move does not wait for it)
+  else if (gen.look) (window.requestIdleCallback || setTimeout)(() => { try { rigBust(gen); } catch (e) { /* no second renderer */ } }, { timeout: 1500 });
 }
 
-function showBust(actor, key, left) {
+// An officer with no painted bust (one a later chapter brings in, a custom scenario's) stands as his 3D model, cut out
+// on a clear ground: the stage is never empty beside a name. The model looks to the viewer's right.
+function showRig(actor, gen, left) {
+  let bust = null;
+  try { bust = gen?.look ? rigBust(gen) : null; } catch (e) { /* no WebGL for a second renderer: the stage stays bare */ }
+  if (!bust) return;
+  const canvas = document.createElement('canvas');
+  canvas.width = bust.width;
+  canvas.height = bust.height;
+  canvas.className = 'rig';
+  const ctx = canvas.getContext('2d');
+  if (!left) { ctx.translate(bust.width, 0); ctx.scale(-1, 1); }
+  ctx.drawImage(bust, 0, 0);
+  actor.appendChild(canvas);
+}
+
+function showBust(actor, key, left, gen = null) {
   if (actor.dataset.key === key) return;
   actor.dataset.key = key;
   actor.replaceChildren();
   const part = cast.get(key);
-  if (!part) return; // allow new scenarios to run without showing a framed placeholder
+  if (!part) { showRig(actor, gen, left); return; }
   function draw(cell) {
     load('cast-' + cell.no).then(img => {
       if (!actor.isConnected || actor.dataset.key !== key) return;
@@ -205,7 +225,7 @@ export function conversation(app, lines, place, opts = {}) {
         actor.classList.add('speaking');
         other.classList.remove('speaking');
         d.classList.toggle('duo',!!other.dataset.id);
-        showBust(actor,expression(id,line,opts),left);
+        showBust(actor,expression(id,line,opts),left,g);
         who.innerHTML = `<span class="zh">${esc(g.zh || '')}</span><b>${esc(g.name)}</b>`;
       } else {
         who.replaceChildren();
