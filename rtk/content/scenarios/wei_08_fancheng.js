@@ -13,8 +13,9 @@
 //  - The valley at Zengkou is a lake from the flood until the water falls, and the roads to Sizhong are shut to
 //    Wei until Xu Huang's twelve camps have come in: both in week 12 (flag `relief`). Until then the chapter is
 //    a defence of Fan, which Guan Yu reaches by boat. Fan taken by storm must be won back before the end of the next week
-//    (as Guandu was); Fan given up on Man Chong's choice need only be won back before the end. Wan is the last
-//    wall before the capital: lose it and the chapter is lost.
+//    (as Guandu was); Fan given up on Man Chong's choice is not stormed, but the siege must then be broken and
+//    the city won back before week 18 ends, not week 24 (a second deadline that runs on the flag `fan_given`).
+//    Wan is the last wall before the capital: lose it and the chapter is lost.
 //  - Lu Meng's white robes come in week 15 (week 13 if Sun Quan's letter was kept secret), or the week after the
 //    siege is broken. When the siege is broken and Jing has fallen, the story runs out by itself: Maicheng, the
 //    head, and the epilogue of 220. The week limit stops counting once the siege is broken (`unless`).
@@ -39,6 +40,9 @@ const SHAKES = { at: 0.45, heal: 0.25, atk: 1.3, def: 1.25, secs: 25, zh: '威�
 // The night of the flood: week 6. Every event of it shares this condition, so all are taken together, in order.
 const FLOOD = { weekGte: 6, notFlag: 'flood' };
 // The white robes: week 15, week 13 if Sun Quan's letter was kept secret, or the week after the siege is broken.
+// From that week Guan Yu's side is `baseless` (events.js): no city of his is supplied, so none refills or rebuilds.
+// (Before, the supply rule made his best remaining city the new base when Jiangling fell. A Fan he held then
+// filled to 85 men in a hundred and raised its wall back to 3, and giving the city up lost the chapter.)
 const ROBES = { flag: 'wu_asked', any: [{ weekGte: 15 }, { weekGte: 13, flag: 'letter_kept' }, { since: { siege_broken: 1 } }] };
 // What the water leaves of an army camped in the low ground (share of its men kept).
 const FLOOD_KEEP = 0.3;
@@ -62,8 +66,7 @@ const SIEGE_BROKEN = [
   { do: 'flag', set: 'siege_broken' },
   { do: 'flood', city: 'fancheng', off: true },
   { do: 'ai', faction: 'shu', aggression: 0, holds: JING_ARMY },
-  { do: 'effects', list: [{ deed: ['caoren', 'Held Fan through the flood of 219 until the siege was broken'] },
-    { annal: 'The rings at Sizhong were broken and the siege of Fan was lifted. Guan Yu fell back to his boats.' }] },
+  { do: 'effects', list: [{ annal: 'The rings at Sizhong were broken and the siege of Fan was lifted. Guan Yu fell back to his boats.' }] }, // (Cao Ren's deed: events `deed_fan_*`)
   { do: 'objective', text: 'The siege of Fan is broken. Guan Yu has the river still, and Wu at his back.' },
   { do: 'toast', text: '<b>The siege of Fan is broken.</b> The week limit no longer counts. What Wu does next will finish it.' },
 ];
@@ -204,9 +207,11 @@ export default {
   items: ['yitian', 'greendragon', { id: 'coffin', name: "Pang De's Coffin", zh: '櫬', stat: 'hp', bonus: 100, desc: 'He had it made before he marched south. It will not go home empty.' }],
   treasury: [],
 
-  // Hard, measured with the story battles fought live (see HANDOFF): at 1.25 the Musou player wins about half the
-  // time and a good player three times in four; at 1.3 it is 38% and 58%, with the rings at Sizhong deciding it.
-  difficulty: { hard: { enemyPower: 1.25 } },
+  // Hard, measured with the story battles fought live (see HANDOFF). December 16: 1.25 was set when giving up Fan
+  // lost the chapter two times in three (Fan refilled behind Guan Yu) and that answer pulled the average down; with
+  // it mended, 1.25 gave a Musou player 68% and a good one 91% (600 runs, random answers). 1.3, whose story battles
+  // were all fought live, gives 60% and 87%. The target is a coin flip and two in three; 1.35 is not measured live.
+  difficulty: { hard: { enemyPower: 1.3 } },
   objectives: {
     text: 'Hold Fan and Wan against Guan Yu through the rains. When the relief is gathered, break his rings at Sizhong before the end of week 24.',
     win: [
@@ -215,9 +220,13 @@ export default {
       { type: 'flag', flag: 'han_closed', text: 'See the year out' },
     ],
     lose: [
-      { type: 'flag', flag: 'fan_lost', city: 'fancheng', short: 'Fan is stormed, and stays in Guan Yu\'s hands for two weeks', text: 'Fan has been in Guan Yu\'s hands for two weeks. Every city between the Han and the Yellow River opens its gates to him.' },
+      { type: 'flag', flag: 'fan_lost', city: 'fancheng', notFlag: 'fan_given', short: 'Fan is stormed, and stays in Guan Yu\'s hands for two weeks', text: 'Fan has been in Guan Yu\'s hands for two weeks. Every city between the Han and the Yellow River opens its gates to him.' },
       { type: 'lose_city', city: 'wan', text: 'Wan has fallen. Guan Yu\'s banners are three days from Xuchang, and the Emperor is carried north in a cart.' },
       { type: 'captured', officer: 'caocao', text: 'Cao Cao has been taken. The realm he held together by himself comes apart in a season.' },
+      // Fan given up (Man Chong's choice): the south will not wait the whole year for it. Measured so that leaving
+      // and staying win about as often (see HANDOFF): leaving keeps the garrison and risks nothing on the wall,
+      // and pays for it in weeks.
+      { type: 'deadline', week: 18, flag: 'fan_given', unless: 'siege_broken', short: 'Fan, once given up, is not won back and the siege broken by the end of week 18', text: 'Fan has flown Guan Yu\'s banner for eleven weeks, and nobody has come to take it down. The cities behind it stop waiting for the king.' },
       { type: 'deadline', week: 24, unless: 'siege_broken', text: 'The year ends, and Guan Yu still sits before Fan. In the capital they have begun to pack the Emperor\'s carts.' },
     ],
   },
@@ -579,8 +588,8 @@ export default {
                 ] },
                 { do: 'toast', text: '<b>The oath holds the wall.</b> Fan\'s walls count one level higher, and men come back to the ranks.' },
               ] },
-            { label: 'Take the boats tonight', zh: '棄', counsel: ['caoren', 'A city can be taken back. Ten thousand veterans cannot be. We take the boats tonight, and come again with Xu Huang.'],
-              effects: [{ flag: 'fan_given' }, { rep: { dread: 1 } },
+            { label: 'Take the boats tonight', zh: '棄', counsel: ['caoren', 'A city can be taken back. Ten thousand veterans cannot. But the south will not wait long: we must be on this wall again in eleven weeks.'],
+              effects: [{ flag: 'fan_given' }, { flag: 'fan_left' }, { rep: { dread: 1 } },
                 { annal: 'Cao Ren gave up Fan to the flood and to Guan Yu, and brought the garrison out by night in boats.' }],
               actions: [
                 { do: 'move', officers: ['caoren', 'manchong', 'niujin'], city: 'wan' },
@@ -591,8 +600,9 @@ export default {
                   ['narrator', 'That night the garrison goes out by the water gate with muffled oars. By morning Guan Yu\'s banner is on the wall of Fan.'],
                   ['manchong', 'We have kept the men, General. Now we owe the king a city.'],
                 ] },
-                { do: 'objective', text: 'Fan is Guan Yu\'s. Hold Wan, gather the relief, and take the city back.' },
+                { do: 'objective', text: 'Fan is Guan Yu\'s. Hold Wan, gather the relief, and take the city back before week 18 ends.' },
                 { do: 'toast', text: '<b>Fan is given up.</b> The garrison is safe at Wan. No road leads back to the city until the water falls.' },
+                { do: 'toast', text: '<b>The south will not wait a year for Fan.</b> Take it back and break the rings before week 18 ends.' },
               ] },
           ] },
       ],
@@ -608,6 +618,7 @@ export default {
       id: 'fan_falls', trigger: 'capture', once: false, when: { city: 'fancheng', to: 'shu', notFlag: 'fan_given' },
       actions: [
         { do: 'flag', set: 'fan_taken' },
+        { do: 'flag', set: 'fan_fell' }, { do: 'flag', set: 'fan_left' }, // (kept after it is won back: Cao Ren's deed, events `deed_fan_*`)
         { do: 'unflag', set: 'fan_late' },
         { do: 'dialogue', place: 'fancheng', lines: [
           ['caocao', 'Fan is the lock on the whole south. If he holds it a fortnight, every gate behind it opens by itself. Take it back. Now.'],
@@ -749,9 +760,20 @@ export default {
         ] },
         { do: 'objective', text: 'The relief is ready. Break the ten rings at Sizhong, and keep Fan.' },
         { do: 'toast', text: '<b>The water has fallen, and the relief is ready.</b> The roads through Zengkou and to Sizhong are open.' },
-        { do: 'toast', text: 'Guan Yu waits at Sizhong inside ten rings of stakes. Break them before week 24 ends.' },
       ],
     },
+    // (the same week, after them: what is left to do, and by when)
+    { id: 'camps_held', trigger: 'week', when: { weekGte: 12, flag: 'flood', notFlag: 'fan_given' }, actions: [{ do: 'toast', text: 'Guan Yu waits at Sizhong inside ten rings of stakes. Break them before week 24 ends.' }] },
+    {
+      id: 'camps_given', trigger: 'week', when: { weekGte: 12, flag: 'fan_given' },
+      actions: [
+        { do: 'objective', text: 'The relief is ready. Break the ten rings at Sizhong and take Fan back before week 18 ends.' },
+        { do: 'toast', text: 'Guan Yu waits inside ten rings of stakes, and his banner is on Fan. Break the rings and take the city before week 18 ends.' },
+      ],
+    },
+    // With Sun Quan's letter in his hand he cannot make up his mind to stay or to go: until Wu lands, his officers
+    // sortie half as readily (the same week as the twelve camps, after them).
+    { id: 'camps_doubt', trigger: 'week', when: { weekGte: 12, flag: 'letter_leaked', notFlag: 'white_robes' }, actions: [{ do: 'ai', faction: 'shu', aggression: 0.2, graceWeeks: 0, holds: ['guanyu'] }] },
     {
       id: 'xuhuang_vow', trigger: 'week', when: { weekGte: 12, flag: 'flood', serves: { xuhuang: 'player' } },
       actions: [{ do: 'dialogue', lines: [
@@ -876,6 +898,7 @@ export default {
         { do: 'move', officer: 'luxun', city: 'gongan' },
         { do: 'relation', a: 'wu', b: 'shu', rel: 'hostile' },
         { do: 'ai', faction: 'shu', aggression: 0, holds: JING_ARMY }, // he presses Fan no further once his base is gone
+        { do: 'baseless', faction: 'shu' }, // no city of his is supplied again: no recruits, no masons, hungry on the wall
         { do: 'dialogue', place: 'jiangling', lines: [
           ['lumeng', 'No man of mine takes so much as a rain hat from a house in Jiangling. The families of Guan Yu\'s soldiers are to be fed, and visited.'],
           ['narrator', 'Word of it goes north faster than any army. Guan Yu\'s men learn that their homes are safe and in other hands, and they begin to go home.'],
@@ -1060,6 +1083,14 @@ export default {
     },
 
     // The deadline is near.
+    // Cao Ren's deed, by what became of Fan (the week after the siege is broken).
+    { id: 'deed_fan_held', trigger: 'week', when: { since: { siege_broken: 0 }, notFlag: 'fan_left', serves: { caoren: 'player' } }, actions: [{ do: 'effects', list: [{ deed: ['caoren', 'Held Fan through the flood of 219 until the siege was broken'] }] }] },
+    { id: 'deed_fan_given', trigger: 'week', when: { since: { siege_broken: 0 }, flag: 'fan_given', serves: { caoren: 'player' } }, actions: [{ do: 'effects', list: [{ deed: ['caoren', 'Gave up Fan to the flood of 219, and took it back with the relief before the year was out'] }] }] },
+    { id: 'deed_fan_fell', trigger: 'week', when: { since: { siege_broken: 0 }, flag: 'fan_fell', serves: { caoren: 'player' } }, actions: [{ do: 'effects', list: [{ deed: ['caoren', 'Lost Fan to Guan Yu in the flood of 219, and won it back within the fortnight'] }] }] },
+    {
+      id: 'given_warning', trigger: 'week', when: { week: 15, flag: 'fan_given', notFlag: 'siege_broken' },
+      actions: [{ do: 'toast', text: '<b>Four weeks left.</b> If Guan Yu\'s banner is still on Fan when week 18 ends, the south stops waiting for the king.' }],
+    },
     {
       id: 'winter_warning', trigger: 'week', when: { week: 21, notFlag: 'siege_broken' },
       actions: [{ do: 'toast', text: '<b>Four weeks left.</b> If Guan Yu still sits before Fan when the year ends, the Emperor will be moved.' }],

@@ -462,9 +462,18 @@ export default {
     },
     // After the frost, the same riders find a wall that was not there at dusk.
     {
-      id: 'ice_words', trigger: 'battle_start', when: { city: 'weikou', kind: 'siege', flag: 'ice_castle', owner: { weikou: 'player' } },
-      actions: [{ do: 'dialogue', place: 'weikou', lines: [
+      id: 'ice_words', trigger: 'battle_start', when: { city: 'weikou', kind: 'siege', flag: 'ice_castle', notFlag: 'ice_seen', owner: { weikou: 'player' } },
+      actions: [{ do: 'flag', set: 'ice_seen' }, { do: 'dialogue', place: 'weikou', lines: [
         ['narrator', 'The riders of Xiliang come on at a gallop, and pull up under a wall of ice that shines like a blade. No horse will face it.'],
+      ] }],
+    },
+    // (the same wall, seen by riders too few to try it: they come up, look, and go home. Since a column counts its
+    // men before it attacks, this is how the wall is most often met: what is left of a raid after Ma Chao is beaten.)
+    {
+      id: 'ice_turned', trigger: 'balk', when: { city: 'weikou', kind: 'siege', flag: 'ice_castle', notFlag: 'ice_seen', owner: { weikou: 'player' } },
+      actions: [{ do: 'flag', set: 'ice_seen' }, { do: 'dialogue', place: 'weikou', lines: [
+        ['narrator', 'The riders of Xiliang come on at a gallop, and pull up under a wall of ice that shines like a blade. No horse will face it.'],
+        ['narrator', 'They sit their horses a long moment in the cold. Then the column turns, and the hooves fade up the valley.'],
       ] }],
     },
     // The ice castle (week 8 or later, in winter only): Lou Zibo.

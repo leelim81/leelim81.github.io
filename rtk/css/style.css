@@ -1374,6 +1374,7 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
 .vs .hunger { margin: calc(6px * var(--k)) 0 0; text-align: center; font-size: calc(13px * var(--k)); }
 .vs .hunger.bad { color: #ffb08a; } .vs .hunger.good { color: #a9d59a; }
 .vs .hunger .zh { font-size: calc(16px * var(--k)); }
+.noway { color: #ffb08a; text-align: center; } /* no road home: Retreat is not offered, and the panel says why */
 
 /* court: the captive's mood, nature, and what stands for or against */
 .court-mood { margin: 0 0 calc(6px * var(--k)); font-style: italic; color: #f1e3c4; line-height: 1.35; }

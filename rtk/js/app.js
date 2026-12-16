@@ -34,6 +34,9 @@ const hurtBar = (id) => {
   const k = hp / mx;
   return `<span class="hb${k < 0.35 ? ' low' : k < 0.7 ? ' mid' : ''}" title="HP ${hp} of ${mx}" aria-label="Health ${hp} of ${mx}"><i style="width:${Math.max(4, k * 100)}%"></i></span>`;
 };
+// Whether a lose objective can still happen, and so is listed: of the week limits only the one that counts now
+// (game.deadline), and not a rule the story has switched off (`notFlag`: Fan cannot be "stormed" once given up).
+const loseListed = (o) => (o.type === 'deadline' ? o === game.deadline() : !(o.notFlag && game.s.flags[o.notFlag]));
 // One lose objective as the Objectives panel says it ("Defeat if: ..."); a scenario can word it itself with `short`.
 function loseLine(o) {
   if (o.short) return o.short;
@@ -153,6 +156,11 @@ export class App {
       const t = this.events.trigger('battle_end', battleEndCtx(res));
       if (t.matched) this.queue(t.present);
     });
+    // a column of the computer side comes up to a fight and falls back from it (Game.aiBalks): the story may have a word
+    game.on('balk', (e, id) => {
+      const t = this.events.trigger('balk', { ...encounterCtx(e), officer: id });
+      if (t.matched) this.queue(t.present);
+    });
     game.on('burn', (c) => this.map.setBurning(c, true));
     game.on('flood', (c, on) => this.map.setFlooded(c, on));
     game.on('look', () => { clearPortraits(); this.refreshSheet(); this.updateHud(true); }); // a changed face is painted again
@@ -225,7 +233,7 @@ export class App {
     this.routeT = 0;
     Engine.onFrame((dt, rawDt) => this.frame(rawDt));
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden && game.s && !game.s.over && (this.mode === 'map' || this.mode === 'battle')) game.save();
+      if (document.hidden && game.s && !game.s.over && (this.mode === 'map' || this.mode === 'battle')) this.save();
     });
   }
 
@@ -239,13 +247,57 @@ export class App {
     this.running = true;
     while (this.tasks.length) {
       const fn = this.tasks.shift();
-      try { await fn(); } catch (e) { console.error(e); }
+      try { await fn(); } catch (e) { console.error(e); this.rescue(); }
     }
     this.running = false;
   }
+  // A fight whose screens failed (an error while it opened or closed) must not leave the campaign waiting on it
+  // for ever: the clock stands still while an encounter is pending. The officers settle it on the field, and the
+  // map takes the screen back.
+  rescue() {
+    try {
+      const e = game.pending;
+      if (!e || !game.s) return;
+      game.pending = null;
+      if (this.mode === 'battle') {
+        Engine.setScene(this.map);
+        this.mode = 'map';
+        this.map.setLabelsVisible(true);
+        this.layer.style.display = '';
+        this.toasts.style.display = '';
+        Audio.music('map');
+        Audio.ambience('map');
+      }
+      this.fade(false);
+      if (game.s.over) return;
+      const res = game.applyResult(e, game.autoResolve(e));
+      this.map.refreshOwners();
+      this.toast('The battle was settled on the field.');
+      if (res.nextDefender && !game.s.over && game.s.cities[e.city]?.owner === e.defFac && e.attFac !== game.s.player) game.continueSiege(res);
+      this.updateHud(true);
+    } catch (err) { console.error(err); game.pending = null; }
+  }
+
+  // The save a player asks for or the tab makes as it is put away. In the middle of a story screen, a choice or
+  // a battle the game as it stands is half told: the event is marked as told and its question not yet answered,
+  // a story battle is begun and not yet fought. A player who came back to such a save (a phone that ended the
+  // tab while they were in another app) found the story had passed that beat by, and neither answer ever ran.
+  // What is written then is the game as it stood a moment before (`snap`, kept by frame()): the same beat comes
+  // round again as the clock runs. With no such moment yet (a chapter's opening and the battle it may begin
+  // with), the save already there stays: the one written as the opening ended, or an earlier chapter's.
+  save(slot = 'auto') {
+    if (!game.s) return false;
+    if (!this.running && !this.tasks.length && !game.pending) return game.save(slot);
+    return this.snap ? Game.writeSave(slot, this.snap) : false;
+  }
 
   frame(rawDt) {
-    if (this.toastQ?.length && this.modalDepth <= 0 && !this.running) { const q = this.toastQ; this.toastQ = []; for (const [h, ms] of q) this.toast(h, ms); }
+    // (the game as it stands with nothing in the middle of being told or fought, once a second: see save())
+    if (game.s && !game.s.over && !this.running && !this.tasks.length && !game.pending && this.mode === 'map') {
+      const now = performance.now();
+      if (now - (this.snapT || 0) > 1000) { this.snapT = now; try { this.snap = JSON.stringify(game.s); } catch (e) { this.snap = null; } }
+    }
+    this.flushNotes();
     game.paused = this.paused || this.running || this.mode !== 'map' || this.modalDepth > 0 || !!this.marching;
     game.speed = this.speed;
     if (this.mode === 'map' && !game.paused && game.s && !game.pending && !game.s.over) {
@@ -258,9 +310,16 @@ export class App {
   }
 
   // ---------- generic widgets ----------
+  // Notes that waited behind a panel are shown once it is closed and nothing is being told.
+  flushNotes() {
+    if (!this.toastQ?.length || this.modalDepth > 0 || this.running) return;
+    const q = this.toastQ; this.toastQ = []; this.flushing = true; for (const [h, ms] of q) this.toast(h, ms); this.flushing = false;
+  }
   toast(html, ms = 3200) {
     // a toast would sit over an open panel's title or names: hold it until the panel and the events behind it are done
-    if (this.modalDepth > 0) { (this.toastQ ||= []).push([html, ms]); if (this.toastQ.length > 3) this.toastQ.shift(); return; }
+    // (and while older notes still wait their turn, a new one waits behind them: shown at once, it was the oldest
+    // on screen when they came back a moment later, and the limit of three took it down unread)
+    if (this.modalDepth > 0 || (this.toastQ?.length && !this.flushing)) { (this.toastQ ||= []).push([html, ms]); if (this.toastQ.length > 3) this.toastQ.shift(); return; }
     const t = el('div', 'toast', html);
     t._note = [html, ms];
     this.toasts.appendChild(t);
@@ -288,8 +347,9 @@ export class App {
     if (this.toastQ?.length > 3) this.toastQ.splice(0, this.toastQ.length - 3);
     Audio.sfx('open');
     if (opts.dismiss) wrap.addEventListener('click', (e) => { if (e.target === wrap) { Audio.sfx('close'); close(); } });
-    // the panel plays its exit before it goes; the game state moves on at once
-    const close = () => { if (!wrap.parentNode || wrap.classList.contains('leaving')) return; wrap.classList.add('leaving'); setTimeout(() => wrap.remove(), 210); this.modalDepth--; opts.onClose?.(); };
+    // the panel plays its exit before it goes; the game state moves on at once (behind the title or a told scene no
+    // frame runs to show the notes that waited, so the closing panel shows them itself)
+    const close = () => { if (!wrap.parentNode || wrap.classList.contains('leaving')) return; wrap.classList.add('leaving'); setTimeout(() => wrap.remove(), 210); this.modalDepth--; opts.onClose?.(); if (Engine.covered) setTimeout(() => this.flushNotes(), 0); };
     m.close = close;
     return m;
   }
@@ -413,6 +473,7 @@ export class App {
     useScenario(sc);
     indexContent();
     game.newGame(sc.player);
+    this.snap = null; this.snapT = Infinity; // (no quiet moment of this game until its opening has been told: see save())
     game.s.difficulty = this.difficulty;
     game.s.tutorial = this.tutorialOn;
     game.s.orders = 3;
@@ -434,6 +495,7 @@ export class App {
       await this.events.trigger('start').present();
       this.paused = false;
       game.save('auto');
+      this.snapT = 0;
     });
   }
 
@@ -456,6 +518,7 @@ export class App {
     if (s.scenario && SCENARIOS[s.scenario]) useScenario(SCENARIOS[s.scenario]); else useConquest();
     indexContent();
     try { game.load(s); } catch (e) { console.error(e); this.toast('Save could not be loaded.'); return; }
+    this.snap = null; this.snapT = 0;
     meetCast(C.GENERALS);
     applyDifficulty(s.difficulty || 'normal');
     this.tutorialOn = !!s.tutorial;
@@ -480,7 +543,7 @@ export class App {
       <div class="row"><button class="btn ghost">Cancel</button></div>`, '', { dismiss: true });
     m.querySelectorAll('[data-s]').forEach((b) => b.addEventListener('click', () => {
       m.close();
-      this.toast(game.save(b.dataset.s) ? `Saved to slot ${b.dataset.s}.` : 'Could not save.');
+      this.toast(this.save(b.dataset.s) ? `Saved to slot ${b.dataset.s}.` : 'Could not save.');
       Audio.sfx('confirm');
     }));
     m.querySelector('.row .btn').addEventListener('click', () => m.close());
@@ -610,7 +673,7 @@ export class App {
     const ob = this.hud.querySelector('.mh-obj');
     ob.style.display = game.s.objective ? '' : 'none';
     ob.querySelector('.t').textContent = game.s.objective || '';
-    const dl = C.scenario?.objectives?.lose?.find((o) => o.type === 'deadline');
+    const dl = game.deadline(); // (the limit that counts now: a chapter can bring it forward, as Fan does when the city is given up)
     ob.querySelector('.wk').textContent = dl ? `Week ${game.s.week} of ${dl.week}` : '';
     ob.classList.toggle('late', !!dl && dl.week - game.s.week <= 4);
     this.hud.querySelector('.w').textContent = `Week ${d.week} · Day ${d.day}`;
@@ -654,9 +717,9 @@ export class App {
       if (a === 'night') visitLantern(this);
       if (a === 'save') this.saveMenu();
       if (a === 'set') this.settings();
-      if (a === 'obj') this.ask('<span class="zh">目標</span>Objectives', `<p>${esc(game.s.objective || '')}</p>${(C.scenario?.objectives?.lose || []).map((o) => `<p style="color:var(--muted);font-size:calc(15px * var(--k))">Defeat if: ${esc(loseLine(o))}</p>`).join('')}`, [{ label: 'Close', v: 1, cls: 'primary' }]);
+      if (a === 'obj') this.ask('<span class="zh">目標</span>Objectives', `<p>${esc(game.s.objective || '')}</p>${(C.scenario?.objectives?.lose || []).filter(loseListed).map((o) => `<p style="color:var(--muted);font-size:calc(15px * var(--k))">Defeat if: ${esc(loseLine(o))}</p>`).join('')}`, [{ label: 'Close', v: 1, cls: 'primary' }]);
       if (a === 'full') toggleFullscreen();
-      if (a === 'quit') { game.save('auto'); this.map.clearTokens(); this.map.select(null); this.title(); }
+      if (a === 'quit') { this.save('auto'); this.map.clearTokens(); this.map.select(null); this.title(); }
     }));
   }
 
@@ -792,7 +855,7 @@ export class App {
     sh.querySelector('.olist').appendChild(this.ocard(a.gen, () => this.officer(a.gen)));
     sh.querySelector('.x').addEventListener('click', () => { Audio.sfx('close'); this.closeSheet(); });
     sh.querySelector('[data-a=info]').addEventListener('click', () => this.officer(a.gen));
-    sh.querySelector('[data-a=recall]')?.addEventListener('click', () => { game.recall(a.id); Audio.sfx('cancel'); this.toast(`${esc(g.name)} turns back.`); });
+    sh.querySelector('[data-a=recall]')?.addEventListener('click', () => { const turned = game.recall(a.id); Audio.sfx('cancel'); this.toast(turned ? `${esc(g.name)} turns back.` : `The road is barred. ${esc(g.name)} cannot go that way.`); });
     this.layer.appendChild(sh);
     this.sheet = sh;
     this.sheetArmy = aid;
@@ -859,7 +922,7 @@ export class App {
     this.map.clearPath();
     if (!ok) return;
     let n = 0;
-    for (const g of M.gens) if (game.march(g, dest)) n++;
+    n = game.marchTogether(M.gens, dest).length; // one order, one column: they keep the pace of the slowest and arrive together
     this.marchSel.clear();
     this.endMarchMode();
     this.closeSheet();
@@ -1460,6 +1523,7 @@ export class App {
 
   // ---------- encounters & battles ----------
   async handleEncounter(e) {
+    if (!game.s || game.s.over) { game.pending = null; return; } // (the chapter ended while this one waited its turn)
     const p = game.s.player;
     this.closeSheet();
     const playerAtt = e.attFac === p;
@@ -1570,14 +1634,23 @@ export class App {
         <p><b>Scouts</b>: right ${Math.round(acc * 100)}% of the time. ${recall}</p></div>`;
     };
     const hunger = () => (ov.duel ? '' : [[L, 'Your men are starving.'], [R, e.kind === 'siege' && R.gen.id === e.def ? `${esc(where.name)} is cut off: its garrison starts weaker.` : 'Their men are starving.']].filter(([sd]) => game.starving(sd.gen.id, e)).map(([sd, t]) => `<p class="hunger ${sd === L ? 'bad' : 'good'}"><b class="zh">飢</b> ${t}</p>`).join(''));
+    // Stepping back from a fight: only when there is a road home (game.canWithdraw). A battle the story started is
+    // fought (its Retreat button skipped the battle, and the story started it again every week for ever), and a
+    // garrison has nowhere to step back to. `trapped`: an army on the road that would fall back but cannot.
+    const mayRetreat = game.canWithdraw(e);
+    const trapped = !mayRetreat && !e.forced && !(e.kind === 'siege' && !playerAtt) && game.withdrawGroup(e).length > 0;
+    // The other side of that: an enemy on the road with a handful of men who would have fallen back (Game.aiBalks)
+    // and has no road to a town of his own. The panel says so, or it reads as three men attacking a hundred.
+    const foeFac = playerAtt ? e.defFac : e.attFac;
+    const foeCut = !ov.duel && !e.forced && !(e.kind === 'siege' && playerAtt) && !!game.armyOf(foeId) && game.tooFew(foeId, e) && !game.canWithdraw(e, foeFac);
     const choice = await new Promise((res) => {
       const m = this.modal(`<div class="vs-l"><div class="title2"><span class="zh">${esc(title)}</span>${esc(sub)}${ov.duel ? '' : '<button class="vs-help" aria-label="Battle tips" title="Battle tips">?</button>'}</div>
         <div class="sides">${side(L, ov.tag)}<div class="mid">VS</div>${side(R)}</div>
-        ${hunger()}
+        ${hunger()}${trapped ? '<p class="hunger bad noway">No road home from here: this army must fight.</p>' : ''}${foeCut ? `<p class="hunger good noway">${esc(R.gen.name)} is cut off from his own towns and must fight.</p>` : ''}
         ${ov.duel ? '' : `<div class="oob">${oob()}</div>`}</div>
         <div class="vs-r">${ov.duel ? `<p class="duelnote">${ov.tag ? 'Tag duel: switch heroes between rounds.' : 'Strike beats Break · Break beats Guard · Guard beats Strike'}</p>` : `<div class="fmwrap">${formRow()}</div>${edges()}`}
         <div class="row" style="justify-content:center">
-          ${playerAtt ? '<button class="btn ghost" data-v="retreat">Retreat</button>' : ''}
+          ${mayRetreat ? '<button class="btn ghost" data-v="retreat">Retreat</button>' : ''}
           ${ov.duel || e.forced ? '' : '<button class="btn" data-v="auto" title="Resolve the battle automatically">Auto</button>'}
           <button class="btn primary" data-v="fight"><span class="zh">戰</span>${ov.duel ? 'Duel' : 'Fight'}</button>
         </div></div>`, 'vs');
@@ -1616,17 +1689,8 @@ export class App {
     if (!ov.duel && game.st(L.gen.id)) game.st(L.gen.id).form = myForm;
     if (playerAtt) { e.formA = L.form; e.formD = R.form; } else { e.formA = R.form; e.formD = L.form; }
     if (choice === 'retreat') {
-      const a = game.armyOf(e.att);
+      this.fallBack(game.withdraw(e));
       game.pending = null;
-      if (a) {
-        if (e.kind === 'siege') { a.path = [e.city, a.path[a.i]]; a.i = 0; a.t = 0.05; a.dest = a.path[1]; }
-        else {
-          game.recall(a.id);
-          // slip away: without this the two armies are still in contact and the same encounter reopens at once
-          for (const id of [e.armyA, e.armyB]) { const x = game.s.armies.find((y) => y.id === id); if (x) x.evade = game.s.day + 1.5; }
-        }
-      }
-      this.toast(`${esc(GEN[e.att].name)} withdraws.`);
       return;
     }
     let result;
@@ -1656,15 +1720,26 @@ export class App {
         const groupTxt = group.length > 1
           ? `${group.reduce((n, c) => n + c.troops, 0)} men in ${group.length} armies (${group.map((c) => `${c.troops} ${TROOPS[c.type].name}${c.gen ? ` under ${esc(c.gen.name)}` : ''}`).join(', ')})`
           : `${Math.round(ws.troops)} ${TROOPS[ws.type].name}`;
-        const go = await this.ask('The siege continues', `<p><b>${esc(GEN[res.nextDefender].name)}</b> rides out to defend ${esc(CITY[e.city].name)}. ${esc(GEN[res.W].name)} has ${groupTxt} and ${whp < wmx ? `${whp} of ${wmx}` : whp} HP left.</p>`, [{ label: 'Retreat', v: false, cls: 'ghost' }, { label: 'Press on', v: true, cls: 'primary' }]);
+        // (stepping back is offered only when there is a road home: see game.canWithdraw)
+        const back = { kind: 'siege', att: res.W, attFac: p, city: e.city, defFac: e.defFac };
+        const canBack = game.canWithdraw(back);
+        const go = await this.ask('The siege continues', `<p><b>${esc(GEN[res.nextDefender].name)}</b> rides out to defend ${esc(CITY[e.city].name)}. ${esc(GEN[res.W].name)} has ${groupTxt} and ${whp < wmx ? `${whp} of ${wmx}` : whp} HP left.</p>${canBack ? '' : '<p class="hunger bad noway">No road home from here: this army must fight on.</p>'}`,
+          [...(canBack ? [{ label: 'Retreat', v: false, cls: 'ghost' }] : []), { label: 'Press on', v: true, cls: 'primary' }]);
         if (go) game.continueSiege(res);
-        else {
-          const a = game.armyOf(res.W);
-          if (a) { a.path = [e.city, a.path[a.i]]; a.i = 0; a.t = 0.05; a.dest = a.path[1]; }
-        }
+        else this.fallBack(game.withdraw(back));
       } else game.continueSiege(res);
     }
     this.updateHud(true);
+  }
+
+  // The officers who stepped back from a fight (game.withdraw), said in one line.
+  fallBack(ids) {
+    if (!ids.length) return;
+    const a = game.armyOf(ids[0]);
+    const to = a && CITY[a.dest] ? ` on ${esc(CITY[a.dest].name)}` : '';
+    const who = ids.length > 2 ? `${esc(GEN[ids[0]].name)} and ${ids.length - 1} others fall` : ids.length === 2 ? `${esc(GEN[ids[0]].name)} and ${esc(GEN[ids[1]].name)} fall` : `${esc(GEN[ids[0]].name)} falls`;
+    this.toast(`${who} back${to}.`);
+    this.map.updateRoutes?.();
   }
 
   async runBattle(e, playerAtt, L, R, ov = {}, myCorps = null, foeCorps = null) {

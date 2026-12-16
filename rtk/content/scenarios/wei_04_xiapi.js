@@ -176,7 +176,10 @@ export default {
   difficulty: {
     normal: { enemyPower: 1.15, enemyRecruit: 1.1 },
     // (December 16: 1.4 gave a Musou player 44% and a good one 71%; 1.37 gives 50% and 70%.)
-    hard: { enemyPower: 1.37 },
+    // (Later that day, with the computer side marching in columns and a wounded officer counting for less in a quick
+    // result, 1.37 gave 73% and 89%. Back at 1.4, where the story battles were fought live, with garrisons that
+    // refill 2.6 times as fast: 50% and 73%; 300 runs each.)
+    hard: { enemyPower: 1.4, enemyRecruit: 2.6 },
   },
 
   story: {
@@ -556,10 +559,16 @@ export default {
         { do: 'toast', text: 'The second bank is cut. One more week. Lu Bu sends every rider he has at the dykes: hold them.' },
       ],
     },
-    // A dyke was lost while the engineers dug: the work waits.
+    // A dyke was lost while the engineers dug: the work waits. Said once each time a dyke is lost, and once when
+    // both are held again (it was said every week of the wait: the same line twenty weeks running in a long one).
     {
-      id: 'dig_stalled', trigger: 'week', once: false, when: { flag: 'flood_begun', notFlag: 'flooded', any: [{ owner: { sidyke: 'lubu' } }, { owner: { yidyke: 'lubu' } }] },
-      actions: [{ do: 'toast', text: 'The digging has stopped: Lu Bu holds a dyke again. Take it back.' }],
+      id: 'dig_stalled', trigger: 'week', once: false,
+      when: { flag: 'flood_begun', notFlag: 'dig_waits', any: [{ notFlag: 'flooded', owner: { sidyke: 'lubu' } }, { notFlag: 'flooded', owner: { yidyke: 'lubu' } }] },
+      actions: [{ do: 'flag', set: 'dig_waits' }, { do: 'toast', text: 'The digging has stopped: Lu Bu holds a dyke again. Take it back.' }],
+    },
+    {
+      id: 'dig_resumes', trigger: 'week', once: false, when: { flag: 'dig_waits', notFlag: 'flooded', owner: BOTH_DYKES },
+      actions: [{ do: 'unflag', set: 'dig_waits' }, { do: 'toast', text: 'Both dykes are yours again. The engineers go back to the banks.' }],
     },
 
     // 7. ev_flood: the rivers turn. How hard the water strikes depends on the warning.

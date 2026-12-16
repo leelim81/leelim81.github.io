@@ -128,8 +128,11 @@ export default {
   // This chapter's own numbers per difficulty, on top of js/game.js DIFFICULTY (tools/sim-chapter.mjs, 300 runs,
   // 7 Dec 2026): Hard was won 97% of the time, mostly because Dong Zhuo's many small garrisons fall one by one.
   // Hard enemies hit harder and refill faster here: sim win about 50% (tap player) and 68% (good player).
+  // (December 16, after the computer side learned to march in columns and to leave a hopeless fight alone, and a
+  // wounded officer came to count for less in a quick result: refill 1.5 left Hard at 58% and 74%. Refill 2 gives
+  // 53% and 68%; 300 runs each.)
   difficulty: {
-    hard: { enemyPower: 1.4, enemyRecruit: 1.5 },
+    hard: { enemyPower: 1.4, enemyRecruit: 2 },
   },
 
   story: {
@@ -179,7 +182,7 @@ export default {
         { do: 'dialogue', place: 'xingyang', lines: [
           ['xurong', 'So Cao Cao comes by the Xingyang road? Then he will never leave it. Men, out of the walls, and wait in the reeds!'],
         ] },
-        { do: 'march', officer: 'xurong', dest: 'chenliu' },
+        { do: 'march', officer: 'xurong', dest: 'chenliu', must: true }, // (must: an ambush is a small force on a large one, and it is sprung whatever the numbers)
         { do: 'toast', text: 'Xu Rong sallies out of Xingyang to ambush your column!' },
       ],
     },
