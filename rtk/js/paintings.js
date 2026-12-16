@@ -38,6 +38,7 @@ register(11, [[2,308],[318,622],[630,934],[944,1248]], `
   niujin lvchang mifang fushiren
   louzibo dingfei yangfu jiangji`);
 register(12, [[3,613],[631,1241]], 'caozhi chenghe huatuo jianggan*');
+paintings.set('xuhuang', { no: 'xuhuang', gazeLeft: false, rect: [0, 0, 768, 768] });
 
 const sheets = new Map();
 export function loadPainting(file) {
