@@ -1,3 +1,4 @@
+import { fountain, forkedBolt } from './brushfx.js';
 import * as THREE from 'three';
 
 const PVERT = `
@@ -137,19 +138,19 @@ function gradTex(draw) {
 let slashTex = null, ringTex = null;
 function getSlashTex() {
   if (!slashTex) slashTex = gradTex((g, c) => {
-    const gr = g.createLinearGradient(0, 0, c.width, 0);
-    gr.addColorStop(0, 'rgba(255,255,255,0)');
-    gr.addColorStop(0.7, 'rgba(255,255,255,0.5)');
-    gr.addColorStop(1, 'rgba(255,255,255,1)');
-    g.fillStyle = gr;
-    g.fillRect(0, 0, c.width, c.height);
-    const vg = g.createLinearGradient(0, 0, 0, c.height);
-    vg.addColorStop(0, 'rgba(0,0,0,1)');
-    vg.addColorStop(0.5, 'rgba(0,0,0,0)');
-    vg.addColorStop(1, 'rgba(0,0,0,1)');
-    g.globalCompositeOperation = 'destination-out';
-    g.fillStyle = vg;
-    g.fillRect(0, 0, c.width, c.height);
+    // One cached split-brush texture, with a fine leading edge and trailing fibres.
+    const paint = g.createLinearGradient(0,0,c.width,0);
+    for (const [x,a] of [[0,0],[.3,.36],[.78,.97],[.95,1],[1,.08]]) paint.addColorStop(x,'rgba(255,255,255,'+a+')');
+    g.strokeStyle = paint;
+    for (let i = 0; i < 26; i++) {
+      const dy = i < 2 ? 0 : Math.sin(1.91*i)*24;
+      g.lineWidth = i === 0 ? 26 : i === 1 ? 5 : .8+i%3;
+      g.globalAlpha = [ .2,1,.65,.32 ][Math.min(3,i)];
+      g.beginPath();
+      g.moveTo(0,32+dy);
+      g.bezierCurveTo(82,32+dy*.4,164,32+dy*1.3,256,32+dy*.15);
+      g.stroke();
+    }
   });
   return slashTex;
 }
@@ -361,7 +362,7 @@ export class FX {
   }
   ring(x, z, r0, r1, color = 0xffffff, life = 0.6, y = 0.15, intensity = 2) {
     const geo = flatRing;
-    const m = new THREE.MeshBasicMaterial({ map: getRingTex(), color: new THREE.Color(color).multiplyScalar(intensity), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+    const m = new THREE.MeshBasicMaterial({ map: getRingTex(), color: new THREE.Color(color).multiplyScalar(Math.min(2.2,intensity)), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
     const mesh = new THREE.Mesh(geo, m);
     mesh.userData.keepGeo = true;
     mesh.rotation.x = -Math.PI / 2;
@@ -374,15 +375,7 @@ export class FX {
     });
   }
   pillar(x, z, h = 8, r = 1, color = 0xffaa33, life = 1.0) {
-    const geo = new THREE.CylinderGeometry(r * 0.6, r, h, 16, 1, true);
-    geo.translate(0, h / 2, 0);
-    const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(2.5), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-    const mesh = new THREE.Mesh(geo, m);
-    mesh.position.set(x, 0, z);
-    return this.spawn(mesh, life, (k, o) => {
-      o.scale.set(1 + k * 0.6, Math.min(1, k * 6), 1 + k * 0.6);
-      o.material.opacity = (1 - k) * 0.6;
-    });
+    return fountain(this,x,z,h,r,color,life);
   }
   lightning(x, z, h = 22, color = 0xaad4ff) {
     this.field?.scorch(x, z, 2.2, 0.6);
@@ -396,23 +389,9 @@ export class FX {
       pz += (z - pz) * 0.25;
     }
     pts.push(new THREE.Vector3(x, 0, z));
-    const grp = new THREE.Group();
-    const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(6), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
-    for (let i = 0; i < pts.length - 1; i++) {
-      const a = pts[i], b = pts[i + 1];
-      const len = a.distanceTo(b);
-      const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, len, 4), m);
-      seg.position.copy(a).add(b).multiplyScalar(0.5);
-      seg.lookAt(b);
-      seg.rotateX(Math.PI / 2);
-      seg.userData.keepMat = i > 0;
-      grp.add(seg);
-    }
     this.ring(x, z, 0.5, 5, color, 0.5, 0.2, 3);
     this.sparks(x, 0.5, z, 20, [0.7, 0.85, 1], 10);
-    return this.spawn(grp, 0.3, (k, o) => {
-      m.opacity = (1 - k) * (Math.random() > 0.3 ? 1 : 0.3);
-    });
+    return forkedBolt(this,pts,color);
   }
   fireBurst(x, z, scale = 1) {
     this.field?.scorch(x, z, 2.4 * scale, 0.4);

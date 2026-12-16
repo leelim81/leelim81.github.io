@@ -1,3 +1,4 @@
+import { descend, flow, wake, spiritFace } from './brushfx.js';
 // Signature super moves for famous officers. Each one is a short choreographed sequence of large VFX
 // (crescent blade waves, shock domes, dragon spirits, a falling giant sword, sonic roars) and
 // "launch" hits that send whole ranks flying and tumbling. Officers without an entry keep the
@@ -221,13 +222,16 @@ function crescentGeo(w, h, thick = 0.38, seg = 40) {
 }
 function crescentMat(color) {
   return new THREE.ShaderMaterial({
-    uniforms: { uColor: { value: new THREE.Color(color) }, uO: { value: 1 } },
+    uniforms: { uColor: { value: new THREE.Color(color) }, uO: { value: 1 }, uT: {value:0} },
     vertexShader: 'attribute vec2 ab; varying vec2 vAb; void main(){ vAb = ab; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
-    fragmentShader: `uniform vec3 uColor; uniform float uO; varying vec2 vAb;
+    fragmentShader: `uniform vec3 uColor; uniform float uO, uT; varying vec2 vAb;
       void main(){
         float along = sin(3.14159 * vAb.x);
-        float core = exp(-pow((vAb.y - 0.85) * 4.0, 2.0));
-        float a = (0.35 + core) * along * uO;
+        float f = vAb.x*40. - uT*16.;
+        float d = vAb.y - .82 + .045*sin(f) + .02*cos(f*2.);
+        float core = exp(-d*d*120.);
+        float fibres = .5+.5*sin(27.*d+1.6*cos(f*.6));
+        float a = (core + (.14+.65*fibres)*smoothstep(.0,.78,vAb.y)) * along * uO;
         gl_FragColor = vec4(mix(uColor * 1.6, vec3(1.0), core * 0.75) * a, a);
       }`,
     ...additive(),
@@ -244,6 +248,7 @@ export function crescentWave(b, x, z, ux, uz, color, { w = 10, h = 5, speed = 34
     dist += speed * dt;
     o.position.set(x + ux * dist, y, z + uz * dist);
     o.scale.setScalar(0.7 + k * 0.6);
+    o.material.uniforms.uT.value = k*life;
     o.material.uniforms.uO.value = k < 0.75 ? 1 : (1 - k) / 0.25;
     if (Math.random() < 0.9) b.fx.add.emit({ x: o.position.x + rand(-w / 3, w / 3), y: rand(0.3, h * 0.8), z: o.position.z, vx: ux * speed * 0.3, vy: rand(1, 4), vz: uz * speed * 0.3, life: 0.5, size: 0.9, size1: 0.1, r: 2.5, g: 2.5, b: 2.5 });
     onStep?.(o.position.x, o.position.z, k, dist);
@@ -256,7 +261,7 @@ export function shockDome(b, x, z, R, color, life = 0.7) {
     uniforms: { uColor: { value: new THREE.Color(color) }, uO: { value: 1 } },
     vertexShader: `varying float vF; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vec3 n = normalize(normalMatrix * normal); vF = 1.0 - abs(dot(n, normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `uniform vec3 uColor; uniform float uO; varying float vF;
-      void main(){ float a = (pow(vF, 2.5) * 1.4 + 0.08) * uO; gl_FragColor = vec4(mix(uColor * 1.5, vec3(1.0), pow(vF, 6.0) * 0.6) * a, a); }`,
+      void main(){ float a = (pow(vF, 3.8) * .94 + .04) * uO; gl_FragColor = vec4(mix(uColor * 1.5, vec3(1.0), pow(vF, 6.0) * 0.6) * a, a); }`,
     ...additive(),
   }));
   m.position.set(x, 0, z);
@@ -290,8 +295,8 @@ export function dragonSpirit(b, pts, color, { life = 1.2, radius = 1.1, tail = 0
       void main(){
         float k = smoothstep(uHead - uTail, uHead, vS) * step(vS, uHead);
         if (k <= 0.001) discard;
-        float scales = 0.75 + 0.25 * step(0.5, fract(vS * 90.0));
-        float a = k * (0.45 + vF * 0.9) * scales * uO;
+        float scales = .72 + .28 * sin(210.*vS + 7.*vF - 21.*uHead);
+        float a = k * (0.32 + vF * .87) * scales * uO;
         gl_FragColor = vec4(mix(uColor * 1.7, vec3(1.0), k * k * 0.5) * a, a);
       }`,
     ...additive(),
@@ -299,49 +304,14 @@ export function dragonSpirit(b, pts, color, { life = 1.2, radius = 1.1, tail = 0
   m.frustumCulled = false;
   m.renderOrder = 12;
   const head = new THREE.Group();
-  const hm = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(2.2), ...additive() });
-  const skull = new THREE.Mesh(new THREE.ConeGeometry(radius * 1.1, radius * 3.2, 8), hm);
-  skull.rotation.x = Math.PI / 2;
-  head.add(skull);
-  const wings = [];
-  if (headKind === 'none') skull.visible = false;
-  for (const s of headKind === 'none' ? [] : [-1, 1]) {
-    if (headKind === 'bird') {
-      const wg = new THREE.BufferGeometry();
-      wg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, s * radius * 6.5, radius * 0.6, -radius * 2.2, s * radius * 1.2, 0, -radius * 4.2, 0, 0, 0, s * radius * 4, radius * 0.3, -radius * 5, s * radius * 1.2, 0, -radius * 4.2], 3));
-      const wing = new THREE.Mesh(wg, hm);
-      wing.position.set(0, 0, -radius * 1.2);
-      wing.userData.s = s;
-      wings.push(wing);
-      head.add(wing);
-      continue;
-    }
-    if (headKind === 'beast') {
-      const ear = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.45, radius * 1.1, 4), hm);
-      ear.position.set(s * radius * 0.75, radius * 0.95, -radius * 1.1);
-      ear.rotation.set(-0.3, 0, -s * 0.35);
-      head.add(ear);
-      const fang = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.14, radius * 0.9, 4), hm);
-      fang.position.set(s * radius * 0.4, -radius * 0.55, radius * 0.9);
-      fang.rotation.x = Math.PI;
-      head.add(fang);
-      continue;
-    }
-    const horn = new THREE.Mesh(new THREE.ConeGeometry(radius * 0.25, radius * 2.4, 5), hm);
-    horn.position.set(s * radius * 0.6, radius * 0.9, -radius * 0.9);
-    horn.rotation.set(-1.0, 0, s * 0.4);
-    head.add(horn);
-    const whisk = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.02, radius * 3, 4), hm);
-    whisk.position.set(s * radius * 0.9, -radius * 0.2, radius * 0.8);
-    whisk.rotation.set(1.2, 0, s * 0.9);
-    head.add(whisk);
-  }
-  if (headKind === 'beast') skull.scale.set(1.5, 1, 1.2);
-  if (headKind === 'bird') skull.scale.set(0.6, 1.1, 0.6);
+  const face = spiritFace(headKind,color,radius*(headKind==='bird'?6.1:5.6));
+  const mane = wake(color,radius*1.35,5.2);
+  head.add(mane);
+  if (face) head.add(face);
   m.add(head);
   const tmp = new THREE.Vector3(), tan = new THREE.Vector3();
   return b.fx.spawn(m, life, (k, o, dt, t) => {
-    for (const w of wings) w.rotation.z = w.userData.s * Math.sin(t * 16) * 0.55;
+    mane.rotation.z = t * 4;
     const h = Math.min(1, k / 0.7);
     u.uHead.value = h * (1 + tail * 0.2);
     u.uO.value = k < 0.8 ? 1 : (1 - k) / 0.2;
@@ -350,52 +320,18 @@ export function dragonSpirit(b, pts, color, { life = 1.2, radius = 1.1, tail = 0
     curve.getTangentAt(hh, tan);
     head.position.copy(tmp);
     head.lookAt(tmp.clone().add(tan));
-    head.visible = k < 0.85;
-    hm.opacity = u.uO.value;
+    const opacity = Math.min(1,k*12,(1-k)*4);
+    if (face) face.material.opacity = opacity;
+    flow(mane,t,opacity*.75);
     for (let i = 0; i < 3; i++) b.fx.add.emit({ x: tmp.x + rand(-1, 1), y: tmp.y + rand(-1, 1), z: tmp.z + rand(-1, 1), vx: rand(-2, 2), vy: rand(0, 2), vz: rand(-2, 2), life: 0.5, size: 1.1, size1: 0.1, r: u.uColor.value.r * 3, g: u.uColor.value.g * 3, b: u.uColor.value.b * 3 });
   });
 }
 
 // Colossal sword of light that falls from the sky and drives into the ground.
 export function skyBlade(b, x, z, color, { len = 16, fall = 0.4, stay = 1.2, onImpact = null } = {}) {
-  const g = new THREE.Group();
-  const bm = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(1.8), ...additive({ opacity: 0.9 }) });
-  const cm = new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 1, 1).multiplyScalar(2), ...additive({ opacity: 0.9 }) });
-  const blade = new THREE.Mesh(new THREE.BoxGeometry(1.6, len, 0.25), bm);
-  blade.position.y = len / 2;
-  const tip = new THREE.Mesh(new THREE.ConeGeometry(1.13, 2.4, 4), bm);
-  tip.rotation.set(Math.PI, Math.PI / 4, 0);
-  tip.scale.set(1, 1, 0.2);
-  tip.position.y = -1.2;
-  const core = new THREE.Mesh(new THREE.BoxGeometry(0.35, len, 0.3), cm);
-  core.position.y = len / 2;
-  const guard = new THREE.Mesh(new THREE.BoxGeometry(5, 0.7, 0.8), bm);
-  guard.position.y = len + 0.3;
-  const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 4, 8), bm);
-  hilt.position.y = len + 2.6;
-  const pommel = new THREE.Mesh(new THREE.SphereGeometry(0.7, 10, 8), cm);
-  pommel.position.y = len + 4.8;
-  g.add(blade, tip, core, guard, hilt, pommel);
-  g.position.set(x, 45, z);
-  g.rotation.y = rand(0, Math.PI);
-  let hit = false;
-  const total = fall + stay;
-  return b.fx.spawn(g, total, (k, o, dt, t) => {
-    if (t < fall) {
-      const f = t / fall;
-      o.position.y = 45 - (45 + 3.5) * f * f;
-      if (Math.random() < 0.8) b.fx.add.emit({ x: x + rand(-1, 1), y: o.position.y + rand(0, len), z: z + rand(-1, 1), vy: 8, life: 0.3, size: 1.6, size1: 0.1, r: 2, g: 2, b: 2 });
-    } else {
-      if (!hit) { hit = true; o.position.y = -3.5; onImpact?.(); }
-      const f = (t - fall) / stay;
-      bm.opacity = cm.opacity = 0.9 * Math.pow(1 - f, 2.5);
-      o.position.y = -3.5 - f * f * len * 0.6; // sinks into the earth
-      o.scale.set(1 - f * 0.5, 1, 1 - f * 0.5);
-    }
-  });
+  return descend(b.fx,x,z,color,'sword',len,fall,stay,onImpact);
 }
 
-// Sonic roar: an upright ring that travels and grows.
 export function roarRing(b, x, z, ux, uz, color, { speed = 26, life = 0.9, r0 = 1.5, r1 = 9, onStep = null } = {}) {
   const m = new THREE.Mesh(new THREE.TorusGeometry(1, 0.05, 6, 56), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(1.3), ...additive({ opacity: 0.85 }) }));
   m.rotation.y = Math.atan2(ux, uz);

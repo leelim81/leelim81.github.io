@@ -1,3 +1,4 @@
+import { petals, breaker, descend, flow, fountain, herd, piercingWind, relic } from './brushfx.js';
 // Signature arts 絕技: every officer's own musou move.
 //
 // supers.js holds the five moves written first (Guan Yu, Lu Bu, Zhang Fei, Zhao Yun, Cao Cao) and the rules every
@@ -14,7 +15,7 @@
 // An awakened officer (level 20, js/troops.js) casts the awakened form: everything a little wider, and one
 // more beat that only the awakened form has (the entry's `fin`).
 import * as THREE from 'three';
-import { Engine } from './engine.js';
+import { Engine, REDUCED_MOTION } from './engine.js';
 import { Audio } from './audio.js';
 import { SUPERS, launch, hitStop, strikeSpot, shockDome, crescentWave, dragonSpirit, skyBlade, roarRing, slam, burst, converge, leap, leapTo, flash, additive, clampX, clampZ } from './supers.js';
 
@@ -77,72 +78,45 @@ export function groundSeal(b, x, z, R, zh, color, { life = 1.5, spin = 0.9, y = 
 // A great weapon of light that falls point-first and drives into the earth. shape: sword (supers.js skyBlade),
 // spear, halberd, glaive, axe, mace, hammer, pillar.
 export function skyWeapon(b, x, z, color, shape = 'sword', { len = 16, fall = 0.4, stay = 1.1, onImpact = null, lean = 0 } = {}) {
-  if (shape === 'sword') return skyBlade(b, x, z, color, { len, fall, stay, onImpact });
-  const g = new THREE.Group();
-  const bm = glow(color), cm = glow(0xffffff, 2);
-  const add = (geo, m, px, py, pz = 0, rot = null, sc = null) => { const o = new THREE.Mesh(geo, m); o.position.set(px, py, pz); if (rot) o.rotation.set(...rot); if (sc) o.scale.set(...sc); g.add(o); return o; };
-  const shaft = (r = 0.28) => { add(new THREE.CylinderGeometry(r, r, len, 8), bm, 0, len / 2 + 2); add(new THREE.CylinderGeometry(r * 0.4, r * 0.4, len, 6), cm, 0, len / 2 + 2); };
-  if (shape === 'spear') {
-    shaft(0.24);
-    add(new THREE.ConeGeometry(0.9, 4.2, 4), bm, 0, 0.4, 0, [Math.PI, Math.PI / 4, 0], [1, 1, 0.3]);
-    add(new THREE.TorusGeometry(0.7, 0.16, 6, 14), cm, 0, 2.7, 0, [Math.PI / 2, 0, 0]);
-  } else if (shape === 'halberd') {
-    shaft(0.26);
-    add(new THREE.ConeGeometry(0.75, 3.6, 4), bm, 0, 0.2, 0, [Math.PI, Math.PI / 4, 0], [1, 1, 0.3]);
-    for (const s of [-1, 1]) add(new THREE.TorusGeometry(1.5, 0.22, 5, 14, Math.PI), bm, s * 1.5, 3.4, 0, [0, 0, s * Math.PI / 2]);
-  } else if (shape === 'glaive') {
-    shaft(0.26);
-    add(new THREE.BoxGeometry(2.4, 6, 0.24), bm, 0.8, 2.2, 0, [0, 0, -0.16]);
-    add(new THREE.ConeGeometry(1.2, 2.6, 4), bm, 1.15, -1.9, 0, [Math.PI, Math.PI / 4, -0.16], [1, 1, 0.2]);
-    add(new THREE.BoxGeometry(0.5, 6, 0.3), cm, 1.8, 2.2, 0, [0, 0, -0.16]);
-  } else if (shape === 'axe') {
-    shaft(0.3);
-    for (const s of [-1, 1]) add(new THREE.CylinderGeometry(3, 3, 0.3, 20, 1, false, 0, Math.PI), bm, s * 0.3, 2.6, 0, [Math.PI / 2, 0, s > 0 ? -Math.PI / 2 : Math.PI / 2]);
-    add(new THREE.ConeGeometry(0.5, 2, 6), cm, 0, 0, 0, [Math.PI, 0, 0]);
-  } else if (shape === 'mace') {
-    shaft(0.3);
-    add(new THREE.IcosahedronGeometry(2.2, 0), bm, 0, 2);
-    add(new THREE.IcosahedronGeometry(1.2, 0), cm, 0, 2);
-  } else if (shape === 'hammer') {
-    shaft(0.32);
-    add(new THREE.BoxGeometry(5.2, 3.2, 3.2), bm, 0, 1.8);
-    add(new THREE.BoxGeometry(5.6, 1, 1), cm, 0, 1.8);
-  } else { // pillar: a stone stele of light
-    add(new THREE.BoxGeometry(3, len, 3), bm, 0, len / 2);
-    add(new THREE.BoxGeometry(1, len, 1), cm, 0, len / 2);
-    add(new THREE.BoxGeometry(4.2, 1.2, 4.2), bm, 0, len + 0.6);
-  }
-  g.position.set(x, 45, z);
-  g.rotation.set(0, rand(0, Math.PI), lean);
-  let hit = false;
-  return b.fx.spawn(g, fall + stay, (k, o, dt, t) => {
-    if (t < fall) {
-      const f = t / fall;
-      o.position.y = 45 - 46.5 * f * f;
-      if (Math.random() < 0.8) emit3(b, 0xffffff, { x: x + rand(-1, 1), y: o.position.y + rand(0, len), z: z + rand(-1, 1), vy: 8, life: 0.3, size: 1.6, size1: 0.1 }, 2);
-    } else {
-      if (!hit) { hit = true; o.position.y = -1.5; onImpact?.(); }
-      const f = (t - fall) / stay;
-      bm.opacity = cm.opacity = 0.9 * Math.pow(1 - f, 2.2);
-      o.position.y = -1.5 - f * f * len * 0.5;
-    }
-  });
+  return descend(b.fx,x,z,color,shape,len,fall,stay,onImpact,lean);
 }
 
 // Spikes that burst out of the ground in a knot round (x, z): ice (bright, additive) or rock (dull, solid).
 export function spikes(b, x, z, color, { n = 7, R = 2.4, h = 5, life = 1.1, rock = false } = {}) {
-  const g = new THREE.Group();
-  const m = rock ? new THREE.MeshBasicMaterial({ color: C3(color), transparent: true }) : glow(color, 1.5);
+  // A cluster is a single mesh. Offset the fracture lines, expose light
+  // edges, and leave the shaded planes dark enough to read against the dust.
+  const verts = [], shades = [], faces = [];
+  const base = C3(color), light = C3(rock ? 0xe8b579 : 0xe6fbff);
   for (let i = 0; i < n; i++) {
-    const ang = rand(0, TAU), r = i ? rand(0.3, R) : 0, hh = h * (i ? rand(0.45, 0.9) : 1);
-    const geo = new THREE.ConeGeometry(rand(0.35, 0.7) * (rock ? 1.3 : 1), hh, rock ? 5 : 4);
-    geo.translate(0, hh / 2, 0);
-    const o = new THREE.Mesh(geo, m);
-    o.position.set(Math.cos(ang) * r, 0, Math.sin(ang) * r);
-    o.rotation.set(Math.sin(ang) * r * 0.12, rand(0, 3), -Math.cos(ang) * r * 0.12);
-    o.userData.keepMat = i > 0;
-    g.add(o);
+    const ang = rand(0,TAU), r = i ? rand(.3,R) : 0, hh = h*(i ? rand(.45,.9) : 1);
+    const radius = rand(.35,.7)*(rock ? 1.48 : 1.07), count = rock ? 6 : 5;
+    const dx = Math.cos(ang), dz = Math.sin(ang), off = verts.length/3;
+    for (let j=0;j<count;j++) {
+      const theta = j*TAU/count + ang, u = Math.cos(theta), v = Math.sin(theta);
+      for (let k=0;k<3;k++) {
+        const level = k===0 ? -.05 : k===1 ? .34+.18*u : .84+.15*v;
+        const w = radius*(k===0 ? 1.28 : k===1 ? 1 : rock ? .62 : .21);
+        const d = r+level*hh*.23;
+        verts.push(dx*d+u*w,level*hh,dz*d+v*w);
+        const c = base.clone().multiplyScalar(.35+.43*k+.3*u);
+        if (k===2) c.lerp(light,rock ? .32 : .77);
+        shades.push(...c.toArray());
+        if (k) {
+          const l=off+j*3+k, right=off+((j+1)%count)*3+k;
+          faces.push(l-1,l,right-1,l,right,right-1);
+        }
+      }
+      faces.push(off+j*3+2,off+count*3,off+((j+1)%count)*3+2);
+    }
+    verts.push(dx*(r+hh*.29),hh,dz*(r+hh*.29)); shades.push(...light.toArray());
   }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(shades,3));
+  geo.setIndex(faces);
+  const m = new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,side:THREE.DoubleSide,depthWrite:rock});
+  m.forceSinglePass = true;
+  const g = new THREE.Mesh(geo,m);
   g.position.set(x, 0, z);
   if (rock) b.fx.dust(x, z, 8, undefined, R * 0.6); else emit3(b, color, { x, y: 1, z, life: 0.25, size: R * 3, size1: R }, 2);
   return b.fx.spawn(g, life, (k, o) => {
@@ -153,12 +127,8 @@ export function spikes(b, x, z, color, { n = 7, R = 2.4, h = 5, life = 1.1, rock
 
 // A rolling wall (water, sand, flame) that travels along (ux, uz). onStep(x, z, k, dist) as crescentWave.
 export function rollWave(b, x, z, ux, uz, color, { w = 16, h = 4, speed = 26, life = 1.2, onStep = null, spray = 0xffffff } = {}) {
-  const geo = new THREE.CylinderGeometry(h, h, w, 18, 1, true, 0, Math.PI);
-  geo.rotateZ(Math.PI / 2);
-  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: C3(color).multiplyScalar(1.3), ...additive({ opacity: 0.55 }) }));
-  m.rotation.y = Math.atan2(ux, uz) + Math.PI / 2;
-  m.renderOrder = 12;
-  m.frustumCulled = false;
+  const m = breaker(color,w,h);
+  m.rotation.y = Math.atan2(ux,uz);
   let dist = 0;
   const px = -uz, pz = ux;
   return b.fx.spawn(m, life, (k, o, dt) => {
@@ -166,7 +136,7 @@ export function rollWave(b, x, z, ux, uz, color, { w = 16, h = 4, speed = 26, li
     const wx = x + ux * dist, wz = z + uz * dist;
     o.position.set(wx, 0, wz);
     o.scale.set(1, 0.6 + 0.4 * Math.sin(Math.min(1, k * 3) * Math.PI / 2), 1);
-    o.material.opacity = 0.55 * (k < 0.75 ? 1 : (1 - k) / 0.25);
+    flow(o,k*life,.78*Math.min(1,(1-k)*4));
     for (let i = 0; i < 3; i++) { const s = rand(-w / 2, w / 2); emit3(b, spray, { x: wx + px * s, y: rand(h * 0.5, h), z: wz + pz * s, vx: ux * speed * 0.4, vy: rand(2, 6), vz: uz * speed * 0.4, life: 0.5, size: 1, size1: 0.1, grav: 9 }, 2); }
     onStep?.(wx, wz, k, dist);
   });
@@ -185,57 +155,26 @@ export function arcBolt(b, x0, y0, z0, x1, y1, z1, color, width = 1.1) {
   b.fx.sparks(x1, y1, z1, 10, [0.8, 0.9, 1], 8);
 }
 
-// A lance of light from one ground point to another: a hot core in a wider sheath, gone in a moment.
+// A sharp thrust carries several tapering ribbons of wind.
 export function lightLance(b, x0, z0, x1, z1, color, { width = 1.6, life = 0.5, y = 1.5 } = {}) {
-  const L = Math.hypot(x1 - x0, z1 - z0) || 1;
-  const g = new THREE.Group();
-  const om = glow(color, 1.6), cm = glow(0xffffff, 2.2);
-  const mk = (r, m) => { const geo = new THREE.CylinderGeometry(r, r, L, 10, 1, true); geo.rotateZ(Math.PI / 2); const o = new THREE.Mesh(geo, m); g.add(o); return o; };
-  mk(width, om); mk(width * 0.35, cm);
-  g.position.set((x0 + x1) / 2, y, (z0 + z1) / 2);
-  g.rotation.y = -Math.atan2(z1 - z0, x1 - x0);
-  g.renderOrder = 12;
-  return b.fx.spawn(g, life, (k, o) => {
-    const s = k < 0.15 ? k / 0.15 : 1 - (k - 0.15) / 0.85;
-    o.scale.set(1, Math.max(0.01, s), Math.max(0.01, s));
-    om.opacity = cm.opacity = 0.9 * (1 - k * k);
-  });
+  return piercingWind(b.fx,x0,z0,x1,z1,y,color,width,life);
 }
 
-// Bars of light standing in a ring; at the end they close on the middle.
+// Winding currents gather into a closing ring.
 export function lightCage(b, x, z, R, color, { n = 12, h = 9, life = 1.0, close = 0.75 } = {}) {
-  const g = new THREE.Group();
-  const m = glow(color, 1.6);
-  const bars = [];
-  for (let i = 0; i < n; i++) {
-    const geo = new THREE.CylinderGeometry(0.14, 0.14, h, 5);
-    geo.translate(0, h / 2, 0);
-    const o = new THREE.Mesh(geo, m);
-    o.userData.keepMat = i > 0;
-    o.userData.a = (i / n) * TAU;
-    bars.push(o);
-    g.add(o);
-  }
-  g.position.set(x, 0, z);
-  return b.fx.spawn(g, life, (k, o, dt) => {
-    const r = k < close ? R : R * Math.max(0, 1 - (k - close) / (1 - close));
-    o.rotation.y += dt * 1.6;
-    for (const bar of bars) { bar.position.set(Math.cos(bar.userData.a) * r, 0, Math.sin(bar.userData.a) * r); bar.scale.y = Math.min(1, k * 8); }
-    m.opacity = 0.9 * (k > 0.9 ? (1 - k) / 0.1 : 1);
-  });
+  return fountain(b.fx,x,z,h,R,color,life,close,n);
 }
 
 // Blades of light that wheel round a moving point (pos() gives [x, z]) and spread as they go.
 export function orbitBlades(b, pos, color, { n = 6, R0 = 2.2, R1 = 4.5, life = 1.0, y = 1.6, len = 3.2, spin = 9 } = {}) {
   const g = new THREE.Group();
-  const m = glow(color, 1.7), cm = glow(0xffffff, 2);
-  const blades = [];
+  const blades = [], blade = relic('sword',len,color);
   for (let i = 0; i < n; i++) {
-    const o = new THREE.Group();
-    const bl = new THREE.Mesh(new THREE.BoxGeometry(0.5, len, 0.08), m), co = new THREE.Mesh(new THREE.BoxGeometry(0.14, len, 0.1), cm);
-    bl.userData.keepMat = co.userData.keepMat = i > 0;
-    o.add(bl, co);
+    const o = i ? blade.clone() : blade;
+    o.userData.keepMat = o.userData.keepGeo = i > 0;
     o.rotation.z = Math.PI / 2;
+    o.rotation.x = .48;
+    o.position.x = len*.5;
     const h = new THREE.Group();
     h.add(o);
     blades.push(h);
@@ -247,7 +186,7 @@ export function orbitBlades(b, pos, color, { n = 6, R0 = 2.2, R1 = 4.5, life = 1
     o.position.set(x, y, z);
     const r = R0 + (R1 - R0) * k;
     blades.forEach((h, i) => { const a = t * spin + (i / n) * TAU; h.position.set(Math.cos(a) * r, Math.sin(t * 5 + i) * 0.3, Math.sin(a) * r); h.rotation.y = -a; });
-    m.opacity = cm.opacity = 0.9 * (k > 0.85 ? (1 - k) / 0.15 : Math.min(1, k * 8));
+    blade.material.opacity = 0.98 * (k > 0.85 ? (1 - k) / 0.15 : Math.min(1, k * 8));
   });
 }
 
@@ -258,19 +197,38 @@ export function warBanner(b, x, z, color, zh, { h = 11, life = 2.4 } = {}) {
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.14, h, 6), pm);
   pole.position.y = h / 2;
   const tex = sealTex(zh);
-  const fm = new THREE.MeshBasicMaterial({ color: C3(color), transparent: true, side: THREE.DoubleSide });
-  const flag = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 5), fm);
-  flag.position.set(1.9, h - 2.8, 0);
-  g.add(pole, flag);
-  if (tex) {
-    const zm = new THREE.MeshBasicMaterial({ map: tex, color: 0xffffff, transparent: true, side: THREE.DoubleSide, depthWrite: false });
-    const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), zm);
-    sign.position.set(1.9, h - 2.8, 0.03);
-    const back = sign.clone();
-    back.position.z = -0.03;
-    back.rotation.y = Math.PI;
-    back.userData.keepMat = back.userData.keepGeo = true;
-    g.add(sign, back);
+  // The ink is on the cloth so the character follows the folds and gusts.
+  const fabric = new THREE.PlaneGeometry(3.6,5,12,10);
+  const uv = fabric.attributes.uv;
+  const cut = fabric.attributes.position, colors = [];
+  const dye = C3(color).multiplyScalar(.39), gold = C3(0xf5cb74);
+  for (let i=0;i<cut.count;i++) {
+    const u=uv.getX(i), v=uv.getY(i);
+    const border = u===0||u===1||v===0||v===1;
+    colors.push(...(border ? gold : dye).toArray());
+    cut.setX(i,u*3.6-(u===1 && i%2 ? .24 : 0));
+    cut.setY(i,v*5-2.5-(v===0 && i%2 ? .45 : 0));
+  }
+  fabric.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  const flag = new THREE.Mesh(fabric,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,side:THREE.DoubleSide}));
+  flag.material.forceSinglePass = true;
+  flag.position.set(.1,h-2.8,0);
+  g.add(pole,flag);
+  const crest = tex && new THREE.Mesh(new THREE.PlaneGeometry(3.15,3.15,12,8),
+    new THREE.MeshBasicMaterial({map:tex,color:0xffe3a1,transparent:true,side:THREE.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}));
+  if (crest) {
+    crest.material.forceSinglePass = true;
+    crest.position.set(1.84,h-2.8,0);
+    crest.renderOrder=1;
+    g.add(crest);
+  }
+  function ripple(mesh,t) {
+    const p = mesh.geometry.attributes.position;
+    for (let i=0;i<p.count;i++) {
+      const u = p.getX(i)+mesh.position.x, v = p.getY(i);
+      p.setZ(i,.12*u*Math.sin(u*1.85+v*.37-t*6)+.05*u*Math.sin(u*3-t*8)+.06*u);
+    }
+    p.needsUpdate=true;
   }
   g.position.set(x, 40, z);
   g.rotation.y = rand(-0.5, 0.5);
@@ -278,7 +236,8 @@ export function warBanner(b, x, z, color, zh, { h = 11, life = 2.4 } = {}) {
   return b.fx.spawn(g, life, (k, o, dt, t) => {
     if (t < 0.3) o.position.y = 40 * (1 - (t / 0.3) ** 2);
     else if (!down) { down = true; o.position.y = 0; b.fx.dust(x, z, 8, undefined, 1.8); b.fx.ring(x, z, 1, 9, color, 0.6); Audio.sfx('woodblock', b.ear?.(x, z, 0.8)); }
-    flag.rotation.y = Math.sin(t * 6) * 0.18;
+    ripple(flag,t);
+    if (crest) ripple(crest,t);
     const op = k > 0.8 ? (1 - k) / 0.2 : 1;
     g.traverse((c) => { if (c.material) c.material.opacity = op; });
   });
@@ -596,6 +555,7 @@ function kit(c, o = {}) {
   K.stampede = (t, { L = 0, lanes = 3, w = 1, cc = col, r = 3 } = {}) => K.at(t, () => {
     Audio.sfx('gallop'); Audio.sfx('quake', { vol: 0.7 });
     const len = L || Math.min(40, K.d + 9), n = Math.ceil(len / 1.7), sx = G.x, sz = G.z;
+    herd(b.fx,sx,sz,ux,uz,len,lanes,cc);
     for (let i = 0; i < n; i++) ev(i * 0.065, () => {
       const fx = sx + ux * (3 + i * 1.7), fz = sz + uz * (3 + i * 1.7);
       for (let k = -lanes; k <= lanes; k++) {
@@ -715,6 +675,10 @@ const art = (o, fn) => ({
   aim: o.aim, self: !!o.self, zh1: o.zh, color: o.col,
   run(c) {
     const K = kit(c, o);
+    if (!REDUCED_MOTION() && ['xiaoqiao','daqiao','diaochan','caiwenji','zhenji'].includes(c.a.gen.id)) {
+      petals(c.b.fx,K.G.x,K.G.z,K.col);
+      K.at(.54,()=>petals(c.b.fx,K.tx,K.tz,K.col2,.84));
+    }
     let T = fn(K) || 2.2;
     if (c.awake) {
       // the awakened beat has a budget of its own (a second kit: a fresh once map, one blow a man)
@@ -1947,6 +1911,75 @@ Object.assign(ARTS, {
 });
 
 // ---------- an officer with no move of his own ----------
+// Tong Pass and Fan Castle. Keep the two original contact timings, reach and
+// three-hit budget. Additional spirits, banners and wakes carry no damage.
+Object.assign(ARTS, {
+  chengyi: art({ col:0x63f6cb, zh:'關', aim:MID, hits:3 }, K => {
+    K.face(); K.camG(0,2.2,1.05);
+    K.lance(0,{L:18});
+    K.spirit(.04,'line',{head:'horse',life:1.04,opt:{h:1.4},sfx:'gallop'});
+    K.hop(.7,{to:[K.tx,K.tz],R:7});
+    K.seal(.84,{R:6.6,life:.95});
+    return 2.2;
+  }),
+  liangxing: art({ col:0x92dfff, zh:'沙', aim:MID, hits:3 }, K => {
+    K.face(); K.camG(0,2.2,1.05);
+    K.disc(0,{kind:'crescent',R:4,cc:0x8ea8dc});
+    K.line(0,'rock',{cc:0x94714a});
+    rollWave(K.b,K.G.x,K.G.z,K.ux,K.uz,K.col,{w:9,h:2.2,life:.9,speed:30});
+    K.crescents(.7,2,{spread:.6,width:8});
+    return 2.2;
+  }),
+  yanxing: art({ col:0xe8ff88, zh:'折', aim:MID, hits:3 }, K => {
+    K.face(); K.camG(0,2.2,1.05);
+    K.hop(0,{to:[K.tx,K.tz],R:7});
+    // Two fragments of the broken lance cross over the point of impact.
+    for (const s of [-1,1]) K.at(.08,()=>skyWeapon(K.b,K.tx+s,K.tz,K.col,'spear',{len:10,lean:s*.62,fall:.34,stay:.65}));
+    K.stampede(.7,{lanes:2});
+    return 2.2;
+  }),
+  yangqiu: art({ col:0xffb85b, zh:'騎', aim:FAR, hits:3 }, K => {
+    K.face(); K.cam(0,[K.tx,K.tz],2.2,1.05);
+    K.volley(0,22);
+    K.spirit(.1,'dive',{head:'bird',life:1.2,radius:.92});
+    K.cage(.7);
+    return 2.2;
+  }),
+  niujin: art({ col:0x729bff, zh:'突', aim:MID, hits:3 }, K => {
+    K.face(); K.camG(0,2.2,1.05);
+    herd(K.b.fx,K.G.x,K.G.z,K.ux,K.uz,Math.min(40,K.d+9),3,K.col);
+    Audio.sfx('gallop');
+    K.dash(0,0,{dur:.4});
+    K.crescents(.7,2,{spread:.6,width:8});
+    K.banner(.82,{zh:'牛'});
+    return 2.2;
+  }),
+  lvchang: art({ col:0x69d8ff, zh:'襄', aim:NEAR, hits:3 }, K => {
+    K.face(); K.camG(0,2.2,1.05);
+    K.spin(0,3,{r:6.4,gap:.2});
+    for (const s of [-1,1]) K.banner(.1,{x:K.G.x+s*K.px*5,z:K.G.z+s*K.pz*5,zh:'魏'});
+    K.hop(.7,{vy:11,down:.32,R:7});
+    K.at(.98,()=>lightCage(K.b,K.G.x,K.G.z,7,K.col,{h:6,n:8,life:.96}));
+    return 2.2;
+  }),
+  mifang: art({ col:0xffd078, zh:'倉', aim:[0,7], self:true, hits:3 }, K => {
+    K.face(); K.camG(0,2.2,1.05);
+    K.bless(0);
+    K.seal(0,{x:K.G.x,z:K.G.z,R:7.4});
+    K.roar(.3,1);
+    K.spirit(.55,'rise',{head:'bird',sfx:'wind',radius:.82,opt:{r:5}});
+    K.orbit(1,5,{dur:.8});
+    return 2.2;
+  }),
+  fushiren: art({ col:0x74e7a4, zh:'門', aim:MID, hits:3 }, K => {
+    K.face(); K.camG(0,2.2,1.05);
+    K.crescents(0,2,{spread:.6,width:8});
+    for (const s of [-1,1]) K.at(.25,()=>skyWeapon(K.b,K.tx+K.px*4*s,K.tz+K.pz*4*s,K.col,'halberd',{len:12,lean:.19*s}));
+    K.line(.7,'rock',{cc:0x786455});
+    return 2.2;
+  })
+});
+
 // A chapter may add an officer this file has not met. He still gets a move nobody else has: two beats and a
 // colour drawn from his id, fitted to the kind of his special.
 const hash = (s) => [...s].reduce((h, ch) => (h * 33 + ch.charCodeAt(0)) >>> 0, 5381);

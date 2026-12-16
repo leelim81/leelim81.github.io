@@ -29,12 +29,12 @@ function shellMaterial(u, freq, speed, twist) {
       void main() {
         float x = vUv.x * ${freq.toFixed(1)} + vUv.y * ${twist.toFixed(2)};
         float n = fbm(vec2(x, vUv.y * 2.2 - uTime * ${speed.toFixed(2)}));
-        float tongues = smoothstep(0.28, 0.85, n + (1.0 - vUv.y) * 0.6 - vUv.y * 0.2);
+        float tongues = smoothstep(.32,.85,n+.12-vUv.y*.48);
         float fadeY = smoothstep(0.0, 0.12, vUv.y) * pow(1.0 - vUv.y, 1.4);
         float edge = 1.0 - smoothstep(0.8, 1.0, vFres) * 0.75; // hide the cylinder's silhouette walls
-        float a = tongues * fadeY * (0.5 + vFres * 0.4) * edge * uI * 1.25;
+        float a = tongues * fadeY * (.24 + vFres * .42) * edge * min(1.4,uI);
         vec3 c = mix(uColor, vec3(1.0, 1.0, 0.92), tongues * tongues * 0.22);
-        gl_FragColor = vec4(c * a, a);
+        gl_FragColor = vec4(c, a);
       }`,
   });
 }
@@ -93,7 +93,7 @@ export class HeroAura {
           float ring1 = smoothstep(0.03, 0.0, abs(r - 0.78)) * (0.6 + 0.4 * step(0.5, fract(a * 6.0 / 6.2832 * 4.0 + uTime * 0.25)));
           float ring2 = smoothstep(0.02, 0.0, abs(r - 0.62)) * step(0.35, fract(a * 12.0 / 6.2832 - uTime * 0.4));
           float spokes = smoothstep(0.04, 0.0, abs(fract(a * 8.0 / 6.2832 + uTime * 0.1) - 0.5) * r) * smoothstep(0.62, 0.66, r) * smoothstep(0.8, 0.76, r);
-          float v = (glow + ring1 + ring2 * 0.8 + spokes * 0.6) * uI;
+          float v = (glow*.55 + ring1 + ring2 * 0.8 + spokes * 0.6) * min(1.1,uI);
           gl_FragColor = vec4(uColor * v, v);
         }`,
     }));
@@ -262,6 +262,29 @@ function talismanTexture(font) {
   return TALISMAN_TEX;
 }
 
+// Curved lamellar shields with brass rims, a raised boss and a pointed foot.
+function ironShield() {
+  const pos = [], idx = [], colors = [];
+  const row = [[1.21,.39],[1.02,.71],[.86,.75],[-.48,.69],[-.94,.48],[-1.19,.03]];
+  for (const [j,[y,w]] of row.entries()) {
+    const edge = j===0 || j===row.length-1;
+    for (let i=0;i<=10;i++) {
+      const u = (i-5)/5;
+      const boss = Math.exp(-8*(u*u+y*y));
+      pos.push(w*u,y+.08*(1-u*u),.18*(1-u*u)+.22*boss);
+      const c = edge || i===0 || i===10 || i===5 ? 0xffcd73 : i%2 ? 0x42546d : 0x2f3a50;
+      colors.push(...new THREE.Color(c).toArray());
+      if (i&&j) {const n=j*11+i; idx.push(n-12,n-1,n,n-12,n,n-11);}
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 export class ClassKit {
   constructor(cls, color, font = 'serif') {
     this.cls = cls;
@@ -288,15 +311,13 @@ export class ClassKit {
       }
       this.spin = 0;
     } else if (cls === 'armor') {
-      const geo = new THREE.BoxGeometry(1.5, 2.2, 0.16);
-      this.wMat = new THREE.MeshStandardMaterial({ color: 0x8a96a3, metalness: 0.75, roughness: 0.35, emissive: this.col.clone(), emissiveIntensity: 0.35, transparent: true, opacity: 0 });
-      this.plates = [];
-      for (let i = 0; i < 24; i++) {
-        const m = new THREE.Mesh(geo, this.wMat);
-        m.frustumCulled = false;
-        this.group.add(m);
-        this.plates.push(m);
-      }
+      const geo = ironShield();
+      this.wMat = new THREE.MeshStandardMaterial({ vertexColors:true, side:THREE.DoubleSide, metalness:.56, roughness:.4, emissive:this.col.clone(), emissiveIntensity:.11, transparent: true, opacity: 0 });
+      this.wMat.forceSinglePass = true;
+      this.shields = new THREE.InstancedMesh(geo,this.wMat,24);
+      this.shields.frustumCulled = false;
+      this.group.add(this.shields);
+      this.plate = new THREE.Object3D();
       this.wall = 0;
     }
   }
@@ -325,19 +346,24 @@ export class ClassKit {
     } else if (this.cls === 'armor') {
       this.wall += ((wallOn ? 1 : 0) - this.wall) * Math.min(1, dt * 5);
       this.wMat.opacity = this.wall * 0.92;
-      const n = this.plates.length;
+      const n = this.shields.count;
+      this.shields.visible = this.wall > .02;
+      if (!this.shields.visible) return;
       for (let i = 0; i < n; i++) {
-        const m = this.plates[i], a = i * Math.PI * 2 / n + t * 0.05;
-        m.visible = this.wall > 0.02;
+        const m = this.plate, a = i * Math.PI * 2 / n + t * 0.05;
         m.position.set(x + Math.cos(a) * r, (this.wall - 1) * 2.4 + 1.1, z + Math.sin(a) * r);
-        m.rotation.set(0, Math.PI / 2 - a, 0);
+        m.rotation.set(.12, Math.PI / 2 - a, 0,'YXZ');
+        m.updateMatrix();
+        this.shields.setMatrixAt(i,m.matrix);
       }
+      this.shields.instanceMatrix.needsUpdate = true;
     }
   }
 
   dispose() {
     this.group.parent?.remove(this.group);
     for (const c of this.group.children) c.geometry?.dispose();
+    this.shields?.dispose();
     this.sigilMat?.dispose(); this.tMat?.dispose(); this.wMat?.dispose();
   }
 }

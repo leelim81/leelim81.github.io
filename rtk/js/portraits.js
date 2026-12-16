@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { paintings, loadPainting } from './paintings.js';
 import { buildGeneral, animateGeneral, genAwake } from './models.js';
 import { FACTIONS } from './data.js';
 import { BRUSH } from './textures.js';
@@ -25,8 +26,8 @@ const plates = [
     'dengji xuhuang caoxing haomeng chenglian wudun sunguan jiling manchong liuye jushou guotu fengji xuyou zhanghe gaolan gaogan yuanshang hanmeng jiangqi chunyuqiong yuantan shenpei tianfeng caochun xiahouen lumeng zhangmiao messenger farmer'],
 ];
 const likeness = new Map();
-export function loadPortraits() {
-  return Promise.all(plates.map(async ([cols, xx, yy, list], i) => {
+export async function loadPortraits() {
+  const cards = plates.map(async ([cols, xx, yy, list], i) => {
     const img = new Image();
     img.src = new URL('../assets/art/officers-' + (i+1) + '.webp', import.meta.url).href;
     try { await img.decode(); } catch { return; }
@@ -34,15 +35,40 @@ export function loadPortraits() {
       const x = k%cols, y = Math.floor(k/cols);
       likeness.set(id,[img,xx[x]+3,yy[y]+3,xx[x+1]-xx[x]-6,yy[y+1]-yy[y]-6]);
     });
-  }));
+  });
+  const cast = [...new Set([...paintings.values()].map(p => p.no))];
+  const layers = await Promise.all(cast.map(no => loadPainting('cast-' + no)));
+  await Promise.all(cards);
+  // Apply replacements after the original sheets, regardless of load order.
+  for (const [id, part] of paintings) {
+    const img = layers[cast.indexOf(part.no)];
+    if (img) likeness.set(id, [img, ...part.rect]);
+  }
 }
 
-function paintedPortrait(cell, awake, gen) {
+function paintedPortrait(cell, awake, gen, fac) {
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const g = c.getContext('2d');
   g.imageSmoothingQuality = 'high';
-  g.drawImage(...cell,0,0,W,H);
+  if (paintings.has(gen.id) && cell[0].src.includes('/dialogue/')) {
+    const seed = [...gen.id].reduce((v,ch) => (v*31 + ch.charCodeAt(0)) >>> 0, 29);
+    inkBackground(g, fac, seed);
+    const rnd = mulberry32(seed);
+    // Backlit gold flecks are stable between card sizes and levels.
+    for (let i = 0; i < 105; i++) {
+      const x = rnd()*W, y = rnd()*H, l = 1 + rnd()**4 * 24;
+      g.strokeStyle = rgba('#ffce7d', .18 + rnd()*.6);
+      g.lineWidth = .5 + rnd()*1.9;
+      g.beginPath(); g.moveTo(x,y); g.lineTo(x+l*.7, y-l); g.stroke();
+    }
+    // Full bleed, keeping a little more room in front of the eyes.
+    const width = H * cell[3] / cell[4];
+    g.drawImage(...cell, (W-width)*.61, 0, width, H);
+  } else g.drawImage(...cell,0,0,W,H);
+  const shade = g.createRadialGradient(W*.54,H*.38,H*.2,W*.54,H*.4,H*.72);
+  shade.addColorStop(0,'transparent'); shade.addColorStop(1,'#08050991');
+  g.fillStyle = shade; g.fillRect(0,0,W,H);
   if (awake) {
     const halo = g.createRadialGradient(W*.5,H*.4,W*.28,W*.5,H*.4,H*.66);
     halo.addColorStop(0,'transparent');
@@ -146,7 +172,7 @@ export function portrait(gen, facOverride, awakeOverride) {
   const k = (cell ? 'ink:' : 'rig:') + id + '|' + fac.id + (awake ? '|awake' : '');
   if (cache.has(k)) return cache.get(k);
   if (cell) {
-    const img = paintedPortrait(cell, awake, gen);
+    const img = paintedPortrait(cell, awake, gen, fac);
     cache.set(k,img);
     return img;
   }
