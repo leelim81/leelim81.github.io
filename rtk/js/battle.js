@@ -1,3 +1,5 @@
+import { choreography } from './performance.js';
+import { flourish, petals, piercingWind } from './brushfx.js';
 import * as THREE from 'three';
 import { Engine, REDUCED_MOTION } from './engine.js';
 import { ArmyMesh, buildGeneral, animateGeneral, makeFlag, flagMaterial, WIND, buildCastle, treeGeos, mat, merge, cone, bakeModel } from './models.js';
@@ -220,6 +222,8 @@ export function artMotion(gen, weapon) {
   const pair = (a, b) => [techClip(weapon, a), techClip(weapon, b)];
   const cast = 'Ranged_Magic_Spellcasting', send = 'Ranged_Magic_Shoot', raise = 'Ranged_Magic_Raise';
   if (weapon === 'bow') return ['Ranged_Bow_Release', 'Ranged_Bow_Release'];
+  const personal = choreography(gen.id, weapon, techClip);
+  if (personal) return personal;
   if (gen.id === 'lubu') return pair('spin', 'chop');
   if (gen.id === 'guanyu') return pair('sweep', 'chop');
   if (gen.id === 'zhangfei') return pair('chop', 'spin');
@@ -3724,6 +3728,7 @@ export class BattleScene {
     G.artClip = opening;
     const hue = artOf(a.gen)?.color ?? a.fac.color;
     if (!REDUCED_MOTION()) {
+      flourish(this.fx,G,a.gen,hue,signatureOf(a.gen).arche);
       this.fx.aura(() => ({ x: G.x, z: G.z, y: (G.y || 0) + (G.gm.mounted ? 2.6 : 1.5) }), hue, 1.05);
     }
     if (side === 0) this.signal?.('musou');
@@ -3854,20 +3859,35 @@ export class BattleScene {
         const R = SPELL_R * (0.92 + gs.int / 600);
         a.spCap = Math.round((a.spCap ?? specialKills(gs)) * SPELL_KILLS[e.cls === 'armor' ? 1 : 0]);
         const tD = (60 + gs.int * 0.6) * (a.gen.special?.power || 1), gD = (42 + gs.int * 0.55) * (a.gen.special?.power || 1);
+        // Let the spell take its colour and movement from this officer. A
+        // second full-strength thunderstorm hid the individual choreography.
+        const kind = a.gen.special?.kind;
+        col.set(artOf(a.gen)?.color ?? C.color);
         this.focusCam(() => [x, z], 2.6, 1.15);
-        for (let i = 0; i < 4; i++) ev(i * 0.2, () => { this.fx.ring(x, z, R * (1.15 - i * 0.05), R * 0.15, col, 0.55, 0.25, 3); if (i === 0) Audio.sfx('wind', this.ear(x, z, 0.8)); });
-        ev(0.3, () => this.fx.pillar(x, z, 26, R * 0.35, col, 0.9));
+        for (let i = 0; i < 2; i++) ev(i * 0.36, () => { this.fx.ring(x, z, R * (1.15 - i * 0.05), R * 0.15, col, 0.65, 0.25, 1.4); if (i === 0) Audio.sfx('wind', this.ear(x, z, 0.8)); });
+        ev(.3, () => {
+          if (kind === 'tornado') return;
+          if (kind === 'fire') this.fx.fireBurst(x,z,1.4);
+          else this.fx.pillar(x,z,kind==='lightning'?17:8,R*.22,col,.82);
+        });
         ev(0.95, () => {
-          shockDome(this, x, z, R, col.clone().lerp(new THREE.Color(1, 1, 1), 0.3), 0.9);
-          this.fx.ring(x, z, 1, R + 3, col, 0.8, 0.25, 4);
-          for (let k = 0; k < 5; k++) { const ang = rand(0, Math.PI * 2), rr = rand(0, R * 0.7); this.fx.lightning(x + Math.cos(ang) * rr, z + Math.sin(ang) * rr, 24, col); }
+          if (kind !== 'tornado') shockDome(this,x,z,R*.83,col,.68);
+          this.fx.ring(x, z, 1, R + 3, col, 0.8, 0.25, 2);
+          for (let k = 0; k < 5; k++) {
+            const ang = k*Math.PI*.4, dx = Math.cos(ang), dz = Math.sin(ang);
+            const px = x + dx*R*.57, pz = z + dz*R*.57;
+            if (kind === 'lightning') this.fx.lightning(px,pz,24,col);
+            else if (kind === 'fire') this.fx.fireBurst(px,pz,.8);
+            else if (kind === 'tornado') this.fx.slash(px,1.5+k*.45,pz,ang,3.6,col,2.6,.49,.55);
+            else this.fx.burst(px,.8,pz,dx,dz,9,[col.r,col.g,col.b],9,.46);
+          }
           this.fx.dust(x, z, 22, undefined, R * 0.35);
           this.field.churn(x, z, R * 0.6);
           this.damageArea(a, x, z, R, tD, gD, 1.3, x, z, new Map(), 1, 0);
           Engine.addShake(1.1);
           Engine.punch(0.09);
           hitStop(this, 0.1);
-          Audio.sfx('thunder', { vol: 1 });
+          Audio.sfx(kind === 'lightning' ? 'thunder' : kind === 'fire' ? 'fire' : 'wind', { vol: .82 });
           Audio.sfx('boom', { vol: 1 });
         });
         return 2.6;
@@ -4636,7 +4656,7 @@ export class BattleScene {
     b.classList.toggle('ready', ready);
     const zh = b.querySelector('.zh');
     zh.textContent = sg.zh;
-    zh.className = 'zh n' + Math.min(4, [...sg.zh].length);
+    zh.className = 'zh n' + Math.min(5, [...sg.zh].length);
     b.querySelector('b').textContent = ready ? sg.en : 'Signature';
     b.querySelector('small').textContent = ready ? 'beats Strike, Break' : `Spirit ${Math.min(SPIRIT_MAX, A.spirit || 0)} of ${SPIRIT_MAX}`;
     b.title = `${sg.en}: ${sg.line}`;
@@ -5365,6 +5385,7 @@ export class BattleScene {
   // The charge-up before a signature move: light gathers on the officer in the move's colour.
   sigAura(army, sg) {
     const G = army.G, col = sg.col || army.fac.color2 || '#ffd77a';
+    if (!REDUCED_MOTION()) flourish(this.fx,G,army.gen,col,sg.arche);
     // on the real clock, so it plays out during the freeze, follows the officer and is gone before the charge
     this.fx.aura(() => ({ x: G.x, z: G.z, y: (G.gm.mounted ? 2.5 : 1.3) + (G.y || 0) }), col, 1.05);
     const D = this.duel;
@@ -5392,7 +5413,8 @@ export class BattleScene {
       if (win.G.dead) return;
       this.sigCard(win, sg);
       this.sigAura(win, sg);
-      this.duelAct(win.G, this.duelClip(win.G.gm, 'spin'), 0.9);
+      const [opening] = artMotion(win.gen,win.G.gm.weaponKind);
+      this.duelAct(win.G, opening, .9);
       Audio.sfx('signature', { officer: win.gen.id, arche: sg.arche, pan: S[w] * .28 });
       Engine.timeScale = 0.05;
       slow([[1.15, 1]]);
@@ -5408,6 +5430,15 @@ export class BattleScene {
     // the opening, by kind; `ta` is when the first of the move's blows lands
     let ta = M ? 0.95 : 0.62, approach = M ? 'acc' : 'in', t0 = 0.12;
     const ghost = (t) => at(t, () => { const G = win.G; for (let k = 0; k < 4; k++) this.fx.glowTrail(G.x + rand(-0.4, 0.4), chest(G) + rand(-1, 0.8), G.z + rand(-0.4, 0.4), crgb, 1.2); });
+    if (!REDUCED_MOTION()) at(.1, () => {
+      const G = win.G, F = lose.G;
+      if (['xiaoqiao','daqiao','diaochan','caiwenji','zhenji'].includes(win.gen.id)) petals(this.fx,G.x,G.z,sg.col,.62);
+      else if (sg.arche === 'flurry' || sg.arche === 'charge') piercingWind(this.fx,G.x,G.z,F.x,F.z,chest(G),sg.col,.53,.46);
+      else if (sg.arche === 'roar' || ['guanyu','machao','sunjian'].includes(win.gen.id)) {
+        const y = chest(G), head = win.gen.id === 'guanyu' ? 'dragon' : win.gen.id === 'mifang' ? 'bird' : 'beast';
+        dragonSpirit(this,[[G.x,y,G.z],[(G.x+F.x)/2,y+1.35,G.z+.4],[F.x,y,F.z]],sg.col,{head,radius:.46,life:.72});
+      }
+    });
     switch (sg.arche) {
       case 'crescent':
         // a moon blade leaves the weapon and flies ahead of the officer; it strikes first

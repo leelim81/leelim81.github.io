@@ -8,6 +8,8 @@ import { Engine, REDUCED_MOTION } from './engine.js';
 import { el, esc } from './util.js';
 import { rigBust, duskBust } from './portraits.js';
 
+import { paintings, loadPainting as load } from './paintings.js';
+
 const cast = new Map();
 function sheet(no, xs, ys, ids) {
   const width = xs.length - 1;
@@ -49,18 +51,7 @@ sheet(6,[0,625,1254],[0,618,1245],`
   gaoshun huaxiong_taunt
   caocao_wry* sunjian_loss`);
 
-const sheets = new Map();
-function load(file) {
-  if (!sheets.has(file)) {
-    const img = new Image();
-    img.src = new URL('../assets/art/dialogue/' + file + '.webp', import.meta.url).href;
-    sheets.set(file, img.decode().then(() => img).catch(() => {
-      sheets.delete(file); // transient failure, try again at the next appearance
-      return null;
-    }));
-  }
-  return sheets.get(file);
-}
+for (const [id, part] of paintings) cast.set(id, part);
 
 export function warmDialogue() {
   load('scenes');
@@ -115,6 +106,7 @@ function showBust(actor, key, left, gen = null, dusk = false) {
       if (!img) {
         const base = cast.get(key.split('_')[0]);
         if (base && base !== cell) draw(base);
+        else showRig(actor, gen, left, dusk);
         return;
       }
       const canvas = document.createElement('canvas');
@@ -128,6 +120,15 @@ function showBust(actor, key, left, gen = null, dusk = false) {
         ctx.scale(-1,1);
       }
       ctx.drawImage(img,x,y,w,h,0,0,w,h);
+      // Soften the crop where tall crests and wide shoulders meet the stage.
+      ctx.globalCompositeOperation = 'destination-in';
+      for (const [dx,dy,edge] of [[w,0,.055],[0,h,.029]]) {
+        const fade = ctx.createLinearGradient(0,0,dx,dy);
+        fade.addColorStop(0,'transparent'); fade.addColorStop(edge,'black');
+        fade.addColorStop(.93,'black'); fade.addColorStop(1,'transparent');
+        ctx.fillStyle = fade;
+        ctx.fillRect(0,0,w,h);
+      }
       actor.appendChild(canvas);
     });
   }

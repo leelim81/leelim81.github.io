@@ -1,3 +1,4 @@
+import { officerTechnique } from './performance.js';
 // Duel rules that do not need the scene: the three moves and the signature move, how an exchange comes out,
 // combo strings, fighting spirit (氣), every officer's signature move, and the pools of swings and
 // choreographies an exchange is drawn from so that two exchanges in a row rarely look alike.
@@ -57,8 +58,8 @@ export function splitHits(total, n) {
 }
 
 // ---------- signature moves ----------
-// Every officer has one. The famous ones are their own, named for their legend; the rest use their weapon's
-// technique (TECHNIQUE). Fields:
+// Named techniques retain their weapon's hit count and multiplier unless a
+// historical feat below explicitly defines them. Fields:
 //   zh, en      the move's name on the card (en is short enough for a button)
 //   line        the caption on the card: the deed or the saying the move is named for
 //   arche       how it plays out: crescent (a moon blade flies first), heaven (a sword of light falls from the
@@ -144,6 +145,7 @@ export function signatureOf(gen) {
   if (own) return { id: gen.id, own: true, ...own };
   const k = gen?.look?.weapon || 'sword';
   const t = TECHNIQUE[k] || TECHNIQUE.sword;
+  if (gen?.special?.name && gen.special.zh) return officerTechnique(gen,t,SIG_COL);
   return { id: 'tech_' + k, own: false, col: SIG_COL[t.arche], ...t };
 }
 
