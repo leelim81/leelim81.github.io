@@ -332,16 +332,18 @@ export class EventSystem {
         break;
       }
       case 'item': {
+        // whoever carries it puts it down (and is no stronger than he is without it: his health keeps to its new limit)
+        const strip = (item) => { for (const [id, st] of Object.entries(s.gens)) if (st.items?.includes(item)) { st.items = st.items.filter((x) => x !== item); st.bonus = gearBonus(st); if (GEN[id]) st.hp = Math.min(st.hp, genStats(GEN[id], st).maxhp); } };
         if (a.remove) { // a treasure is lost for good (Shadow Runner is shot at the Yu river)
           (s.lost ||= {})[a.item] = true;
           s.treasury = s.treasury.filter((x) => x !== a.item);
-          for (const st of Object.values(s.gens)) if (st.items?.includes(a.item)) { st.items = st.items.filter((x) => x !== a.item); st.bonus = gearBonus(st); }
+          strip(a.item);
           game.emit('roster');
           break;
         }
         if (a.take) { // a treasure changes hands: it leaves whoever holds it (Red Hare is led out of Xiapi by night)
           s.treasury = s.treasury.filter((x) => x !== a.item);
-          for (const st of Object.values(s.gens)) if (st.items?.includes(a.item)) { st.items = st.items.filter((x) => x !== a.item); st.bonus = gearBonus(st); }
+          strip(a.item);
         }
         const owned = new Set([...s.treasury, ...Object.values(s.gens).flatMap((g) => g.items || [])]);
         if (owned.has(a.item)) break;
@@ -350,13 +352,26 @@ export class EventSystem {
         if (a.take) game.emit('roster');
         break;
       }
-      case 'march':
-        game.march(a.officer, a.dest);
+      case 'march': { // { officer, dest, must? }: the story sends an officer down the road
+        const st = s.gens[a.officer], o = s.cities[a.dest]?.owner;
+        // against an enemy town, an officer of the computer side with no army left (under 5 men, the least that
+        // counts as one in a battle) is not sent: "every rider he has" is those who still have riders
+        // (the dyke sortie of chapter 4 sent Gao Shun out with 0 men and Zhang Liao with 1)
+        if (st && st.faction !== s.player && st.troops < 5 && o && game.hostile(o, st.faction)) break;
+        const army = game.march(a.officer, a.dest);
+        // must: his first meeting is the story's own and is fought whatever the numbers (an ambush); after it he
+        // counts his men like anyone else (Game.aiBalks)
+        if (army && a.must) army.must = true;
         break;
+      }
       case 'move': { // officers are set down in a city without marching there (a column that got away in the night)
         for (const id of a.officers || [a.officer]) {
           const st = s.gens[id];
           if (!st || st.status !== 'active') continue;
+          // never into a town his enemy holds (the player took it before the story came to it): he stays where he is
+          // (he stood there beside the enemy's garrison, with no battle between them, until one of them marched)
+          const o = s.cities[a.city]?.owner;
+          if (o && o !== st.faction && game.hostile(o, st.faction)) continue;
           game.removeArmy(id);
           st.city = a.city;
         }
@@ -408,6 +423,13 @@ export class EventSystem {
       case 'look': // an officer is changed from now on: { officer, set: { eyepatch: true }, special?: {...}, quote? }
         game.setLook(a.officer, { look: a.set || {}, ...(a.special ? { special: a.special } : {}), ...(a.quote ? { quote: a.quote } : {}) });
         break;
+      case 'baseless': { // a side loses its base: { faction } none of its cities is supplied from now on ({ off: true } restores it)
+        const f = facId(a.faction);
+        if (!s.facs[f]) break;
+        if (a.off) { if (s.baseless) delete s.baseless[f]; } else (s.baseless ||= {})[f] = true;
+        game.supply();
+        break;
+      }
       case 'flood': // a city is drowned: its walls count for `fort` (default 0), its garrison thins each week and fights hungry
         if (!s.cities[a.city]) break;
         // { city, off: true }: the water goes down (the walls stay as the flood left them)
@@ -475,6 +497,7 @@ export class EventSystem {
         break;
       case 'relation':
         game.setRel(facId(a.a), facId(a.b), a.rel);
+        game.supply(); // (who is a friend decides which towns the grain can pass through)
         break;
       case 'orders':
         s.orders = Math.max(0, (s.orders || 0) + (a.add || 0));

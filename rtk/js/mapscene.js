@@ -4,7 +4,7 @@ import { COAST, ISLANDS, RIVERS, LAKES, RIDGES, REGION_LABELS, toX, toZ, toLon, 
 import { C } from './content.js';
 import * as FULL from './data.js';
 import { SCENARIOS } from '../content/index.js';
-import { game, CITY, GEN, fac, roadKey } from './game.js';
+import { game, CITY, GEN, fac, roadKey, roadLen } from './game.js';
 import { makeFlag, flagMaterial, WIND, treeGeos, mat, buildGeneral, animateGeneral, bakeModel, castleParts, CASTLE_MATS, merge, cyl } from './models.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bannerTexture, skyMaterial } from './textures.js';
@@ -1035,7 +1035,10 @@ export class MapScene {
   }
 
   armyWorldPos(a, out) {
-    return this.roadPoint(a.path[a.i], a.path[a.i + 1], a.t, out);
+    // officers of one column (game.marchTogether) march as one, and are drawn in file along the road, a little
+    // apart, so that each can still be seen and picked
+    const back = a.file ? (a.file * 0.9) / roadLen(a.path[a.i], a.path[a.i + 1]) : 0;
+    return this.roadPoint(a.path[a.i], a.path[a.i + 1], Math.max(0, a.t - back), out);
   }
 
   // ---------- paths ----------

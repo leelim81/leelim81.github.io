@@ -68,5 +68,11 @@ export function power(g, st, officerW = 1) {
   const gs = genStats(g, st);
   const T = TROOPS[st.type] || TROOPS.spear;
   const tp = (st.troops || 0) * (T.hp / 34) * (T.atk / 6.5) * (0.7 + gs.lead / 160 + gs.lv * 0.015);
-  return tp * 1.0 + (gs.war * 2.2 + gs.lv * 6 + (st.hp / gs.maxhp) * 60 + (gs.awake ? AWAKE.power : 0)) * officerW;
+  // A wounded officer is worth less of himself: a quarter at death's door, three quarters at half his health.
+  // (Before, his own weight did not fall with his wounds: a commander at 1 HP with no men left carried 85% of
+  // his weight at full health, and beat a fresh army one time in three in a fight settled on the field.
+  // Measured in the battle itself, wei_04_xiapi on Hard, the same 40 fights with the enemy officer at all, half,
+  // 15% and 2% of his health: the tap player won 28%, 55%, 95% and 98% of them. tools/campaign-battles.cjs --foehp)
+  const fit = 0.25 + 0.75 * Math.pow(Math.max(0, Math.min(1, (st.hp ?? gs.maxhp) / gs.maxhp)), 0.7);
+  return tp * 1.0 + ((gs.war * 2.2 + gs.lv * 6 + (gs.awake ? AWAKE.power : 0)) * fit + (st.hp / gs.maxhp) * 60) * officerW;
 }

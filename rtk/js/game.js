@@ -70,6 +70,12 @@ const SUPPORT_W = 0.6; // in an auto-resolved battle, the weight of a supporting
 // half, and each wall star about 4%. With these weights auto-resolve called 79% of 720 replayed chapter battles
 // the way the fight went, against 69% before.
 const AUTO_OFFICER = 0.35, AUTO_TYPE = 0.3, AUTO_WALL = 0.04;
+// The computer side's judgment (aiMilitary, bestColumn, aiBalks). AI_ASK: the chance a side with no boldness at all
+// wants in the first fight before it marches on a held town (each point of aggression takes 0.3 off it).
+// AI_BALK: the chance under which an officer it sent turns back from a fight, on Normal (times the difficulty's `ai`).
+// AI_FEW: no officer of the computer side offers battle with under this share of the men he faces (his own and
+// his supporters' against the enemy's), whoever sent him, if a road home is open. A fifth: 19 men against 100.
+const AI_ASK = 0.6, AI_BALK = 0.15, AI_FEW = 0.2;
 const GRUDGE_POWER = 1.08;
 const FLOOD_DESERT = 0.15; // share of its men a garrison loses each week in a flooded city
 const NO_ORDERS = () => ({ ok: false, msg: 'No orders left this week.' });
@@ -163,6 +169,15 @@ class Game {
     try {
       this.s.savedAt = new Date().toISOString();
       localStorage.setItem(SAVE_PREFIX + slot, JSON.stringify(this.s));
+      return true;
+    } catch (e) { return false; }
+  }
+  // A game written from its JSON (app.js save(): the game as it stood before a story beat or a battle began).
+  static writeSave(slot, json) {
+    try {
+      const o = JSON.parse(json);
+      o.savedAt = new Date().toISOString();
+      localStorage.setItem(SAVE_PREFIX + slot, JSON.stringify(o));
       return true;
     } catch (e) { return false; }
   }
@@ -288,27 +303,135 @@ class Game {
     const p = this.path(st.city, dest, st.faction);
     if (!p || p.length < 2) return null;
     const a = { id: this.s.nextId++, gen: genId, fac: st.faction, path: p, i: 0, t: 0, dest };
+    // Officers of one side who set out at the same moment by the same road for the same place march as one
+    // column, at the pace of the slowest, and so reach the enemy together (the player's order to several
+    // officers, the computer side's attack, a story's assault).
+    // (Before, each kept his own pace: horse arrived a quarter of a road ahead of foot, more than the distance at
+    // which officers support each other, and the first to reach a gate fought its whole garrison alone.)
+    const col = this.s.armies.filter((b) => b.fac === a.fac && b.i === 0 && b.t === 0 && b.dest === dest && b.path.join('>') === p.join('>'));
+    if (col.length) {
+      const pace = Math.min(this.speedOf(a), ...col.map((b) => this.speedOf(b)));
+      for (const b of col) { b.pace = pace; b.file ??= 0; }
+      a.pace = pace;
+      a.file = Math.max(...col.map((b) => b.file)) + 1; // (his place in the column as the map draws it)
+    }
     st.army = a.id;
     st.city = null;
     this.s.armies.push(a);
     this.emit('army', a, 'start');
     return a;
   }
+  // Several officers on one order: `march` puts those who leave by the same road into one column (see there).
+  // Returns the armies that set out.
+  marchTogether(ids, dest) {
+    return ids.map((id) => this.march(id, dest)).filter(Boolean);
+  }
+  // Returns whether the army turned.
   recall(armyId) {
     const a = this.s.armies.find((x) => x.id === armyId);
-    if (!a) return;
+    if (!a) return false;
     const from = a.path[a.i], to = a.path[a.i + 1];
+    // An army the barred road has turned back cannot be turned round again while the road stays barred.
+    // (`tick` turns an army back once; called back after that, it walked the barred road to its end.)
+    if (a.barred && !this.roadOpen(from, to, a.fac)) return false;
     a.path = [to, from];
     a.i = 0;
     a.t = 1 - a.t;
     a.dest = from;
+    delete a.away; // a new order ends a withdrawal: he can be brought to battle again
+    delete a.pace; delete a.file; delete a.plan; // and he leaves his column and its errand
     this.emit('army', a, 'recall');
+    return true;
+  }
+
+  // ---------- declining a fight ----------
+  // The shortest road from town `n` to a town where an army of `f` can stop: one of its own, or one nobody holds
+  // (it takes an empty town as it arrives). It passes through allies' towns and enters none that is hostile.
+  homeFrom(n, f) {
+    const s = this.s;
+    const dist = { [n]: 0 }, prev = { [n]: null }, open = [n];
+    while (open.length) {
+      open.sort((a, b) => dist[a] - dist[b]);
+      const c = open.shift();
+      if (s.cities[c].owner === f || !s.cities[c].owner) { const p = []; for (let x = c; x; x = prev[x]) p.unshift(x); return p; }
+      for (const m of ADJ[c]) {
+        const o = s.cities[m].owner;
+        if ((o && !this.friendly(o, f)) || !this.roadOpen(c, m, f)) continue;
+        const d = dist[c] + roadLen(c, m);
+        if (dist[m] === undefined || d < dist[m]) { dist[m] = d; prev[m] = c; if (!open.includes(m)) open.push(m); }
+      }
+    }
+    return null;
+  }
+  // Where an army on a road can fall back to: { ahead, nodes } (the towns it walks to, ending in one of its own),
+  // or null when there is no road home. It never turns round into walls it has just left, and it never walks
+  // through the enemy `foe` it is avoiding: with him behind, it keeps on for home; with him ahead, it goes back.
+  wayHome(a, foe = null) {
+    const from = a.path[a.i], to = a.path[a.i + 1];
+    const safe = (n) => { const o = this.s.cities[n]?.owner; return this.s.cities[n] && (!o || this.friendly(o, a.fac)) ? this.homeFrom(n, a.fac) : null; };
+    let behind = false; // is the enemy strictly behind this army?
+    if (foe) {
+      const pf = this.armyPos(foe);
+      if (rk(pf.from, pf.to) === rk(from, to)) behind = (pf.from === from ? pf.t : 1 - pf.t) < a.t - 1e-6;
+    }
+    const nodes = behind ? safe(to) : safe(from);
+    return nodes ? { ahead: behind, nodes } : null;
+  }
+  // The armies that fall back when side `f` declines encounter `e`: its officer's, those marching with it, and
+  // the rest of the column (its own armies on the same road going the same way, however far behind: left to walk
+  // on, each would meet the same enemy alone and ask the same question again).
+  withdrawGroup(e, f = this.s.player) {
+    const id = e.attFac === f ? e.att : e.defFac === f ? e.def : null;
+    const lead = id && this.armyOf(id);
+    if (!lead) return [];
+    const from = lead.path[lead.i], to = lead.path[lead.i + 1];
+    const near = new Set(this.companions(id));
+    // (one already falling back keeps the road it is on)
+    return this.s.armies.filter((a) => a === lead || (a.fac === lead.fac && !a.away && (near.has(a.gen) || (a.path[a.i] === from && a.path[a.i + 1] === to))))
+      .sort((a, b) => (b === lead) - (a === lead));
+  }
+  foeArmy(e, f = this.s.player) {
+    if (e.kind !== 'field') return null;
+    return this.armyOf(e.attFac === f ? e.def : e.att) || null;
+  }
+  // Can side `f` walk away from this encounter? Not from a battle the story started, not from its own walls,
+  // and not when no end of the road is a way home (then it fights: a battle always ends with one side gone).
+  canWithdraw(e, f = this.s.player) {
+    if (!e || e.forced) return false;
+    if (e.kind === 'siege' && e.attFac !== f) return false;
+    const g = this.withdrawGroup(e, f);
+    return g.length > 0 && !!this.wayHome(g[0], this.foeArmy(e, f));
+  }
+  // Side `f` declines the fight. The whole group falls back on a town of its own and cannot be brought to battle
+  // on the road before it gets there (`away`), so the same meeting never comes round again: what follows is the
+  // enemy at the gate of that town, where there is no stepping back. Returns the officers who withdrew.
+  // (Before: Retreat turned an army round wherever it was heading. One already walking home from a gate was sent
+  // back to that gate, met the siege again, stepped back, and was caught by the next sortie, week after week.)
+  withdraw(e, f = this.s.player) {
+    if (!this.canWithdraw(e, f)) return [];
+    const foe = this.foeArmy(e, f);
+    const out = [];
+    for (const a of this.withdrawGroup(e, f)) {
+      const home = this.wayHome(a, foe);
+      if (!home) continue; // (the enemy stands between this one and home: it will have its own meeting)
+      const from = a.path[a.i], to = a.path[a.i + 1];
+      if (home.ahead) a.path = [from, ...home.nodes];
+      else { a.path = [to, ...home.nodes]; a.t = Math.max(0.05, 1 - a.t); }
+      a.i = 0;
+      a.dest = home.nodes[home.nodes.length - 1];
+      a.away = true;
+      out.push(a.gen);
+      this.emit('army', a, 'recall');
+    }
+    if (this.pending === e) this.pending = null;
+    return out;
   }
   speedOf(a) {
     const g = GEN[a.gen], st = this.s.gens[a.gen];
     const mounted = g.look?.mount && g.look.mount !== 'none';
     const cav = st.type === 'cavalry';
-    return 7.5 * (cav ? 1.3 : mounted ? 1.1 : 1) * (1 + (st.bonus?.speed || 0));
+    const own = 7.5 * (cav ? 1.3 : mounted ? 1.1 : 1) * (1 + (st.bonus?.speed || 0));
+    return a.pace ? Math.min(a.pace, own) : own; // in a column he keeps its pace (marchTogether)
   }
 
   // ---------- simulation ----------
@@ -323,7 +446,9 @@ class Game {
       if (this.pending) break;
       if (!s.armies.includes(a)) continue;
       // a road barred while an army is on it (a story shuts a gate again) turns that army back, once
-      if (!a.barred && !this.roadOpen(a.path[a.i], a.path[a.i + 1], a.fac)) {
+      // (not one that is falling back: it leaves by the road it came on. Turned round, it would be at the gate
+      // it stepped back from, stepping back again)
+      if (!a.barred && !a.away && !this.roadOpen(a.path[a.i], a.path[a.i + 1], a.fac)) {
         this.recall(a.id); a.barred = true;
         if (a.fac === s.player) this.emit('log', `${GEN[a.gen].name} finds the road barred and turns back.`, 'bad', s.player);
       }
@@ -350,8 +475,10 @@ class Game {
     const A = s.armies;
     for (let i = 0; i < A.length; i++) for (let j = i + 1; j < A.length; j++) {
       const a = A[i], b = A[j];
+      // (a battle settled a moment ago in this same sweep may have taken one of them off the road already)
+      if (!s.armies.includes(a) || !s.armies.includes(b)) continue;
       if (!this.hostile(a.fac, b.fac)) continue;
-      if ((a.evade || 0) > s.day || (b.evade || 0) > s.day) continue; // an army that just withdrew slips away
+      if (a.away || b.away) continue; // an army falling back on its own town is not brought to battle on the road
       const pa = this.armyPos(a), pb = this.armyPos(b);
       if (rk(pa.from, pa.to) !== rk(pb.from, pb.to)) continue;
       const ta = pa.from < pa.to ? pa.t : 1 - pa.t;
@@ -375,8 +502,13 @@ class Game {
     }
     if (this.friendly(cs.owner, a.fac)) {
       // allied city: pass through, or turn back if it was the destination
-      if (c === a.dest || a.i + 2 >= a.path.length) this.recall(a.id);
-      else { a.i++; a.t = 0; }
+      if (c !== a.dest && a.i + 2 < a.path.length) { a.i++; a.t = 0; }
+      else if (!this.recall(a.id)) {
+        // (the road behind him is barred: he goes on to the nearest town of his own, or waits in the ally's camp)
+        const home = this.homeFrom(c, a.fac);
+        if (home && home.length > 1) { a.path = home; a.i = 0; a.t = 0; a.dest = home[home.length - 1]; }
+        else this.garrison(a, c);
+      }
       return;
     }
     this.emit('arrive', a, c);
@@ -456,6 +588,7 @@ class Game {
       if (!e.def) { this.capture(e.city, attF, e.att); const a = this.armyOf(e.att); if (a) this.garrison(a, e.city); return; }
     } else e.defFac = s.gens[e.def].faction;
     e.attFac = attF;
+    if (this.aiBalks(e)) return;
     const involves = attF === s.player || e.defFac === s.player;
     if (involves) {
       this.pending = e;
@@ -520,25 +653,117 @@ class Game {
     st.split = alt && st.troops >= 40 && defaultLine(alt) !== defaultLine(st.type) && chance(0.2 + GEN[id].int / 160) ? alt : null;
   }
 
-  autoResolve(e) {
+  // ---------- how the computer side judges a fight ----------
+  // The column a side would send from one town against the walls of `t`: its commander (whoever of the four
+  // strongest has the best chance against the defender he would meet), the officers with the most men to stand
+  // with him, and his chance in the first fight as auto-resolve would settle it. It sends no more than it needs:
+  // a lone officer when he is all but sure to win and one man holds the town.
+  bestColumn(ids, t, max = 3) {
+    const g = this.s.gens, garrison = this.gensIn(t).length;
+    let best = null;
+    for (const lead of [...ids].sort((a, b) => this.power(b) - this.power(a)).slice(0, 4)) {
+      const def = this.bestDefender(t, lead);
+      if (!def) return null;
+      const sup = ids.filter((x) => x !== lead && g[x].troops >= 5).sort((x, y) => g[y].troops - g[x].troops).slice(0, Math.max(0, Math.min(2, max - 1)));
+      const dsup = this.supporters(def, { kind: 'siege', def, city: t });
+      const send = [lead];
+      let odds = 0;
+      for (let n = 0; ; n++) {
+        odds = this.fightOdds({ kind: 'siege', att: lead, def, city: t, sup: { [lead]: send.slice(1), [def]: dsup } });
+        if (n >= sup.length || (odds >= 0.9 && send.length >= Math.min(garrison, max))) break;
+        send.push(sup[n]);
+      }
+      if (!best || odds > best.odds) best = { send, odds };
+    }
+    return best;
+  }
+  // An officer of the computer side weighs a fight as he comes to it, and steps back from one he cannot win while
+  // a road home is open. Two tests:
+  //  - too few men (anyone, a story's march as much as the side's own order): his column has under a fifth of the
+  //    men it faces (AI_FEW). Three men do not attack a hundred, whoever leads them and whatever the story planned:
+  //    what is left of a column whose commander has just been beaten at the gate goes home with him.
+  //  - too poor a chance (only an officer the side sent itself, `a.plan`): at a gate (the walls manned beyond what
+  //    he was sent against, or the next defender riding out after a costly win) and, if he has the wit to read a
+  //    field, on the road.
+  // Never refused: a battle the story starts itself (`forced`, `sup`), the first meeting of a march the story marks
+  // `must` (an ambush is a small force on a large one), a defence of its own walls, a fight with no road home.
+  // (Before the second test, he fought whatever he met: two of every five attacks on the player were at under 15%.
+  // Before the first, a story's march set out and attacked with whatever its officers had left: in chapter 4 the
+  // dyke sortie sent officers with 0 to 4 men against 50 to 140, and at Tong Pass Pang De carried on alone with a
+  // median of 25 men against 187 each time Ma Chao was beaten at Wei Mouth.)
+  // Has officer `id` too few men for the fight `e`: under a fifth of those he faces, his supporters' and theirs counted?
+  tooFew(id, e) {
+    const men = (x) => this.battleCorps(x, e).reduce((n, c) => n + c.troops, 0);
+    return men(id) < men(id === e.att ? e.def : e.att) * AI_FEW;
+  }
+  aiBalks(e) {
+    const s = this.s;
+    if (e.forced || e.sup) return false;
+    const dk = this.difficulty?.ai ?? 1;
+    const odds = this.fightOdds(e);
+    for (const [id, f, mine] of [[e.att, e.attFac, odds], [e.def, e.defFac, 1 - odds]]) {
+      if (f === s.player || (e.kind === 'siege' && id === e.def)) continue;
+      const a = this.armyOf(id);
+      if (!a) continue;
+      if (a.must) { delete a.must; continue; } // the story's own meeting: this one is fought
+      const foe = id === e.att ? e.def : e.att;
+      const few = this.tooFew(id, e);
+      // (the bolder the side, the worse the odds it will still try; a rash officer charges where a careful one counts)
+      const floor = AI_BALK * dk * (e.kind === 'field' ? clamp((GEN[id].int - 40) / 40, 0, 1) : 1);
+      const poor = !!a.plan && mine < floor && !this.withdrawGroup(e, f).some((x) => !x.plan); // (the odds are the side's own affair: never a story's column)
+      if (!few && !poor) continue;
+      if (!this.canWithdraw(e, f)) continue;
+      const back = this.withdraw(e, f);
+      if (!back.length) continue;
+      if (e.kind === 'siege' && a.plan) (s.aiWary ||= {})[`${f}|${e.city}`] = s.week + 2; // and his side leaves that town alone a while
+      const to = CITY[this.armyOf(id)?.dest]?.name;
+      const who = back.length > 1 ? `${GEN[id].name}'s column` : GEN[id].name;
+      const mineToo = e.attFac === s.player || e.defFac === s.player;
+      const home = to ? ` on ${to}` : '';
+      this.emit('log', e.kind === 'siege'
+        ? (few ? `${who} comes up to ${CITY[e.city].name} with too few men to attack it, and falls back${home}.` : `${who} comes up to ${CITY[e.city].name}, finds it too strongly held, and falls back${home}.`)
+        : (few ? `${who} has too few men to meet ${GEN[foe].name} in the field and falls back${home}.` : `${who} will not meet ${GEN[foe].name} in the field and falls back${home}.`), mineToo ? 'good' : '', f);
+      this.emit('balk', e, id, back, few ? 'few' : 'odds');
+      return true;
+    }
+    return false;
+  }
+
+  // The two sides of a fight as auto-resolve weighs them, before the dice: `a` and `d` are the commanders' own
+  // weight (officer, men, matchup, formation, walls, hunger, grudge, difficulty), `sa` and `sd` the men of the
+  // officers who support them.
+  fightWeights(e) {
     const [A, D] = this.battleSides(e);
     const fort = e.kind === 'siege' ? this.s.cities[e.city].fort : 0;
     const fa = e.formA || this.formOf(e.att), fd = e.formD || this.formOf(e.def);
-    let pa = power(A.gen, A.state, AUTO_OFFICER) * Math.pow(mult(A.type, D.type), AUTO_TYPE) * Math.pow(formMult(fa, fd), 0.7) * (A.state.drilled ? 1.08 : 1) * rand(0.8, 1.25);
-    let pd = power(D.gen, D.state, AUTO_OFFICER) * Math.pow(mult(D.type, A.type), AUTO_TYPE) * Math.pow(formMult(fd, fa), 0.7) * (1 + fort * AUTO_WALL) * (D.state.drilled ? 1.08 : 1) * rand(0.8, 1.25);
+    let a = power(A.gen, A.state, AUTO_OFFICER) * Math.pow(mult(A.type, D.type), AUTO_TYPE) * Math.pow(formMult(fa, fd), 0.7) * (A.state.drilled ? 1.08 : 1);
+    let d = power(D.gen, D.state, AUTO_OFFICER) * Math.pow(mult(D.type, A.type), AUTO_TYPE) * Math.pow(formMult(fd, fa), 0.7) * (1 + fort * AUTO_WALL) * (D.state.drilled ? 1.08 : 1);
     // empty granaries, or a garrison whose city is cut off, fight with less heart
-    if (this.starving(e.att, e)) pa *= HUNGER_POWER;
-    if (this.starving(e.def, e)) pd *= HUNGER_POWER;
+    if (this.starving(e.att, e)) a *= HUNGER_POWER;
+    if (this.starving(e.def, e)) d *= HUNGER_POWER;
     // an officer whose sworn brother, kin or friend the player put to death fights the player in fury
-    if (A.state.blood && D.state.faction === this.s.player) pa *= GRUDGE_POWER;
-    if (D.state.blood && A.state.faction === this.s.player) pd *= GRUDGE_POWER;
+    if (A.state.blood && D.state.faction === this.s.player) a *= GRUDGE_POWER;
+    if (D.state.blood && A.state.faction === this.s.player) d *= GRUDGE_POWER;
     const ep = this.difficulty?.enemyPower ?? 1;
-    if (ep !== 1 && this.s.player) { if (A.state.faction === this.s.player) pd *= ep; else if (D.state.faction === this.s.player) pa *= ep; }
+    if (ep !== 1 && this.s.player) { if (A.state.faction === this.s.player) d *= ep; else if (D.state.faction === this.s.player) a *= ep; }
     // officers who support the commander add the weight of their men (not their own prowess)
     const sup = [e.att, e.def].map((id) => this.supporters(id, e));
     const weight = (x) => { const sx = this.s.gens[x], T = TROOPS[sx.type] || TROOPS.spear; return sx.troops * (T.hp / 34) * (T.atk / 6.5) * SUPPORT_W; };
-    for (const x of sup[0]) pa += weight(x);
-    for (const x of sup[1]) pd += weight(x);
+    return { A, D, a, d, sa: sup[0].reduce((n, x) => n + weight(x), 0), sd: sup[1].reduce((n, x) => n + weight(x), 0), sup };
+  }
+  // The attacker's chance in that fight as auto-resolve would settle it: each commander's weight is rolled between
+  // 0.8 and 1.25 of itself. (How an AI officer judges a fight before he offers it: see aiMilitary.)
+  fightOdds(e) {
+    const { a, d, sa, sd } = this.fightWeights(e);
+    const N = 16;
+    let win = 0;
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) if (a * (0.8 + 0.45 * (i + 0.5) / N) + sa >= d * (0.8 + 0.45 * (j + 0.5) / N) + sd) win++;
+    return win / (N * N);
+  }
+
+  autoResolve(e) {
+    const { A, D, a, d, sa, sd, sup } = this.fightWeights(e);
+    const pa = a * rand(0.8, 1.25) + sa, pd = d * rand(0.8, 1.25) + sd;
     const winner = pa >= pd ? 0 : 1;
     const ratio = Math.min(pa, pd) / Math.max(pa, pd);
     const sides = [A, D].map((sd, i) => {
@@ -797,13 +1022,21 @@ class Game {
       case 'lose_city': return s.cities[o.city]?.owner !== s.player;
       case 'lose_all': return (o.cities || []).every((c) => s.cities[c]?.owner !== s.player); // every listed city lost
       case 'captured': return ['captive', 'dead'].includes(s.gens[o.officer]?.status);
-      case 'deadline': return s.week > o.week && !(o.unless && s.flags[o.unless]); // unless: a flag that stops the clock (the siege is broken)
+      // unless: a flag that stops the clock (the siege is broken); flag: the clock only runs once this flag is set
+      // (Fan given up: an earlier end)
+      case 'deadline': return s.week > o.week && !(o.unless && s.flags[o.unless]) && (!o.flag || !!s.flags[o.flag]);
       case 'flag': return !!s.flags[o.flag];
       case 'faction_fallen': return !s.facs[o.faction]?.alive;
       case 'hungry': return (s.hungry || 0) >= (o.weeks || 1); // the army has gone this many weeks in a row without grain
       case 'reach': return this.standsIn(o.officer, o.city) && s.gens[o.officer].faction === s.player && (!o.flag || !!s.flags[o.flag]); // he is home
       default: return false;
     }
+  }
+  // The week limit that counts now: the earliest deadline whose clock is running (a `flag` deadline runs only
+  // once its flag is set). Null if the scenario has none.
+  deadline() {
+    const s = this.s;
+    return (C.scenario?.objectives?.lose || []).filter((o) => o.type === 'deadline' && (!o.flag || s.flags[o.flag])).sort((a, b) => a.week - b.week)[0] || null;
   }
   checkObjectives() {
     const s = this.s;
@@ -894,6 +1127,9 @@ class Game {
     for (const f of Object.keys(s.facs)) {
       const own = this.citiesOf(f);
       if (!own.length) continue;
+      // a side whose base the story has taken (events.js `baseless`) is supplied nowhere: without this, the loss of its
+      // capital made its best remaining city the new base, and a beaten army that fell back there filled its ranks again
+      if (s.baseless?.[f]) { for (const c of own) cut[c] = true; continue; }
       const cap = C.FACTIONS[f]?.capital;
       const src = own.includes(cap) ? cap : [...own].sort((a, b) => (s.cities[b].farm + s.cities[b].market + CITY[b].size) - (s.cities[a].farm + s.cities[a].market + CITY[a].size))[0];
       const seen = new Set([src]), q = [src];
@@ -1429,7 +1665,7 @@ class Game {
           this.emit('log', `${GEN[id].name} has joined ${F.name}.`, '', f);
         }
       }
-      for (const c of this.citiesOf(f)) if (chance(0.15) && s.cities[c].fort < 4) s.cities[c].fort++;
+      if (!s.baseless?.[f]) for (const c of this.citiesOf(f)) if (chance(0.15) && s.cities[c].fort < 4) s.cities[c].fort++; // (no base, no masons)
       if (chance(0.3)) {
         const g = pick(this.gensOf(f));
         if (g) this.addXp(g, 80);
@@ -1476,34 +1712,47 @@ class Game {
       free[c] = rest.filter((id) => !GEN[id].hold && !F.holds?.includes(id) && s.gens[id].troops > this.maxTroops(id) * 0.45 && s.gens[id].hp > this.stats(id).maxhp * 0.5 && !(F.ruler === id && !F.rulerRides && own.length > 2 && chance(0.6)));
     }
     const targets = [...new Set(own.flatMap((c) => ADJ[c].filter((n) => this.hostile(s.cities[n].owner, f) && this.roadOpen(c, n, f))))];
+    const maxAttacks = F.maxPlans ?? 1 + Math.round(aggr * 2);
+    const maxSend = F.maxAttackers ?? 3;
+    // A held town is judged twice. As before, all the side has in reach must outweigh all that holds the town
+    // (a siege is every defender in turn). And the fight at the gate itself must be worth offering: the column
+    // it would send, from one town (bestColumn), must have the chance the side asks for. The bolder the side, the
+    // less it asks: 0.6 for one that only strikes when sure, about 0.3 for the rashest.
+    // (Before, only the first test: three could be sent of ten counted, from three towns, each at his own pace,
+    // and those who fight are one commander and two supporters. Two of every five attacks were at under 15%.)
+    const ask = clamp(AI_ASK - aggr * 0.3, 0.25, AI_ASK);
     const plans = [];
     for (const t of targets) {
       if (s.armies.some((a) => a.fac === f && a.dest === t)) continue;
+      if ((s.aiWary?.[`${f}|${t}`] ?? 0) > s.week) continue; // it turned back from that gate a week ago
       const owner = s.cities[t].owner;
-      const dp = this.cityPower(t);
-      const att = ADJ[t].filter((c) => s.cities[c].owner === f && this.roadOpen(c, t, f)).flatMap((c) => free[c].map((id) => ({ id, c })));
-      if (!att.length) continue;
-      const ap = att.reduce((acc, x) => acc + this.power(x.id), 0);
+      const from = ADJ[t].filter((c) => s.cities[c].owner === f && this.roadOpen(c, t, f) && free[c].length);
+      if (!from.length) continue;
+      if (!this.gensIn(t).length) {
+        // an empty town wants one officer, and the least of those at hand will do
+        const id = from.flatMap((c) => free[c]).sort((a, b) => this.power(a) - this.power(b))[0];
+        plans.push({ t, send: [id], why: 'take', score: 2 * (owner ? 1.2 : 1) * rand(0.8, 1.2) });
+        continue;
+      }
+      // first, as before: all it has in reach must outweigh all that holds the town (a siege is every defender in turn)
       const vsPlayer = owner === s.player;
-      const need = dp * (1.12 - aggr * 0.4) * (vsPlayer && s.week < 5 ? 1.4 : 1);
-      if (dp === 0 || ap > need) plans.push({ t, dp, att, score: (dp === 0 ? 2 : 1) * (ap / (dp + 50)) * (owner ? 1.2 : 1) * rand(0.8, 1.2) });
+      const dp = this.cityPower(t), ap = from.flatMap((c) => free[c]).reduce((n, id) => n + this.power(id), 0);
+      if (ap <= dp * (1.12 - aggr * 0.4) * (vsPlayer && s.week < 5 ? 1.4 : 1)) continue;
+      // then the fight at the gate itself: the column it would send must have the chance it asks for
+      let best = null;
+      for (const c of from) { const col = this.bestColumn(free[c], t, maxSend); if (col && (!best || col.odds > best.odds)) best = col; }
+      if (!best || best.odds < ask) continue;
+      plans.push({ t, send: best.send, why: 'attack', score: (ap / (dp + 50)) * (owner ? 1.2 : 1) * rand(0.8, 1.2) });
     }
     plans.sort((a, b) => b.score - a.score);
     let launched = 0;
-    const maxAttacks = F.maxPlans ?? 1 + Math.round(aggr * 2);
-    const maxSend = F.maxAttackers ?? 3;
     const used = new Set();
     for (const p of plans) {
       if (launched >= maxAttacks) break;
-      const att = p.att.filter((x) => !used.has(x.id) && !s.gens[x.id].army).sort((a, b) => this.power(b.id) - this.power(a.id));
-      if (!att.length) continue;
-      let sp = 0, sent = 0;
-      const want = p.dp * (1.2 - aggr * 0.2) + 25;
-      for (const x of p.dp === 0 ? att.slice(-1) : att) {
-        if (this.march(x.id, p.t)) { used.add(x.id); sp += this.power(x.id); sent++; }
-        if (sp > want || sent >= maxSend) break;
-      }
-      if (sent) launched++;
+      if (p.send.some((id) => used.has(id) || s.gens[id].army)) continue;
+      const out = this.marchTogether(p.send, p.t);
+      for (const a of out) { used.add(a.gen); a.plan = p.why; }
+      if (out.length) launched++;
     }
     // shift idle officers from safe interior cities toward the most threatened border
     const borders = own.filter((c) => threat[c] > 0).sort((a, b) => threat[b] / (this.cityPower(b) + 1) - threat[a] / (this.cityPower(a) + 1));
@@ -1511,7 +1760,7 @@ class Game {
       for (const c of own) {
         if (threat[c] > 0) continue;
         const idle = free[c].filter((id) => !used.has(id) && !s.gens[id].army && F.ruler !== id && !GEN[id].hold);
-        if (idle.length && chance(0.6)) this.march(idle[0], borders[0]);
+        if (idle.length && chance(0.6)) { const a = this.march(idle[0], borders[0]); if (a) a.plan = 'shift'; }
       }
     }
   }
