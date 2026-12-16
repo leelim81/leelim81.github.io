@@ -177,7 +177,9 @@ export default {
     normal: { enemyPower: 1.1, enemyRecruit: 1.3 },
     // (December 16: 1.35 left the second chapter the hardest of the path on Hard, 29% for a Musou player and 48% for a
     // good one. 1.28 gives 51% and 68%, the target of a coin flip and two in three; 600 runs each.)
-    hard: { enemyPower: 1.28, enemyRecruit: 1.5 },
+    // (Later that day, with the computer side marching in columns and a wounded officer counting for less in a quick
+    // result, 1.28 gave 62% and 77%. 1.36 gives 50% and 66%; 300 runs each. Faster refill moves this chapter little.)
+    hard: { enemyPower: 1.36, enemyRecruit: 1.5 },
   },
 
   story: {

@@ -174,7 +174,8 @@ export default {
   // This chapter's own numbers per difficulty, on top of js/game.js DIFFICULTY. See docs/HANDOFF.md for the
   // measured win rates (tools/sim-chapter.mjs) and the two raid battles (tools/campaign-battles.cjs).
   difficulty: {
-    normal: { enemyPower: 1.0, enemyRecruit: 1.15 },
+    // (December 16: with the computer side marching in columns, 1.0 left a Musou player 76% on Normal; 0.95 gives 84%.)
+    normal: { enemyPower: 0.95, enemyRecruit: 1.15 },
     // (December 16: 1.16 gave a Musou player 36% and a good one 69%. 1.13 gives 47% and 76% in the sim, and Zhang Xiu's
     // second wind takes a little more from the good player in a real battle than the sim counts.)
     hard: { enemyPower: 1.13 },
