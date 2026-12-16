@@ -101,6 +101,12 @@ const FOE_SHARED = 14; // how much further off an enemy army seems when another 
 // Walking a drawn path, a man turns on a foe only this close (he fights what blocks him, not what he passes),
 // and the army stops walking while more than PATH_BUSY of its men are fighting.
 const PATH_REACH = 4, PATH_BUSY = 0.3;
+// A man on a path fights a foe who stands in his way: one within PATH_REACH and ahead of him along the road
+// (PATH_AHEAD: the cosine of the widest angle off it). A foe beside or behind him he fights only when the man is
+// right on him (PATH_CONTACT), so a path can lead an army out of a fight and its rear still turns on a pursuer.
+// Given to an army that is in contact, the path opens with a run (PATH_BREAK times the marching pace for
+// PATH_BREAK_T seconds) in which the men turn their backs on everything behind them to get clear.
+const PATH_AHEAD = 0.2, PATH_CONTACT = 2.2, PATH_BREAK = 1.3, PATH_BREAK_T = 3;
 const DRAW_SLOW = 0.25; // the battle's pace while a finger is drawing a path (multiplayer only: single player pauses)
 const DRAW_PICK = 38; // how close (screen px) a finger must come to one of an army's men to pick that army
 // Officers who can beat an army on their own: the enemy throws everything at them, because nothing less stops them.
@@ -697,6 +703,11 @@ export class BattleScene {
     if (t.inA === 'armor' || t.inA === 'commander') m *= AURA[t.inA].taken;
     return m;
   }
+
+  // The men an army stands for, as its bars and badges count them. A host too big for the field is scaled down
+  // (manScale), so one soldier stands for more than one man: counted from the army's own start, the number opens
+  // on exactly what the screen before the fight said (dividing by the scale put it one or two men out).
+  menOf(c) { return c.start > 0 ? Math.min(c.real, Math.round(c.alive * c.real / c.start)) : 0; }
 
   // One army of a side: a block of one troop type with its own orders, morale and banners.
   makeCorps(army, cs, i) {
@@ -1334,9 +1345,9 @@ export class BattleScene {
 
   // ---------------- drawn paths (js/pathdraw.js) ----------------
   // Manual mode (the 行軍 Manual button; the code still calls it draw mode). In it, a finger that touches one of
-  // your armies and drags draws the path that army will march; a tap on an army picks it (again: lets it go), and
-  // with an army picked a tap on open ground sends it straight there, and a drag that starts anywhere draws its
-  // path. Two fingers still move and zoom the view. Your other buttons keep working as ever.
+  // your armies and drags draws the path that army will march; a tap on an army picks it (it stays picked until
+  // another is tapped), and with an army picked a tap on open ground sends it straight there, and a drag that
+  // starts anywhere draws its path. Two fingers still move and zoom the view. Your other buttons keep working as ever.
   //
   // Single player: Manual pauses the battle. The clock stops, a light dark tint lies over the field, and the
   // Manual button becomes Done; the player lays out as many paths as they like and taps Done to go on. Musou and
@@ -1498,10 +1509,13 @@ export class BattleScene {
     if (!a || a.ai || this.mode !== 'fight') return;
     // with an army picked, only a tap right on another army switches to it; near misses send the picked one
     const hit = this.drawHit(x, y, this.sel || a.corps.length === 1 ? DRAW_PICK * 0.45 : DRAW_PICK);
-    if (hit) { this.select(this.sel === hit ? null : hit); return; }
+    if (hit && hit !== this.sel) { this.select(hit); return; }
+    // A tap on the army already picked does not let it go. A player who comes back to Manual taps their army to be
+    // sure of it and then the ground: letting it go on the first tap left the second with nothing to send. It is a
+    // tap on the ground the army stands on: far enough from its middle, it sends the army there.
     const c = this.sel && this.sel.alive > 0 ? this.sel : a.corps.length === 1 && a.corps[0].alive > 0 ? a.corps[0] : null;
     const g = this.groundAt(x, y);
-    if (c && g) { if (!this.sendPath(c, [g])) Audio.sfx('cancel'); return; }
+    if (c && g) { if (!this.sendPath(c, [g])) { if (hit) this.select(c); else Audio.sfx('cancel'); } return; }
     Audio.sfx('cancel');
     const b = this.hud?.querySelector('.draw-banner');
     if (b) { b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); }
@@ -1514,11 +1528,13 @@ export class BattleScene {
     if (c.rout > 0) { this.msg(`Your ${c.T.name.toLowerCase()} are running and hear no orders.`, 'bad'); return false; }
     const pts = shapePath(raw, [c.cx, c.cz], FX_X - 4, FX_Z - 6);
     if (pts.length < 2) return false;
+    const inFight = c.engaged > 0; // in contact as the order comes: the march opens with a run that breaks it
     this.orderCorps(c, 'advance', true); // ends any order or path it had
     c.queued = null;
     if (!mark) { mark = new PathMark(this.scene); this.pathMarks.push(mark); }
     mark.set(pts, false);
-    c.path = { W: makeWalk(pts), s: 0, t: 0, late: 0, mark };
+    const W = makeWalk(pts);
+    c.path = { W, s: 0, t: 0, late: 0, mark, head: headingAt(W, 0, 5), run: inFight ? PATH_BREAK_T : 0 };
     for (const u of c.units) { u.wait = null; u.retarget = 0; }
     c.wheel ||= 0;
     Audio.sfx('confirm');
@@ -1531,24 +1547,28 @@ export class BattleScene {
   }
 
   // An army on a drawn path: its mark walks the line at the pace of its men, waits for them when they fall
-  // behind or are caught in a fight, and the ranks wheel to face the way they go. At the end it holds there.
+  // behind or when a foe bars the way, and the ranks wheel to face the way they go. At the end it holds there.
+  // Foes beside and behind the men do not hold them: a path leads an army out of a fight (and it is struck as it goes).
   followPath(c, dt) {
     const P = c.path, W = P.W;
     P.t += dt;
     const at = pointAt(W, P.s);
     const lag = Math.hypot(c.cx - at[0], c.cz - at[1]);
+    // (only men with a foe in their way count as fighting: see PATH_AHEAD)
     const busy = c.engaged > Math.max(3, c.alive * PATH_BUSY);
-    if (!busy && lag < 6 + c.depth * 0.3 && P.s < W.len) P.s = Math.min(W.len, P.s + c.T.speed * 0.9 * c.F.speed * Math.max(0.6, c.morale) * dt);
+    if (P.run > 0) P.run -= dt;
+    if (!busy && lag < 6 + c.depth * 0.3 && P.s < W.len) P.s = Math.min(W.len, P.s + c.T.speed * 0.9 * c.F.speed * Math.max(0.6, c.morale) * (P.run > 0 ? PATH_BREAK : 1) * dt);
     const p = pointAt(W, P.s);
     c.anchorX = p[0] - c.dir * c.slotMid;
     c.anchorZ = p[1];
-    const [hx, hz] = headingAt(W, P.s, 5);
+    const [hx, hz] = P.head = headingAt(W, P.s, 5);
     c.wheel = turnTo(c.wheel || 0, Math.atan2(hz, hx) - Math.atan2(0, c.dir), 1.4 * dt);
     P.mark.walked(P.s - 2);
     if (P.s >= W.len) {
-      // there: the men have caught up with the end of the line (or have been held off it for a good while)
+      // there: the men have caught up with the end of the line (or have been held off it for a good while, or are
+      // set upon as they come up: then they turn and hold where they are)
       P.late += dt;
-      if (Math.hypot(c.cx - p[0], c.cz - p[1]) < 3.5 || P.late > 8) this.arrivePath(c);
+      if (Math.hypot(c.cx - p[0], c.cz - p[1]) < 3.5 || P.late > 8 || (busy && P.late > 0.5)) this.arrivePath(c);
     }
   }
 
@@ -1742,7 +1762,7 @@ export class BattleScene {
       if (q.v.alive !== a.alive || q.v.form !== a.F.zh || q.v.mor !== mor) {
         q.v.alive = a.alive; q.v.form = a.F.zh; q.v.mor = mor;
         q.trI.style.transform = q.trU.style.transform = `scaleX(${trk})`;
-        const men = Math.round(a.alive / this.manScale);
+        const men = a.corps.reduce((n, c) => n + this.menOf(c), 0);
         // parts in order of what matters: on a narrow bar the troop name drops first, then the formation (css: .tr b)
         q.trB.innerHTML = `<span class="n">${men}</span><span class="t"> ${a.corps.length > 1 ? 'troops' : a.T.name}</span><span class="f"> · ${a.F.name}</span><span class="m"> · <em>Morale</em> ${mor}</span>`;
         s.classList.toggle('shaken', mor < 80 && a.alive > 0);
@@ -1804,7 +1824,7 @@ export class BattleScene {
       this.armies[0].corps.forEach((c, i) => {
         const ch = chips[i];
         if (!ch) return;
-        const men = Math.round(c.alive / this.manScale), st = c.alive <= 0 ? 'out' : c.rout > 0 ? 'rout' : c.press / clamp(c.start / 90, 0.4, 1.2) > 11 ? 'hit' : '';
+        const men = this.menOf(c), st = c.alive <= 0 ? 'out' : c.rout > 0 ? 'rout' : c.press / clamp(c.start / 90, 0.4, 1.2) > 11 ? 'hit' : '';
         if (ch.v.men !== men) { ch.v.men = men; ch.n.textContent = men; ch.bar.style.transform = `scaleX(${c.start ? c.alive / c.start : 0})`; }
         if (ch.v.st !== st) { ch.v.st = st; ch.b.classList.toggle('rout', st === 'rout'); ch.b.classList.toggle('hit', st === 'hit'); if (st === 'out' || st === 'rout' || ch.v.was === 'rout') this.refreshOrders(); ch.v.was = st; }
       });
@@ -1846,7 +1866,7 @@ export class BattleScene {
       const op = v.z < 1 && ly > topY ? 1 : 0;
       if (L.v.op !== op) { L.v.op = op; L.el.style.opacity = op; }
       L.el.style.transform = `translate(${((v.x * 0.5 + 0.5) * w).toFixed(1)}px, ${ly.toFixed(1)}px) translate(-50%,-100%)`;
-      const men = Math.round(c.alive / this.manScale), ot = c.rout > 0 ? 'Rout' : orderLabel(c);
+      const men = this.menOf(c), ot = c.rout > 0 ? 'Rout' : orderLabel(c);
       if (L.v.men !== men) { L.v.men = men; L.n.textContent = men; }
       if (L.v.ot !== ot) { L.v.ot = ot; L.o.textContent = ot; L.el.classList.toggle('rout', c.rout > 0); }
       const sel = c.side === 0 && this.sel === c;
@@ -2432,6 +2452,25 @@ export class BattleScene {
     return best;
   }
 
+  // What a man of army c, on a drawn path, fights: the nearest foe within PATH_REACH who is ahead of him along the
+  // road, or one right on him from any side (not while the opening run lasts: see PATH_BREAK).
+  pathFoe(u, c, enemy, menOnly) {
+    const [hx, hz] = c.path.head, maxR = PATH_REACH, near = c.path.run > 0 ? 0 : PATH_CONTACT * PATH_CONTACT;
+    let best = null, bd = maxR * maxR;
+    const look = (e) => {
+      const dx = e.x - u.x, dz = e.z - u.z, d = dx * dx + dz * dz, dot = dx * hx + dz * hz;
+      if (d < bd && (d < near || (dot > 0 && dot * dot > PATH_AHEAD * PATH_AHEAD * d))) { bd = d; best = e; }
+    };
+    const b = enemy.box;
+    const bx = b ? Math.max(b.x0 - u.x, 0, u.x - b.x1) : 0, bz = b ? Math.max(b.z0 - u.z, 0, u.z - b.z1) : 0;
+    if (!b || bx * bx + bz * bz <= (maxR + BOX_PAD) ** 2) {
+      this.scanned += enemy.units.length;
+      for (const e of enemy.units) if (!e.dead) look(e);
+    }
+    if (!enemy.G.dead && !menOnly) look(enemy.G);
+    return best;
+  }
+
   chooseTarget(u, c, menOnly = false) {
     const e = c.army.enemy;
     const o = c.order;
@@ -2688,7 +2727,7 @@ export class BattleScene {
     if (!routing && !u.target && u.retarget <= 0) {
       u.retarget = 0.35 + Math.random() * 0.35;
       const e = c.army.enemy;
-      const pick = (men) => (c.path ? this.nearestEnemy(u, e, PATH_REACH, men) : wide ? this.nearestEnemy(u, e, 3.2, men) : pin ? this.nearestEnemy(u, e, u.range > 5 ? u.range : 8, men) : this.chooseTarget(u, c, men));
+      const pick = (men) => (c.path ? this.pathFoe(u, c, e, men) : wide ? this.nearestEnemy(u, e, 3.2, men) : pin ? this.nearestEnemy(u, e, u.range > 5 ? u.range : 8, men) : this.chooseTarget(u, c, men));
       let t = pick(false);
       // the officer has as many of this army on him as he is going to get: fight his men instead. (A man already
       // on him keeps at it, unless the army has more on him than it should, as when his men rally from a rout:
@@ -2706,7 +2745,7 @@ export class BattleScene {
     if (u.jeering) { u.jeering = false; u.cheer = false; }
     let gx, gz, engage = false, post = null;
     const t = u.target;
-    let spd = u.speed * (c.order === 'charge' ? 1.15 : 1) * (c.order === 'retreat' ? 0.9 : 1) * Math.min(1, c.morale) * c.F.speed * (u.inA === 'rider' ? AURA.rider.speed : u.inA === 'armor' ? AURA.armor.speed : 1) * (u.hexed ? (c.army.cls === 'armor' ? AURA.mage.slowIron : AURA.mage.slow) : 1);
+    let spd = u.speed * (c.order === 'charge' ? 1.15 : 1) * (c.order === 'retreat' ? 0.9 : 1) * (c.path?.run > 0 ? PATH_BREAK : 1) * Math.min(1, c.morale) * c.F.speed * (u.inA === 'rider' ? AURA.rider.speed : u.inA === 'armor' ? AURA.armor.speed : 1) * (u.hexed ? (c.army.cls === 'armor' ? AURA.mage.slowIron : AURA.mage.slow) : 1);
     if (routing) {
       // broken: run for their own lines, backs to the enemy
       gx = u.x - c.dir * 30; gz = u.z + (u.z >= c.foe.cz ? 6 : -6);
@@ -5579,7 +5618,7 @@ export class BattleScene {
         timeout: !!info.timeout, withdraw: !!info.withdraw, defeated: !!info.defeated, retreated: !!info.retreated, escaped: !!info.escaped,
         // survivors are counted back up to campaign numbers; `troops` is the commander's own men, `corps` every army
         sides: this.armies.map((a) => {
-          const left = (c) => Math.min(c.real, Math.round(c.alive / this.manScale));
+          const left = (c) => this.menOf(c);
           return {
             troops: a.corps.filter((c) => c.own).reduce((n, c) => n + left(c), 0), hp: Math.max(0, Math.round(a.G.hp)), dead: a.G.dead, musou: Math.round(a.musou), kos: this.kos[a.side],
             corps: a.corps.map((c) => ({ key: c.key, type: c.type, gen: c.leader?.id || null, troops: left(c), start: c.real })),
