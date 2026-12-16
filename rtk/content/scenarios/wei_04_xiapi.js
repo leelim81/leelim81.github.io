@@ -175,7 +175,8 @@ export default {
   // measured win rates (tools/sim-chapter.mjs) and the story battles (tools/campaign-battles.cjs).
   difficulty: {
     normal: { enemyPower: 1.15, enemyRecruit: 1.1 },
-    hard: { enemyPower: 1.4 },
+    // (December 16: 1.4 gave a Musou player 44% and a good one 71%; 1.37 gives 50% and 70%.)
+    hard: { enemyPower: 1.37 },
   },
 
   story: {

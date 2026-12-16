@@ -184,6 +184,11 @@ button:disabled { cursor: default; }
 .ocard .nm { position: absolute; left: calc(6px * var(--k)); right: calc(6px * var(--k)); bottom: calc(16px * var(--k)); font-size: calc(14px * var(--k)); font-weight: 700; line-height: 1.05; }
 .ocard .tb { position: absolute; left: calc(6px * var(--k)); right: calc(6px * var(--k)); bottom: calc(6px * var(--k)); height: calc(5px * var(--k)); background: rgba(255, 255, 255, .15); border-radius: calc(2px * var(--k)); overflow: hidden; }
 .ocard .tb i { display: block; height: 100%; background: var(--fc, var(--gold)); }
+/* a hurt officer's health, under his men (app.js hurtBar): green, amber under 70%, red under 35% */
+.ocard .hb { position: absolute; left: calc(6px * var(--k)); right: calc(6px * var(--k)); bottom: calc(1.5px * var(--k)); height: calc(3px * var(--k)); background: rgba(255, 255, 255, .15); border-radius: calc(2px * var(--k)); overflow: hidden; }
+.ocard .hb i { display: block; height: 100%; background: #6fd58a; }
+.ocard .hb.mid i { background: #e8b84a; }
+.ocard .hb.low i { background: #ff6a5a; }
 .ocard .tc { position: absolute; right: calc(6px * var(--k)); bottom: calc(13px * var(--k)); font-size: calc(11px * var(--k)); color: #ddd; }
 .ocard.on { box-shadow: 0 0 0 calc(3px * var(--k)) var(--gold2), 0 0 calc(16px * var(--k)) rgba(246, 220, 147, .6); transform: translateY(calc(-3px * var(--k))); }
 .ocard.tired { filter: grayscale(.6) brightness(.7); }

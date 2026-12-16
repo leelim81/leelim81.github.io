@@ -26,6 +26,14 @@ const FANCHENG = REG.wei_08_fancheng;
 const scenePaint = (i) => (i < 6
   ? `<span class="scene-paint" style="--tile:${i % 3 * 50}% ${Math.floor(i / 3) * 100}%"></span>`
   : `<span class="scene-paint b" style="--tile:${(i - 6) * 100}% 0"></span>`);
+// A hurt officer's health under his men on his card (none at full health): choosing who rides out, the card said
+// how many men he had and nothing of the wound he carried into the fight.
+const hurtBar = (id) => {
+  const st = game.st(id), mx = game.stats(id).maxhp, hp = Math.ceil(Math.max(0, st.hp ?? mx));
+  if (!(hp < mx)) return '';
+  const k = hp / mx;
+  return `<span class="hb${k < 0.35 ? ' low' : k < 0.7 ? ' mid' : ''}" title="HP ${hp} of ${mx}" aria-label="Health ${hp} of ${mx}"><i style="width:${Math.max(4, k * 100)}%"></i></span>`;
+};
 // One lose objective as the Objectives panel says it ("Defeat if: ..."); a scenario can word it itself with `short`.
 function loseLine(o) {
   if (o.short) return o.short;
@@ -54,6 +62,10 @@ import { proposals, signed } from './council.js';
 import { roleId, REWARD_GOLD, BANQUET_GOLD, TRADE } from './economy.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
+// The men of an army that take the field. Difficulty scales every enemy army (Easy 4 in 5, Hard 23 in 20, capped at
+// what its troop type can field); the player's own are never scaled. The screen before a fight and the battle both
+// read this, so the two always agree.
+const fieldMen = (n, type, f) => Math.min(TROOPS[type]?.maxCount || 100, Math.round(n * (f.id === game.s.player ? 1 : game.difficulty?.enemyTroops ?? 1)));
 const ICON = {
   pause: '<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',
   play: '<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></svg>',
@@ -757,7 +769,7 @@ export class App {
     const c = el('button', 'ocard' + (on ? ' on' : ''), `
       <span class="ty zh">${TROOPS[st.type].zh[0]}</span><span class="lv">Lv${st.lv}</span>
       ${st.status === 'captive' ? '<span class="st">Captive</span>' : ''}
-      <span class="nm">${esc(g.name)}</span><span class="tc">${Math.round(st.troops)}</span><span class="tb"><i style="width:${(st.troops / mx) * 100}%"></i></span>`);
+      <span class="nm">${esc(g.name)}</span><span class="tc">${Math.round(st.troops)}</span><span class="tb"><i style="width:${(st.troops / mx) * 100}%"></i></span>${hurtBar(id)}`);
     c.style.backgroundImage = `url(${portrait(g)})`;
     c.style.setProperty('--fc', F.color);
     c.addEventListener('click', onClick);
@@ -1497,13 +1509,20 @@ export class App {
     // the armies each side brings: the commander's own men (one body or two divisions) and the officers at hand
     const myId = playerAtt ? e.att : e.def, foeId = playerAtt ? e.def : e.att;
     if (!ov.duel) game.aiArray(foeId);
-    let myCorps = ov.duel ? [] : game.battleCorps(myId, e);
-    const foeCorps = ov.duel ? [] : game.battleCorps(foeId, e);
-    const men = (list) => list.reduce((n, c) => n + c.troops, 0);
+    // (an army with no men left is not listed: the battle leaves it out, and "12 men in 2 armies" over a row of 0
+    // was one army; if nobody has a man, the commander's own empty army stands for the side)
+    const manned = (list) => { const l = list.filter((c) => c.troops > 0); return l.length ? l : list.slice(0, 1); };
+    let myCorps = ov.duel ? [] : manned(game.battleCorps(myId, e));
+    const foeCorps = ov.duel ? [] : manned(game.battleCorps(foeId, e));
+    // The enemy's numbers are the men who take the field: difficulty scales them (fieldMen), and the panel must
+    // say what the battle's own bars will say a moment later. (It showed the campaign count: on Easy the panel
+    // said 100 men and the fight opened on 80, on Hard 115.)
+    const shown = (c, mine) => (mine ? c.troops : fieldMen(c.troops, c.type, R.fac));
+    const men = (list, mine) => list.reduce((n, c) => n + shown(c, mine), 0);
     const obRow = (c, mine) => {
       const T = TROOPS[c.type], ln = LINES[c.line];
       const stats = `${T.name}: Speed ${T.speed} · Atk ${T.atk} · Def ${T.def}${T.ranged ? ` · Range ${T.range}` : ''}`;
-      return `<div class="ob"><span class="zh">${T.zh[0]}</span><b>${c.troops}</b><span class="obn" title="${stats}">${T.name}${c.gen ? ` <small>${esc(c.gen.name)}</small>` : ''}</span>${mine ? `<button class="obl" data-line="${c.key}" title="Where this army forms up">${ln.zh} ${ln.name}</button>` : `<span class="obl ro">${ln.zh} ${ln.name}</span>`}</div>`;
+      return `<div class="ob"><span class="zh">${T.zh[0]}</span><b>${shown(c, mine)}</b><span class="obn" title="${stats}">${T.name}${c.gen ? ` <small>${esc(c.gen.name)}</small>` : ''}</span>${mine ? `<button class="obl" data-line="${c.key}" title="Where this army forms up">${ln.zh} ${ln.name}</button>` : `<span class="obl ro">${ln.zh} ${ln.name}</span>`}</div>`;
     };
     const oob = () => {
       const alt = game.altType(myId), st = game.st(myId);
@@ -1532,10 +1551,12 @@ export class App {
     };
     const title = ov.titleZh || (e.kind === 'siege' ? `${where.zh}之戰` : '遭遇戰');
     const sub = ov.title || (e.kind === 'siege' ? `${playerAtt ? 'Siege of' : 'Defence of'} ${where.name}` : 'Field Battle');
-    const force = (s) => { const list = s === L ? myCorps : foeCorps; return `Lv${s.state.lv} · ${ov.duel ? 'Single combat' : list.length > 1 ? `${men(list)} men in ${list.length} armies` : `${Math.round(s.troops)} ${TROOPS[list[0]?.type || s.type].name}`}`; };
+    // (the battle's bar prints health rounded up, so the panel does too; a hurt officer shows it of his full health)
+    const hpText = (s) => { const hp = Math.ceil(Math.max(0, s.hp)), mx = genStats(s.gen, s.state).maxhp; return hp < mx ? `${hp}/${mx}` : `${hp}`; };
+    const force = (s) => { const mine = s === L, list = mine ? myCorps : foeCorps; return `Lv${s.state.lv} · ${ov.duel ? 'Single combat' : list.length > 1 ? `${men(list, mine)} men in ${list.length} armies` : `${list.length ? men(list, mine) : Math.round(s.troops)} ${TROOPS[list[0]?.type || s.type].name}`}`; };
     const side = (s, names) => `<div class="sd" style="--fc:${s.fac.color}"><div class="por" style="background-image:url(${portrait(s.gen, s.fac)})"></div>
       <div class="nm">${names ? '' : classBadge(s.gen)}<span class="zh">${esc(names ? names.map((n) => GEN[n].zh).join('·') : s.gen.zh)}</span>${esc(names ? names.map((n) => GEN[n].name).join(', ') : s.gen.name)}</div>
-      <div class="info"${s === L ? ' data-men' : ''}>${force(s)}</div><div class="info">HP ${Math.round(s.hp)} · WAR ${s.gen.war}</div></div>`;
+      <div class="info"${s === L ? ' data-men' : ''}>${force(s)}</div><div class="info">HP ${hpText(s)} · WAR ${s.gen.war}</div></div>`;
     // everything the panel leaves out, one tap away: both classes and their auras, the counters, formations, lines, scouting
     const tips = () => {
       const a = classInfo(L.gen), b = classInfo(R.gen);
@@ -1572,7 +1593,7 @@ export class App {
         } else if (ev.target.closest('[data-split]')) st.split = st.split ? null : game.altType(myId);
         else return;
         Audio.sfx('select');
-        myCorps = game.battleCorps(myId, e);
+        myCorps = manned(game.battleCorps(myId, e));
         ob.innerHTML = oob();
         const info = m.querySelector('[data-men]');
         if (info) info.innerHTML = force(L);
@@ -1628,7 +1649,14 @@ export class App {
     if (res.nextDefender && !game.s.over && game.s.cities[e.city]?.owner === e.defFac) {
       const attMine = res.W === e.att && playerAtt;
       if (attMine) {
-        const go = await this.ask('The siege continues', `<p><b>${esc(GEN[res.nextDefender].name)}</b> rides out to defend ${esc(CITY[e.city].name)}. ${esc(GEN[res.W].name)} has ${Math.round(game.st(res.W).troops)} troops and ${Math.round(game.st(res.W).hp)} HP left.</p>`, [{ label: 'Retreat', v: false, cls: 'ghost' }, { label: 'Press on', v: true, cls: 'primary' }]);
+        // what he goes on with, as the next screen will count it: his own men and those of the officers with him
+        // (it named only his own: "29 troops" before a screen that said "70 men in 2 armies")
+        const ws = game.st(res.W), wmx = game.stats(res.W).maxhp, whp = Math.ceil(Math.max(0, ws.hp));
+        const group = game.battleCorps(res.W, e).filter((c) => c.troops > 0);
+        const groupTxt = group.length > 1
+          ? `${group.reduce((n, c) => n + c.troops, 0)} men in ${group.length} armies (${group.map((c) => `${c.troops} ${TROOPS[c.type].name}${c.gen ? ` under ${esc(c.gen.name)}` : ''}`).join(', ')})`
+          : `${Math.round(ws.troops)} ${TROOPS[ws.type].name}`;
+        const go = await this.ask('The siege continues', `<p><b>${esc(GEN[res.nextDefender].name)}</b> rides out to defend ${esc(CITY[e.city].name)}. ${esc(GEN[res.W].name)} has ${groupTxt} and ${whp < wmx ? `${whp} of ${wmx}` : whp} HP left.</p>`, [{ label: 'Retreat', v: false, cls: 'ghost' }, { label: 'Press on', v: true, cls: 'primary' }]);
         if (go) game.continueSiege(res);
         else {
           const a = game.armyOf(res.W);
@@ -1656,11 +1684,10 @@ export class App {
       : season === 'Winter' ? (roll < 0.5 ? 'snow' : null)
       : season === 'Spring' ? (roll < 0.45 ? 'petals' : null)
       : season === 'Autumn' ? (roll < 0.5 ? 'leaves' : null) : null);
-    const k = game.difficulty?.enemyTroops ?? 1;
-    const enemyTroops = Math.min(TROOPS[R.type]?.maxCount || 100, Math.round(R.troops * (R.fac.id === game.s.player ? 1 : k)));
+    const enemyTroops = fieldMen(R.troops, R.type, R.fac);
     // difficulty scales every enemy army's fielded numbers (`real` keeps the campaign count to convert back)
     const several = !ov.duel && myCorps?.length && foeCorps?.length;
-    const fielded = several ? foeCorps.map((c) => ({ ...c, real: c.troops, troops: Math.min(TROOPS[c.type]?.maxCount || 100, Math.round(c.troops * (R.fac.id === game.s.player ? 1 : k))) })) : null;
+    const fielded = several ? foeCorps.map((c) => ({ ...c, real: c.troops, troops: fieldMen(c.troops, c.type, R.fac) })) : null;
     // an awakened officer on this field has been seen in his awakened form (the Hall of Heroes)
     for (const x of [L, R]) if (isAwake(x.gen, x.state)) noteAwake(x.gen.id);
     Engine.setScene(this.battle);
