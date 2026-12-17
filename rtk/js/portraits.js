@@ -75,42 +75,19 @@ function paintedPortrait(cell, awake, gen, fac, id) {
     } else g.drawImage(...cell, left, 0, width, H);
   } else {
     g.drawImage(...cell, 0, 0, W, H);
-    if (awake) finishAttire(g, gen, id, 0, W, true);
+    if (awake) finishAttire(g, gen, id);
   }
   const shade = g.createRadialGradient(W*.54,H*.38,H*.2,W*.54,H*.4,H*.72);
   shade.addColorStop(0,'transparent'); shade.addColorStop(1,'#08050991');
   g.fillStyle = shade; g.fillRect(0,0,W,H);
-  if (awake) awakenedFrame(g, gen);
-  return c.toDataURL('image/jpeg',.93);
-}
-
-// On the smallest cards the four gilt corners remain visible even when a
-// long beard or the troop count hides the officer's doublet.
-function awakenedFrame(g, gen) {
-  const [metal, dark] = metalOf(gen);
-  const edge = g.createLinearGradient(0,0,W,H);
-  ['#ffefb3', metal, dark, '#ffe99b', metal].forEach((color,i) => edge.addColorStop(i/4,color));
-  g.save();
-  g.strokeStyle = '#271913';
-  g.lineWidth = 10; g.strokeRect(5,5,W-10,H-10);
-  g.strokeStyle = edge;
-  g.lineWidth = 5; g.strokeRect(3,3,W-6,H-6);
-  g.lineWidth = 1.5; g.strokeRect(10,10,W-20,H-20);
-  const corner = new Path2D('M 4 4 H 54 L 44 14 H 27 L 14 27 V 44 L 4 54 Z');
-  for (const [x,y] of [[0,0],[W,0],[W,H],[0,H]]) {
-    g.save();
-    g.translate(x,y);
-    g.scale(x ? -1 : 1, y ? -1 : 1);
-    g.fillStyle = '#612017';
-    g.fill(corner);
-    g.strokeStyle = '#ffe49b';
-    g.lineWidth = 3;
-    g.stroke(corner);
-    g.fillStyle = '#ffe49b';
-    g.fill(new Path2D('M 13 8 L 18 13 L 13 18 L 8 13 Z'));
-    g.restore();
+  if (awake) {
+    const [metal, dark] = metalOf(gen);
+    const edge = g.createLinearGradient(0,0,W,H);
+    [metal, '#fff5dc', dark, metal, dark].forEach((t,i) => edge.addColorStop(i/4,t));
+    g.strokeStyle = edge; g.lineWidth = 4; g.strokeRect(2,2,W-4,H-4);
+    g.lineWidth = 1; g.strokeRect(7,7,W-14,H-14);
   }
-  g.restore();
+  return c.toDataURL('image/jpeg',.93);
 }
 
 function init() {
@@ -301,7 +278,12 @@ export function portrait(gen, facOverride, awakeOverride) {
   bt.addColorStop(1, 'rgba(0,0,0,0.6)');
   g.fillStyle = bt;
   g.fillRect(0, 0, W, H);
-  if (awake) awakenedFrame(g, gen);
+  if (awake) {
+    // a gilt edge
+    g.strokeStyle = 'rgba(255,214,110,0.9)';
+    g.lineWidth = Math.max(3, 5 * K);
+    g.strokeRect(g.lineWidth / 2, g.lineWidth / 2, W - g.lineWidth, H - g.lineWidth);
+  }
   const url = out.toDataURL('image/jpeg', 0.86);
   cache.set(k, url);
   return url;
