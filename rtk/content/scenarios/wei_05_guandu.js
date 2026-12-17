@@ -189,7 +189,10 @@ export default {
       { type: 'lose_city', city: 'xuchang', text: 'Xuchang has fallen, and the Emperor with it. The army at Guandu has nothing left to defend.' },
       { type: 'captured', officer: 'caocao', text: 'Cao Cao has been taken. Yuan Shao rides into Xuchang, and the north and the centre are his.' },
       { type: 'hungry', weeks: 3, text: 'Three weeks without grain. The army melts away in the night, company by company, and Guandu is left to the crows.' },
-      { type: 'deadline', week: 30, text: 'Winter comes, and Yuan Shao\'s camp still stands. His grain outlasts Cao Cao\'s, as everyone said it would.' },
+      // Winter: week 30. Burning Wuchao starts a week in which the road to Yangwu is still shut, and the limit does
+      // not count through it: the camp has until week 30, or three weeks from the day its line breaks if that is later.
+      { type: 'deadline', week: 30, unless: 'wuchao_burned', text: 'Winter comes, and Yuan Shao\'s camp still stands. His grain outlasts Cao Cao\'s, as everyone said it would.' },
+      { type: 'deadline', after: 'camp_open', weeks: 3, week: 30, text: 'Winter comes, and Yuan Shao\'s camp still stands. His grain outlasts Cao Cao\'s, as everyone said it would.' },
     ],
   },
 
