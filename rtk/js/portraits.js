@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { paintings, cast, loadPainting } from './paintings.js';
-import { loadRegalia, drawAwakened, regaliaReady } from './regalia.js';
+import { finishAttire } from './regalia.js';
 import { buildGeneral, animateGeneral, genAwake } from './models.js';
 import { FACTIONS } from './data.js';
 import { BRUSH } from './textures.js';
@@ -28,7 +28,6 @@ const plates = [
 ];
 const likeness = new Map(), cutouts = new Map();
 export async function loadPortraits() {
-  const gear = loadRegalia();
   const cards = plates.map(async ([cols, xx, yy, list], i) => {
     const img = new Image();
     img.src = new URL('../assets/art/officers-' + (i+1) + '.webp', import.meta.url).href;
@@ -38,17 +37,16 @@ export async function loadPortraits() {
       likeness.set(id,[img,xx[x]+3,yy[y]+3,xx[x+1]-xx[x]-6,yy[y+1]-yy[y]-6]);
     });
   });
-  // Decode each cast sheet just once, sharing it with dialogue. Keep the
-  // original card for the normal form, and its transparent twin for regalia.
+  // Share cutouts with dialogue. Retain a fallback if an officer plate fails.
   const layers = [...new Set([...cast.values()].map(p => p.no))].map(async no => {
     const img = await loadPainting('cast-' + no);
     if (!img) return;
     for (const [id, part] of cast) if (part.no === no) cutouts.set(id, [img, ...part.rect]);
   });
-  await Promise.all([...cards,...layers,gear]);
+  await Promise.all([...cards,...layers]);
 }
 
-function paintedPortrait(cell, awake, gen, fac) {
+function paintedPortrait(cell, awake, gen, fac, id) {
   const c = document.createElement('canvas');
   c.width = W; c.height = H;
   const g = c.getContext('2d');
@@ -65,24 +63,29 @@ function paintedPortrait(cell, awake, gen, fac) {
       g.beginPath(); g.moveTo(x,y); g.lineTo(x+l*.7, y-l); g.stroke();
     }
     // Full bleed, keeping a little more room in front of the eyes.
-    const width = H * cell[3] / cell[4];
+    const width = H * cell[3] / cell[4], left = (W-width)*.61;
     if (awake) {
-      g.save();
-      const span = W * 1.045;
-      g.translate((W-span)/2,0);
-      drawAwakened(g, gen, cell, span, H);
-      g.restore();
-    } else g.drawImage(...cell, (W-width)*.61, 0, width, H);
-  } else g.drawImage(...cell,0,0,W,H);
+      // Keep the ink landscape and flecks outside the garment pass.
+      const layer = c.cloneNode();
+      const art = layer.getContext('2d', { willReadFrequently: true });
+      art.imageSmoothingQuality = 'high';
+      art.drawImage(...cell, left, 0, width, H);
+      finishAttire(art, gen, id, left, width);
+      g.drawImage(layer, 0, 0);
+    } else g.drawImage(...cell, left, 0, width, H);
+  } else {
+    g.drawImage(...cell, 0, 0, W, H);
+    if (awake) finishAttire(g, gen, id);
+  }
   const shade = g.createRadialGradient(W*.54,H*.38,H*.2,W*.54,H*.4,H*.72);
   shade.addColorStop(0,'transparent'); shade.addColorStop(1,'#08050991');
   g.fillStyle = shade; g.fillRect(0,0,W,H);
   if (awake) {
-    const [metal, dark, glow] = metalOf(gen);
+    const [metal, dark] = metalOf(gen);
     const edge = g.createLinearGradient(0,0,W,H);
-    [metal, '#fff5cd', dark, glow, metal].forEach((t,i) => edge.addColorStop(i/4,t));
-    g.strokeStyle = edge; g.lineWidth = 6; g.strokeRect(3,3,W-6,H-6);
-    g.lineWidth = 1; g.strokeRect(9,9,W-18,H-18);
+    [metal, '#fff5dc', dark, metal, dark].forEach((t,i) => edge.addColorStop(i/4,t));
+    g.strokeStyle = edge; g.lineWidth = 4; g.strokeRect(2,2,W-4,H-4);
+    g.lineWidth = 1; g.strokeRect(7,7,W-14,H-14);
   }
   return c.toDataURL('image/jpeg',.93);
 }
@@ -174,13 +177,12 @@ export function portrait(gen, facOverride, awakeOverride) {
   const fac = facOverride || facOf(gen);
   const awake = awakeOverride ?? genAwake(gen);
   const id = gen.id === 'xiahoudun' && gen.look?.eyepatch ? 'dun_patch' : gen.id;
-  const layered = awake && cutouts.has(id) && regaliaReady();
-  const useCast = layered || (paintings.has(id) && cutouts.has(id)) || !likeness.has(id);
+  const useCast = (paintings.has(id) && cutouts.has(id)) || !likeness.has(id);
   const cell = useCast ? cutouts.get(id) : likeness.get(id);
-  const k = (layered ? 'regalia:' : cell ? (useCast ? 'cut:' : 'ink:') : 'rig:') + id + '|' + fac.id + (awake ? '|awake' : '');
+  const k = (cell ? (useCast ? 'cut:' : 'ink:') : 'rig:') + id + '|' + fac.id + (awake ? '|awake' : '');
   if (cache.has(k)) return cache.get(k);
   if (cell) {
-    const img = paintedPortrait(cell, awake, gen, fac);
+    const img = paintedPortrait(cell, awake, gen, fac, id);
     cache.set(k,img);
     return img;
   }
