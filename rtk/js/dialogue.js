@@ -1,4 +1,4 @@
-// Dialogue and battle cut-ins share the cast and their awakened equipment.
+// Dialogue and battle cut-ins share the same painted clothing and pose.
 import { Audio } from './audio.js';
 import { game, CITY } from './game.js';
 import { C } from './content.js';
@@ -8,7 +8,7 @@ import { el, esc } from './util.js';
 import { rigBust, duskBust } from './portraits.js';
 
 import { cast, loadPainting as load } from './paintings.js';
-import { drawAwakened } from './regalia.js';
+import { finishAttire } from './regalia.js';
 import { genAwake } from './models.js';
 
 export function warmDialogue() {
@@ -78,8 +78,8 @@ function showBust(actor, key, left, gen, dusk, awake) {
         ctx.translate(w, 0);
         ctx.scale(-1,1);
       }
-      if (awake) drawAwakened(ctx, gen, [img,x,y,w,h], w,h);
-      else ctx.drawImage(img,x,y,w,h,0,0,w,h);
+      ctx.drawImage(img,x,y,w,h,0,0,w,h);
+      if (awake) finishAttire(ctx, gen, cell === part ? key : gen.id);
       // Soften the crop where tall crests and wide shoulders meet the stage.
       ctx.globalCompositeOperation = 'destination-in';
       for (const [dx,dy,edge] of [[w,0,.055],[0,h,.029]]) {
