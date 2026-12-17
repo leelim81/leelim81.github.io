@@ -167,7 +167,11 @@ export default {
     lose: [
       { type: 'lose_city', city: 'xuchang', text: 'Xuchang has fallen, and the emperor with it. Cao Cao has no court left to speak through.' },
       { type: 'captured', officer: 'caocao', text: 'Cao Cao has been taken. The north will be united by someone else, or by no one.' },
-      { type: 'deadline', week: 20, text: 'The season is gone, and Zhang Xiu still stands. Yuan Shao looks south and sees a man who can be beaten.' },
+      // Wan by the end of week 20. Taking it starts two weeks of bridge-building that the player can only watch, and
+      // the limit does not count through them (December 17: Wan taken in week 19 lost the chapter with the road to
+      // Rang still shut). Rang has until week 20, or three weeks from the day the bridges stand if that is later.
+      { type: 'deadline', week: 20, unless: 'relief_sent', text: 'The season is gone, and Zhang Xiu still stands. Yuan Shao looks south and sees a man who can be beaten.' },
+      { type: 'deadline', after: 'rang_open', weeks: 3, week: 20, text: 'The season is gone, and Zhang Xiu still stands. Yuan Shao looks south and sees a man who can be beaten.' },
     ],
   },
 
@@ -737,8 +741,8 @@ export default {
         { do: 'ai', faction: 'liubiao', aggression: 0.6 },
         { do: 'march', officer: 'wenpin', dest: 'wan' },
         { do: 'march', officer: 'dengji', dest: 'wan' },
-        { do: 'objective', text: 'Hold Wan while the engineers bridge the Tuan river. Then take Rang before the end of week 20.' },
-        { do: 'toast', text: 'The bridges to Rang are burnt. The engineers need a week or two. Liu Biao sends Wen Pin to take Wan back: keep a garrison there.' },
+        { do: 'objective', text: 'Hold Wan while the engineers bridge the Tuan river: the season waits for them. Then take Rang.' },
+        { do: 'toast', text: 'The bridges to Rang are burnt: two weeks to mend, and the season waits for them. Liu Biao sends Wen Pin for Wan: keep a garrison there.' },
       ],
     },
     // Boss: Wen Pin, the shield of Jing, a man of Wan himself. The scene plays once; the iron ranks are his in every battle.
@@ -779,8 +783,8 @@ export default {
           ['zhangxiu', 'No more rivers, Wenhe. No more uncle\'s city to give away. Here I stand or here I end.'],
           ['jiaxu', 'Stand, then, General. I have a horse saddled all the same. One of us should think about the day after.'],
         ] },
-        { do: 'objective', text: 'The bridges stand. Take Rang before the end of week 20.' },
-        { do: 'toast', text: 'The Tuan river is bridged: the roads to Rang are open.' },
+        { do: 'objective', text: 'The bridges stand. Take Rang before the season ends.' },
+        { do: 'toast', text: 'The Tuan river is bridged: the roads to Rang are open. At least three weeks are left to take it.' },
       ],
     },
 
