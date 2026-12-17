@@ -34,14 +34,15 @@ const hurtBar = (id) => {
   const k = hp / mx;
   return `<span class="hb${k < 0.35 ? ' low' : k < 0.7 ? ' mid' : ''}" title="HP ${hp} of ${mx}" aria-label="Health ${hp} of ${mx}"><i style="width:${Math.max(4, k * 100)}%"></i></span>`;
 };
-// Whether a lose objective can still happen, and so is listed: of the week limits only the one that counts now
-// (game.deadline), and not a rule the story has switched off (`notFlag`: Fan cannot be "stormed" once given up).
-const loseListed = (o) => (o.type === 'deadline' ? o === game.deadline() : !(o.notFlag && game.s.flags[o.notFlag]));
+// Whether a lose objective can still happen, and so is listed: of the week limits the one that counts now
+// (game.deadline) and any whose clock is only held (it can start again: Xiapi's thaw while both dykes are held),
+// and not a rule the story has switched off (`notFlag`: Fan cannot be "stormed" once given up).
+const loseListed = (o) => (o.type === 'deadline' ? o === game.deadline()?.of || game.clock(o) === 'held' : !(o.notFlag && game.s.flags[o.notFlag]));
 // One lose objective as the Objectives panel says it ("Defeat if: ..."); a scenario can word it itself with `short`.
 function loseLine(o) {
-  if (o.short) return o.short;
+  if (o.short) return o.short.replace('{week}', game.deadlineWeek(o) ?? o.week ?? ''); // ({week}: a limit counted from a story flag)
   switch (o.type) {
-    case 'deadline': return `week ${o.week} ends`;
+    case 'deadline': return `week ${game.deadlineWeek(o) ?? o.week} ends`;
     case 'lose_city': return `${CITY[o.city].name} falls`;
     case 'lose_all': return `${(o.cities || []).map((c) => CITY[c].name).join(', ').replace(/, ([^,]*)$/, ' and $1')} have all fallen`;
     case 'captured': return `${GEN[o.officer].name} is captured`;
