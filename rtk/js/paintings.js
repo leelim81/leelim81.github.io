@@ -52,3 +52,47 @@ export function loadPainting(file) {
   }
   return sheets.get(file);
 }
+
+// The first six sheets include story expressions. * denotes a leftward gaze.
+export const cast = new Map();
+function sheet(no, xs, ys, ids) {
+  const width = xs.length - 1;
+  ids.trim().split(/\s+/).forEach((name, i) => {
+    const x = i % width, y = Math.floor(i / width);
+    cast.set(name.replace('*',''), {
+      no, gazeLeft: name.endsWith('*'),
+      rect: [xs[x]+2, ys[y]+2, xs[x+1]-xs[x]-4, ys[y+1]-ys[y]-4]
+    });
+  });
+}
+sheet(1,[0,416,831,1254],[0,404,812,1241],`
+  huaxiong sunjian caocao*
+  xiahoudun* yuanshao guanyu
+  liubei zhangfei lubu*`);
+sheet(2,[0,314,628,941,1254],[0,306,620,934,1247],`
+  dianwei* xuchu dun_patch zhangliao
+  guojia* jiaxu xunyou xunyu
+  chengong chengyu caoang zhangxiu*
+  xurong caoren dongzhuo xiahouyuan`);
+sheet(3,[0,314,626,941,1254],[0,309,622,935,1248],`
+  yuejin* diaochan lulingqi* zhaoyun
+  zhugeliang* zhouyu sunquan huanggai*
+  chengpu ganning* zhoutai lusu
+  pangtong yanliang wenchou* jianggan*`);
+sheet(4,[0,235,463,688,915,1140,1374],[0,225,442,659,878,1131],`
+  handang liru zhangji* fanchou niufu lijue
+  guosi* huzhen zhaocen duanwei yangding lidian
+  caohong yujin* zangba houcheng weixu songxian*
+  taoqian chendeng* mizhu heyi gongdu hucheer
+  zhangxian leixu liubiao kuaiyue caimao wenpin*`);
+sheet(5,[0,231,460,687,918,1146,1374],[0,225,445,668,892,1129],`
+  dengji xuhuang caoxing haomeng chenglian wudun
+  sunguan jiling manchong liuye jushou guotu*
+  fengji xuyou* zhanghe gaolan gaogan yuanshang
+  hanmeng jiangqi chunyuqiong yuantan shenpei* tianfeng*
+  caochun* xiahouen lumeng zhangmiao messenger farmer`);
+sheet(6,[0,625,1254],[0,618,1245],`
+  gaoshun huaxiong_taunt
+  caocao_wry* sunjian_loss`);
+
+for (const [id, part] of paintings) cast.set(id, part);

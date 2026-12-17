@@ -134,7 +134,8 @@ export const classInfo = (g) => CLASSES[classOf(g)];
 export function battleLook(g, cls = classOf(g)) {
   const L = { ...(g?.look || {}) };
   if (cls === 'rider' && (!L.mount || L.mount === 'none')) { L.mount = 'horse'; L.horse ||= '#6b4423'; }
-  if (cls === 'armor') { if (L.mount !== 'elephant') L.mount = 'none'; if (L.body !== 'large' && L.body !== 'female') L.body = 'large'; }
+  // The shield identifies an Ironclad. His build stays the same in a duel or on the road.
+  if (cls === 'armor' && L.mount !== 'elephant') L.mount = 'none';
   if (cls === 'archer') L.weapon = 'bow';
   if (cls === 'mage') { L.mount = 'none'; if (L.weapon !== 'staff' && L.weapon !== 'fan') L.weapon = 'fan'; }
   return L;

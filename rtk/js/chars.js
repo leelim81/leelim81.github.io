@@ -406,7 +406,7 @@ function glowWeapon(w, color) {
     if (!o.isMesh || !o.material) return;
     if (!seen.has(o.material)) {
       const m = o.material.clone();
-      if (m.emissive) { m.emissive = new THREE.Color(color); m.emissiveIntensity = 0.6 * Math.min(1, Math.max(0.08, ((m.metalness ?? 0.5) - 0.45) / 0.45)); } // the metal glows, the shaft keeps its wood
+      if (m.emissive) { m.emissive = new THREE.Color(color); m.emissiveIntensity = 0.32 * Math.min(1, Math.max(0.08, ((m.metalness ?? 0.5) - 0.45) / 0.45)); } // the metal glows, the shaft keeps its wood
       seen.set(o.material, m);
     }
     o.material = seen.get(o.material);
@@ -466,7 +466,7 @@ function godWeapon(w, kind, look, metalC, glowC, accent) {
     case 'blade': // the blade grown longer, and shining
     default:
       w.scale.multiplyScalar(1.1);
-      w.traverse((o) => { if (o.isMesh && o.material?.emissive) o.material.emissiveIntensity = 1.0; });
+      // Leave the bevel lit and the grip dark. A uniform glow hides all blade detail.
   }
 }
 
@@ -509,7 +509,7 @@ export class CharRig {
     // awakened 覺醒: the weapon takes his metal, glows, and carries the ornament of his god-weapon
     const AW = opts.awake ? awakeLook(gen) : null, AM = AW ? METALS[AW.metal] || METALS.gold : null;
     const arm = () => {
-      const w = weaponFor(this.weaponKind, { trim: AM ? AM[0] : L.trim });
+      const w = weaponFor(this.weaponKind, { trim: AM ? AM[0] : L.trim, regalia: AM });
       w.traverse((o) => { if (o.isMesh) o.castShadow = true; });
       if (AW) { glowWeapon(w, AM[2]); godWeapon(w, this.weaponKind, AW.weapon, AM[0], AM[2], auraColor(gen, fac)); }
       if (han) w.scale.multiplyScalar(HAN_WEAPON * (AW ? 1.12 : 1));
