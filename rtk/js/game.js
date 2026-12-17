@@ -1022,9 +1022,7 @@ class Game {
       case 'lose_city': return s.cities[o.city]?.owner !== s.player;
       case 'lose_all': return (o.cities || []).every((c) => s.cities[c]?.owner !== s.player); // every listed city lost
       case 'captured': return ['captive', 'dead'].includes(s.gens[o.officer]?.status);
-      // unless: a flag that stops the clock (the siege is broken); flag: the clock only runs once this flag is set
-      // (Fan given up: an earlier end)
-      case 'deadline': return s.week > o.week && !(o.unless && s.flags[o.unless]) && (!o.flag || !!s.flags[o.flag]);
+      case 'deadline': { const w = this.deadlineWeek(o); return w != null && s.week > w; }
       case 'flag': return !!s.flags[o.flag];
       case 'faction_fallen': return !s.facs[o.faction]?.alive;
       case 'hungry': return (s.hungry || 0) >= (o.weeks || 1); // the army has gone this many weeks in a row without grain
@@ -1032,17 +1030,43 @@ class Game {
       default: return false;
     }
   }
-  // The week limit that counts now: the earliest deadline whose clock is running (a `flag` deadline runs only
-  // once its flag is set). Null if the scenario has none.
+  // What stops a deadline's clock (`unless`): a flag, or a list of cases, any one of which stops it. A case is
+  // { flag, owner: { city: side } } as in a story event's `when` ('player' is the player's side). A case with an
+  // `owner` part only holds the clock (the towns can be lost again); one without it stops the clock for good.
+  // Returns 'run', 'held', or 'off'.
+  clock(o) {
+    const s = this.s, u = o.unless;
+    // every town the chapter asks for is in the player's hands: only the story's last scene is left to play, and
+    // no week limit ends a chapter that is waiting for it (the towns can be lost again, so the clock is only held)
+    const towns = (C.scenario?.objectives?.win || []).filter((w) => w.type === 'capture');
+    if (towns.length && towns.every((w) => s.cities[w.city]?.owner === s.player)) return 'held';
+    if (o.flag && !s.flags[o.flag]) return 'off'; // (the clock only runs once this flag is set: Fan given up)
+    if (o.after && !(s.flags[o.after] && s.flagAt?.[o.after] != null)) return 'off';
+    if (!u) return 'run';
+    const cases = (typeof u === 'string' ? [{ flag: u }] : [].concat(u)).filter((c) => (!c.flag || !!s.flags[c.flag])
+      && Object.entries(c.owner || {}).every(([city, f]) => s.cities[city]?.owner === (f === 'player' ? s.player : f)));
+    return !cases.length ? 'run' : cases.some((c) => !c.owner) ? 'off' : 'held';
+  }
+  // The week a deadline falls on, or null while its clock is not running. `week`: a fixed week. `after` + `weeks`:
+  // that many weeks from the week the story flag `after` was set (Xiapi: ten weeks from the flood); with a `week`
+  // as well, whichever is later (Wancheng: week 20, or three weeks from the day the bridges to Rang stand).
+  deadlineWeek(o) {
+    if (this.clock(o) !== 'run') return null;
+    return o.after ? Math.max(o.week ?? 0, this.s.flagAt[o.after] + o.weeks) : o.week;
+  }
+  // The week limit that counts now: the earliest deadline whose clock is running, as { week, of: the objective }.
+  // Null if no clock is running (the scenario has none, or the story has stopped it).
   deadline() {
-    const s = this.s;
-    return (C.scenario?.objectives?.lose || []).filter((o) => o.type === 'deadline' && (!o.flag || s.flags[o.flag])).sort((a, b) => a.week - b.week)[0] || null;
+    return (C.scenario?.objectives?.lose || []).filter((o) => o.type === 'deadline').map((o) => ({ week: this.deadlineWeek(o), of: o }))
+      .filter((d) => d.week != null).sort((a, b) => a.week - b.week)[0] || null;
   }
   checkObjectives() {
     const s = this.s;
     const ob = C.scenario?.objectives;
     if (!ob || s.over) return;
-    const lost = (ob.lose || []).find((o) => this.objectiveMet(o));
+    // (a week limit is judged when a week ends, not in the middle of one: a clock that starts again mid-week,
+    // as Xiapi's does when a dyke is lost after the thaw, leaves the rest of that week to put things right)
+    const lost = (ob.lose || []).find((o) => (o.type !== 'deadline' || this.weekTurn) && this.objectiveMet(o));
     if (lost) { s.over = 'defeat'; s.overText = lost.text || ''; this.emit('over', 'defeat'); return; }
     if ((ob.win || []).length && ob.win.every((o) => this.objectiveMet(o))) { s.over = 'victory'; s.overText = ''; this.emit('over', 'victory'); }
   }
@@ -1115,7 +1139,10 @@ class Game {
     this.courtWeek();
     this.aiWeek();
     s.orders = Math.max(0, Math.min(12, (s.orders || 0) + 2 + Math.floor(this.citiesOf(s.player).length / 4) + (famine?.orders ?? 0)));
+    this.weekTurn = true; // (the week has ended: the week limits are judged now, after the week's story)
     this.emit('week', s.week);
+    if (C.scenario) this.checkObjectives();
+    this.weekTurn = false;
     this.save();
   }
 

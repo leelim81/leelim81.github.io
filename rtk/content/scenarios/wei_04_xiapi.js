@@ -159,7 +159,7 @@ export default {
   treasury: [],
 
   objectives: {
-    text: 'Take the Si and Yi dykes, flood the plain, and take Xiapi and Lu Bu before the end of week 24.',
+    text: 'Hold the Si and Yi dykes before the thaw at the end of week 24, turn the rivers on Xiapi, and take the city and Lu Bu while the flood stands.',
     win: [
       { type: 'capture', city: 'xiapi', text: 'Take Xiapi' },
       { type: 'flag', flag: 'white_gate_done', text: 'Give judgment at White Gate Tower' },
@@ -167,7 +167,18 @@ export default {
     lose: [
       { type: 'lose_all', cities: ['pengcheng', 'qiao'], text: 'Pengcheng and Qiao have fallen. Cao Cao has no ground left east of Xuchang, and Lu Bu has a second province.' },
       { type: 'captured', officer: 'caocao', text: 'Cao Cao has been taken. Lu Bu keeps Xu, and the north will be united by someone else, or by no one.' },
-      { type: 'deadline', week: 24, text: 'The thaw comes, and Xiapi still stands. Yuan Shu marches north to his new kinsman, and Cao Cao must go home.' },
+      // Two clocks, and neither runs while the story makes the player wait (December 17: with one limit at week 24,
+      // a player who took the second dyke after week 19 flooded the city, was told to wait for a way in, and lost).
+      // The thaw: Yuan Shu marches when it comes. It is held while both dykes are Cao Cao's with the engineers at
+      // work (three weeks: a dyke lost after the thaw must be back by the end of that week), and over once the
+      // rivers are turned.
+      { type: 'deadline', week: 24, unless: [{ flag: 'flooded' }, { flag: 'flood_begun', owner: BOTH_DYKES }],
+        short: 'the thaw comes (week 24 ends) and the rivers are not turned, unless both dykes are yours and the engineers are digging',
+        text: 'The thaw has come, and the rivers still run past Xiapi. Yuan Shu marches north to his new kinsman, and Cao Cao must go home.' },
+      // The flood: it stands ten weeks, and no relief can cross it. The way in is found in its second week, so
+      // eight weeks are left for the assault, however late the rivers were turned.
+      { type: 'deadline', after: 'flooded', weeks: 10, unless: 'xiapi_fallen', short: 'the flood drains away (week {week} ends) and Xiapi still stands',
+        text: 'The rivers fall back into their beds, and Xiapi still stands. Yuan Shu crosses the drying plain to his new kinsman, and Cao Cao must go home.' },
     ],
   },
 
@@ -190,7 +201,7 @@ export default {
       { when: { choice: { flood: 1 } }, text: 'Xiapi is taken by water, after three days of warning, and Lu Bu dies at White Gate Tower. Cao Cao owns every word Chen Gong throws at him, and weeps for him anyway. The people on the high ground watch, and do not know what to call him.' },
       'Xiapi is drowned in a night and taken in a season. Lu Bu, whom no one could beat on a field, dies bound beside a river. Cao Cao owns every word Chen Gong throws at him, and weeps for him anyway.',
     ],
-    defeat: 'Lu Bu still sits between his two rivers, and the thaw brings Yuan Shu north. History loses the man who would have united the north.',
+    defeat: 'Lu Bu still sits between his two rivers, and Yuan Shu comes north to his new kinsman. History loses the man who would have united the north.',
     teaser: 'In Xuchang, the Emperor writes a letter in his own blood and sews it into a jade belt. Liu Bei signs it. In the north, Yuan Shao counts seven hundred thousand men. Listen to the next chapter: Battle of Guandu.',
   },
 
@@ -379,7 +390,7 @@ export default {
         { do: 'dialogue', place: 'pengcheng', lines: [
           ['chendeng', 'Chen Deng of Guangling, my lord, a year late. I told him once he was a tiger to be fed. I did not say by whom.'],
         ] },
-        { do: 'objective', text: 'The river road is open. Take the Si and Yi dykes and hold both: then the rivers can be turned on Xiapi.' },
+        { do: 'objective', text: 'The river road is open. Take the Si and Yi dykes and hold both before the thaw: then the rivers can be turned on Xiapi.' },
         { do: 'toast', text: 'Chen Deng\'s trick costs the dyke garrisons a fifth of their men and empties the river road. He joins you with 50 food.' },
       ],
     },
@@ -472,6 +483,7 @@ export default {
         { do: 'ai', faction: 'lubu', aggression: 0.9 },
         { do: 'objective', text: 'Hold both dykes for three weeks while the engineers dig. Then the rivers turn on Xiapi.' },
         { do: 'toast', text: 'The digging has begun: three weeks. Lu Bu will come for the dykes. If he takes one back, the work stops until it is yours again.' },
+        { do: 'toast', text: 'While both dykes are yours, the thaw cannot stop the work. Lose one, and the thaw counts again.' },
       ],
     },
     // Inside the walls: Chen Gong's plan, and who answers it.
@@ -594,7 +606,7 @@ export default {
           ['chengong', 'He did not even send a herald. That is Mengde: the quickest road, and never mind who is standing on it.'],
         ] },
         { do: 'toast', text: 'Xiapi is flooded: its walls count for nothing, a third of the garrison is swept away, and the rest thin and starve each week.' },
-        { do: 'toast', text: 'The water is too deep for men or rafts. Wait: a starving city finds its own way out.' },
+        { do: 'toast', text: 'No one can cross the water yet, Yuan Shu least of all. The flood will stand ten weeks: within two, a way in will be found.' },
       ],
     },
     {
@@ -607,7 +619,7 @@ export default {
           ['chengong', 'He warned them. Mengde warned them. I wonder which of his guests taught him that, and how long the lesson will last.'],
         ] },
         { do: 'toast', text: 'Xiapi is flooded, but it was warned: one wall still stands above the water. The garrison thins and starves each week.' },
-        { do: 'toast', text: 'The water is too deep for men or rafts. Wait: a starving city finds its own way out.' },
+        { do: 'toast', text: 'No one can cross the water yet, Yuan Shu least of all. The flood will stand ten weeks: within two, a way in will be found.' },
       ],
     },
 
@@ -638,7 +650,7 @@ export default {
         { do: 'join', officer: 'houcheng', faction: 'player', city: 'sidyke', troops: 0.5 },
         { do: 'item', item: 'redhare', take: true },
         { do: 'flag', set: 'causeway' },
-        { do: 'objective', text: 'Hou Cheng has shown the causeway under the flood. Take Xiapi, and Lu Bu with it, before the end of week 24.' },
+        { do: 'objective', text: 'Hou Cheng has shown the causeway under the flood. Take Xiapi, and Lu Bu with it, before the water drains away.' },
         { do: 'dialogue', place: 'sidyke', lines: [
           ['narrator', 'Night. A man with a flogged back swims a red horse across the flood to Cao Cao\'s lines.'],
           ['houcheng', 'Hou Cheng, my lord. This is Red Hare. He knows the causeway under the water: I only held on. Follow his road, and it is dry to the knee.'],
@@ -680,7 +692,7 @@ export default {
       id: 'causeway_found', trigger: 'week', when: { ...XIAPI_STANDS, flag: 'water_week', notFlag: 'causeway', notServes: { houcheng: 'lubu' } },
       actions: [
         { do: 'flag', set: 'causeway' },
-        { do: 'objective', text: 'The engineers have sounded a causeway under the flood. Take Xiapi, and Lu Bu with it, before the end of week 24.' },
+        { do: 'objective', text: 'The engineers have sounded a causeway under the flood. Take Xiapi, and Lu Bu with it, before the water drains away.' },
         { do: 'toast', text: 'The causeway is found: the roads from both dykes into Xiapi are open.' },
       ],
     },
@@ -894,10 +906,25 @@ export default {
     },
     { id: 'boshe_again', trigger: 'week', once: false, when: { owner: { xiapi: 'player' }, flag: 'xiapi_fallen', notFlag: 'white_gate_done' }, actions: [BOSHE_CHOICE] },
 
-    // The thaw is near.
+    // The thaw is near. (Nothing is said once the rivers are turned: the thaw cannot hurt a flood.)
     {
-      id: 'thaw_warning', trigger: 'week', when: { week: 20, owner: { xiapi: 'lubu' } },
-      actions: [{ do: 'toast', text: 'Four weeks to the thaw. If Xiapi still stands at the end of week 24, Yuan Shu marches and the campaign is lost.' }],
+      id: 'thaw_warning', trigger: 'week', when: { week: 20, notFlag: 'flooded' },
+      actions: [{ do: 'toast', text: 'Four weeks to the thaw. Hold both dykes, with the engineers at work, when it comes: or Yuan Shu marches and the campaign is lost.' }],
+    },
+    // The thaw comes while the engineers dig: the clock is held, and a lost dyke now ends the campaign.
+    {
+      id: 'thaw_held', trigger: 'week', when: { week: 25, flag: 'flood_begun', notFlag: 'flooded', owner: BOTH_DYKES },
+      actions: [{ do: 'toast', text: 'The thaw has come, and Yuan Shu is on the road. The engineers are nearly through: a dyke lost now must be won back within the week.' }],
+    },
+    {
+      id: 'dyke_lost_late', trigger: 'capture', once: false,
+      when: { to: 'lubu', weekGte: 25, flag: 'flood_begun', notFlag: 'flooded', any: [{ city: 'sidyke' }, { city: 'yidyke' }] },
+      actions: [{ do: 'toast', text: 'A dyke is lost, and the thaw has come. Take it back before this week ends, or Yuan Shu marches and the campaign is lost.' }],
+    },
+    // The flood's own clock: three weeks are left.
+    {
+      id: 'drain_warning', trigger: 'week', when: { ...XIAPI_STANDS, since: { flooded: 8 } },
+      actions: [{ do: 'toast', text: 'The water is falling. In three weeks the plain is dry, and Yuan Shu can cross it. Take Xiapi before then.' }],
     },
 
     // Items obtainable: Liu Bei's swords, left behind the night Xiaopei fell.
