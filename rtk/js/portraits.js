@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { paintings, loadPainting } from './paintings.js';
+import { paintings, cast, loadPainting } from './paintings.js';
+import { loadRegalia, drawAwakened, regaliaReady } from './regalia.js';
 import { buildGeneral, animateGeneral, genAwake } from './models.js';
 import { FACTIONS } from './data.js';
 import { BRUSH } from './textures.js';
@@ -25,8 +26,9 @@ const plates = [
   [6, [0,209,418,627,836,1045,1254], [0,250,501,753,1003,1254],
     'dengji xuhuang caoxing haomeng chenglian wudun sunguan jiling manchong liuye jushou guotu fengji xuyou zhanghe gaolan gaogan yuanshang hanmeng jiangqi chunyuqiong yuantan shenpei tianfeng caochun xiahouen lumeng zhangmiao messenger farmer'],
 ];
-const likeness = new Map();
+const likeness = new Map(), cutouts = new Map();
 export async function loadPortraits() {
+  const gear = loadRegalia();
   const cards = plates.map(async ([cols, xx, yy, list], i) => {
     const img = new Image();
     img.src = new URL('../assets/art/officers-' + (i+1) + '.webp', import.meta.url).href;
@@ -36,14 +38,14 @@ export async function loadPortraits() {
       likeness.set(id,[img,xx[x]+3,yy[y]+3,xx[x+1]-xx[x]-6,yy[y+1]-yy[y]-6]);
     });
   });
-  const cast = [...new Set([...paintings.values()].map(p => p.no))];
-  const layers = await Promise.all(cast.map(no => loadPainting('cast-' + no)));
-  await Promise.all(cards);
-  // Apply replacements after the original sheets, regardless of load order.
-  for (const [id, part] of paintings) {
-    const img = layers[cast.indexOf(part.no)];
-    if (img) likeness.set(id, [img, ...part.rect]);
-  }
+  // Decode each cast sheet just once, sharing it with dialogue. Keep the
+  // original card for the normal form, and its transparent twin for regalia.
+  const layers = [...new Set([...cast.values()].map(p => p.no))].map(async no => {
+    const img = await loadPainting('cast-' + no);
+    if (!img) return;
+    for (const [id, part] of cast) if (part.no === no) cutouts.set(id, [img, ...part.rect]);
+  });
+  await Promise.all([...cards,...layers,gear]);
 }
 
 function paintedPortrait(cell, awake, gen, fac) {
@@ -51,7 +53,7 @@ function paintedPortrait(cell, awake, gen, fac) {
   c.width = W; c.height = H;
   const g = c.getContext('2d');
   g.imageSmoothingQuality = 'high';
-  if (paintings.has(gen.id) && cell[0].src.includes('/dialogue/')) {
+  if (cell[0].src.includes('/dialogue/')) {
     const seed = [...gen.id].reduce((v,ch) => (v*31 + ch.charCodeAt(0)) >>> 0, 29);
     inkBackground(g, fac, seed);
     const rnd = mulberry32(seed);
@@ -64,19 +66,23 @@ function paintedPortrait(cell, awake, gen, fac) {
     }
     // Full bleed, keeping a little more room in front of the eyes.
     const width = H * cell[3] / cell[4];
-    g.drawImage(...cell, (W-width)*.61, 0, width, H);
+    if (awake) {
+      g.save();
+      const span = W * 1.045;
+      g.translate((W-span)/2,0);
+      drawAwakened(g, gen, cell, span, H);
+      g.restore();
+    } else g.drawImage(...cell, (W-width)*.61, 0, width, H);
   } else g.drawImage(...cell,0,0,W,H);
   const shade = g.createRadialGradient(W*.54,H*.38,H*.2,W*.54,H*.4,H*.72);
   shade.addColorStop(0,'transparent'); shade.addColorStop(1,'#08050991');
   g.fillStyle = shade; g.fillRect(0,0,W,H);
   if (awake) {
-    const halo = g.createRadialGradient(W*.5,H*.4,W*.28,W*.5,H*.4,H*.66);
-    halo.addColorStop(0,'transparent');
-    halo.addColorStop(.77,metalOf(gen)[2]+'75');
-    halo.addColorStop(1,'#ffd56fe0');
-    g.globalCompositeOperation = 'screen';
-    g.fillStyle = halo; g.fillRect(0,0,W,H);
-    g.strokeStyle = '#ffdda0'; g.lineWidth = 9; g.strokeRect(4,4,W-8,H-8);
+    const [metal, dark, glow] = metalOf(gen);
+    const edge = g.createLinearGradient(0,0,W,H);
+    [metal, '#fff5cd', dark, glow, metal].forEach((t,i) => edge.addColorStop(i/4,t));
+    g.strokeStyle = edge; g.lineWidth = 6; g.strokeRect(3,3,W-6,H-6);
+    g.lineWidth = 1; g.strokeRect(9,9,W-18,H-18);
   }
   return c.toDataURL('image/jpeg',.93);
 }
@@ -168,8 +174,10 @@ export function portrait(gen, facOverride, awakeOverride) {
   const fac = facOverride || facOf(gen);
   const awake = awakeOverride ?? genAwake(gen);
   const id = gen.id === 'xiahoudun' && gen.look?.eyepatch ? 'dun_patch' : gen.id;
-  const cell = likeness.get(id);
-  const k = (cell ? 'ink:' : 'rig:') + id + '|' + fac.id + (awake ? '|awake' : '');
+  const layered = awake && cutouts.has(id) && regaliaReady();
+  const useCast = layered || (paintings.has(id) && cutouts.has(id)) || !likeness.has(id);
+  const cell = useCast ? cutouts.get(id) : likeness.get(id);
+  const k = (layered ? 'regalia:' : cell ? (useCast ? 'cut:' : 'ink:') : 'rig:') + id + '|' + fac.id + (awake ? '|awake' : '');
   if (cache.has(k)) return cache.get(k);
   if (cell) {
     const img = paintedPortrait(cell, awake, gen, fac);

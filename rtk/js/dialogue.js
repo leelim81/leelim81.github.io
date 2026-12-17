@@ -1,5 +1,4 @@
-// Dialogue uses transparent busts, independent of the roster cards and their level frames.
-// Boundaries are measured in pixels on the painted sheets. An asterisk marks a leftward gaze.
+// Dialogue and battle cut-ins share the cast and their awakened equipment.
 import { Audio } from './audio.js';
 import { game, CITY } from './game.js';
 import { C } from './content.js';
@@ -8,50 +7,9 @@ import { Engine, REDUCED_MOTION } from './engine.js';
 import { el, esc } from './util.js';
 import { rigBust, duskBust } from './portraits.js';
 
-import { paintings, loadPainting as load } from './paintings.js';
-
-const cast = new Map();
-function sheet(no, xs, ys, ids) {
-  const width = xs.length - 1;
-  ids.trim().split(/\s+/).forEach((name, i) => {
-    const x = i % width, y = Math.floor(i / width);
-    cast.set(name.replace('*',''), {
-      no, gazeLeft: name.endsWith('*'),
-      rect: [xs[x]+2, ys[y]+2, xs[x+1]-xs[x]-4, ys[y+1]-ys[y]-4]
-    });
-  });
-}
-sheet(1,[0,416,831,1254],[0,404,812,1241],`
-  huaxiong sunjian caocao*
-  xiahoudun* yuanshao guanyu
-  liubei zhangfei lubu*`);
-sheet(2,[0,314,628,941,1254],[0,306,620,934,1247],`
-  dianwei* xuchu dun_patch zhangliao
-  guojia* jiaxu xunyou xunyu
-  chengong chengyu caoang zhangxiu*
-  xurong caoren dongzhuo xiahouyuan`);
-sheet(3,[0,314,626,941,1254],[0,309,622,935,1248],`
-  yuejin* diaochan lulingqi* zhaoyun
-  zhugeliang* zhouyu sunquan huanggai*
-  chengpu ganning* zhoutai lusu
-  pangtong yanliang wenchou* jianggan*`);
-sheet(4,[0,235,463,688,915,1140,1374],[0,225,442,659,878,1131],`
-  handang liru zhangji* fanchou niufu lijue
-  guosi* huzhen zhaocen duanwei yangding lidian
-  caohong yujin* zangba houcheng weixu songxian*
-  taoqian chendeng* mizhu heyi gongdu hucheer
-  zhangxian leixu liubiao kuaiyue caimao wenpin*`);
-sheet(5,[0,231,460,687,918,1146,1374],[0,225,445,668,892,1129],`
-  dengji xuhuang caoxing haomeng chenglian wudun
-  sunguan jiling manchong liuye jushou guotu*
-  fengji xuyou* zhanghe gaolan gaogan yuanshang
-  hanmeng jiangqi chunyuqiong yuantan shenpei* tianfeng*
-  caochun* xiahouen lumeng zhangmiao messenger farmer`);
-sheet(6,[0,625,1254],[0,618,1245],`
-  gaoshun huaxiong_taunt
-  caocao_wry* sunjian_loss`);
-
-for (const [id, part] of paintings) cast.set(id, part);
+import { cast, loadPainting as load } from './paintings.js';
+import { drawAwakened } from './regalia.js';
+import { genAwake } from './models.js';
 
 export function warmDialogue() {
   load('scenes');
@@ -68,9 +26,9 @@ function expression(id, line, opts) {
 }
 
 // Share the same cutouts and the officer's current appearance with the battlefield.
-export function battleBust(gen, actor = null, left = false) {
+export function battleBust(gen, actor = null, left = false, awake = genAwake(gen)) {
   const key = gen.id === 'xiahoudun' && gen.look?.eyepatch ? 'dun_patch' : gen.id;
-  if (actor) showBust(actor, key, left, gen);
+  if (actor) showBust(actor, key, left, gen, false, awake);
   else if (typeof Image === 'undefined') return;
   else if (cast.has(key)) load('cast-' + cast.get(key).no);
   // (an officer with no painting: his model is drawn ahead of time, so his first special move does not wait for it)
@@ -79,9 +37,9 @@ export function battleBust(gen, actor = null, left = false) {
 
 // An officer with no painted bust (one a later chapter brings in, a custom scenario's) stands as his 3D model, cut out
 // on a clear ground: the stage is never empty beside a name. The model looks to the viewer's right.
-function showRig(actor, gen, left, dusk) {
+function showRig(actor, gen, left, dusk, awake) {
   let bust = null;
-  try { bust = gen?.look ? (dusk ? duskBust : rigBust)(gen) : null; } catch (e) { /* no WebGL for a second renderer: the stage stays bare */ }
+  try { bust = gen?.look ? (dusk ? duskBust : rigBust)(gen, undefined, awake) : null; } catch (e) { /* no WebGL for a second renderer: the stage stays bare */ }
   if (!bust) return;
   const canvas = document.createElement('canvas');
   canvas.width = bust.width;
@@ -93,20 +51,21 @@ function showRig(actor, gen, left, dusk) {
   actor.appendChild(canvas);
 }
 
-function showBust(actor, key, left, gen = null, dusk = false) {
-  if (actor.dataset.key === key) return;
-  actor.dataset.key = key;
+function showBust(actor, key, left, gen, dusk, awake) {
+  const variant = key + (awake ? ':awake' : '') + (left ? ':left' : ':right');
+  if (actor.dataset.key === variant) return;
+  actor.dataset.key = variant;
   actor.replaceChildren();
   const part = cast.get(key);
   actor.classList.toggle('standin', !part && dusk); // (css/dialogue.css: he is already in shadow, so listening dims him less)
-  if (!part) { showRig(actor, gen, left, dusk); return; }
+  if (!part) { showRig(actor, gen, left, dusk, awake); return; }
   function draw(cell) {
     load('cast-' + cell.no).then(img => {
-      if (!actor.isConnected || actor.dataset.key !== key) return;
+      if (!actor.isConnected || actor.dataset.key !== variant) return;
       if (!img) {
         const base = cast.get(key.split('_')[0]);
         if (base && base !== cell) draw(base);
-        else showRig(actor, gen, left, dusk);
+        else showRig(actor, gen, left, dusk, awake);
         return;
       }
       const canvas = document.createElement('canvas');
@@ -119,7 +78,8 @@ function showBust(actor, key, left, gen = null, dusk = false) {
         ctx.translate(w, 0);
         ctx.scale(-1,1);
       }
-      ctx.drawImage(img,x,y,w,h,0,0,w,h);
+      if (awake) drawAwakened(ctx, gen, [img,x,y,w,h], w,h);
+      else ctx.drawImage(img,x,y,w,h,0,0,w,h);
       // Soften the crop where tall crests and wide shoulders meet the stage.
       ctx.globalCompositeOperation = 'destination-in';
       for (const [dx,dy,edge] of [[w,0,.055],[0,h,.029]]) {
@@ -227,7 +187,7 @@ export function conversation(app, lines, place, opts = {}) {
         actor.classList.add('speaking');
         other.classList.remove('speaking');
         d.classList.toggle('duo',!!other.dataset.id);
-        showBust(actor,expression(id,line,opts),left,g,true);
+        showBust(actor,expression(id,line,opts),left,g,true,!opts.replay && genAwake(g));
         who.innerHTML = `<span class="zh">${esc(g.zh || '')}</span><b>${esc(g.name)}</b>`;
       } else {
         who.replaceChildren();

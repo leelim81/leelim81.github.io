@@ -1727,7 +1727,7 @@ export class BattleScene {
     c.innerHTML = `<div class="ci-band"></div><div class="ci-por"></div>
       <div class="ci-txt"><div class="zh">${esc(sp.zh || '無雙')}</div><div class="en">${esc(sp.name)}</div><div class="who">${esc(army.gen.name)}</div></div>`;
     this.hud.appendChild(c);
-    battleBust(army.gen, c.querySelector('.ci-por'), c.classList.contains('l'));
+    battleBust(army.gen, c.querySelector('.ci-por'), c.classList.contains('l'), !!army.gs?.awake);
     setTimeout(() => c.classList.add('out'), 1100);
     setTimeout(() => c.remove(), 1600);
   }
@@ -4736,7 +4736,7 @@ export class BattleScene {
     c.innerHTML = `<div class="ci-band"></div><div class="ci-por"></div>
       <div class="ci-txt"><div class="zh">${esc(sg.zh)}</div><div class="en">${esc(sg.en)}</div><div class="who">${esc(army.gen.name)}</div><div class="ci-line">${esc(sg.line)}</div></div>`;
     this.hud.appendChild(c);
-    battleBust(army.gen, c.querySelector('.ci-por'), c.classList.contains('l'));
+    battleBust(army.gen, c.querySelector('.ci-por'), c.classList.contains('l'), !!army.gs?.awake);
     this._quietUntil = Math.max(this._quietUntil || 0, performance.now() / 1000 + 1.6);
     setTimeout(() => c.classList.add('out'), 1150);
     setTimeout(() => c.remove(), 1650);

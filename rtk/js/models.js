@@ -489,6 +489,29 @@ export function buildWeapon(kind, colors) {
     }
     case 'axe': {
       add(cyl(0.035, 0.035, 1.7, 6, [0, 0.4, 0]), wood);
+      if (colors.regalia) {
+        // Paired crescent blades, a lacquer inset and a jewel through the eye.
+        // Merge both sides by finish so the ornament costs just four meshes.
+        const rim = [], enamel = [], inlay = [];
+        for (const sign of [-1, 1]) {
+          const blade = (points, depth) => extrude(bladeShape(points), depth, .006)
+            .rotateY(sign > 0 ? 0 : Math.PI).translate(0, 1.09, 0);
+          rim.push(blade([[0,-.107],[.15,-.12],[.285,-.21],[.32,-.35],[.403,-.245],
+            [.475,-.09],[.482,.07],[.44,.23],[.35,.36],[.29,.255],[.14,.14],[0,.12]], .032));
+          enamel.push(blade([[0,-.08],[.17,-.092],[.316,-.159],[.366,-.225],
+            [.413,-.075],[.421,.08],[.37,.232],[.302,.157],[.14,.098],[0,.097]], .054));
+          inlay.push(blade([[0,-.03],[.19,-.041],[.317,-.084],[.36,-.15],[.327,.004],
+            [.365,.144],[.302,.074],[.19,.046],[0,.026]], .067));
+        }
+        rim.push(cone(.06,.22,5,[0,1.34,0]));
+        inlay.push(cyl(.069,.066,.47,8,[0,1.052,0]),cyl(.06,.053,.065,8,[0,-.4,0]),
+          cyl(.105,.105,.1,8,[0,1.09,0],[Math.PI/2,0,0]));
+        add(merge(rim),steel);
+        add(merge(enamel),mat(colors.regalia[4],{r:.28,m:.38}));
+        add(merge(inlay),accent);
+        add(sph(.061,8,6,[0,1.09,0],[0,0,0],[1,1,1.35]),metal(colors.regalia[3]));
+        break;
+      }
       const hs = bladeShape([[0, -0.2], [0.35, -0.35], [0.45, 0], [0.35, 0.35], [0, 0.2]]);
       add(extrude(hs, 0.04), steel).position.set(0.03, 1.1, 0);
       const h2 = add(extrude(hs, 0.04), steel);
@@ -500,9 +523,19 @@ export function buildWeapon(kind, colors) {
     case 'club': {
       add(cyl(0.035, 0.04, 0.6, 6, [0, 0.1, 0]), wood);
       add(cyl(0.13, 0.08, 1.0, 8, [0, 0.85, 0]), dark);
+      const teeth = [];
       for (let i = 0; i < 14; i++) {
         const a = i * 2.4, y = 0.5 + (i % 7) * 0.12;
-        add(cone(0.03, 0.12, 4, [Math.cos(a) * 0.12, y, Math.sin(a) * 0.12], [Math.sin(a) * 1.57, 0, -Math.cos(a) * 1.57]), steel);
+        teeth.push(cone(.03, colors.regalia ? .18 : .12, 4, [Math.cos(a) * .12, y, Math.sin(a) * .12],
+          [Math.sin(a) * 1.57, 0, -Math.cos(a) * 1.57]));
+      }
+      add(merge(teeth),steel);
+      if (colors.regalia) {
+        add(merge([.405,.73,1.07,1.32].map(y => {
+          const r = .073 + .05 * y;
+          return cyl(r,r,.05,10,[0,y,0]);
+        })),accent);
+        add(cone(.115,.13,8,[0,1.4,0]),metal(colors.regalia[3]));
       }
       break;
     }
