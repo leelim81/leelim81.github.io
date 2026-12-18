@@ -13,7 +13,9 @@ sys.path.insert(0, str(HERE))
 import bugs as bugs_mod  # noqa: E402
 import cases_a, cases_b, cases_c, cases_d  # noqa: E402
 import casemath  # noqa: E402
+import cheat  # noqa: E402
 import method  # noqa: E402
+import plan  # noqa: E402
 import probes as probes_mod  # noqa: E402
 
 ORDER = [cases_a.churn, cases_a.fraud, cases_b.fresh, cases_b.trucks, cases_b.recs, cases_c.voucher,
@@ -41,6 +43,8 @@ def lint(content):
     problems = []
     for path, text in walk(content):
         in_code = re.search(r"\.bugs\[\d+\]\.(code|fixed)\[", path)
+        if path.startswith(".cheat"):
+            text = re.sub(r"</?(b|mark|code)>", "", text).replace("&gt;", ">").replace("&lt;", "<").replace("&amp;", "&")
         for bad, name in BANNED:
             if bad in text and not (in_code and bad == "!"):
                 problems.append(f"{name} at {path}: {text[:80]}")
@@ -70,6 +74,26 @@ def check_case(c):
             assert all(len(r) == width for r in s["exhibit"]["rows"]), (c["id"], s["title"])
 
 
+MINUTES = {"probes": 8, "sums": 6, "code": 4, "story": 10, "sprint": 15, "case": 40, "mock": 40}
+
+
+def check_plan(sessions, cases, lessons, bugs, stories, sprints):
+    ids = {"case": {c["id"] for c in cases}, "mock": {c["id"] for c in cases}, "lesson": {x["id"] for x in lessons},
+           "code": {b["id"] for b in bugs}, "story": {x["id"] for x in stories}, "sprint": {x["id"] for x in sprints}}
+    seen = []
+    for s in sessions:
+        assert 3 <= len(s["items"]) <= 10, s["title"]
+        for it in s["items"]:
+            if it["kind"] in ids:
+                assert it["id"] in ids[it["kind"]], it
+                seen.append((it["kind"], it["id"]))
+    assert len(seen) == len(set(seen)), "an item is in the plan twice"
+    planned = {i for k, i in seen if k in ("case", "mock")}
+    assert planned == ids["case"], ids["case"] - planned
+    assert {i for k, i in seen if k == "lesson"} == ids["lesson"]
+    assert {i for k, i in seen if k == "code"} == ids["code"]
+
+
 def main():
     cases = [f() for f in ORDER]
     ids = [c["id"] for c in cases]
@@ -84,7 +108,19 @@ def main():
     numbers = casemath.build()
     bug_list = bugs_mod.bugs()
 
+    lessons = plan.lessons()
+    sprints = plan.sprints()
+    assert len({x["id"] for x in lessons}) == len(lessons)
+    check_plan(plan.SESSIONS, cases, lessons, bug_list, method.STORIES, sprints)
+    sheet = cheat.build()
+
     content = {
+        "parts": plan.PARTS,
+        "lessons": lessons,
+        "plan": plan.SESSIONS,
+        "minutes": MINUTES,
+        "sprints": sprints,
+        "cheat": sheet,
         "moves": method.MOVES,
         "patterns": [dict(zip(["name", "eg", "predict", "start", "judge", "watch"], row)) for row in method.PATTERNS],
         "format": method.FORMAT,
@@ -109,6 +145,7 @@ def main():
     kinds = sorted({x["kind"] for x in numbers})
     print(f"cases {len(cases)}, stages {sum(len(c['stages']) for c in cases)}, points {sum(len(s['points']) for c in cases for s in c['stages'])}")
     print(f"probes {len(probes)}, number drills {len(numbers)} in {len(kinds)} kinds, code drills {len(bug_list)}, words {words}")
+    print(f"lessons {len(lessons)}, sessions {len(plan.SESSIONS)}, sprints {len(sprints)}, cheatsheet cards {sum(len(x['cards']) for x in sheet['sections'])}")
     print(f"wrote {out} ({out.stat().st_size // 1024} KB)")
 
 

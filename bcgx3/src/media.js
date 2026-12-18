@@ -5,7 +5,7 @@ let speaking = null;
 
 export function stopSpeaking() {
   if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-  if (speaking) speaking.classList.remove("on");
+  if (speaking) speaking.classList.remove("is-on");
   speaking = null;
 }
 
@@ -18,11 +18,11 @@ export function speak(text, button) {
   u.rate = 1;
   u.lang = "en-GB";
   u.onend = u.onerror = () => {
-    if (button) button.classList.remove("on");
+    if (button) button.classList.remove("is-on");
     if (speaking === button) speaking = null;
   };
   if (button) {
-    button.classList.add("on");
+    button.classList.add("is-on");
     speaking = button;
   }
   window.speechSynthesis.speak(u);
@@ -30,7 +30,7 @@ export function speak(text, button) {
 
 export function listenButton(text) {
   if (!("speechSynthesis" in window)) return null;
-  const b = h("button", { class: "ghost small", type: "button", "aria-label": "Listen to the question" }, icon("speak", 18), "Listen");
+  const b = h("button", { class: "btn btn-small", type: "button", "aria-label": "Listen to the question" }, icon("speak"), "Listen");
   b.addEventListener("click", () => speak(text, b));
   return b;
 }
@@ -38,10 +38,10 @@ export function listenButton(text) {
 // A record button with playback. The recording stays in memory and is dropped when you leave the page.
 export function recorder() {
   if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") return null;
-  const wrap = h("div", { class: "recorder" });
-  const button = h("button", { class: "ghost small", type: "button" }, icon("mic", 18), h("span", null, "Record my answer"));
-  const label = button.querySelector("span:last-child");
+  const label = h("span", null, "Record my answer");
+  const button = h("button", { class: "btn btn-small", type: "button" }, icon("mic"), label);
   const player = h("audio", { controls: true, hidden: true });
+  const wrap = h("div", { class: "recorder" }, button, player);
   let rec = null;
   let stream = null;
   let url = null;
@@ -55,7 +55,7 @@ export function recorder() {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
       toast("The microphone is blocked. Allow it in the browser to record.");
-      return;
+      return undefined;
     }
     const chunks = [];
     rec = new MediaRecorder(stream);
@@ -66,14 +66,14 @@ export function recorder() {
       url = URL.createObjectURL(new Blob(chunks, { type: rec.mimeType || "audio/webm" }));
       player.src = url;
       player.hidden = false;
-      button.classList.remove("on");
+      button.classList.remove("is-on");
       label.textContent = "Record again";
     };
     rec.start();
-    button.classList.add("on");
+    button.classList.add("is-on");
     label.textContent = "Stop recording";
+    return undefined;
   });
-  wrap.append(button, player);
   wrap.cleanup = () => {
     stop();
     if (stream) stream.getTracks().forEach((t) => t.stop());

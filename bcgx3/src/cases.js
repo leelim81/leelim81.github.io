@@ -1,17 +1,23 @@
-// The case library, the case player, and the debrief.
+// The case library, the case page, the player, and the debrief.
+import { runBar, scaled, mins } from "./bar.js";
 import { CONTENT } from "./content.js";
-import { h, fmt, clock, icon, toast, reveal, put, swap } from "./dom.js";
-import { state, save, bestRun } from "./store.js";
-import { dial, scaled } from "./dial.js";
-import { listenButton, recorder, copyText, stopSpeaking, speak } from "./media.js";
+import { add, clear, clock, fmt, h, icon, reveal, swap, toast } from "./dom.js";
+import { copyText, listenButton, recorder, speak, stopSpeaking } from "./media.js";
+import { CASES, MOVES, pctText } from "./plan.js";
+import { notice, row } from "./shell.js";
+import { state, save, bestRun, markDay } from "./store.js";
 
-const CASES = Object.fromEntries(CONTENT.cases.map((c) => [c.id, c]));
-const MOVES = Object.fromEntries(CONTENT.moves.map((m) => [m.key, m]));
 const RATINGS = ["Structure", "Technical depth", "Business judgment", "Numbers", "Communication"];
 const LEVELS = ["Missed", "Shaky", "Solid", "Strong"];
+const GROUP_NOTES = {
+  "Predict and act": "A score per customer, transfer, or machine, and an action that follows it.",
+  "Forecast and optimise": "The output is a quantity or a plan, and the economics decide where to aim.",
+  "Prove it": "Did it work, and why did a model that passed validation go wrong?",
+  "Generative AI": "Language models that answer, read, and act, and how to test and contain them.",
+  "Final-round altitude": "Broader and less technical: find where the money went before proposing a model.",
+};
 
 export const fmtNum = (x, d = 0) => Number(x).toLocaleString("en-SG", { minimumFractionDigits: d, maximumFractionDigits: d });
-export const pctText = (x) => `${Math.round(x * 100)}%`;
 
 export function parseNum(text) {
   const cleaned = String(text).replace(/sgd|million|,|%|\s/gi, "").replace(/\u2212/g, "-");
@@ -25,13 +31,11 @@ export function numRight(value, answer, tol) {
 }
 
 function budgets(c, minutes) {
-  const byKey = Object.fromEntries(scaled(CONTENT.moves, minutes).map((m) => [m.key, m.minutes]));
+  const byKey = Object.fromEntries(scaled(minutes).map((m) => [m.key, m.minutes]));
   return c.stages.map((s) => byKey[s.move]);
 }
 
-function facts(c) {
-  return c.stages[0].points.filter((p) => p.d).map((p) => p.d);
-}
+const facts = (c) => c.stages[0].points.filter((p) => p.d).map((p) => p.d);
 
 function coverage(c, run) {
   let got = 0;
@@ -41,6 +45,16 @@ function coverage(c, run) {
     got += (run.ticks[i] || []).filter(Boolean).length;
   });
   return all ? got / all : 0;
+}
+
+function byMove(c, run) {
+  const out = {};
+  c.stages.forEach((s, i) => {
+    const cur = (out[s.move] ||= [0, 0]);
+    cur[0] += (run.ticks[i] || []).filter(Boolean).length;
+    cur[1] += s.points.length;
+  });
+  return out;
 }
 
 function calcScore(c, run) {
@@ -55,38 +69,36 @@ function calcScore(c, run) {
   return { right, total };
 }
 
-/* ---------- Library ---------- */
+/* ---- the library ---- */
 
-export function casesView(view) {
-  put(view, 
-    h("h1", null, "Cases"),
-    h("p", { class: "lede" }, "Twelve cases led by an interviewer. Answer each question aloud, then compare with a strong answer and tick what you covered."),
-  );
-  for (const group of CONTENT.groups) {
-    const list = CONTENT.cases.filter((c) => c.group === group);
-    if (!list.length) continue;
-    put(view, h("h2", { class: "group" }, group));
-    const ul = h("ul", { class: "case-list" });
-    for (const c of list) {
+export function casesView(root) {
+  const all = CONTENT.cases;
+  const run = all.filter((c) => bestRun(c.id)).length;
+  const next = all.find((c) => !bestRun(c.id));
+  const page = h("div", { class: "library" },
+    h("h1", { class: "display" }, "Cases"),
+    h("p", { class: "hero-sub" }, "Twelve cases led by an interviewer, eight questions each. Answer each question aloud, then compare with a strong answer and tick the points you covered. Guided shows the answer after each question. A timed mock holds the answers back until the end."),
+    h("div", { class: "drills-top" },
+      h("p", { class: "muted" }, run === all.length ? `All ${all.length} cases run. Redo the weakest as a timed mock.` : `${run} of ${all.length} run.`),
+      next ? h("a", { class: "btn btn-go", href: `#/case/${next.id}` }, run ? `Next: ${next.title}` : "Open the first case") : null));
+  CONTENT.groups.forEach((group, g) => {
+    const mine = all.filter((c) => c.group === group);
+    const list = h("ul", { class: "items" });
+    for (const c of mine) {
       const best = bestRun(c.id);
       const live = state.current?.id === c.id;
-      ul.append(h("li", null, h("a", { class: "case-row", href: `#/case/${c.id}` },
-        h("div", { class: "case-main" },
-          h("h3", null, c.title),
-          h("p", { class: "case-meta" }, `${c.client}. ${c.kind}.`),
-          h("p", { class: "case-blurb" }, c.blurb)),
-        h("div", { class: `case-state ${best ? "has" : ""}` },
-          live ? h("span", { class: "pill live" }, "In progress") : best ? [h("strong", null, pctText(best.coverage)), h("span", null, "covered")] : h("span", { class: "pill" }, "New")))));
+      list.append(row({ href: `#/case/${c.id}`, state: best ? "done" : live ? "doing" : "todo", title: c.title, meta: `${c.client}. ${c.kind}.`, detail: best ? `Best ${pctText(best.coverage)}` : live ? "In progress" : "" }));
     }
-    put(view, ul);
-  }
+    add(page, h("section", { class: "lib-mod" }, h("h2", { class: "h-sec" }, h("span", { class: "nb-n" }, g + 1), group), h("p", { class: "muted sec-note" }, GROUP_NOTES[group]), list));
+  });
+  clear(root).append(page);
+  return () => {};
 }
 
-/* ---------- Case page ---------- */
+/* ---- the case page ---- */
 
 function briefText(c, minutes) {
-  const lines = [];
-  lines.push(
+  const lines = [
     "You are a senior interviewer at a consulting firm's technology build unit. Run a technical case interview with me as the candidate. The role is a senior, client-facing AI scientist.",
     "",
     "How to run it",
@@ -107,7 +119,7 @@ function briefText(c, minutes) {
     ...facts(c).map((f) => `- ${f}`),
     "",
     "Question sequence and answer notes",
-  );
+  ];
   c.stages.forEach((s, i) => {
     lines.push("", `${i + 1}. ${s.title}`, `Ask: ${s.ask}`);
     if (s.exhibit) {
@@ -122,189 +134,199 @@ function briefText(c, minutes) {
   return lines.join("\n");
 }
 
-function lengthToggle(onChange) {
-  const wrap = h("div", { class: "segmented", role: "group", "aria-label": "Case length" });
-  [[40, "40 minutes", "First interview"], [30, "30 minutes", "Final rounds"]].forEach(([m, label, sub]) => {
-    const b = h("button", { type: "button", "aria-pressed": String(state.settings.minutes === m) }, h("strong", null, label), h("span", null, sub));
-    b.addEventListener("click", () => {
-      state.settings.minutes = m;
-      save();
-      wrap.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-      onChange?.(m);
-    });
-    wrap.append(b);
-  });
-  return wrap;
-}
-
 function start(c, mode) {
-  state.current = {
-    id: c.id, mode, minutes: state.settings.minutes, i: 0, phase: "ask",
-    times: c.stages.map(() => 0), ticks: {}, calc: {}, notes: {}, checked: {}, startedAt: Date.now(),
-  };
+  state.current = { id: c.id, mode, minutes: state.settings.minutes, i: 0, phase: "ask", times: c.stages.map(() => 0), ticks: {}, calc: {}, notes: {}, checked: {}, startedAt: Date.now() };
   save();
   location.hash = `#/case/${c.id}/run`;
 }
 
-export function caseView(view, id) {
+function caseParts(c, minutes) {
+  const b = budgets(c, minutes);
+  return c.stages.map((s, i) => ({ n: s.move, name: s.title, minutes: b[i] }));
+}
+
+export function caseView(root, id) {
   const c = CASES[id];
-  if (!c) return notFound(view);
+  if (!c) return notice(root, "That case is not here", "It may have been renamed.", "#/cases", "Back to the cases");
   const runs = state.cases[id]?.runs || [];
   const live = state.current?.id === id ? state.current : null;
+  const barBox = h("div", { style: "width: 100%" });
+  const paintBar = () => swap(barBox, runBar({ parts: caseParts(c, state.settings.minutes) }));
+  paintBar();
 
-  put(view, 
-    h("a", { class: "back", href: "#/cases" }, icon("back", 18), "Cases"),
-    h("h1", null, c.title),
-    h("p", { class: "lede" }, `${c.client}. ${c.kind}.`),
-    h("section", { class: "says" },
-      h("p", { class: "who" }, "Interviewer"),
-      h("p", { class: "ask" }, c.prompt),
-      listenButton(c.prompt)),
-    h("h2", null, "What this case tests"),
-    h("ul", { class: "chips" }, c.tests.map((t) => h("li", null, t))),
-    h("h2", null, "Run it"),
-    lengthToggle(),
-  );
+  const length = h("div", { class: "seg", role: "radiogroup", "aria-label": "Case length" });
+  [[40, "40 minutes"], [30, "30 minutes"]].forEach(([m, label]) => {
+    const input = h("input", { type: "radio", name: "len", value: m });
+    input.checked = state.settings.minutes === m;
+    input.addEventListener("change", () => {
+      state.settings.minutes = m;
+      save();
+      paintBar();
+    });
+    length.append(h("label", null, input, h("span", null, label)));
+  });
 
-  const actions = h("div", { class: "actions" });
+  const actions = h("div", { class: "btn-row" });
   if (live) {
-    actions.append(
-      h("a", { class: "button primary", href: live.phase === "debrief" ? `#/case/${id}/debrief` : `#/case/${id}/run` }, "Resume where you stopped"),
-      h("button", { class: "button", type: "button", onClick: () => start(c, "guided") }, "Start again, guided"),
-      h("button", { class: "button", type: "button", onClick: () => start(c, "mock") }, "Start again, timed"));
+    add(actions,
+      h("a", { class: "btn btn-go", href: live.phase === "debrief" ? `#/case/${id}/debrief` : `#/case/${id}/run` }, live.phase === "debrief" ? "Open the debrief" : "Resume where you stopped"),
+      h("button", { class: "btn", type: "button", onclick: () => start(c, "guided") }, "Start again, guided"),
+      h("button", { class: "btn", type: "button", onclick: () => start(c, "mock") }, "Start again, timed"));
   } else {
-    actions.append(
-      h("button", { class: "button primary", type: "button", onClick: () => start(c, "guided") }, "Start guided"),
-      h("button", { class: "button", type: "button", onClick: () => start(c, "mock") }, "Start timed mock"));
+    add(actions,
+      h("button", { class: "btn btn-go", type: "button", onclick: () => start(c, "guided") }, "Start guided"),
+      h("button", { class: "btn", type: "button", onclick: () => start(c, "mock") }, "Start timed mock"));
   }
-  put(view, actions,
-    h("p", { class: "hint" }, "Guided shows a strong answer after each question. A timed mock runs the clock, holds the answers back, and debriefs at the end."));
 
-  put(view, 
-    h("h2", null, "Practise with an AI interviewer"),
-    h("p", null, "For a live back-and-forth, copy the interviewer brief and paste it into a new chat with an AI assistant. Voice mode works well. The brief holds the case, the follow-up questions, and the marking notes, so do not read it yourself first."),
-    h("div", { class: "actions" }, h("button", { class: "button", type: "button", onClick: async () => {
+  const page = h("div", { class: "mock-intro" },
+    h("a", { class: "back", href: "#/cases" }, icon("back"), "Cases"),
+    h("h1", { class: "display-2" }, c.title),
+    h("p", { class: "muted" }, `${c.client}. ${c.kind}.`),
+    h("div", { class: "said" }, h("p", null, c.prompt)),
+    listenButton(c.prompt),
+    h("h2", { class: "h-note" }, "What this case tests"),
+    h("ul", { class: "rules" }, c.tests.map((t) => h("li", null, t))),
+    h("h2", { class: "h-note" }, "Eight questions, minute by minute"),
+    barBox,
+    length,
+    h("p", { class: "muted mock-note" }, "40 minutes is the case in the first interview. 30 minutes is the pace of the final rounds."),
+    actions,
+    h("p", { class: "muted mock-note" }, "Guided shows a strong answer after each question. A timed mock runs the clock, holds the answers back, and debriefs at the end."),
+    h("h2", { class: "h-note" }, "A spoken mock with an AI interviewer"),
+    h("p", { class: "mock-note" }, "For a live back-and-forth, copy the interviewer brief and paste it into a new chat with an AI assistant. Voice mode works well. The brief holds the case, the follow-up questions, and the marking notes, so do not read it first."),
+    h("button", { class: "btn", type: "button", onclick: async () => {
       const ok = await copyText(briefText(c, state.settings.minutes));
       toast(ok ? "Brief copied. Paste it into a new chat." : "Copying failed. Try another browser.");
-    } }, icon("copy", 18), "Copy the interviewer brief")),
-  );
+    } }, icon("copy"), "Copy the interviewer brief"));
 
   if (runs.length) {
-    put(view, h("h2", null, "Your runs"));
-    const table = h("table", { class: "runs" }, h("thead", null, h("tr", null, ["Date", "Mode", "Covered", "Numbers", "Time"].map((x) => h("th", null, x)))));
-    const body = h("tbody");
-    runs.slice().reverse().forEach((r) => put(body, h("tr", null,
-      h("td", null, new Date(r.at).toLocaleDateString("en-SG", { day: "numeric", month: "short" })),
-      h("td", null, r.mode === "mock" ? `Timed, ${r.minutes} min` : "Guided"),
-      h("td", null, pctText(r.coverage)),
-      h("td", null, r.calc.total ? `${r.calc.right} of ${r.calc.total}` : ""),
-      h("td", null, clock(r.seconds)))));
-    table.append(body);
-    put(view, h("div", { class: "scroll-x" }, table), h("h2", null, "Traps in this case"), h("ul", { class: "plain" }, c.traps.map((t) => h("li", null, t))));
+    add(page,
+      h("h2", { class: "h-note" }, "Your runs"),
+      h("table", { class: "mods" },
+        h("thead", null, h("tr", null, ["Date", "Mode", "Covered", "Numbers", "Time"].map((x) => h("th", { scope: "col" }, x)))),
+        h("tbody", null, runs.slice().reverse().map((r) => h("tr", null,
+          h("td", null, new Date(r.at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })),
+          h("td", null, r.mode === "mock" ? `Timed, ${r.minutes} min` : "Guided"),
+          h("td", { class: "num" }, pctText(r.coverage)),
+          h("td", { class: "num" }, r.calc.total ? `${r.calc.right} of ${r.calc.total}` : ""),
+          h("td", { class: "num" }, clock(r.seconds)))))),
+      h("h2", { class: "h-note" }, "Traps in this case"),
+      h("ul", { class: "advice" }, c.traps.map((t) => h("li", null, t))));
   }
+  clear(root).append(page);
+  return () => stopSpeaking();
 }
 
-/* ---------- Shared pieces ---------- */
+/* ---- pieces shared by the player and the debrief ---- */
 
 function exhibitTable(ex) {
-  const table = h("table", null,
-    h("thead", null, h("tr", null, ex.cols.map((x) => h("th", null, x)))),
-    h("tbody", null, ex.rows.map((r) => h("tr", null, r.map((x) => h("td", null, x))))));
   return h("figure", { class: "exhibit" },
-    h("figcaption", null, ex.title),
-    h("div", { class: "scroll-x" }, table),
-    ex.note ? h("p", { class: "note" }, ex.note) : null);
+    h("figcaption", { class: "h-note" }, ex.title),
+    h("div", { class: "prose" }, h("div", { class: "table-scroll" }, h("table", null,
+      h("thead", null, h("tr", null, ex.cols.map((x) => h("th", { scope: "col" }, x)))),
+      h("tbody", null, ex.rows.map((r) => h("tr", null, r.map((x) => h("td", null, x)))))))),
+    ex.note ? h("p", { class: "muted exhibit-note" }, ex.note) : null);
 }
 
+// The points of a strong answer, to tick. A ticked point gets the highlighter, as everything that is yours does.
 function tickList(stage, ticks, onChange) {
   const first = stage.move === "C";
-  const ul = h("ul", { class: "ticks" });
+  const set = h("fieldset", { class: "q-options" }, h("legend", { class: "vh" }, "Tick what you said"));
   stage.points.forEach((p, j) => {
-    const box = h("input", { type: "checkbox", id: `t${Math.random().toString(36).slice(2)}` });
+    const box = h("input", { type: "checkbox" });
     box.checked = Boolean(ticks[j]);
     box.addEventListener("change", () => {
       ticks[j] = box.checked;
       onChange();
     });
-    ul.append(h("li", null, box, h("label", { for: box.id },
-      h("span", { class: "pt" }, fmt(p.t)),
-      p.d ? h("span", { class: "pd" }, first ? h("b", null, "Interviewer: ") : null, fmt(p.d)) : null)));
+    set.append(h("label", { class: "opt" }, box, h("span", { class: "opt-text" }, fmt(p.t), p.d ? h("span", { class: "opt-why" }, first ? h("b", null, "Interviewer: ") : null, fmt(p.d)) : null)));
   });
-  return ul;
+  return set;
 }
 
-function calcBlock(stage, values, { live, checked, onInput, onCheck }) {
-  const wrap = h("section", { class: "calc" }, h("p", { class: "calc-ask" }, stage.calc.prompt));
+function sumsBlock(stage, values, { live, checked, onInput, onCheck }) {
+  const wrap = h("section", { class: "sums" }, h("p", { class: "sum-ask" }, stage.calc.prompt));
   stage.calc.parts.forEach((p, j) => {
-    const input = h("input", { type: "text", inputmode: "decimal", autocomplete: "off", "aria-label": p.label, value: values[j] ?? "" });
+    const input = h("input", { class: "q-input", type: "text", inputmode: "decimal", autocomplete: "off", "aria-label": p.label, value: values[j] ?? "" });
     input.addEventListener("input", () => {
       values[j] = input.value;
       onInput();
     });
-    const row = h("div", { class: "calc-row" }, h("label", null, p.label), input);
+    const line = h("div", { class: "sum-row" }, h("label", null, p.label), input);
     if (checked) {
       const ok = numRight(parseNum(values[j] ?? ""), p.answer, p.tol);
-      row.classList.add(ok ? "right" : "wrong");
-      row.append(h("p", { class: "calc-fb" }, h("b", null, ok ? "Right. " : "Not yet. "), `${fmtNum(p.answer, p.d)}${p.unit === "%" ? "%" : ""}`, h("span", null, ` = ${p.how}`)));
+      line.classList.add(ok ? "is-hit" : "is-miss");
+      line.append(h("p", { class: "sum-fb" }, icon(ok ? "check" : "cross", ok ? "Right" : "Not yet"), h("span", null, h("b", null, `${fmtNum(p.answer, p.d)}${p.unit === "%" ? "%" : ""}`), h("span", { class: "muted" }, ` = ${p.how}`))));
     }
-    wrap.append(row);
+    wrap.append(line);
   });
-  if (live && !checked) wrap.append(h("button", { class: "button small", type: "button", onClick: onCheck }, "Check my numbers"));
+  if (live && !checked) wrap.append(h("div", { class: "q-tools" }, h("button", { class: "btn btn-small", type: "button", onclick: onCheck }, "Check my numbers")));
   return wrap;
 }
 
 function briefDetails(c) {
-  return h("details", { class: "brief" },
-    h("summary", null, "Case brief and facts"),
-    h("p", null, c.prompt),
-    h("ul", { class: "plain" }, facts(c).map((f) => h("li", null, f))));
+  return h("details", { class: "ref" }, h("summary", null, "Case brief and facts"), h("div", { class: "said" }, h("p", null, c.prompt)), h("ul", { class: "rules" }, facts(c).map((f) => h("li", null, f))));
 }
 
-function notFound(view) {
-  put(view, h("h1", null, "That case is not here"), h("p", null, h("a", { href: "#/cases" }, "Back to the cases")));
+function strongHead(stage, count) {
+  const label = stage.move === "C" ? "Good questions, and the replies" : stage.move === "S" ? "A strong close has" : "A strong answer covers";
+  return [h("div", { class: "strong-head" }, h("h2", { class: "h-note" }, label), count), h("p", { class: "muted strong-tip" }, "Tick what you said.")];
 }
 
-/* ---------- Player ---------- */
+/* ---- the player ---- */
 
-export function runView(view, id) {
+export function runView(root, id) {
   const c = CASES[id];
   const run = state.current;
-  if (!c) return notFound(view);
+  if (!c) return notice(root, "That case is not here", "It may have been renamed.", "#/cases", "Back to the cases");
   if (!run || run.id !== id) {
     location.replace(`#/case/${id}`);
-    return undefined;
+    return () => {};
   }
   if (run.phase === "debrief") {
     location.replace(`#/case/${id}/debrief`);
-    return undefined;
+    return () => {};
   }
   const mock = run.mode === "mock";
   const budget = budgets(c, run.minutes);
   const total = run.minutes * 60;
   let rec = null;
-
   document.body.classList.add("in-run");
-  const ring = dial({ moves: scaled(CONTENT.moves, run.minutes), letters: false, label: "Time used" });
-  const stageLabel = h("p", { class: "run-stage" });
-  const stageClock = h("p", { class: "run-clock" });
-  const bar = h("header", { class: "runbar" },
-    h("div", { class: "run-dial" }, ring.el),
-    h("div", { class: "run-text" }, stageLabel, stageClock),
-    h("a", { class: "ghost small", href: `#/case/${id}`, "aria-label": "Leave the case. Your place is kept." }, "Leave"));
-  const body = h("div", { class: "run-body" });
-  put(view, bar, body);
+
+  const clockEl = h("span", { class: "mock-clock", role: "timer" });
+  const pace = h("span", { class: "mock-pace" });
+  const pills = c.stages.map((s) => h("span", { class: "mock-pill", title: s.title }, s.move));
+  const bar = runBar({ parts: caseParts(c, run.minutes), size: "slim" });
+  const stage = h("div", { class: "q" });
+  clear(root).append(h("div", { class: "quiz" },
+    h("header", { class: "run-top" },
+      h("div", { class: "run-row" }, h("a", { class: "back", href: `#/case/${id}`, "aria-label": "Leave the case. Your place is kept." }, icon("back"), "Leave"), h("p", { class: "quiz-title" }, c.title), clockEl),
+      h("div", { class: "run-pills" }, h("ol", { class: "mock-nav", "aria-label": "Questions" }, pills.map((p) => h("li", null, p))), pace),
+      bar),
+    stage));
 
   const used = () => run.times.reduce((a, b) => a + b, 0);
 
   function paintClock() {
-    const s = c.stages[run.i];
     const b = budget[run.i] * 60;
     const t = run.times[run.i];
-    stageLabel.textContent = `${run.i + 1} of ${c.stages.length}. ${MOVES[s.move].name}`;
-    swap(stageClock, 
-      h("span", { class: t > b ? "over" : "" }, `${clock(t)} of ${clock(b)}`),
-      mock ? h("span", { class: used() > total ? "over total" : "total" }, `${clock(Math.max(0, total - used()))} left`) : null);
-    ring.update({ elapsed: mock ? used() : null, active: s.move });
+    if (mock) {
+      const leftover = total - used();
+      clockEl.textContent = `${clock(Math.max(0, leftover))} left`;
+      clockEl.classList.toggle("is-late", leftover <= 0);
+      pace.textContent = `This question: ${clock(t)} of ${clock(b)}`;
+      bar.setNeedle(used() / total);
+    } else {
+      clockEl.textContent = `${clock(t)} of ${clock(b)}`;
+      clockEl.classList.toggle("is-late", t > b);
+      pace.textContent = `Question ${run.i + 1} of ${c.stages.length}`;
+    }
+    bar.setUsed(run.times);
+    pills.forEach((p, k) => {
+      p.classList.toggle("is-answered", k < run.i);
+      if (k === run.i) p.setAttribute("aria-current", "true");
+      else p.removeAttribute("aria-current");
+    });
   }
 
   const timer = setInterval(() => {
@@ -334,45 +356,44 @@ export function runView(view, id) {
   function draw() {
     const i = run.i;
     const s = c.stages[i];
+    const last = i === c.stages.length - 1;
     run.ticks[i] ||= s.points.map(() => false);
     run.calc[i] ||= [];
     const asked = i === 0 ? `${c.prompt} ${s.ask}` : s.ask;
-    body.replaceChildren();
+    clear(stage);
 
-    put(body, h("section", { class: "says" },
-      h("p", { class: "who" }, "Interviewer"),
-      i === 0 ? h("p", { class: "ask lead-in" }, c.prompt) : null,
-      h("p", { class: "ask" }, s.ask),
-      listenButton(asked)));
-    if (i > 0) put(body, briefDetails(c));
-    if (s.exhibit) put(body, exhibitTable(s.exhibit));
-    if (s.calc) {
-      put(body, calcBlock(s, run.calc[i], {
+    add(stage,
+      h("p", { class: "q-count" }, `Question ${i + 1} of ${c.stages.length}: ${MOVES[s.move].name}`, h("span", { class: "q-budget" }, `Budget ${mins(budget[i])} min`)),
+      i === 0 ? h("div", { class: "said" }, h("p", null, c.prompt)) : null,
+      h("p", { class: "q-who" }, "Interviewer"),
+      h("p", { class: "q-stem" }, s.ask),
+      h("div", { class: "q-tools" }, listenButton(asked)),
+      i > 0 ? briefDetails(c) : null,
+      s.exhibit ? exhibitTable(s.exhibit) : null,
+      s.calc ? sumsBlock(s, run.calc[i], {
         live: !mock, checked: Boolean(run.checked[i]), onInput: save,
         onCheck: () => {
           run.checked[i] = true;
           save();
           draw();
         },
-      }));
-    }
+      }) : null);
 
-    const pad = h("textarea", { class: "pad", rows: 4, placeholder: "Notes, if you want them. Say the answer aloud.", "aria-label": "Your notes" });
+    const pad = h("textarea", { class: "notes", rows: 4, placeholder: "Notes, if you want them. Say the answer aloud.", "aria-label": "Your notes" });
     pad.value = run.notes[i] || "";
     pad.addEventListener("input", () => {
       run.notes[i] = pad.value;
     });
     pad.addEventListener("change", save);
     rec = recorder();
-    put(body, h("section", { class: "yours" }, h("p", { class: "who" }, "You"), pad, rec));
+    add(stage, h("div", { class: "q-form" }, h("p", { class: "q-who" }, "You"), pad, rec));
 
     if (run.phase === "ask") {
-      const label = mock ? (i === c.stages.length - 1 ? "Finish and debrief" : "I have answered") : "Show a strong answer";
-      put(body, h("div", { class: "actions sticky" }, h("button", { class: "button primary", type: "button", onClick: () => {
+      const label = mock ? (last ? "Finish and debrief" : "I have answered") : "Show a strong answer";
+      add(stage, h("div", { class: "quiz-next" }, h("button", { class: "btn btn-go", type: "button", onclick: () => {
         stopSpeaking();
         if (mock) {
-          const hasFollow = i === 0 || s.probe;
-          if (!hasFollow) return go(i + 1);
+          if (!(i === 0 || s.probe)) return go(i + 1);
           run.phase = "follow";
         } else {
           run.phase = "shown";
@@ -384,42 +405,35 @@ export function runView(view, id) {
         return undefined;
       } }, label)));
     } else if (run.phase === "follow") {
-      const after = h("div", { id: "after" });
-      if (i === 0) {
-        put(after, h("section", { class: "says" }, h("p", { class: "who" }, "Interviewer, answering your questions"),
-          h("ul", { class: "plain" }, facts(c).map((f) => h("li", null, f)))));
-      }
-      if (s.probe) put(after, h("section", { class: "says push" }, h("p", { class: "who" }, "Follow-up"), h("p", { class: "ask" }, s.probe.q), listenButton(s.probe.q)));
-      put(after, h("div", { class: "actions sticky" }, h("button", { class: "button primary", type: "button", onClick: () => go(i + 1) },
-        i === c.stages.length - 1 ? "Finish and debrief" : "Next question")));
-      put(body, after);
+      const after = h("div", { id: "after", class: "q-feedback" });
+      if (i === 0) add(after, h("p", { class: "q-who" }, "Interviewer, answering your questions"), h("ul", { class: "rules" }, facts(c).map((f) => h("li", null, f))));
+      if (s.probe) add(after, h("section", { class: "lcheck is-open" }, h("p", { class: "lcheck-label" }, "Follow-up"), h("p", { class: "q-stem" }, s.probe.q), h("div", { class: "q-tools" }, listenButton(s.probe.q))));
+      add(after, h("div", { class: "quiz-next" }, h("button", { class: "btn btn-go", type: "button", onclick: () => go(i + 1) }, last ? "Finish and debrief" : "Next question")));
+      stage.append(after);
     } else {
-      const after = h("div", { id: "after" });
-      const count = h("span", { class: "count" });
+      const after = h("div", { id: "after", class: "q-feedback" });
+      const count = h("span", { class: "strong-count" });
       const paintCount = () => {
         count.textContent = `${run.ticks[i].filter(Boolean).length} of ${s.points.length}`;
       };
       paintCount();
-      put(after, h("section", { class: "strong" },
-        h("p", { class: "who" }, s.move === "C" ? "Good questions, and the replies" : s.move === "S" ? "A strong close has" : "A strong answer covers", count),
-        h("p", { class: "hint" }, "Tick what you said."),
-        tickList(s, run.ticks[i], () => {
-          paintCount();
-          save();
-        }),
-        s.model ? [h("p", { class: "who" }, "One way to say it"), h("p", { class: "model" }, s.model)] : null));
+      add(after, strongHead(s, count), tickList(s, run.ticks[i], () => {
+        paintCount();
+        save();
+      }));
+      if (s.model) add(after, h("div", { class: "q-explain" }, h("h2", { class: "h-note" }, "One way to say it"), h("p", { class: "model" }, s.model)));
       if (s.probe) {
-        const answer = h("p", { class: "probe-a", hidden: true }, s.probe.a);
-        const reveal = h("button", { class: "button small", type: "button", onClick: () => {
+        const answer = h("div", { class: "q-explain", hidden: true }, h("p", null, s.probe.a));
+        const show = h("button", { class: "link-btn", type: "button", onclick: () => {
           answer.hidden = false;
-          reveal.remove();
+          show.remove();
         } }, "Show a strong reply");
-        put(after, h("section", { class: "says push" }, h("p", { class: "who" }, "Follow-up"), h("p", { class: "ask" }, s.probe.q), listenButton(s.probe.q), reveal, answer));
+        add(after, h("section", { class: "lcheck is-open" }, h("p", { class: "lcheck-label" }, "Follow-up"), h("p", { class: "q-stem" }, s.probe.q), h("div", { class: "q-tools" }, listenButton(s.probe.q)), show, answer));
       }
-      put(after, h("div", { class: "actions sticky" },
-        i > 0 ? h("button", { class: "button", type: "button", onClick: () => go(i - 1) }, "Back") : null,
-        h("button", { class: "button primary", type: "button", onClick: () => go(i + 1) }, i === c.stages.length - 1 ? "Finish and debrief" : "Next question")));
-      put(body, after);
+      add(after, h("div", { class: "quiz-next" },
+        i > 0 ? h("button", { class: "btn", type: "button", onclick: () => go(i - 1) }, "Back") : null,
+        h("button", { class: "btn btn-go", type: "button", onclick: () => go(i + 1) }, last ? "Finish and debrief" : "Next question")));
+      stage.append(after);
     }
     paintClock();
     if (state.settings.speak && run.phase === "ask") speak(asked);
@@ -435,15 +449,15 @@ export function runView(view, id) {
   };
 }
 
-/* ---------- Debrief ---------- */
+/* ---- the debrief ---- */
 
-export function debriefView(view, id) {
+export function debriefView(root, id) {
   const c = CASES[id];
   const run = state.current;
-  if (!c) return notFound(view);
+  if (!c) return notice(root, "That case is not here", "It may have been renamed.", "#/cases", "Back to the cases");
   if (!run || run.id !== id) {
     location.replace(`#/case/${id}`);
-    return undefined;
+    return () => {};
   }
   const mock = run.mode === "mock";
   const budget = budgets(c, run.minutes);
@@ -453,81 +467,82 @@ export function debriefView(view, id) {
     run.ticks[i] ||= s.points.map(() => false);
     run.calc[i] ||= [];
   });
-
-  const cov = h("strong");
+  const cs = calcScore(c, run);
+  const title = h("h1", { class: "display" });
   const paint = () => {
-    cov.textContent = pctText(coverage(c, run));
+    title.textContent = `${pctText(coverage(c, run))} of the points covered`;
   };
   paint();
-  const cs = calcScore(c, run);
 
-  put(view, 
-    h("h1", null, "Debrief"),
-    h("p", { class: "lede" }, `${c.title}. ${mock ? `Timed mock, ${run.minutes} minutes.` : "Guided run."}`),
-    h("div", { class: "stats" },
-      h("div", null, cov, h("span", null, "of the points covered")),
-      h("div", null, h("strong", null, cs.total ? `${cs.right} of ${cs.total}` : "None"), h("span", null, "numbers right")),
-      h("div", null, h("strong", { class: mock && seconds > run.minutes * 60 ? "over" : "" }, clock(seconds)), h("span", null, mock ? `used of ${run.minutes}:00` : "answering time"))),
-    mock ? h("p", { class: "hint" }, "Go through each question, tick what you said, and read what you missed.") : null,
-  );
-
+  const list = h("ol", { class: "res-list" });
   c.stages.forEach((s, i) => {
     const t = run.times[i];
     const b = budget[i] * 60;
-    const count = h("span", { class: "count" });
-    const paintCount = () => {
-      count.textContent = `${run.ticks[i].filter(Boolean).length} of ${s.points.length}`;
+    const mark = h("span", { class: "res-mark" });
+    const ans = h("span", { class: "res-ans muted" });
+    const paintRow = () => {
+      const got = run.ticks[i].filter(Boolean).length;
+      swap(mark, got >= s.points.length * 0.6 ? icon("check", "Most points covered") : got ? icon("half", "Some points covered") : icon("ring", "No points ticked"));
+      ans.textContent = `${got} of ${s.points.length} points, ${clock(t)} of ${clock(b)}`;
     };
-    paintCount();
-    const d = h("details", { class: "stage", open: mock },
-      h("summary", null,
-        h("span", { class: "st-title" }, `${i + 1}. ${s.title}`),
-        h("span", { class: `st-time ${t > b * 1.25 ? "over" : ""}` }, `${clock(t)} of ${clock(b)}`),
-        count),
-      h("p", { class: "st-ask" }, s.ask),
-      s.calc ? calcBlock(s, run.calc[i], { live: false, checked: true, onInput: () => {}, onCheck: () => {} }) : null,
-      tickList(s, run.ticks[i], () => {
-        paintCount();
-        paint();
-        save();
-      }),
-      s.model ? [h("p", { class: "who" }, "One way to say it"), h("p", { class: "model" }, s.model)] : null,
-      s.probe ? h("div", { class: "says push" }, h("p", { class: "who" }, "Follow-up"), h("p", { class: "ask" }, s.probe.q), h("p", { class: "probe-a" }, s.probe.a)) : null,
-      run.notes[i] ? h("div", { class: "yours" }, h("p", { class: "who" }, "Your notes"), h("p", { class: "pad static" }, run.notes[i])) : null);
-    put(view, d);
+    paintRow();
+    list.append(h("li", null, h("details", { open: mock },
+      h("summary", null, mark, h("span", { class: "res-title" }, `${i + 1}. ${s.title}`), ans),
+      h("div", { class: "q" },
+        h("p", { class: "q-who" }, "Interviewer"),
+        h("p", { class: "q-stem" }, s.ask),
+        s.calc ? sumsBlock(s, run.calc[i], { live: false, checked: true, onInput: () => {}, onCheck: () => {} }) : null,
+        h("div", { class: "q-feedback" },
+          strongHead(s, null),
+          tickList(s, run.ticks[i], () => {
+            paintRow();
+            paint();
+            save();
+          }),
+          s.model ? h("div", { class: "q-explain" }, h("h2", { class: "h-note" }, "One way to say it"), h("p", { class: "model" }, s.model)) : null,
+          s.probe ? h("section", { class: "lcheck" }, h("p", { class: "lcheck-label" }, "Follow-up"), h("p", { class: "q-stem" }, s.probe.q), h("div", { class: "q-explain" }, h("p", null, s.probe.a))) : null,
+          run.notes[i] ? [h("p", { class: "q-who", style: "margin-top: 16px" }, "Your notes"), h("p", { class: "notes-static" }, run.notes[i])] : null)))));
   });
 
-  put(view, h("h2", null, "Traps in this case"), h("ul", { class: "plain" }, c.traps.map((x) => h("li", null, x))));
-
-  put(view, h("h2", null, "Rate yourself"), h("p", { class: "hint" }, "Be strict. A 3 means an interviewer would have had no concerns."));
   const rate = h("div", { class: "rate" });
-  RATINGS.forEach((name) => {
-    const row = h("div", { class: "rate-row", role: "group", "aria-label": name }, h("span", null, name));
-    const buttons = h("div", { class: "rate-buttons" });
+  RATINGS.forEach((name, r) => {
+    const seg = h("div", { class: "seg", role: "radiogroup", "aria-label": name });
     LEVELS.forEach((level, k) => {
-      const btn = h("button", { type: "button", "aria-pressed": String(ratings[name] === k + 1) }, h("b", null, String(k + 1)), h("span", null, level));
-      btn.addEventListener("click", () => {
+      const input = h("input", { type: "radio", name: `rate-${r}`, value: k + 1 });
+      input.checked = ratings[name] === k + 1;
+      input.addEventListener("change", () => {
         ratings[name] = k + 1;
-        buttons.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === btn)));
         save();
       });
-      buttons.append(btn);
+      seg.append(h("label", null, input, h("span", null, h("b", null, k + 1), level)));
     });
-    row.append(buttons);
-    rate.append(row);
+    rate.append(h("div", { class: "field" }, h("div", { class: "field-label" }, name), h("div", null, seg)));
   });
-  const fix = h("input", { type: "text", placeholder: "One thing to do differently next time", "aria-label": "One thing to do differently next time", value: run.fix || "" });
+  const fix = h("input", { class: "text-input", type: "text", placeholder: "One thing to do differently next time", "aria-label": "One thing to do differently next time", value: run.fix || "" });
   fix.addEventListener("input", () => {
     run.fix = fix.value;
   });
-  put(view, rate, h("div", { class: "field" }, fix),
-    h("div", { class: "actions" }, h("button", { class: "button primary", type: "button", onClick: () => {
+  rate.append(h("div", { class: "field" }, h("div", { class: "field-label" }, "Next time"), h("div", null, fix)));
+
+  clear(root).append(h("div", { class: "quiz quiz-results" },
+    h("header", { class: "quiz-head" }, h("a", { class: "back", href: `#/case/${id}` }, icon("back"), "Case"), h("p", { class: "quiz-title" }, `Debrief: ${c.title}`)),
+    title,
+    h("p", { class: "res-line" }, mock ? `Timed mock, ${run.minutes} minutes. You used ${clock(seconds)}.` : `Guided run. ${clock(seconds)} of answering time.`, cs.total ? ` Numbers: ${cs.right} of ${cs.total} right.` : ""),
+    h("p", { class: "res-line muted" }, mock ? "Go through each question, tick what you said, and read what you missed." : "Open any question to change a tick or reread the answer."),
+    list,
+    h("h2", { class: "h-sec" }, "Traps in this case"),
+    h("ul", { class: "advice" }, c.traps.map((x) => h("li", null, x))),
+    h("h2", { class: "h-sec" }, "Rate yourself"),
+    h("p", { class: "muted sec-note" }, "Be strict. A 3 means an interviewer would have had no concerns."),
+    rate,
+    h("div", { class: "res-actions" }, h("button", { class: "btn btn-go", type: "button", onclick: () => {
       const entry = (state.cases[id] ||= { runs: [] });
-      entry.runs.push({ at: new Date().toISOString(), mode: run.mode, minutes: run.minutes, coverage: coverage(c, run), seconds, calc: calcScore(c, run), ratings: { ...ratings }, fix: run.fix || "" });
+      entry.runs.push({ at: new Date().toISOString(), mode: run.mode, minutes: run.minutes, coverage: coverage(c, run), seconds, calc: calcScore(c, run), moves: byMove(c, run), ratings: { ...ratings }, fix: run.fix || "" });
       state.current = null;
       save();
+      markDay();
       toast("Saved.");
       location.hash = `#/case/${id}`;
-    } }, "Save and finish")));
+    } }, "Save and finish"))));
   return () => save();
 }

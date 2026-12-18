@@ -1,144 +1,188 @@
-// Short drills: follow-up questions, case arithmetic, and reading code.
+// Drills: follow-up questions, case arithmetic, live coding sprints, and code reads. Ninety's quiz format.
 import { CONTENT } from "./content.js";
-import { h, fmt, clock, icon, shuffle, reveal, unit, put, swap } from "./dom.js";
-import { state, save, probeKnown } from "./store.js";
+import { add, clear, clock, fmt, h, icon, reveal, shuffle, slug, swap, unit } from "./dom.js";
+import { fmtNum, numRight, parseNum } from "./cases.js";
 import { listenButton, stopSpeaking } from "./media.js";
-import { parseNum, numRight, fmtNum } from "./cases.js";
+import { BUGS, SPRINTS } from "./plan.js";
+import { notice, row } from "./shell.js";
+import { state, save, markDay, probeKnown } from "./store.js";
 
-const back = () => h("a", { class: "back", href: "#/drills" }, icon("back", 18), "Drills");
+const TOPICS = [...new Set(CONTENT.probes.map((p) => p.topic))];
+const KINDS = [...new Set(CONTENT.numbers.map((x) => x.kind))];
 
-export function drillsView(view) {
+export function drillsView(root) {
   const known = CONTENT.probes.filter((p) => probeKnown(p.id)).length;
-  const sums = CONTENT.numbers.filter((x) => state.numbers[x.id]?.ok).length;
-  const code = CONTENT.bugs.filter((b) => state.bugs[b.id]).length;
-  const row = (href, title, sub, status) => h("li", null, h("a", { class: "case-row", href },
-    h("div", { class: "case-main" }, h("h3", null, title), h("p", { class: "case-blurb" }, sub)),
-    h("div", { class: "case-state has" }, h("strong", null, status[0]), h("span", null, status[1]))));
-  put(view, 
-    h("h1", null, "Drills"),
-    h("p", { class: "lede" }, "Short sets for the parts of a case that go wrong under pressure: the second question, the arithmetic, and code on a shared screen."),
-    h("ul", { class: "case-list" },
-      row("#/drills/probes", "Follow-up questions", "The interviewer asks why. You have a minute. Ten questions a round.", [`${known} of ${CONTENT.probes.length}`, "known"]),
-      row("#/drills/numbers", "Case arithmetic", "Break-evens, sample sizes, paybacks, and units. Six sums a round, against the clock.", [`${sums} of ${CONTENT.numbers.length}`, "right"]),
-      row("#/drills/code", "Live coding and reading code", "How to handle the 15 minutes of live coding, and nine pieces of code with bugs to find.", [`${code} of ${CONTENT.bugs.length}`, "done"])),
-  );
+  const page = h("div", { class: "library drills" },
+    h("h1", { class: "display" }, "Drills"),
+    h("p", { class: "hero-sub" }, "Short rounds for the parts of a case that go wrong under pressure: the second question, the arithmetic, and code on a shared screen. Each takes 4 to 15 minutes. Use them as a warm-up, or to work on a weak spot that a debrief showed."),
+    h("div", { class: "drills-top" },
+      h("p", { class: "muted" }, `${known} of ${CONTENT.probes.length} follow-up questions known.`),
+      h("a", { class: "btn btn-go", href: "#/drills/probes" }, "Start ten follow-up questions")));
+
+  const probes = h("ul", { class: "items" });
+  probes.append(row({ href: "#/drills/probes", state: state.rounds.probes ? "done" : "todo", title: "A mixed round", meta: "Ten questions from all topics, 8 min", detail: state.rounds.probes ? `${state.rounds.probes} rounds done` : "" }));
+  for (const t of TOPICS) {
+    const mine = CONTENT.probes.filter((p) => p.topic === t);
+    const k = mine.filter((p) => probeKnown(p.id)).length;
+    probes.append(row({ href: `#/drills/probes/${slug(t)}`, state: k === mine.length ? "done" : k ? "doing" : "todo", title: t, meta: `${mine.length} questions`, detail: `${k} of ${mine.length} known` }));
+  }
+  add(page, h("section", { class: "lib-mod" }, h("h2", { class: "h-sec" }, h("span", { class: "nb-n" }, 1), "Follow-up questions"),
+    h("p", { class: "muted sec-note" }, "The interviewer asks why. Answer aloud in under a minute, then compare. A question counts as known after you have it twice in a row."), probes));
+
+  const sums = h("ul", { class: "items" });
+  sums.append(row({ href: "#/drills/numbers", state: state.rounds.numbers ? "done" : "todo", title: "A mixed round", meta: "Six sums, one of each kind, 6 min", detail: state.rounds.numbers ? `${state.rounds.numbers} rounds done` : "" }));
+  for (const kind of KINDS) {
+    const mine = CONTENT.numbers.filter((x) => x.kind === kind);
+    const k = mine.filter((x) => state.numbers[x.id]?.ok).length;
+    sums.append(row({ href: `#/drills/numbers/${slug(kind)}`, state: k === mine.length ? "done" : k ? "doing" : "todo", title: kind, meta: `${mine.length} sums`, detail: `${k} of ${mine.length} right` }));
+  }
+  add(page, h("section", { class: "lib-mod" }, h("h2", { class: "h-sec" }, h("span", { class: "nb-n" }, 2), "Case arithmetic"),
+    h("p", { class: "muted sec-note" }, "Break-evens, sample sizes, paybacks, and units. Work on paper as you would in the interview, and say the steps aloud. An answer within about 2% counts as right."), sums));
+
+  const sprints = h("ul", { class: "items" });
+  for (const s of CONTENT.sprints) {
+    sprints.append(row({ href: `#/drills/sprint/${s.id}`, state: state.sprints[s.id] ? "done" : "todo", title: s.title, meta: `${s.tasks.map((t) => t.title).join(", then ")}. ${s.minutes} min`, detail: state.sprints[s.id] ? "Done" : "" }));
+  }
+  add(page, h("section", { class: "lib-mod" }, h("h2", { class: "h-sec" }, h("span", { class: "nb-n" }, 3), "Live coding sprints"),
+    h("p", { class: "muted sec-note" }, "Two hands-on tasks in a real notebook against a 15-minute clock, as at the start of the first interview. The tasks open in Ninety, where Python runs in the browser."), sprints));
+
+  const reads = h("ul", { class: "items" });
+  for (const b of CONTENT.bugs) {
+    const rec = state.bugs[b.id];
+    reads.append(row({ href: `#/drills/code/${b.id}`, state: rec ? "done" : "todo", title: b.title, meta: `${b.code.length} lines, ${b.bugs.length} bugs, 4 min`, detail: rec ? `${rec.best} of ${rec.of} found` : "" }));
+  }
+  add(page, h("section", { class: "lib-mod" }, h("h2", { class: "h-sec" }, h("span", { class: "nb-n" }, 4), "Code reads"),
+    h("p", { class: "muted sec-note" }, "Pandas and scikit-learn code with two or three bugs. Tap the lines you think are wrong, then explain each bug aloud as if the interviewer were listening."), reads));
+  clear(root).append(page);
+  return () => {};
 }
 
-/* ---------- Follow-up questions ---------- */
+function steps(n) {
+  const list = h("ol", { class: "quiz-steps" });
+  const items = Array.from({ length: n }, () => h("li"));
+  add(list, items);
+  // marks: for each finished question "hit", "half", or "miss"
+  list.paint = (marks, now) => items.forEach((li, i) => {
+    const m = marks[i];
+    li.className = m === "hit" ? "is-hit" : m === "miss" ? "is-miss" : m === "half" ? "is-hit" : i === now ? "is-now" : "";
+    swap(li, m ? icon(m === "hit" ? "check" : m === "half" ? "half" : "cross", `Question ${i + 1}: ${m === "hit" ? "right" : m === "half" ? "partly" : "missed"}`) : h("span", { class: "vh" }, `Question ${i + 1}`));
+  });
+  return list;
+}
 
-export function probesView(view) {
-  const topics = [...new Set(CONTENT.probes.map((p) => p.topic))];
-  let chosen = new Set();
+function head(title, list, time) {
+  return h("header", { class: "quiz-head" }, h("a", { class: "back", href: "#/drills" }, icon("back"), "Drills"), h("p", { class: "quiz-title" }, title), list, time);
+}
+
+/* ---- follow-up questions ---- */
+
+export function probesView(root, topicSlug) {
+  const topic = topicSlug ? TOPICS.find((t) => slug(t) === topicSlug) : null;
+  if (topicSlug && !topic) return notice(root, "That topic is not here", "Pick a round from the list.", "#/drills", "Back to the drills");
   let round = null;
-  let timer = null;
+  let timer = 0;
 
   function pick() {
-    const pool = CONTENT.probes.filter((p) => !chosen.size || chosen.has(p.topic));
-    const ranked = shuffle(pool).sort((a, b) => {
+    const pool = CONTENT.probes.filter((p) => !topic || p.topic === topic);
+    return shuffle(pool).sort((a, b) => {
       const pa = state.probes[a.id] || { box: 0, seen: 0 };
       const pb = state.probes[b.id] || { box: 0, seen: 0 };
       return pa.box - pb.box || pa.seen - pb.seen;
-    });
-    return ranked.slice(0, 10);
+    }).slice(0, 10);
   }
 
-  function menu() {
-    clearInterval(timer);
-    swap(view, back(), h("h1", null, "Follow-up questions"),
-      h("p", { class: "lede" }, "Answer aloud in under a minute, then compare. A question counts as known after you have it twice in a row."));
-    const chips = h("div", { class: "chips pick", role: "group", "aria-label": "Topics" });
-    topics.forEach((t) => {
-      const all = CONTENT.probes.filter((p) => p.topic === t);
-      const b = h("button", { type: "button", "aria-pressed": "false" }, t, h("span", null, `${all.filter((p) => probeKnown(p.id)).length}/${all.length}`));
-      b.addEventListener("click", () => {
-        if (chosen.has(t)) chosen.delete(t);
-        else chosen.add(t);
-        b.setAttribute("aria-pressed", String(chosen.has(t)));
-      });
-      chips.append(b);
-    });
-    put(view, h("h2", null, "Topics"), h("p", { class: "hint" }, "Pick some, or leave all unpicked for a mix."), chips,
-      h("div", { class: "actions" }, h("button", { class: "button primary", type: "button", onClick: () => {
-        round = { list: pick(), k: 0, marks: [] };
-        card();
-      } }, "Start ten questions")));
+  function begin() {
+    round = { list: pick(), k: 0, marks: [] };
+    card();
   }
 
   function card() {
     stopSpeaking();
     clearInterval(timer);
     const p = round.list[round.k];
-    if (!p) return summary();
+    if (!p) return results();
     let secs = 0;
-    const time = h("span", { class: "run-clock solo" }, "0:00");
+    const time = h("span", { class: "quiz-time", role: "timer" }, "00:00");
     timer = setInterval(() => {
       secs += 1;
       time.textContent = clock(secs);
-      time.classList.toggle("over", secs > 60);
     }, 1000);
-    const after = h("div", { hidden: true });
-    const show = h("button", { class: "button primary", type: "button", onClick: () => {
-      clearInterval(timer);
-      after.hidden = false;
-      show.parentElement.remove();
-      reveal(after, "nearest");
-    } }, "Show a strong answer");
-    const mark = (level) => () => {
+    const dots = steps(round.list.length);
+    dots.paint(round.marks, round.k);
+    const feedback = h("div", { class: "q-feedback", hidden: true });
+    const actions = h("div", { class: "q-actions" });
+    const grade = (level) => () => {
       const rec = (state.probes[p.id] ||= { box: 0, seen: 0 });
       rec.box = level === 2 ? Math.min(rec.box + 1, 3) : level === 1 ? Math.min(rec.box, 1) : 0;
       rec.seen = Date.now();
       save();
-      round.marks.push(level);
+      round.marks.push(level === 2 ? "hit" : level === 1 ? "half" : "miss");
       round.k += 1;
       card();
       window.scrollTo(0, 0);
     };
-    put(after, 
-      h("section", { class: "strong" }, h("p", { class: "who" }, "A strong answer"), h("p", { class: "model" }, p.a)),
-      h("p", { class: "hint" }, "How close were you?"),
-      h("div", { class: "actions three" },
-        h("button", { class: "button", type: "button", onClick: mark(0) }, "Missed"),
-        h("button", { class: "button", type: "button", onClick: mark(1) }, "Partly"),
-        h("button", { class: "button primary", type: "button", onClick: mark(2) }, "Had it")));
-    swap(view, 
-      h("div", { class: "round-head" }, h("span", null, `${round.k + 1} of ${round.list.length}`), h("span", null, p.topic), time),
-      h("section", { class: "says push" }, h("p", { class: "who" }, "Interviewer"), h("p", { class: "ask big" }, p.q), listenButton(p.q)),
-      h("div", { class: "actions sticky" }, show),
-      after);
+    add(actions, h("button", { class: "btn btn-go", type: "button", onclick: () => {
+      clearInterval(timer);
+      actions.hidden = true;
+      feedback.hidden = false;
+      reveal(feedback, "nearest");
+    } }, "Show a strong answer"));
+    add(feedback,
+      h("div", { class: "q-explain" }, h("h2", { class: "h-note" }, "A strong answer"), h("p", { class: "model" }, p.a)),
+      h("div", { class: "grade" }, h("p", { class: "muted" }, "How close were you?"),
+        h("button", { class: "btn", type: "button", onclick: grade(0) }, "Missed"),
+        h("button", { class: "btn", type: "button", onclick: grade(1) }, "Partly"),
+        h("button", { class: "btn btn-go", type: "button", onclick: grade(2) }, "Had it")));
+    clear(root).append(h("div", { class: "quiz" },
+      head(topic || "Follow-up questions", dots, time),
+      h("div", { class: "q" },
+        h("p", { class: "q-count" }, `Question ${round.k + 1} of ${round.list.length}: ${p.topic}`, h("span", { class: "q-budget" }, "Aim for under a minute")),
+        h("h1", { class: "q-title" }, p.q),
+        h("div", { class: "q-tools" }, listenButton(p.q)),
+        actions, feedback)));
     return undefined;
   }
 
-  function summary() {
-    const had = round.marks.filter((m) => m === 2).length;
-    const partly = round.marks.filter((m) => m === 1).length;
-    swap(view, back(), h("h1", null, "Round done"),
-      h("div", { class: "stats" },
-        h("div", null, h("strong", null, String(had)), h("span", null, "had it")),
-        h("div", null, h("strong", null, String(partly)), h("span", null, "partly")),
-        h("div", null, h("strong", null, String(round.marks.length - had - partly)), h("span", null, "missed"))),
-      h("p", null, "Missed questions come back first in the next round."),
-      h("div", { class: "actions" },
-        h("button", { class: "button primary", type: "button", onClick: () => {
-          round = { list: pick(), k: 0, marks: [] };
-          card();
-        } }, "Another ten"),
-        h("button", { class: "button", type: "button", onClick: menu }, "Change topics")));
+  function results() {
+    clearInterval(timer);
+    const had = round.marks.filter((m) => m === "hit").length;
+    const partly = round.marks.filter((m) => m === "half").length;
+    state.rounds.probes += 1;
+    save();
+    markDay();
+    const list = h("ol", { class: "res-list" });
+    round.list.forEach((p, i) => {
+      const m = round.marks[i];
+      list.append(h("li", null, h("details", null,
+        h("summary", null, icon(m === "hit" ? "check" : m === "half" ? "half" : "cross", m === "hit" ? "Had it" : m === "half" ? "Partly" : "Missed"), h("span", { class: "res-title" }, p.q), h("span", { class: "res-ans muted" }, p.topic)),
+        h("div", { class: "q" }, h("div", { class: "q-explain" }, h("p", null, p.a))))));
+    });
+    clear(root).append(h("div", { class: "quiz quiz-results" },
+      head(topic || "Follow-up questions", null, null),
+      h("h1", { class: "display" }, `${had} of ${round.list.length}`),
+      h("p", { class: "res-line" }, `You had ${had}, were partly there on ${partly}, and missed ${round.list.length - had - partly}.`),
+      h("p", { class: "res-line muted" }, "Missed questions come back first in the next round."),
+      h("div", { class: "res-actions" }, h("button", { class: "btn btn-go", type: "button", onclick: begin }, "Another round"), h("a", { class: "btn", href: "#/drills" }, "All drills")),
+      list));
   }
 
-  menu();
+  begin();
   return () => {
     clearInterval(timer);
     stopSpeaking();
   };
 }
 
-/* ---------- Case arithmetic ---------- */
+/* ---- case arithmetic ---- */
 
-export function numbersView(view) {
+export function numbersView(root, kindSlug) {
+  const kind = kindSlug ? KINDS.find((k) => slug(k) === kindSlug) : null;
+  if (kindSlug && !kind) return notice(root, "That kind of sum is not here", "Pick a round from the list.", "#/drills", "Back to the drills");
   let round = null;
-  let timer = null;
+  let timer = 0;
 
   function pick() {
+    if (kind) return shuffle(CONTENT.numbers.filter((x) => x.kind === kind));
     const todo = shuffle(CONTENT.numbers.filter((x) => !state.numbers[x.id]?.ok));
     const done = shuffle(CONTENT.numbers.filter((x) => state.numbers[x.id]?.ok));
     const list = [];
@@ -152,20 +196,28 @@ export function numbersView(view) {
     return list;
   }
 
+  function begin() {
+    round = { list: pick(), k: 0, marks: [], secs: [] };
+    card();
+  }
+
   function card() {
     clearInterval(timer);
     const x = round.list[round.k];
-    if (!x) return summary();
+    if (!x) return results();
     let secs = 0;
-    const time = h("span", { class: "run-clock solo" }, "0:00");
+    const time = h("span", { class: "quiz-time", role: "timer" }, "00:00");
     timer = setInterval(() => {
       secs += 1;
       time.textContent = clock(secs);
     }, 1000);
-    const input = h("input", { type: "text", inputmode: "decimal", autocomplete: "off", "aria-label": `Your answer in ${x.unit}` });
-    const after = h("div");
-    const check = h("button", { class: "button primary", type: "submit" }, "Check");
-    const form = h("form", { class: "sum-form" }, h("div", { class: "sum-input" }, input, h("span", null, x.unit)), check);
+    const dots = steps(round.list.length);
+    dots.paint(round.marks, round.k);
+    const input = h("input", { class: "q-input", id: "sum-answer", type: "text", inputmode: "decimal", autocomplete: "off" });
+    const check = h("button", { class: "btn btn-go", type: "submit" }, "Check");
+    const actions = h("div", { class: "q-actions" }, check);
+    const feedback = h("div", { class: "q-feedback" });
+    const form = h("form", { class: "q-form" }, h("div", { class: "q-num" }, h("label", { for: "sum-answer" }, `Your answer, in ${x.unit === "%" ? "percent" : x.unit}`), input), actions);
     form.addEventListener("submit", (e) => {
       e.preventDefault();
       if (input.value.trim() === "") return;
@@ -175,141 +227,169 @@ export function numbersView(view) {
       rec.tries += 1;
       rec.ok = ok || rec.ok;
       save();
-      round.marks.push({ ok, secs });
+      round.marks.push(ok ? "hit" : "miss");
+      round.secs.push(secs);
+      dots.paint(round.marks, -1);
       input.disabled = true;
-      check.remove();
-      swap(after, 
-        h("section", { class: `strong ${ok ? "" : "wrong"}` },
-          h("p", { class: "who" }, ok ? "Right" : "Not yet", h("span", { class: "count" }, unit(fmtNum(x.answer, x.d), x.unit))),
-          h("ol", { class: "steps" }, x.steps.map((s) => h("li", null, s)))),
-        h("div", { class: "actions sticky" }, h("button", { class: "button primary", type: "button", onClick: () => {
+      actions.hidden = true;
+      const lastOne = round.k === round.list.length - 1;
+      add(feedback,
+        h("p", { class: `verdict ${ok ? "is-hit" : "is-miss"}` }, icon(ok ? "check" : "cross"), ok ? "Right" : `Not yet. The answer is ${unit(fmtNum(x.answer, x.d), x.unit)}`),
+        h("div", { class: "q-explain prose" }, h("ol", null, x.steps.map((s) => h("li", null, s)))),
+        h("div", { class: "quiz-next" }, h("button", { class: "btn btn-go", type: "button", onclick: () => {
           round.k += 1;
           card();
           window.scrollTo(0, 0);
-        } }, round.k === round.list.length - 1 ? "See the round" : "Next sum")));
-      reveal(after, "nearest");
+        } }, lastOne ? "See the round" : "Next sum")));
+      reveal(feedback, "nearest");
     });
-    swap(view, 
-      h("div", { class: "round-head" }, h("span", null, `${round.k + 1} of ${round.list.length}`), h("span", null, x.kind), time),
-      h("section", { class: "says" }, h("p", { class: "who" }, "Interviewer"), h("p", { class: "ask" }, x.prompt)),
-      form, after);
+    clear(root).append(h("div", { class: "quiz" },
+      head(kind || "Case arithmetic", dots, time),
+      h("div", { class: "q" },
+        h("p", { class: "q-count" }, `Sum ${round.k + 1} of ${round.list.length}: ${x.kind}`),
+        h("p", { class: "q-stem" }, x.prompt),
+        form, feedback)));
     input.focus({ preventScroll: true });
     return undefined;
   }
 
-  function summary() {
-    const right = round.marks.filter((m) => m.ok).length;
-    const secs = round.marks.reduce((s, m) => s + m.secs, 0);
-    swap(view, back(), h("h1", null, "Round done"),
-      h("div", { class: "stats" },
-        h("div", null, h("strong", null, `${right} of ${round.marks.length}`), h("span", null, "right")),
-        h("div", null, h("strong", null, clock(secs / Math.max(1, round.marks.length))), h("span", null, "a sum, on average"))),
-      h("p", null, "In an interview, say each step aloud and keep the units with every number."),
-      h("div", { class: "actions" }, h("button", { class: "button primary", type: "button", onClick: begin }, "Another six")));
+  function results() {
+    clearInterval(timer);
+    const right = round.marks.filter((m) => m === "hit").length;
+    const secs = round.secs.reduce((a, b) => a + b, 0);
+    if (!kind) state.rounds.numbers += 1;
+    save();
+    markDay();
+    const list = h("ol", { class: "res-list" });
+    round.list.forEach((x, i) => {
+      list.append(h("li", null, h("details", null,
+        h("summary", null, icon(round.marks[i] === "hit" ? "check" : "cross", round.marks[i] === "hit" ? "Right" : "Missed"), h("span", { class: "res-title" }, x.kind), h("span", { class: "res-ans muted" }, `${unit(fmtNum(x.answer, x.d), x.unit)}, ${clock(round.secs[i])}`)),
+        h("div", { class: "q" }, h("p", { class: "q-stem" }, x.prompt), h("div", { class: "q-explain prose" }, h("ol", null, x.steps.map((s) => h("li", null, s))))))));
+    });
+    clear(root).append(h("div", { class: "quiz quiz-results" },
+      head(kind || "Case arithmetic", null, null),
+      h("h1", { class: "display" }, `${right} of ${round.list.length}`),
+      h("p", { class: "res-line" }, `${clock(secs / Math.max(1, round.list.length))} a sum, on average.`),
+      h("p", { class: "res-line muted" }, "In an interview, say each step aloud and keep the unit with every number."),
+      h("div", { class: "res-actions" }, h("button", { class: "btn btn-go", type: "button", onclick: begin }, "Another round"), h("a", { class: "btn", href: "#/drills" }, "All drills")),
+      list));
   }
 
-  function begin() {
-    round = { list: pick(), k: 0, marks: [] };
-    card();
-  }
-
-  put(view, back(), h("h1", null, "Case arithmetic"),
-    h("p", { class: "lede" }, "Six sums a round, one of each kind. Work on paper as you would in the interview, and say the steps aloud. Answers within about 2% count as right."),
-    h("div", { class: "actions" }, h("button", { class: "button primary", type: "button", onClick: begin }, "Start six sums")));
+  begin();
   return () => clearInterval(timer);
 }
 
-/* ---------- Code ---------- */
+/* ---- code reads ---- */
 
-export function codeListView(view) {
-  put(view, back(), h("h1", null, "Live coding and reading code"),
-    h("p", { class: "lede" }, "The first interview usually opens with about 15 minutes of Python on a shared screen: two data tasks, and sometimes a piece of code to read and fix."),
-    h("h2", null, "How to handle the 15 minutes"),
-    h("ol", { class: "protocol" }, CONTENT.live.steps.map(([name, text]) => h("li", null, h("b", null, name), h("span", null, text)))),
-    h("h2", null, "Tasks candidates describe"),
-    h("ul", { class: "plain" }, CONTENT.live.tasks.map((t) => h("li", null, t))),
-    h("p", null, "For hands-on practice with a notebook, use the drills in ", h("a", { href: "../bcgx2/#/drills" }, "Ninety"), ". Give yourself 7 minutes a drill and talk through it aloud."),
-    h("h2", null, "Find the bugs"),
-    h("p", { class: "hint" }, "Each piece has two or three bugs. Tap the lines you think are wrong, then check. Explain each bug aloud as if the interviewer were listening."));
-  const ul = h("ul", { class: "case-list" });
-  CONTENT.bugs.forEach((b) => {
-    const rec = state.bugs[b.id];
-    ul.append(h("li", null, h("a", { class: "case-row", href: `#/drills/code/${b.id}` },
-      h("div", { class: "case-main" }, h("h3", null, b.title), h("p", { class: "case-blurb" }, `${b.code.length} lines, ${b.bugs.length} bugs.`)),
-      h("div", { class: `case-state ${rec ? "has" : ""}` }, rec ? [h("strong", null, `${rec.best} of ${rec.of}`), h("span", null, "found")] : h("span", { class: "pill" }, "New")))));
-  });
-  put(view, ul);
-}
-
-export function codeView(view, id) {
-  const b = CONTENT.bugs.find((x) => x.id === id);
-  if (!b) {
-    put(view, h("h1", null, "That drill is not here"), h("p", null, h("a", { href: "#/drills/code" }, "Back to the list")));
-    return;
-  }
+export function codeView(root, id) {
+  const b = BUGS[id];
+  if (!b) return notice(root, "That code read is not here", "Pick one from the list.", "#/drills", "Back to the drills");
+  const n = CONTENT.bugs.indexOf(b);
+  const nxt = CONTENT.bugs[n + 1];
   const picked = new Set();
   const bugLines = new Set(b.bugs.map((x) => x.line));
   const rows = [];
-  const code = h("div", { class: "code", role: "group", "aria-label": "Code. Tap the lines with bugs." });
+  const code = h("div", { class: "codeview", role: "group", "aria-label": "Code. Tap the lines with bugs." });
   b.code.forEach((text, k) => {
-    const n = k + 1;
+    const ln = k + 1;
     const blank = text.trim() === "";
-    const row = h(blank ? "div" : "button", { class: `line ${blank ? "blank" : ""}`, type: blank ? null : "button", "aria-pressed": blank ? null : "false" },
-      h("span", { class: "ln" }, String(n)), h("span", { class: "src" }, text || " "));
+    const line = h(blank ? "div" : "button", { class: "cl", type: blank ? null : "button", "aria-pressed": blank ? null : "false" }, h("span", { class: "cl-n" }, ln), h("span", { class: "cl-src" }, text || " "));
     if (!blank) {
-      row.addEventListener("click", () => {
-        if (code.classList.contains("checked")) return;
-        if (picked.has(n)) picked.delete(n);
-        else picked.add(n);
-        row.setAttribute("aria-pressed", String(picked.has(n)));
+      line.addEventListener("click", () => {
+        if (code.classList.contains("is-checked")) return;
+        if (picked.has(ln)) picked.delete(ln);
+        else picked.add(ln);
+        line.setAttribute("aria-pressed", String(picked.has(ln)));
       });
     }
-    rows.push(row);
-    code.append(row);
+    rows.push(line);
+    code.append(line);
   });
-  const after = h("div");
-  const check = h("button", { class: "button primary", type: "button", onClick: () => {
-    code.classList.add("checked");
+  const feedback = h("div", { class: "q-feedback" });
+  const actions = h("div", { class: "q-actions" });
+  add(actions, h("button", { class: "btn btn-go", type: "button", onclick: () => {
+    code.classList.add("is-checked");
     let found = 0;
-    rows.forEach((row, k) => {
-      const n = k + 1;
-      if (bugLines.has(n) && picked.has(n)) {
-        row.classList.add("hit");
+    rows.forEach((line, k) => {
+      const ln = k + 1;
+      if (bugLines.has(ln) && picked.has(ln)) {
+        line.classList.add("is-hit");
         found += 1;
-      } else if (bugLines.has(n)) row.classList.add("miss");
-      else if (picked.has(n)) row.classList.add("false");
+      } else if (bugLines.has(ln)) line.classList.add("is-miss");
+      else if (picked.has(ln)) line.classList.add("is-false");
     });
-    const wrong = [...picked].filter((n) => !bugLines.has(n)).length;
+    const wrong = [...picked].filter((ln) => !bugLines.has(ln)).length;
     const prev = state.bugs[b.id];
     if (!prev || found > prev.best) state.bugs[b.id] = { best: found, of: b.bugs.length };
     save();
-    check.parentElement.remove();
-    put(after, 
-      h("div", { class: "stats" },
-        h("div", null, h("strong", null, `${found} of ${b.bugs.length}`), h("span", null, "bugs found")),
-        h("div", null, h("strong", null, String(wrong)), h("span", null, wrong === 1 ? "line flagged that was fine" : "lines flagged that were fine"))),
-      h("section", { class: "strong" }, h("p", { class: "who" }, "The bugs"),
-        h("ul", { class: "bugs" }, b.bugs.map((x) => h("li", null, h("b", null, `Line ${x.line}. `), fmt(x.what), h("span", { class: "pd" }, h("b", null, "Fix: "), fmt(x.fix)))))),
-      h("h2", null, "Also worth saying"),
-      h("ul", { class: "plain" }, b.also.map((x) => h("li", null, fmt(x)))),
-      h("h2", null, "One way to fix it"),
-      h("pre", { class: "fixed" }, h("code", null, b.fixed.join("\n"))),
-      h("div", { class: "actions" }, h("a", { class: "button", href: "#/drills/code" }, "Back to the list"), nextLink()));
-    reveal(after);
-  } }, "Check");
+    markDay();
+    actions.hidden = true;
+    const clean = found === b.bugs.length && !wrong;
+    add(feedback,
+      h("p", { class: `verdict ${clean ? "is-hit" : "is-miss"}` }, icon(clean ? "check" : "cross"),
+        `${found} of ${b.bugs.length} bugs found` + (wrong ? `, and ${wrong} ${wrong === 1 ? "line" : "lines"} flagged that ${wrong === 1 ? "was" : "were"} fine` : "")),
+      h("div", { class: "q-explain" }, h("h2", { class: "h-note" }, "The bugs"),
+        h("ul", { class: "bug-list" }, b.bugs.map((x) => h("li", null, h("b", null, `Line ${x.line}. `), fmt(x.what), h("span", { class: "bug-fix" }, "Fix: ", fmt(x.fix)))))),
+      h("h2", { class: "h-sec" }, "Also worth saying"),
+      h("ul", { class: "advice" }, b.also.map((x) => h("li", null, fmt(x)))),
+      h("h2", { class: "h-sec" }, "One way to fix it"),
+      h("pre", { class: "code wrap", style: "margin-top: 10px" }, h("code", null, b.fixed.join("\n"))),
+      h("div", { class: "quiz-next" }, nxt ? h("a", { class: "btn btn-go", href: `#/drills/code/${nxt.id}` }, `Next: ${nxt.title}`) : null, h("a", { class: "btn", href: "#/drills" }, "All drills")));
+    reveal(feedback);
+  } }, "Check"));
 
-  function nextLink() {
-    const k = CONTENT.bugs.indexOf(b);
-    const nxt = CONTENT.bugs[k + 1];
-    return nxt ? h("a", { class: "button primary", href: `#/drills/code/${nxt.id}` }, "Next piece") : null;
-  }
+  clear(root).append(h("div", { class: "quiz" },
+    head(`Code read ${n + 1} of ${CONTENT.bugs.length}`, null, null),
+    h("div", { class: "q" },
+      h("h1", { class: "q-title" }, b.title),
+      h("p", { class: "q-stem" }, fmt(b.context)),
+      h("p", { class: "muted", style: "margin-top: 10px" }, `Tap the lines you think are wrong. There are ${b.bugs.length}.`),
+      code, actions, feedback)));
+  return () => {};
+}
 
-  put(view, 
-    h("a", { class: "back", href: "#/drills/code" }, icon("back", 18), "Code"),
-    h("h1", null, b.title),
-    h("p", { class: "lede" }, fmt(b.context)),
-    h("p", { class: "hint" }, `Tap the lines you think are wrong. There are ${b.bugs.length}.`),
-    h("div", { class: "scroll-x" }, code),
-    h("div", { class: "actions sticky" }, check),
-    after);
+/* ---- live coding sprints ---- */
+
+export function sprintView(root, id) {
+  const s = SPRINTS[id];
+  if (!s) return notice(root, "That sprint is not here", "Pick one from the list.", "#/drills", "Back to the drills");
+  let left = s.minutes * 60;
+  let timer = 0;
+  const time = h("span", { class: "mock-clock", role: "timer" }, clock(left));
+  const go = h("button", { class: "btn btn-small", type: "button" }, icon("play"), "Start the clock");
+  go.addEventListener("click", () => {
+    if (timer) {
+      clearInterval(timer);
+      timer = 0;
+      swap(go, icon("play"), "Start the clock");
+      return;
+    }
+    if (left <= 0) left = s.minutes * 60;
+    swap(go, icon("stop"), "Stop the clock");
+    timer = setInterval(() => {
+      left -= 1;
+      time.textContent = left >= 0 ? clock(left) : `${clock(-left)} over`;
+      time.classList.toggle("is-late", left <= 0);
+    }, 1000);
+  });
+  const done = h("div", { class: "btn-row" });
+  const paint = () => swap(done, state.sprints[s.id]
+    ? [h("p", { class: "muted" }, icon("check"), " Marked as done. Run it again whenever you want the pace back."), h("a", { class: "btn", href: "#/drills" }, "All drills")]
+    : [h("button", { class: "btn btn-go", type: "button", onclick: () => {
+      state.sprints[s.id] = Date.now();
+      save();
+      markDay();
+      paint();
+    } }, "Mark the sprint as done"), h("a", { class: "btn", href: "#/drills" }, "All drills")]);
+  paint();
+  clear(root).append(h("div", { class: "mock-intro" },
+    h("a", { class: "back", href: "#/drills" }, icon("back"), "Drills"),
+    h("h1", { class: "display-2" }, `Live coding: ${s.title}`),
+    h("p", { class: "mock-note" }, `Two tasks in ${s.minutes} minutes, as at the start of the first interview. Each task opens in Ninety in a new tab, with a notebook and real Python. Talk through your work aloud the whole time, as if the interviewer were watching your screen.`),
+    h("div", { class: "clock-row" }, time, go),
+    h("ol", { class: "sprint-tasks" }, s.tasks.map((t, i) => h("li", null, h("a", { class: "btn", href: `../bcgx2/#/task/${t.id}`, target: "_blank", rel: "noopener" }, h("span", null, `Task ${i + 1}: ${t.title}`), icon("external"))))),
+    h("h2", { class: "h-note" }, "While you work"),
+    h("ol", { class: "rules" }, CONTENT.live.steps.map(([name, text]) => h("li", null, h("b", null, `${name}. `), text))),
+    done));
+  return () => clearInterval(timer);
 }
