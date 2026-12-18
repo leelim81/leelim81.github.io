@@ -1,98 +1,157 @@
-// The first page: the dial, what to do next, and where you stand.
+// The plan page: what is next, how well each move is covered, and the sessions.
+import { fortyBar } from "./bar.js";
+import { FILES } from "./build.js";
 import { CONTENT } from "./content.js";
-import { h, icon, put, swap } from "./dom.js";
-import { state, bestRun, probeKnown } from "./store.js";
-import { dial, scaled } from "./dial.js";
-import { pctText } from "./cases.js";
+import { clear, dateLabel, h, hours, icon, plural } from "./dom.js";
+import { CASES, lessonProgress, moveProgress, nextUp, sessionViews } from "./plan.js";
+import { row } from "./shell.js";
+import { state, dayKey, daysUntil, probeKnown } from "./store.js";
 
-export function movePanel(m, compact = false) {
-  return h("div", { class: "move" },
-    h("h3", null, h("span", { class: "key" }, m.key), m.name, h("span", { class: "mins" }, `${m.minutes % 1 ? m.minutes.toFixed(1) : m.minutes} min`)),
-    h("p", { class: "move-line" }, m.line),
-    compact ? null : h("ul", { class: "plain" }, m.do.map((x) => h("li", null, x))),
-    h("p", { class: "who" }, "Sounds like"),
-    h("p", { class: "model" }, m.say),
-    compact ? h("p", { class: "hint" }, h("a", { href: "#/method" }, "What to cover in each move")) : h("p", { class: "avoid" }, h("b", null, "Avoid: "), m.avoid));
+function headline(days) {
+  if (days === null) return "Forty minutes, eight moves";
+  if (days > 1) return `${days} days to your interview`;
+  if (days === 1) return "Your interview is tomorrow";
+  if (days === 0) return "Your interview is today";
+  return "Your interview date has passed";
 }
 
-export function dialBlock(minutes) {
-  const moves = scaled(CONTENT.moves, minutes);
-  const panel = h("div", { class: "move-wrap", "aria-live": "polite" });
-  let picked = moves[0].key;
-  const ring = dial({ moves, onPick: (key) => {
-    picked = key;
-    paint();
-  } });
-  function paint() {
-    const m = moves.find((x) => x.key === picked);
-    ring.update({ active: picked, text: `${minutes}:00`, sub: "tap a move" });
-    swap(panel, movePanel(m, true));
-  }
-  paint();
-  return h("div", { class: "dial-block" }, h("div", { class: "dial-wrap" }, ring.el), panel);
+function pacing(days, left) {
+  if (left === 0) return "You have finished the plan. Redo any case as a timed mock, or run one with an AI interviewer.";
+  if (days === null) return `${plural(left, "session")} left. One a day is a steady pace.`;
+  if (days < 0) return `${plural(left, "session")} of the plan are still open. If the interview moved, set the new date in Settings.`;
+  if (days === 0) return "Read the cheatsheet once, say your introduction aloud, then stop. You have done the work.";
+  if (left < days) return `${plural(left, "session")} left. One a day gets you there with ${plural(days - left, "day")} to spare.`;
+  if (left === days) return `${plural(left, "session")} left. One a day gets you there on time.`;
+  return `${plural(left, "session")} left in ${plural(days, "day")}. Two shorter sessions on one day closes the gap.`;
 }
 
-function daysLeft() {
-  if (!state.settings.date) return null;
-  const target = new Date(`${state.settings.date}T00:00:00`);
-  if (Number.isNaN(target.getTime())) return null;
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  return Math.round((target - today) / 86400000);
-}
-
-function nextUp() {
-  const items = [];
-  const live = state.current && CONTENT.cases.find((c) => c.id === state.current.id);
+function nextCard(up, sessions) {
+  const live = state.current && CASES[state.current.id];
   if (live) {
-    items.push({ href: state.current.phase === "debrief" ? `#/case/${live.id}/debrief` : `#/case/${live.id}/run`, title: `Resume: ${live.title}`, sub: "You stopped part-way through this case." });
+    const debrief = state.current.phase === "debrief";
+    return h("section", { class: "next" },
+      h("p", { class: "next-where" }, "In progress"),
+      h("h2", { class: "next-title" }, live.title),
+      h("p", { class: "next-meta" }, debrief ? "The case is finished. The debrief is waiting." : `You stopped at question ${state.current.i + 1} of ${live.stages.length}. Your notes are kept.`),
+      h("a", { class: "btn btn-go", href: debrief ? `#/case/${live.id}/debrief` : `#/case/${live.id}/run` }, debrief ? "Open the debrief" : "Resume the case"));
   }
-  const fresh = CONTENT.cases.find((c) => !bestRun(c.id) && c.id !== state.current?.id);
-  if (fresh) items.push({ href: `#/case/${fresh.id}`, title: `Case: ${fresh.title}`, sub: `${fresh.kind}. About ${state.settings.minutes} minutes.` });
-  else {
-    const weakest = CONTENT.cases.map((c) => [c, bestRun(c.id)]).sort((a, b) => a[1].coverage - b[1].coverage)[0];
-    items.push({ href: `#/case/${weakest[0].id}`, title: `Redo: ${weakest[0].title}`, sub: `Your best run covered ${pctText(weakest[1].coverage)}. Try it as a timed mock.` });
+  if (!up) {
+    return h("section", { class: "next" },
+      h("p", { class: "next-where" }, "The plan is done"),
+      h("h2", { class: "next-title" }, "Every session is ticked off"),
+      h("p", { class: "next-meta" }, "Redo your weakest case as a timed mock, or paste an interviewer brief into an AI assistant for a spoken run."),
+      h("a", { class: "btn btn-go", href: "#/cases" }, "Open the cases"));
   }
-  const unknown = CONTENT.probes.filter((p) => !probeKnown(p.id)).length;
-  if (unknown) items.push({ href: "#/drills/probes", title: "Ten follow-up questions", sub: `${unknown} of ${CONTENT.probes.length} still to learn. About 8 minutes.` });
-  const unsolved = CONTENT.numbers.filter((x) => !state.numbers[x.id]?.ok).length;
-  if (unsolved) items.push({ href: "#/drills/numbers", title: "Six sums", sub: `${unsolved} of ${CONTENT.numbers.length} still to get right. About 6 minutes.` });
-  return items.slice(0, 4);
+  const v = up.view;
+  return h("section", { class: "next" },
+    h("p", { class: "next-where" }, `Next up, session ${up.index + 1} of ${sessions.length}: ${up.sess.title}`),
+    h("h2", { class: "next-title" }, v.title),
+    h("p", { class: "next-meta" }, v.meta),
+    h("a", { class: "btn btn-go", href: v.href }, v.verb),
+    h("p", { class: "next-hint" }, "Only ten minutes? Do a round of ", h("a", { href: "#/drills/probes" }, "follow-up questions"), "."));
 }
 
-function progress() {
-  const done = CONTENT.cases.filter((c) => bestRun(c.id));
-  const avg = done.length ? done.reduce((s, c) => s + bestRun(c.id).coverage, 0) / done.length : 0;
+function practiceDays() {
+  const today = new Date();
+  const keys = Object.keys(state.days).filter((k) => state.days[k] > 0).sort();
+  const date = state.settings.date;
+  let end = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  if (date) {
+    const [y, m, d] = date.split("-").map(Number);
+    const target = new Date(y, m - 1, d);
+    if (target > end) end = target;
+  }
+  let start = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  if (keys.length) {
+    const [y, m, d] = keys[0].split("-").map(Number);
+    start = new Date(Math.min(start, new Date(y, m - 1, d)));
+  }
+  const span = Math.round((end - start) / 86400000) + 1;
+  if (span > 16) start = new Date(end.getFullYear(), end.getMonth(), end.getDate() - 15);
+  const dots = [];
+  for (const d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
+    const k = dayKey(d);
+    const on = state.days[k] > 0;
+    const cls = "pd" + (on ? " is-on" : "") + (k === dayKey(today) ? " is-today" : "") + (k === date ? " is-test" : "");
+    dots.push(h("li", { class: cls, title: dateLabel(k) + (k === date ? ", interview day" : "") }, h("span", { class: "vh" }, `${dateLabel(k)}: ${on ? "practised" : "no practice"}`)));
+  }
+  return { dots, count: keys.length };
+}
+
+const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
+
+function build() {
+  const sessions = sessionViews();
+  const up = nextUp(sessions);
+  const date = state.settings.date;
+  const days = daysUntil(date);
+  const left = sessions.filter((s) => !s.complete).length;
+  const today = state.days[dayKey()] || 0;
+  const pd = practiceDays();
+  const course = lessonProgress();
   const known = CONTENT.probes.filter((p) => probeKnown(p.id)).length;
   const sums = CONTENT.numbers.filter((x) => state.numbers[x.id]?.ok).length;
-  const code = CONTENT.bugs.filter((b) => state.bugs[b.id]).length;
-  return h("div", { class: "stats four" },
-    h("div", null, h("strong", null, `${done.length} of ${CONTENT.cases.length}`), h("span", null, done.length ? `cases run, ${pctText(avg)} covered at best` : "cases run")),
-    h("div", null, h("strong", null, `${known} of ${CONTENT.probes.length}`), h("span", null, "follow-ups known")),
-    h("div", null, h("strong", null, `${sums} of ${CONTENT.numbers.length}`), h("span", null, "sums right")),
-    h("div", null, h("strong", null, `${code} of ${CONTENT.bugs.length}`), h("span", null, "code reads done")));
+  const reads = CONTENT.bugs.filter((b) => state.bugs[b.id]).length;
+
+  const list = h("ol", { class: "sessions" });
+  for (const s of sessions) {
+    const current = up && up.index === s.index;
+    list.append(h("li", { class: "sess" + (s.complete ? " is-done" : "") + (current ? " is-current" : "") },
+      h("details", { open: current },
+        h("summary", { class: "sess-head" },
+          h("span", { class: "sess-n" }, s.complete ? icon("check", "Done") : s.index + 1),
+          h("span", { class: "sess-main" }, h("span", { class: "sess-title" }, s.sess.title), h("span", { class: "sess-goal" }, s.sess.goal)),
+          h("span", { class: "sess-count" }, `${s.done} of ${s.total}`),
+          h("span", { class: "sess-min" }, hours(s.minutes))),
+        h("ul", { class: "items" }, s.items.map(row)))));
+  }
+
+  const sub = date
+    ? [dateLabel(date, { weekday: "long", day: "numeric", month: "long" }) + ". ", pacing(days, left), " ", h("a", { href: "#/settings" }, "Change the date")]
+    : ["A technical case is a client problem you solve aloud: the goal, the data, a model, proof, money, and rollout. ", pacing(days, left), " ", h("a", { href: "#/settings" }, "Set your interview date")];
+
+  return h("div", { class: "home" },
+    h("section", { class: "hero" },
+      h("div", { class: "hero-when" }, h("h1", { class: "display" }, headline(days)), h("p", { class: "hero-sub" }, sub)),
+      nextCard(up, sessions)),
+    h("section", { class: "minutes" },
+      h("h2", { class: "h-sec" }, "The case, minute by minute"),
+      h("p", { class: "muted sec-note" }, `Eight moves, the same in every case. Each block is as wide as the move's share of the ${state.settings.minutes} minutes. The letters spell CRAFTED, and S is the close. The yellow is the share of each move's points you covered in your best runs.`),
+      fortyBar({ minutes: state.settings.minutes, progress: moveProgress() })),
+    h("div", { class: "home-cols" },
+      h("section", { class: "plan" },
+        h("h2", { class: "h-sec" }, `${WORDS[sessions.length] || sessions.length} sessions`),
+        h("p", { class: "muted sec-note" }, "Do them in order, one a day. Everything saves as you go, so you can stop anywhere and pick up later."),
+        list),
+      h("aside", { class: "margin" },
+        h("section", null, h("h2", { class: "h-note" }, "Today"), h("p", null, today ? `${plural(today, "item")} finished.` : "Nothing yet. One lesson or one round is enough to count.")),
+        h("section", null, h("h2", { class: "h-note" }, "Practice days"), h("ol", { class: "pds" }, pd.dots), h("p", null, pd.count ? `${plural(pd.count, "day")} so far.` : "Your first one starts with the next item.")),
+        h("section", null,
+          h("h2", { class: "h-note" }, "On the day"),
+          h("p", null, "The first interview is about an hour: a short introduction, about 15 minutes of live coding, then a case of 30 to 40 minutes with no code."),
+          h("p", null, "The final rounds are two more technical cases and a business case, 45 to 60 minutes each, and each opens with your background."),
+          h("p", null, `From public candidate reports, read on ${CONTENT.format.checked}. Formats differ by office and level, so confirm yours with your recruiter.`)),
+        h("section", null,
+          h("h2", { class: "h-note" }, "Method"),
+          !course.done
+            ? h("p", null, `${course.total} short lessons: how the interview runs, the eight moves, and live coding. `, h("a", { href: "#/method" }, "Open the method"), ".")
+            : course.next
+              ? h("p", null, `${course.done} of ${course.total} lessons read. `, h("a", { href: `#/method/${course.next.id}` }, `Next: ${course.next.title}`), ".")
+              : h("p", null, `All ${course.total} lessons read. `, h("a", { href: "#/method" }, "Reread one"), ".")),
+        h("section", null,
+          h("h2", { class: "h-note" }, "Drills"),
+          h("p", null, `${known} of ${CONTENT.probes.length} follow-up questions known, ${sums} of ${CONTENT.numbers.length} sums right, and ${reads} of ${CONTENT.bugs.length} code reads done. `, h("a", { href: "#/drills" }, "Open the drills"), ".")),
+        h("section", null, h("h2", { class: "h-note" }, "Cheatsheet"), h("p", null, h("a", { href: FILES.pdf, target: "_blank", rel: "noopener" }, "Open the PDF"), ". Keep it beside you in session 1, then put it away.")),
+        h("section", null,
+          h("h2", { class: "h-note" }, "A spoken mock"),
+          h("p", null, "Every case page has a button that copies an interviewer brief. Paste it into an AI assistant in voice mode, and it runs the case, pushes back, and scores you.")),
+        h("section", null,
+          h("h2", { class: "h-note" }, "How it works"),
+          h("p", null, "The first visit saves the whole site on this device, so later visits work without a connection."),
+          h("p", null, "Progress is saved in this browser only. ", h("a", { href: "#/settings" }, "Settings"), " has a backup file if you switch devices.")))));
 }
 
-function track(parts) {
-  return h("ol", { class: "track" }, parts.map(([name, time, note]) => h("li", null, h("b", null, name), h("span", { class: "time" }, time), h("span", { class: "note" }, note))));
-}
-
-export function homeView(view) {
-  const days = daysLeft();
-  put(view, 
-    h("h1", { class: "hero" }, `${state.settings.minutes} minutes, eight moves`),
-    h("p", { class: "lede" }, "A technical case is a client problem you solve aloud: the goal, the data, a model, proof, money, and rollout. The ring is your time budget. The letters spell CRAFTED, and S is the close."),
-    days !== null && days >= 0 ? h("p", { class: "countdown" }, h("strong", null, days === 0 ? "Today" : `${days} ${days === 1 ? "day" : "days"}`), days === 0 ? " is the interview." : " to the interview.") : null,
-    dialBlock(state.settings.minutes),
-    h("h2", null, "Next up"),
-    h("ul", { class: "next" }, nextUp().map((x) => h("li", null, h("a", { href: x.href }, h("span", null, h("b", null, x.title), h("span", null, x.sub)), icon("next", 20))))),
-    h("h2", null, "Where you stand"),
-    progress(),
-    h("h2", null, "What the rounds look like"),
-    h("h3", { class: "sub" }, "First interview, about an hour"),
-    track(CONTENT.format.first),
-    h("h3", { class: "sub" }, "Final interviews"),
-    track(CONTENT.format.finals),
-    h("p", { class: "hint" }, `From public candidate reports and interview guides, read on ${CONTENT.format.checked}. ${CONTENT.format.caveat} `, h("a", { href: "#/method" }, "More in Method.")),
-  );
+export function homeView(root) {
+  clear(root).append(build());
+  return () => {};
 }

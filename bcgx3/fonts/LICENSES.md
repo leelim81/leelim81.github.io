@@ -1,9 +1,6 @@
-# Font licences
+# Font licenses
 
-All three typefaces are distributed under the SIL Open Font License, Version 1.1 (https://openfontlicense.org).
+The same typefaces as the Ninety practice site in `../bcgx2`.
 
-- Bricolage Grotesque, Copyright 2022 The Bricolage Grotesque Project Authors (https://github.com/ateliertriay/bricolage)
-- Source Sans 3, by Adobe (https://github.com/adobe-fonts/source-sans)
-- Atkinson Hyperlegible Mono, Copyright 2020-2024 The Atkinson Hyperlegible Mono Project Authors (https://github.com/googlefonts/atkinson-hyperlegible-next-mono)
-
-The files here are the Latin subsets packaged by Fontsource.
+- **IBM Plex Sans** and **IBM Plex Mono**: Copyright 2019 IBM Corp. SIL Open Font License 1.1. Files from the `@fontsource/ibm-plex-sans` and `@fontsource/ibm-plex-mono` packages.
+- **Latin Modern Roman**: GUST e-foundry. GUST Font License (LPPL-based). The files are subset to Latin text and converted to WOFF2.

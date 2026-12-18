@@ -1,63 +1,57 @@
 // Router and page shell.
-import { h, icon } from "./dom.js";
+import { casesView, caseView, debriefView, runView } from "./cases.js";
+import { cheatsheetView } from "./cheatsheet.js";
+import { codeView, drillsView, numbersView, probesView, sprintView } from "./drills.js";
 import { homeView } from "./home.js";
-import { casesView, caseView, runView, debriefView } from "./cases.js";
-import { drillsView, probesView, numbersView, codeListView, codeView } from "./drills.js";
-import { methodView } from "./method.js";
-import { youView } from "./you.js";
-
-const NAV = [
-  ["#/", "Today", "home"],
-  ["#/cases", "Cases", "cases"],
-  ["#/drills", "Drills", "drills"],
-  ["#/method", "Method", "method"],
-  ["#/you", "You", "you"],
-];
+import { lessonView, methodView } from "./method.js";
+import { settingsView } from "./settings.js";
+import { applyTheme, renderHeader } from "./shell.js";
+import { storiesView } from "./stories.js";
 
 const view = document.getElementById("view");
-const nav = document.getElementById("nav");
+const top = document.getElementById("top");
 let cleanup = null;
 
-NAV.forEach(([href, label, name]) => nav.append(h("a", { href, "data-section": name }, icon(name, 22), h("span", null, label))));
-
-function sectionOf(hash) {
-  if (hash.startsWith("#/case")) return "cases";
-  if (hash.startsWith("#/drills")) return "drills";
-  if (hash.startsWith("#/method")) return "method";
-  if (hash.startsWith("#/you")) return "you";
-  return "home";
-}
+const ROUTES = [
+  [/^#\/case\/([\w-]+)\/run$/, runView],
+  [/^#\/case\/([\w-]+)\/debrief$/, debriefView],
+  [/^#\/case\/([\w-]+)$/, caseView],
+  [/^#\/cases$/, casesView],
+  [/^#\/method\/([\w-]+)$/, lessonView],
+  [/^#\/method$/, methodView],
+  [/^#\/drills\/probes(?:\/([\w-]+))?$/, probesView],
+  [/^#\/drills\/numbers(?:\/([\w-]+))?$/, numbersView],
+  [/^#\/drills\/code\/([\w-]+)$/, codeView],
+  [/^#\/drills\/sprint\/([\w-]+)$/, sprintView],
+  [/^#\/drills(?:\/code)?$/, drillsView],
+  [/^#\/cheatsheet$/, cheatsheetView],
+  [/^#\/stories(?:\/([\w-]+))?$/, storiesView],
+  [/^#\/settings$/, settingsView],
+  [/^#\/you$/, storiesView],
+];
 
 function route() {
   if (typeof cleanup === "function") cleanup();
   cleanup = null;
   const hash = location.hash || "#/";
   view.replaceChildren();
-  view.className = "";
-  let m;
-  if ((m = hash.match(/^#\/case\/([\w-]+)\/run$/))) cleanup = runView(view, m[1]);
-  else if ((m = hash.match(/^#\/case\/([\w-]+)\/debrief$/))) cleanup = debriefView(view, m[1]);
-  else if ((m = hash.match(/^#\/case\/([\w-]+)$/))) cleanup = caseView(view, m[1]);
-  else if (hash === "#/cases") cleanup = casesView(view);
-  else if (hash === "#/drills") cleanup = drillsView(view);
-  else if (hash === "#/drills/probes") cleanup = probesView(view);
-  else if (hash === "#/drills/numbers") cleanup = numbersView(view);
-  else if (hash === "#/drills/code") cleanup = codeListView(view);
-  else if ((m = hash.match(/^#\/drills\/code\/([\w-]+)$/))) cleanup = codeView(view, m[1]);
-  else if (hash === "#/method") cleanup = methodView(view);
-  else if (hash === "#/you") cleanup = youView(view);
-  else cleanup = homeView(view);
-
-  const section = sectionOf(hash);
-  nav.querySelectorAll("a").forEach((a) => {
-    if (a.dataset.section === section) a.setAttribute("aria-current", "page");
-    else a.removeAttribute("aria-current");
-  });
+  let found = false;
+  for (const [re, fn] of ROUTES) {
+    const m = hash.match(re);
+    if (m) {
+      cleanup = fn(view, m[1]);
+      found = true;
+      break;
+    }
+  }
+  if (!found) cleanup = homeView(view);
+  renderHeader(top);
   const title = view.querySelector("h1")?.textContent;
-  document.title = title && section !== "home" ? `${title} | Forty` : "Forty: technical case practice";
+  document.title = title && found ? `${title} | Forty` : "Forty";
   window.scrollTo(0, 0);
 }
 
+applyTheme();
 window.addEventListener("hashchange", route);
 route();
 

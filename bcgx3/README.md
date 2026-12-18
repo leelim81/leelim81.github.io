@@ -4,19 +4,27 @@ Forty is a practice room for technical case interviews in data science and AI: t
 
 It is a personal practice tool. It is not affiliated with or endorsed by any employer or test provider. Every client, case, and number is invented, and nothing here comes from a real interview.
 
-## What is in it
+It shares its look and page formats with Ninety, the coding practice site in `../bcgx2/`: the same type, the same paper, ink, and one yellow marker, the same tabs, plan page, lesson and quiz formats, and cheatsheet with a PDF.
 
-- **A method.** Eight moves with a time budget for a 40-minute and a 30-minute case: Clarify, Reframe, Assess the data, First model, Test, Economics, Deploy, and Synthesise. The home page shows the budget as a ring, one arc per move.
-- **12 cases led by an interviewer**, eight questions each, with 540 answer points in total. Four predict-and-act cases (churn, payment fraud, equipment failure, recommendations), two on forecasting and optimisation (fresh food ordering, a container terminal), two on proof (a voucher experiment, a credit model that went wrong in production), three on generative AI (a retrieval assistant, document extraction, an agent that takes actions), and one final-round case that starts from a business diagnosis.
+## The tabs
+
+- **Plan.** Eight sessions in order, the next thing to do, and a bar that shows the 40 minutes of a case, one block per move. The yellow in each block is the share of that move's answer points you covered in your best runs.
+- **Method.** 12 short lessons in three parts: how the interview runs and what is scored, the eight moves (Clarify, Reframe, Assess the data, First model, Test, Economics, Deploy, and Synthesise), and live coding.
+- **Cases.** 12 cases led by an interviewer, eight questions each, with 540 answer points in total. Four predict-and-act cases (churn, payment fraud, equipment failure, recommendations), two on forecasting and optimisation (fresh food ordering, a container terminal), two on proof (a voucher experiment, a credit model that went wrong in production), three on generative AI (a retrieval assistant, document extraction, an agent that takes actions), and one final-round case that starts from a business diagnosis.
   - **Guided** shows a strong answer after each question. You tick the points you covered.
   - **Timed mock** runs the clock against the budget, holds the answers back, and debriefs at the end.
   - Each case has an exhibit, a calculation that is checked, follow-up questions, a model 60-second close, and a list of traps.
   - **Copy the interviewer brief** puts the whole case, with marking notes, on the clipboard, to paste into an AI assistant for a spoken mock interview.
-- **83 follow-up questions** in eight topics, each with a short strong answer. Ten a round. A question counts as known after two rounds in a row.
-- **48 sums in 16 kinds**: break-evens, sample sizes, paybacks, base rates, forecast error, rates and units. Six a round, one of each kind.
-- **Live coding and code reading**: how to handle 15 minutes of Python on a shared screen, and nine pieces of pandas and scikit-learn code with bugs to find by tapping lines.
-- **Stories**: eight prompts for the background part of the interview, with a shape for each answer, a clock, and notes that stay on the device.
-- **Listen and record.** A question can be read aloud by the browser. An answer can be recorded and played back. Recordings stay in memory and are dropped when you leave the page.
+- **Drills.**
+  - 83 follow-up questions in eight topics, each with a short strong answer. Ten a round. A question counts as known after two rounds in a row.
+  - 48 sums in 16 kinds: break-evens, sample sizes, paybacks, base rates, forecast error, rates and units.
+  - Nine pieces of pandas and scikit-learn code with bugs to find by tapping lines.
+  - Six live coding sprints: two tasks against a 15-minute clock. The tasks open in Ninety, which has the notebook and real Python, so Forty does not carry a second Python environment. The cases themselves have no code.
+- **Cheatsheet.** Five sections: the interview, the eight moves, the ten kinds of case, the sums, and short answers for follow-ups, generative AI, and live coding. `cheatsheet.pdf` is the same page on A4, one section to a page.
+- **Stories.** Eight prompts for the background part of the interview, with a shape for each answer, a clock, and notes that stay on the device.
+- **Settings.** Interview date, case length, read aloud, light or dark theme, and a backup file.
+
+A question can be read aloud by the browser. An answer can be recorded and played back. Recordings stay in memory and are dropped when you leave the page.
 
 ## How it is built
 
@@ -24,30 +32,35 @@ It is a personal practice tool. It is not affiliated with or endorsed by any emp
 | --- | --- |
 | `index.html`, `css/app.css`, `js/app.js` | The page, its styles, and the bundled app |
 | `src/` | App source: plain ES modules, no framework |
-| `src/content.js` | All cases and drills, generated by `dev/build.py` |
-| `dev/cases_*.py`, `dev/probes.py`, `dev/casemath.py`, `dev/bugs.py`, `dev/method.py` | The content sources |
+| `src/content.js` | All content, generated by `dev/build.py` |
+| `dev/cases_*.py`, `dev/probes.py`, `dev/casemath.py`, `dev/bugs.py`, `dev/method.py` | Cases, follow-up questions, sums, code reads, and the method |
+| `dev/plan.py`, `dev/cheat.py` | The lessons, sessions, and sprints, and the cheatsheet |
 | `dev/build.py` | Assembles and checks the content |
 | `dev/build.mjs` | Bundles the app, stamps a build id, writes `sw.js` |
+| `dev/cheatsheet_pdf.py` | Prints the cheatsheet page to `cheatsheet.pdf` and checks the result |
 | `sw.js` | Service worker: network first, cache as the offline copy |
-| `fonts/` | Bricolage Grotesque, Source Sans 3, and Atkinson Hyperlegible Mono, with their licences |
+| `fonts/` | IBM Plex Sans, IBM Plex Mono, and Latin Modern Roman, with their licences |
 
 To rebuild after a change:
 
 ```
-python3 dev/build.py    # content: needs pandas and scikit-learn for the code drills
-npm install             # once
-node dev/build.mjs      # bundle
+python3 dev/build.py           # content: needs pandas and scikit-learn for the code drills
+npm install                    # once
+node dev/build.mjs             # bundle
+python3 dev/cheatsheet_pdf.py  # PDF: needs playwright and pypdf
+node dev/build.mjs             # again, so the page links the new PDF
 ```
 
 ## What the build checks
 
-- **Arithmetic.** Each case computes its own numbers in Python and asserts them, and the text is written from the same variables, so an exhibit, a worked answer, and a model close cannot disagree.
+- **Arithmetic.** Each case computes its own numbers in Python and asserts them, and the text is written from the same variables, so an exhibit, a worked answer, and a model close cannot disagree. The cheatsheet's worked examples are computed the same way.
 - **Code drills.** The code shown on the site is the code that runs in the build. Each drill executes its buggy and its fixed version on a small fixture, and a check confirms that the bug is real and that the fix works.
 - **Wording.** The build fails on dashes used as punctuation, currency signs, exclamation marks, and filler words.
-- **Structure.** Every case starts with Clarify, ends with a model close, and has a checked calculation. The move budgets add up to 40 minutes.
+- **Structure.** Every case starts with Clarify, ends with a model close, and has a checked calculation. The move budgets add up to 40 minutes. Every plan item points at a lesson, case, drill, sprint, or story that exists, and every lesson and case is in the plan.
+- **The PDF.** Every section title is present, no page is empty, and no table runs off the page.
 
 ## Where the format comes from
 
 The notes on the interview format and on what interviewers ask come from public candidate reports and interview guides, read on 18 December 2026. Formats differ by office, level, and year.
 
-Progress is saved in `localStorage`. The You page can save it to a file and load it on another device.
+Progress is saved in `localStorage` under `forty.v1`. Settings can save it to a file and load it on another device. Progress from the first version of the site still loads.

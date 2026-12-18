@@ -3,13 +3,17 @@
 const KEY = "forty.v1";
 
 const blank = () => ({
-  cases: {}, // id -> { runs: [{ at, mode, minutes, coverage, seconds, calc, ratings }] }
+  cases: {}, // id -> { runs: [{ at, mode, minutes, coverage, seconds, calc, moves, ratings }] }
   current: null, // an unfinished case run
+  lessons: {}, // id -> time it was marked as read
   probes: {}, // id -> { box, seen }
   numbers: {}, // id -> { ok, tries }
   bugs: {}, // id -> { best, of }
+  sprints: {}, // id -> time it was marked as done
+  rounds: { probes: 0, numbers: 0 }, // finished drill rounds
   stories: {}, // id -> text
-  settings: { minutes: 40, date: "", speak: false },
+  days: {}, // YYYY-MM-DD -> things finished that day
+  settings: { minutes: 40, date: "", speak: false, theme: "system" },
 });
 
 function load() {
@@ -18,7 +22,7 @@ function load() {
     if (!raw) return blank();
     const data = JSON.parse(raw);
     const base = blank();
-    return { ...base, ...data, settings: { ...base.settings, ...(data.settings || {}) } };
+    return { ...base, ...data, rounds: { ...base.rounds, ...(data.rounds || {}) }, settings: { ...base.settings, ...(data.settings || {}) } };
   } catch {
     return blank();
   }
@@ -47,13 +51,34 @@ export function importData(text) {
   const data = JSON.parse(text);
   if (!data || typeof data !== "object" || !data.settings) throw new Error("This is not a progress file from this site.");
   const base = blank();
-  Object.assign(state, base, data, { settings: { ...base.settings, ...data.settings } });
+  Object.assign(state, base, data, { rounds: { ...base.rounds, ...(data.rounds || {}) }, settings: { ...base.settings, ...data.settings } });
   save();
 }
 
-// Summaries used on several pages.
-export function bestRun(id) {
-  const runs = state.cases[id]?.runs || [];
+export function dayKey(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+// Count one finished piece of practice for today.
+export function markDay() {
+  const k = dayKey();
+  state.days[k] = (state.days[k] || 0) + 1;
+  save();
+}
+
+// Whole days from today to an ISO date. Null when no date is set.
+export function daysUntil(iso) {
+  if (!iso) return null;
+  const [y, m, d] = iso.split("-").map(Number);
+  const target = new Date(y, m - 1, d);
+  if (Number.isNaN(target.getTime())) return null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return Math.round((target - today) / 86400000);
+}
+
+export function bestRun(id, mode = null) {
+  const runs = (state.cases[id]?.runs || []).filter((r) => !mode || r.mode === mode);
   return runs.reduce((best, r) => (!best || r.coverage > best.coverage ? r : best), null);
 }
 

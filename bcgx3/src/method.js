@@ -1,65 +1,110 @@
-// The method page: the eight moves, the pattern sheet, and what the interview looks like.
+// The method: short lessons on how the interview runs, the eight moves, and live coding. Ninety's refresher format.
 import { CONTENT } from "./content.js";
-import { h, reveal, put } from "./dom.js";
-import { state } from "./store.js";
-import { scaled } from "./dial.js";
-import { movePanel } from "./home.js";
+import { add, clear, h, icon } from "./dom.js";
+import { LESSONS, lessonProgress } from "./plan.js";
+import { notice } from "./shell.js";
+import { state, save, markDay, daysUntil } from "./store.js";
 
-const mins = (m) => (m % 1 ? m.toFixed(1) : String(m));
+function nextCard(prog) {
+  const les = prog.next;
+  if (les) {
+    return h("section", { class: "next" },
+      h("p", { class: "next-where" }, `${prog.done ? "Next lesson" : "Start here"}, lesson ${les.n} of ${prog.total}`),
+      h("h2", { class: "next-title" }, les.title),
+      h("p", { class: "next-meta" }, `About ${les.minutes} minutes, with the lines to keep at the end.`),
+      h("a", { class: "btn btn-go", href: `#/method/${les.id}` }, "Start the lesson"));
+  }
+  return h("section", { class: "next" },
+    h("p", { class: "next-where" }, "The method is done"),
+    h("h2", { class: "next-title" }, `All ${prog.total} lessons are read`),
+    h("p", { class: "next-meta" }, "Reread any lesson below, or put it to work in a case."),
+    h("a", { class: "btn btn-go", href: "#/cases" }, "Open the cases"));
+}
 
-export function methodView(view) {
-  const forty = scaled(CONTENT.moves, 40);
-  const thirty = scaled(CONTENT.moves, 30);
-  const mine = state.settings.minutes === 30 ? thirty : forty;
-  const f = CONTENT.format;
+export function methodView(root) {
+  const prog = lessonProgress();
+  const minutes = CONTENT.lessons.reduce((n, l) => n + l.minutes, 0);
+  const days = daysUntil(state.settings.date);
+  const left = prog.total - prog.done;
+  const pace = left && days > 0 ? `${left} lessons left and ${days} days to your interview: ${Math.ceil(left / days)} a day finishes the method in time.` : null;
+  const page = h("div", { class: "learn" },
+    h("section", { class: "hero" },
+      h("div", { class: "hero-text" },
+        h("h1", { class: "display" }, "Method"),
+        h("p", { class: "hero-sub" }, `${prog.total} short lessons, about ${minutes} minutes in all: how the interview runs, one route through any technical case, and the live coding that comes before it. Each one ends with the lines to keep.`),
+        pace ? h("p", { class: "hero-sub" }, pace) : null,
+        h("p", { class: "hero-sub" }, "The whole method fits on the ", h("a", { href: "#/cheatsheet" }, "cheatsheet"), ".")),
+      nextCard(prog)));
 
-  put(view, 
-    h("h1", null, "Method"),
-    h("p", { class: "lede" }, "One route through any technical case. Learn it until you can say where you are at any minute, then bend it to the case in front of you."),
-    h("nav", { class: "toc", "aria-label": "On this page" },
-      [["moves", "The eight moves"], ["patterns", "Pattern sheet"], ["format", "The interview"], ["scored", "What is scored"], ["senior", "At a senior level"]]
-        .map(([id, label]) => h("a", { href: `#/method`, onClick: (e) => {
-          e.preventDefault();
-          reveal(document.getElementById(id));
-        } }, label))),
+  for (const part of CONTENT.parts) {
+    const mine = CONTENT.lessons.filter((l) => l.part === part.id);
+    const list = h("ol", { class: "lessons" });
+    for (const les of mine) {
+      const done = Boolean(state.lessons[les.id]);
+      list.append(h("li", { class: "les" + (done ? " is-done" : "") + (prog.next === les ? " is-current" : "") },
+        h("a", { class: "les-row", href: `#/method/${les.id}` },
+          h("span", { class: "les-n" }, done ? icon("check", `Lesson ${les.n}, read`) : les.n),
+          h("span", { class: "les-main" }, h("span", { class: "les-title" }, les.move ? `${les.move}: ${les.title}` : les.title), h("span", { class: "les-meta" }, `${les.minutes} min, ${les.keys.length} lines to keep`)),
+          h("span", { class: "les-end" }, done ? "Read" : ""))));
+    }
+    add(page, h("section", { class: "learn-part" },
+      h("h2", { class: "h-sec" }, h("span", { class: "nb-n" }, part.id), part.title),
+      h("p", { class: "muted sec-note" }, `${part.blurb} About ${mine.reduce((n, l) => n + l.minutes, 0)} minutes.`),
+      list));
+  }
+  clear(root).append(page);
+  return () => {};
+}
 
-    h("h2", { id: "moves" }, "The eight moves"),
-    h("div", { class: "scroll-x" }, h("table", { class: "budget" },
-      h("thead", null, h("tr", null, h("th", null, "Move"), h("th", null, "What it settles"), h("th", { class: "num" }, "40 min"), h("th", { class: "num" }, "30 min"))),
-      h("tbody", null, forty.map((m, k) => h("tr", null,
-        h("td", null, h("span", { class: "key" }, m.key), m.name), h("td", null, m.line),
-        h("td", { class: "num" }, mins(m.minutes)), h("td", { class: "num" }, mins(thirty[k].minutes))))))),
-    h("p", { class: "hint" }, "The order can change. An interviewer may ask for the numbers early or skip a move. Follow them, and say which move you are on."),
-    mine.map((m) => h("details", { class: "stage" }, h("summary", null, h("span", { class: "st-title" }, h("span", { class: "key" }, m.key), m.name), h("span", { class: "st-time" }, `${mins(m.minutes)} min`)), movePanel(m))),
+function table(t) {
+  return h("div", { class: "table-scroll" }, h("table", null,
+    h("thead", null, h("tr", null, t.head.map((x) => h("th", { scope: "col" }, x)))),
+    h("tbody", null, t.rows.map((r) => h("tr", null, r.map((x, i) => h(i ? "td" : "th", i ? null : { scope: "row" }, x)))))));
+}
 
-    h("h2", { id: "patterns" }, "Pattern sheet"),
-    h("p", null, "Most cases are one of ten problems. Recognise which one you are in, and the target, the first model, and the test follow."),
-    h("div", { class: "patterns" }, CONTENT.patterns.map((p) => h("article", null,
-      h("h3", null, p.name), h("p", { class: "eg" }, p.eg),
-      h("dl", null,
-        h("dt", null, "Predict"), h("dd", null, p.predict),
-        h("dt", null, "Start with"), h("dd", null, p.start),
-        h("dt", null, "Judge by"), h("dd", null, p.judge),
-        h("dt", null, "Watch for"), h("dd", null, p.watch))))),
+function block(b) {
+  if (b.h) return h("h2", null, b.h);
+  if (b.p) return h("p", null, b.p);
+  if (b.ul) return h("ul", null, b.ul.map((x) => h("li", null, x)));
+  if (b.ex) return h("div", { class: "ex" }, h("p", null, b.ex));
+  if (b.trap) return h("div", { class: "trap" }, h("p", null, b.trap));
+  if (b.table) return table(b.table);
+  return null;
+}
 
-    h("h2", { id: "format" }, "The interview"),
-    h("h3", { class: "sub" }, "First interview, about an hour"),
-    h("ol", { class: "track" }, f.first.map(([n, t, note]) => h("li", null, h("b", null, n), h("span", { class: "time" }, t), h("span", { class: "note" }, note)))),
-    h("h3", { class: "sub" }, "Final interviews"),
-    h("ol", { class: "track" }, f.finals.map(([n, t, note]) => h("li", null, h("b", null, n), h("span", { class: "time" }, t), h("span", { class: "note" }, note)))),
-    h("h3", { class: "sub" }, "Case topics candidates report"),
-    h("ul", { class: "chips" }, f.topics.map((t) => h("li", null, t))),
-    h("h3", { class: "sub" }, "Questions that come up inside the case"),
-    h("ul", { class: "chips" }, f.followups.map((t) => h("li", null, t))),
-    h("p", null, f.genai),
-    h("p", { class: "hint" }, `From public candidate reports and interview guides, read on ${f.checked}. ${f.caveat}`),
-
-    h("h2", { id: "scored" }, "What is scored"),
-    h("dl", { class: "scored" }, f.scored.map(([n, t]) => [h("dt", null, n), h("dd", null, t)])),
-    h("h3", { class: "sub" }, "Mistakes that cost candidates"),
-    h("ul", { class: "plain" }, f.mistakes.map((t) => h("li", null, t))),
-
-    h("h2", { id: "senior" }, "At a senior level"),
-    h("ul", { class: "plain" }, CONTENT.senior.map((t) => h("li", null, t))),
-  );
+export function lessonView(root, id) {
+  const les = LESSONS[id];
+  if (!les) return notice(root, "That lesson is not here", "It may have been renamed.", "#/method", "Back to the method");
+  const all = CONTENT.lessons;
+  const next = all[all.indexOf(les) + 1];
+  const foot = h("footer", { class: "lesson-foot" });
+  const step = h("li");
+  const paint = () => {
+    const done = Boolean(state.lessons[les.id]);
+    step.className = done ? "is-hit" : "is-now";
+    step.replaceChildren(done ? icon("check", "Read") : h("span", { class: "vh" }, "Not read yet"));
+    clear(foot);
+    const onward = next ? h("a", { class: "btn" + (done ? " btn-go" : ""), href: `#/method/${next.id}` }, `Next lesson: ${next.title}`) : h("a", { class: "btn" + (done ? " btn-go" : ""), href: "#/" }, "Back to the plan");
+    add(foot, h("div", { class: "res-actions" },
+      done ? null : h("button", { class: "btn btn-go", type: "button", onclick: () => {
+        state.lessons[les.id] = Date.now();
+        save();
+        markDay();
+        if (next) location.hash = `#/method/${next.id}`;
+        else paint();
+      } }, next ? "Mark as read and go on" : "Mark as read"),
+      onward,
+      h("a", { class: "btn", href: "#/method" }, "All lessons")));
+  };
+  paint();
+  clear(root).append(h("div", { class: "lesson" },
+    h("header", { class: "quiz-head" }, h("a", { class: "back", href: "#/method" }, icon("back"), "Method"), h("p", { class: "quiz-title" }, `Lesson ${les.n} of ${all.length}`), h("ol", { class: "quiz-steps" }, step)),
+    h("h1", { class: "display-2 lesson-title" }, les.move ? `${les.move}: ${les.title}` : les.title),
+    h("p", { class: "lesson-intro" }, les.intro),
+    h("p", { class: "muted lesson-meta" }, `About ${les.minutes} minutes.`),
+    h("div", { class: "lesson-body" },
+      h("div", { class: "prose lesson-text" }, les.blocks.map(block)),
+      h("section", { class: "keys" }, h("h2", { class: "keys-title" }, "Keep these lines"), h("ul", null, les.keys.map((t) => h("li", null, t))))),
+    foot));
+  return () => {};
 }
