@@ -26,7 +26,9 @@ const _aimV = new THREE.Vector3();
 import { clamp, lerp, rand, pick, chance, angleLerp, smoothstep, makeNoise2D, el, esc, shade, SVG } from './util.js';
 import { PlanView, orderPlan, orderOutlook, planBox } from './plan.js';
 import { HUNGER_MORALE } from './economy.js';
-import { applyBattleHUD } from './hudlayout.js';
+import { applyBattleHUD, applyVersusHUD } from './hudlayout.js';
+import { keysOn, keyHeld, keyName } from './keys.js';
+import { versusState, versusMarkup, wireVersus, disposeVersus, refreshVersus, updateVersus, versusHold, versusKey, setTurn } from './versus.js';
 import { PathMark, shapePath, makeWalk, pointAt, headingAt } from './pathdraw.js';
 
 const DEPLOY_X = 46; // the front line of each side forms up this far from the centre line
@@ -477,6 +479,7 @@ export class BattleScene {
 
   // ---------------- battle setup ----------------
   start(cfg) {
+    if (cfg.versus) cfg = { ...cfg, manual: false, allowRetreat: false };
     this.cfg = cfg;
     this.result = null;
     this.mode = 'intro';
@@ -486,7 +489,10 @@ export class BattleScene {
     this.timeLeft = cfg.endure?.secs ?? BATTLE_TIME;
     this.kos = [0, 0];
     this.musouActive = null;
-    this._musouWant = 0;
+    // each side's Musou pressed while another move was playing (answered when it ends): the seconds the wish still
+    // holds, counted in frames like the move it waits for (a slow phone must not let it lapse), and who pressed first
+    this._musouWant = [0, 0];
+    this._musouOrd = [0, 0];
     this.events = [];
     this.realEvents = [];
     this.slowmo = 0;
@@ -535,7 +541,12 @@ export class BattleScene {
     this.stroke = null;
     // Manual mode pauses the battle only in single player. In multiplayer (cfg.multiplayer, not in the game yet)
     // the other player's clock cannot be stopped, so Manual works without a pause, as it first did.
-    this.multiplayer = !!cfg.multiplayer;
+    // Versus (cfg.versus, js/versus.js): a second player leads side 1 from a pad of their own. Orders go out at once
+    // (no plan card, no stopped clock), the camera is the director's, and there is no Manual, Withdraw or duel.
+    this.versus = !!cfg.versus;
+    this.multiplayer = !!cfg.multiplayer || this.versus;
+    disposeVersus(this);
+    this.vs = this.versus ? versusState() : null;
     this.buildSiege(cfg.siege);
     this.setPlace(cfg.siege ? null : cfg.place);
     this.setFlood(!!cfg.flood);
@@ -932,6 +943,7 @@ export class BattleScene {
     this.stroke = null;
     this.drawMode = false;
     this.withdrawPrompt = null;
+    disposeVersus(this);
     this.hud?.remove();
     this.hud = null;
     if (this._onResize) {
@@ -949,6 +961,12 @@ export class BattleScene {
    *  none overlap at this screen size. See js/hudlayout.js; tools/ui-check.mjs checks it at phone sizes. */
   layoutHUD() {
     if (!this.hud || !this.armies) return;
+    if (this.versus) {
+      this.hudLayout = applyVersusHUD(this.hud, { ordWords: ORDERS.map((o) => o.name) });
+      setTurn(this, !!this.hudLayout?.turn);
+      this._safe = null;
+      return;
+    }
     this.hudLayout = applyBattleHUD(this.hud, {
       nUtil: this.cfg.allowRetreat !== false ? 3 : 2, // (Withdraw,) speed and Duel; Manual sits with the orders
       nCorps: this.armies[0].corps.length,
@@ -961,7 +979,7 @@ export class BattleScene {
 
   setupWithdraw(h) {
     const button = h.querySelector('.wd');
-    if (!button || this.armies[0].ai) return;
+    if (!button || this.armies[0].ai || this.versus) return;
     const prompt = el('dialog', 'withdraw-prompt', `
       <div class="panel modal">
         <h2 id="withdraw-title"><span class="zh">撤退</span>Withdraw?</h2>
@@ -999,7 +1017,8 @@ export class BattleScene {
   buildHUD() {
     this.hud?.remove();
     // a duel with no armies behind it (a challenge before the gate) shows no troop bars or orders
-    const h = el('div', (this.cfg.duelOnly ? 'bhud duelonly' : 'bhud') + (this.cfg.manual === false ? ' nomanual' : ''));
+    const h = el('div', (this.cfg.duelOnly ? 'bhud duelonly' : 'bhud') + (this.cfg.manual === false ? ' nomanual' : '') + (this.versus ? ' versus' : ''));
+    const VK = { ORDERS, ORDER_FX, orderMult, ORDER_CD, RETREAT_CD }; // the rules the Versus pads read (js/versus.js)
     const side = (a, cls) => `
       <div class="bh-side ${cls}" style="--fc:${a.fac.color};--fc2:${a.fac.color2 || '#fff'}">
         <div class="bh-por" style="background-image:url(${portrait(a.gen, undefined, !!a.gs.awake)})"></div>
@@ -1017,41 +1036,43 @@ export class BattleScene {
       <div class="manual-dim"></div>
       <div class="bh-top">
         ${side(this.armies[0], 'left')}
-        <div class="bh-center"><div class="bh-timer">3:00</div><div class="bh-ko"><b>0</b> KO</div></div>
+        <div class="bh-center"><div class="bh-timer">3:00</div><div class="bh-ko"><b>0</b> KO${this.versus ? ' <b class="k2">0</b>' : ''}</div></div>
         ${side(this.armies[1], 'right')}
       </div>
-      <div class="bh-orders">${this.armies[0].corps.length > 1 ? `<div class="bh-corps"><button class="cchip all" data-c="all"><b class="zh">全</b><span>All</span></button>${this.armies[0].corps.map((c, i) => `<button class="cchip" data-c="${i}" title="${LINES[c.line].name} line: ${c.T.name}"><b class="zh">${c.T.zh[0]}</b><span>${c.real}</span><em></em><u><i></i></u></button>`).join('')}</div>` : ''}<div class="ord-hint"></div>${ORDERS.map((o) => `<button class="ord" data-o="${o.id}"><span class="zh">${o.zh}</span><span class="en">${o.name}</span><em></em></button>`).join('')}</div>
-      <button class="bh-musou" disabled><span class="zh">無雙</span><span class="lbl">MUSOU</span><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/></svg></button>
-      <button class="bh-manual" aria-pressed="false" aria-label="Manual: lead your armies by hand"><span class="zh">行軍</span><span class="en">Manual</span></button>
+      <div class="bh-orders">${this.armies[0].corps.length > 1 ? `<div class="bh-corps"><button class="cchip all" data-c="all"><b class="zh">全</b><span>All</span></button>${this.armies[0].corps.map((c, i) => `<button class="cchip" data-c="${i}" title="${LINES[c.line].name} line: ${c.T.name}"><b class="zh">${c.T.zh[0]}</b><span>${c.real}</span><em></em><u><i></i></u></button>`).join('')}</div>` : ''}<div class="ord-hint"></div>${ORDERS.map((o, i) => `<button class="ord" data-o="${o.id}"><span class="zh">${o.zh}</span><span class="en">${o.name}</span><em></em><kbd>${i + 1}</kbd></button>`).join('')}</div>
+      <button class="bh-musou" disabled><span class="zh">無雙</span><span class="lbl">MUSOU</span><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/></svg><kbd>Space</kbd></button>
+      <button class="bh-manual" aria-pressed="false" aria-label="Manual: lead your armies by hand"><span class="zh">行軍</span><span class="en">Manual</span><kbd>M</kbd></button>
       <div class="bh-util">
-        ${this.cfg.allowRetreat !== false ? '<button class="ub wd"><span class="zh">撤退</span><span class="en">Withdraw</span></button>' : ''}
-        <button class="ub spd"><span class="zh">速</span><b>×1</b></button>
-        <button class="ub duel"><span class="zh">一騎討</span><span class="en">Duel</span><i class="dz"></i></button>
+        ${this.cfg.allowRetreat !== false ? '<button class="ub wd"><span class="zh">撤退</span><span class="en">Withdraw</span><kbd>Esc</kbd></button>' : ''}
+        <button class="ub spd"><span class="zh">速</span><b>×1</b><kbd>F</kbd></button>
+        <button class="ub duel"><span class="zh">一騎討</span><span class="en">Duel</span><i class="dz"></i><kbd>D</kbd></button>
       </div>
       <div class="bh-msgs"></div>
       <canvas class="bh-map" width="200" height="112"></canvas>
-      <button class="bh-recentre" aria-label="Automatic camera"><b>${SVG.aim}</b><span>Auto camera</span></button>
+      <button class="bh-recentre" aria-label="Automatic camera"><b>${SVG.aim}</b><span>Auto camera</span><kbd>C</kbd></button>
       <div class="plan-banner"><b>作戰</b> Planning · battle paused</div>
       <div class="draw-banner"><b>行軍</b><em>Battle paused</em><span></span></div>
       <div class="plan-card hidden"></div>
       <div class="dare-card hidden"></div>
-      ${window.innerHeight > window.innerWidth ? '<div class="rotate-hint">Rotate your device for the full battlefield</div>' : ''}
+      ${!this.versus && window.innerHeight > window.innerWidth ? '<div class="rotate-hint">Rotate your device for the full battlefield</div>' : ''}
+      ${this.versus ? versusMarkup(this, VK) : ''}
       <div class="bh-stamp"></div>
       <div class="dl-reveal"></div>
       <div class="bh-duel hidden">
         <div class="dl-q">Choose your move</div>
         <div class="dl-read"></div>
         <div class="dl-btns">
-          <button data-m="strike"><span class="zh">斬</span>Strike<small>beats Break</small></button>
-          <button data-m="guard"><span class="zh">守</span>Guard<small>beats Strike</small></button>
-          <button data-m="break"><span class="zh">崩</span>Break<small>beats Guard</small></button>
-          <button data-m="sig" class="sig" disabled><span class="zh"></span><b></b><small></small></button>
+          <button data-m="strike"><span class="zh">斬</span>Strike<small>beats Break</small><kbd>1</kbd></button>
+          <button data-m="guard"><span class="zh">守</span>Guard<small>beats Strike</small><kbd>2</kbd></button>
+          <button data-m="break"><span class="zh">崩</span>Break<small>beats Guard</small><kbd>3</kbd></button>
+          <button data-m="sig" class="sig" disabled><span class="zh"></span><b></b><small></small><kbd>4</kbd></button>
         </div>
         <div class="dl-tag"></div>
         <div class="dl-timer"><i></i></div>
       </div>`;
     this.uiRoot.appendChild(h);
     this.hud = h;
+    if (this.versus) wireVersus(this, VK);
     const player = !this.armies[0].ai;
     h.classList.toggle('spectate', !player);
     h.classList.toggle('multi', this.armies[0].corps.length > 1);
@@ -1096,7 +1117,7 @@ export class BattleScene {
     mapEl.addEventListener('pointermove', (ev) => { if (ev.buttons || ev.pointerType === 'touch') look(ev); });
     this.hudEls = {
       sides: [h.querySelector('.bh-side.left'), h.querySelector('.bh-side.right')],
-      timer: h.querySelector('.bh-timer'), ko: h.querySelector('.bh-ko b'), musou: h.querySelector('.bh-musou'),
+      timer: h.querySelector('.bh-timer'), ko: h.querySelector('.bh-ko b'), ko2: h.querySelector('.bh-ko .k2'), musou: h.querySelector('.bh-musou'),
       msgs: h.querySelector('.bh-msgs'), stamp: h.querySelector('.bh-stamp'), duel: h.querySelector('.bh-duel'),
     };
     this.labels = this.armies.map((a) => {
@@ -1218,7 +1239,7 @@ export class BattleScene {
   // Tapping an order stops the clock and draws it on the field: who moves, where to, and what the enemy's
   // current orders do to it. Tapping the same order again (or "Give order") gives it; anything else cancels.
   tapOrder(o) {
-    if (this.mode !== 'fight' || this.armies[0].ai || this.dare) return;
+    if (this.mode !== 'fight' || this.armies[0].ai || this.dare || this.versus) return;
     if (this.plan?.o === o) this.confirmPlan(); else this.beginPlan(o);
   }
 
@@ -1303,17 +1324,40 @@ export class BattleScene {
     }
   }
 
-  giveOrder(o, list) {
-    const a = this.armies[0];
+  giveOrder(o, list, side = 0) {
+    const a = this.armies[side];
     for (const c of list || this.selCorps()) { c.queued = null; this.orderCorps(c, o); }
-    this.say(0, 'order_' + o);
+    this.say(side, 'order_' + o);
     if (o === 'charge') {
-      Audio.sfx('charge', { vol: 0.8, pan: -0.4 });
+      Audio.sfx('charge', { vol: 0.8, pan: side ? 0.4 : -0.4 });
       if ((list || a.corps).some((c) => c.T.mount)) Audio.sfx('horse');
-    } else this.orderCue(0, o);
+    } else this.orderCue(side, o);
     this.refreshOrders();
-    Audio.sfx('confirm');
-    this.signal?.('order');
+    Audio.sfx('confirm', side ? { pan: 0.4 } : undefined);
+    if (side === 0) this.signal?.('order');
+  }
+
+  // Versus: a player's pad gives an order. It goes out at once, to every army of that side that can take it; an
+  // army whose last order is still passing down the ranks takes this one the moment it can. For a moment the field
+  // shows what the order sets in motion, in that player's colour, so both can read it.
+  vsOrder(side, o) {
+    if (!this.versus || this.mode !== 'fight' || this.result || this.dare || !ORDER_FX[o]) return;
+    const a = this.armies[side];
+    const open = a.corps.filter((c) => c.alive > 0 && !this.blocked(c, o));
+    if (!open.length) { Audio.sfx('cancel', { vol: 0.5, pan: side ? 0.4 : -0.4 }); return; }
+    const wait = open.filter((c) => c.orderCd > 0), now = open.filter((c) => !(c.orderCd > 0));
+    for (const c of wait) c.queued = o;
+    if (!now.length) { Audio.sfx('select', { pan: side ? 0.4 : -0.4 }); return; }
+    this.giveOrder(o, now, side);
+    if (this.planView) {
+      const col = a.fac.color2 || a.fac.color;
+      this.planView.show(now.map((c) => {
+        const P = this.planOf(c, o, { enemy: true });
+        for (const k of ['arrows', 'rings', 'bars', 'units']) for (const x of P[k]) x.color = col;
+        return P;
+      }));
+      this.planView.fade(1.8);
+    }
   }
 
   endPlan(keep = false) {
@@ -1329,7 +1373,7 @@ export class BattleScene {
 
   // A tap on the open field puts the plan away; a tap on one of your armies picks it (again: back to all).
   onTap(x, y) {
-    if (this.dare) return;
+    if (this.dare || this.versus) return;
     if (this.plan) { Audio.sfx('cancel'); this.endPlan(); return; }
     if (this.drawMode && x !== undefined) { this.drawTap(x, y); return; }
     const a = this.armies?.[0];
@@ -1698,10 +1742,12 @@ export class BattleScene {
         b.querySelector('em').textContent = c.alive <= 0 ? 'Lost' : c.rout > 0 ? 'Rout' : orderLabel(c);
       }
     });
+    if (this.versus) refreshVersus(this);
   }
 
   msg(text, cls = '') {
     if (!this.hudEls || this.mode === 'duel') return;
+    if (this.versus) cls = ''; // no side is "you": nothing is good news or bad
     const m = el('div', 'bmsg ' + cls, text);
     this.hudEls.msgs.appendChild(m);
     setTimeout(() => m.classList.add('out'), 2600);
@@ -1740,7 +1786,7 @@ export class BattleScene {
       // the Duel button says how the other officer is likely to answer
       this._dzT = tn;
       const b = e.duelBtn || (e.duelBtn = this.hud.querySelector('.ub.duel')), me = this.armies[0];
-      if (b && !me.ai) {
+      if (b && !me.ai && !this.versus) {
         const ok = this.duelReady(0), wait = Math.ceil(DARE_CD - (this.time - (me.dareAt ?? -99)));
         const p = this.duelWill(me.enemy, me);
         const txt = this.mode !== 'fight' ? '' : !ok && wait > 0 ? `${wait}s` : p >= 0.7 ? 'will accept' : p >= 0.4 ? 'may accept' : p > 0 ? 'likely refuses' : 'will scorn you';
@@ -1806,6 +1852,7 @@ export class BattleScene {
       e.ko.textContent = this.kos[0];
       if (this.kos[0] && this.kos[0] % 10 === 0) { e.ko.classList.remove('pop'); void e.ko.offsetWidth; e.ko.classList.add('pop'); }
     }
+    if (e.ko2 && e._ko2 !== this.kos[1]) { e._ko2 = this.kos[1]; e.ko2.textContent = this.kos[1]; }
     if ((this._mapT = (this._mapT || 0) + 1) % 4 === 0) this.drawMap();
     const mine = this.selCorps();
     // (an army that has broken cannot be given orders at all: its longer wait is not the buttons')
@@ -1833,7 +1880,7 @@ export class BattleScene {
         if (ch.v.st !== st) { ch.v.st = st; ch.b.classList.toggle('rout', st === 'rout'); ch.b.classList.toggle('hit', st === 'hit'); if (st === 'out' || st === 'rout' || ch.v.was === 'rout') this.refreshOrders(); ch.v.was = st; }
       });
     }
-    const ready = this.armies[0].musou >= 100 && this.mode === 'fight' && !this.armies[0].G.dead;
+    const ready = !this.versus && this.armies[0].musou >= 100 && this.mode === 'fight' && !this.armies[0].G.dead; // (Versus: each pad has its own, js/versus.js)
     if (hv.ready !== ready) {
       hv.ready = ready; e.musou.disabled = !ready; e.musou.classList.toggle('ready', ready);
       // the gauge fills: a bright chime, a warm wash over the screen and a tap of the phone, once per fill
@@ -1846,6 +1893,7 @@ export class BattleScene {
     }
     const dash = Math.round(289 * (1 - this.armies[0].musou / 100));
     if (hv.dash !== dash) { hv.dash = dash; (e.musouRing || (e.musouRing = e.musou.querySelector('circle'))).style.strokeDashoffset = `${dash}`; }
+    if (this.versus) updateVersus(this);
     // labels
     const v = new THREE.Vector3();
     const w = window.innerWidth, h = window.innerHeight;
@@ -1902,11 +1950,85 @@ export class BattleScene {
     });
   }
 
+  // ---------------- keys (a PC: js/keys.js) ----------------
+  // 1 to 5 are the orders (the same key again, or Enter, gives the one on the card; Esc puts it away), Space is
+  // Musou, M Manual, D Duel, F the speed, C the automatic camera, Tab the next army, and Esc Withdraw. A challenge
+  // is answered with Y or N, and in a duel 1 to 4 are the moves. The arrows move the camera and + and - bring it
+  // nearer or further (keyCamera, every frame). In Versus each player has their own keys (js/versus.js).
+  // Returns true when the key was used.
+  onKey(code) {
+    if (!this.armies || !this.hud || this.result) return false;
+    if (this.versus) return versusKey(this, code);
+    if (this.armies[0].ai || this.coachHold) return false; // watching, or being shown where to tap
+    const digit = +(/^(?:Digit|Numpad)([1-9])$/.exec(code)?.[1] || 0);
+    if (this.dare) {
+      const d = code === 'KeyY' || code === 'Enter' || code === 'NumpadEnter' ? '1' : code === 'KeyN' ? '0' : null;
+      if (d === null) return false;
+      this.hud.querySelector(`.dare-card [data-d="${d}"]`)?.click();
+      return true;
+    }
+    if (this.mode === 'duel') {
+      const m = ['strike', 'guard', 'break', 'sig'][digit - 1] || (code === 'Space' ? 'sig' : null);
+      if (!m) return false;
+      this.duelChoose(m);
+      return true;
+    }
+    if (this.mode !== 'fight') return false;
+    if (digit && digit <= ORDERS.length) { this.tapOrder(ORDERS[digit - 1].id); return true; }
+    switch (code) {
+      case 'Enter': case 'NumpadEnter':
+        if (!this.plan) return false;
+        this.confirmPlan();
+        return true;
+      case 'Escape':
+        if (this.plan) { Audio.sfx('cancel'); this.endPlan(); }
+        else if (this.drawMode) this.toggleDraw(false);
+        else this.hud.querySelector('.ub.wd')?.click();
+        return true;
+      case 'Space': this.pressMusou(0); return true;
+      case 'KeyM':
+        if (this.cfg.manual === false) return false;
+        this.toggleDraw(!this.drawMode);
+        return true;
+      case 'KeyD': this.hud.querySelector('.ub.duel')?.click(); return true;
+      case 'KeyF': this.hud.querySelector('.ub.spd')?.click(); return true;
+      case 'KeyC': Audio.sfx('click'); this.camAuto(); return true;
+      case 'Tab': {
+        // the next army (after the last, all of them again)
+        const live = this.armies[0].corps.filter((c) => c.alive > 0);
+        if (this.armies[0].corps.length < 2) return false;
+        const i = this.sel ? live.indexOf(this.sel) : -1;
+        this.select(live[i + 1] || null);
+        return true;
+      }
+      case 'ArrowLeft': case 'ArrowRight': case 'ArrowUp': case 'ArrowDown': case 'Equal': case 'Minus': case 'NumpadAdd': case 'NumpadSubtract':
+        return true; // the camera's (read while held)
+    }
+    return false;
+  }
+
+  // The camera from the keyboard: the arrows move it over the field, + and - bring it nearer or further. Like a
+  // drag, it hands the camera to the player until "Auto camera" (C) takes it back.
+  keyCamera(dt) {
+    if (this.versus || !keysOn() || (this.mode !== 'fight' && this.mode !== 'end') || this.dare) return;
+    const on = (...codes) => (codes.some(keyHeld) ? 1 : 0);
+    const kx = on('ArrowRight') - on('ArrowLeft'), kz = on('ArrowDown') - on('ArrowUp'), kn = on('Equal', 'NumpadAdd') - on('Minus', 'NumpadSubtract');
+    if (!kx && !kz && !kn) return;
+    const m = this.camGrab();
+    if (!m) return;
+    const step = 36 * m.s * Math.min(dt, 0.1);
+    m.x = clamp(m.x + kx * step, -FX_X - 10, FX_X + 10);
+    m.z = clamp(m.z + kz * step, -FX_Z - 20, FX_Z + 40);
+    m.s = clamp(m.s * Math.exp(-kn * 1.4 * Math.min(dt, 0.1)), 0.4, 3.2);
+  }
+
   // ---------------- main update ----------------
   update(dt, rawDt) {
     if (!this.armies) return;
     // Freeze both the simulation and real-time callbacks without changing orders or speed.
     if (this.withdrawPrompt?.open) { Audio.focusScore(true); return; }
+    // Versus: paused by both players, counting back in, or waiting for an upright phone to be turned
+    if (this.vs && versusHold(this, rawDt)) { Audio.focusScore(true); return; }
     WIND.value += rawDt;
     this.sky.material.uniforms.uTime.value += rawDt;
     if (this.plan && this.mode !== 'fight') this.endPlan();
@@ -1941,6 +2063,7 @@ export class BattleScene {
     this.fx.update(sdt, rawDt);
     this.proj.update(sdt, (p) => this.onProjectileHit(p), this.fx);
     this.updateVisuals(sdt);
+    this.keyCamera(rawDt);
     this.updateCamera(rawDt);
     this.updateRanks();
     this.field.update(rawDt);
@@ -1956,9 +2079,9 @@ export class BattleScene {
       this._blows = 0; this._heatT = 0;
     }
     this.planView?.update(rawDt, this.camera, window.innerWidth, window.innerHeight);
-    if (this.mode === 'fight') for (const c of this.armies[0].corps) if (c.queued) {
+    if (this.mode === 'fight') for (const a of this.versus ? this.armies : [this.armies[0]]) for (const c of a.corps) if (c.queued) {
       if (c.rout > 0 || c.queued === c.order || c.alive <= 0) c.queued = null;
-      else if (!(c.orderCd > 0)) { const o = c.queued; this.giveOrder(o, [c]); }
+      else if (!(c.orderCd > 0)) { const o = c.queued; this.giveOrder(o, [c], a.side); }
     }
     this.air?.update(rawDt, this.camera, window.innerHeight);
     if (this.weather?.kind) {
@@ -1971,10 +2094,15 @@ export class BattleScene {
         this.realEvents.push({ t: rand(0.3, 1.1), fn: () => Audio.sfx('thunder', { vol: 0.45, pan: rand(-0.7, 0.7) }) });
       }
     }
-    if (this._musouWant && this.mode === 'fight' && !this.musouActive) {
-      const until = this._musouWant;
-      this._musouWant = 0;
-      if (performance.now() < until && !this.plan && !this.dare) this.pressMusou();
+    const mw = this._musouWant;
+    if (mw[0] > 0 || mw[1] > 0) {
+      for (let i = 0; i < 2; i++) if (mw[i] > 0) mw[i] = Math.max(0, mw[i] - rawDt);
+      if ((mw[0] > 0 || mw[1] > 0) && this.mode === 'fight' && !this.musouActive) {
+        // whoever pressed first goes first; the other's press stays remembered and follows
+        const q = this._musouOrd, first = mw[0] > 0 && (!(mw[1] > 0) || q[0] <= q[1]) ? 0 : 1;
+        mw[first] = 0;
+        if (!this.plan && !this.dare) this.pressMusou(first);
+      }
     }
     this.updateHUD();
     if (this.mode === 'fight') {
@@ -2020,7 +2148,9 @@ export class BattleScene {
           try { seen = +(localStorage.getItem('rtk.manualTip') || 0); localStorage.setItem('rtk.manualTip', String(seen + 1)); } catch (e) { /* private mode */ }
           if (seen < 2) setTimeout(() => this.armies && this.mode === 'fight' && !this.drawMode && this.msg(this.manualPauses() ? '<b>行軍 Manual</b>: tap it to pause the battle, drag paths from your armies, then tap Done.' : '<b>行軍 Manual</b>: tap it, then drag a path from one of your armies to lead them by hand.'), 5200);
         }
-        if (A.alive && B.alive) setTimeout(() => this.armies && this.msg(fm > 1 ? `Your ${A.F.zh} ${A.F.name} counters their ${B.F.name}!` : fm < 1 ? `Their ${B.F.zh} ${B.F.name} counters your ${A.F.name}…` : `${A.F.zh} ${A.F.name} vs ${B.F.zh} ${B.F.name}`, fm > 1 ? 'good' : fm < 1 ? 'bad' : ''), 600);
+        const [up, dn] = fm > 1 ? [A, B] : [B, A];
+        if (A.alive && B.alive && this.versus) setTimeout(() => this.armies && this.msg(fm === 1 ? `${A.F.zh} ${A.F.name} vs ${B.F.zh} ${B.F.name}` : `${esc(up.gen.name)}'s ${up.F.zh} ${up.F.name} counters ${esc(dn.gen.name)}'s ${dn.F.name}!`), 600);
+        else if (A.alive && B.alive) setTimeout(() => this.armies && this.msg(fm > 1 ? `Your ${A.F.zh} ${A.F.name} counters their ${B.F.name}!` : fm < 1 ? `Their ${B.F.zh} ${B.F.name} counters your ${A.F.name}…` : `${A.F.zh} ${A.F.name} vs ${B.F.zh} ${B.F.name}`, fm > 1 ? 'good' : fm < 1 ? 'bad' : ''), 600);
       }
     }
   }
@@ -2105,7 +2235,8 @@ export class BattleScene {
       }
       if (c.retreatT > RETREAT_T) {
         this.orderCorps(c, 'hold', true); c.orderCd = 0; this.refreshOrders();
-        if (c.side === 0 && !a.ai) this.msg(`Your ${c.T.name.toLowerCase()} have regrouped and brace in place.`);
+        if (this.versus) this.msg(`${esc(a.gen.name)}'s ${c.T.name.toLowerCase()} have regrouped and brace in place.`);
+        else if (c.side === 0 && !a.ai) this.msg(`Your ${c.T.name.toLowerCase()} have regrouped and brace in place.`);
       }
     }
     if (c.path && !c.rout) { if (this.mode === 'fight') this.followPath(c, dt); }
@@ -2243,10 +2374,11 @@ export class BattleScene {
     const whole = a.corps.every((o) => o.alive <= 0 || o.rout > 0);
     if (whole) {
       this.hudEls?.msgs.replaceChildren();
-      this.stamp('潰走', a.side === 0 ? 'YOUR ARMY ROUTS' : 'ENEMY ROUTED', a.side === 0 ? 'lose' : 'win');
+      if (this.versus) this.stamp('潰走', `${esc(a.gen.name).toUpperCase()}'S ARMY ROUTS`);
+      else this.stamp('潰走', a.side === 0 ? 'YOUR ARMY ROUTS' : 'ENEMY ROUTED', a.side === 0 ? 'lose' : 'win');
       this.say(a.side, 'rout', true);
       this.say(a.enemy.side, 'routing', true);
-    } else this.msg(`${a.side === 0 ? 'Your' : `${esc(a.gen.name)}'s`} <b>${c.T.zh[0]} ${c.T.name}</b> break and run!`, a.side === 0 ? 'bad' : 'good');
+    } else this.msg(`${a.side === 0 && !this.versus ? 'Your' : `${esc(a.gen.name)}'s`} <b>${c.T.zh[0]} ${c.T.name}</b> break and run!`, a.side === 0 ? 'bad' : 'good');
     Audio.sfx('cry', { vol: whole ? 0.8 : 0.5 });
     Audio.sfx(a.side === 0 ? 'cancel' : 'cheer', { vol: whole ? 0.6 : 0.35 });
     Engine.addShake(whole ? 0.35 : 0.15);
@@ -3695,25 +3827,35 @@ export class BattleScene {
   // The player's Musou button. Pressed while the enemy's own move is still playing, the press is remembered and
   // answered the moment that move is over (the button is lit all the while). Pressed with no enemy anywhere the
   // move could land, it is refused and the gauge kept: a move thrown at empty ground is never what was meant.
-  pressMusou() {
-    const a = this.armies?.[0];
-    if (!a || this.dare || this.result || a.musou < 100 || a.G.dead || this.mode !== 'fight') return;
-    this.endPlan();
-    if (this.musouActive) { this._musouWant = performance.now() + 8000; return; }
-    this._musouWant = 0;
+  pressMusou(side = 0) {
+    const a = this.armies?.[side];
+    if (!a || (side && !this.versus) || this.dare || this.result || a.musou < 100 || a.G.dead) return;
+    // (in Versus a press during the other player's cut-in is remembered too: two thumbs often land together)
+    if (this.versus && this.mode === 'musou' && this.musouActive && this.musouActive !== a) { this.musouWish(side); return; }
+    if (this.mode !== 'fight') return;
+    if (side === 0) this.endPlan();
+    if (this.musouActive) { this.musouWish(side); return; }
+    this._musouWant[side] = 0;
     if (!selfMove(a.gen)) {
       const [reach, r] = specialAim(a.gen), G = a.G, e = a.enemy;
       let nd = e.G.dead ? Infinity : Math.hypot(e.G.x - G.x, e.G.z - G.z);
       for (const u of e.units) if (!u.dead) nd = Math.min(nd, Math.hypot(u.x - G.x, u.z - G.z));
       if (nd > reach + r + 2) {
         const now = performance.now();
-        if (!(now - (this._noReachT || 0) < 1500)) { this._noReachT = now; this.msg(`${esc(a.gen.name)}'s special would strike nothing: the nearest enemy is ${Math.round(nd)} m away.`, 'bad'); }
+        if (!(now - (a._noReachT || 0) < 1500)) { a._noReachT = now; this.msg(`${esc(a.gen.name)}'s special would strike nothing: the nearest enemy is ${Math.round(nd)} m away.`, 'bad'); }
         Audio.sfx('cancel');
         return;
       }
     }
     if (this.drawMode) this.toggleDraw(false, true); // Musou needs the battle running: it ends a Manual pause
-    this.triggerMusou(0);
+    this.triggerMusou(side);
+  }
+
+  /** Is this side's Musou pressed and waiting for another move to end? (its button stays lit) */
+  wantsMusou(side) { return this._musouWant[side] > 0; }
+  musouWish(side) {
+    if (!(this._musouWant[side] > 0)) this._musouOrd[side] = this._musouSeq = (this._musouSeq || 0) + 1; // (a second press keeps its place)
+    this._musouWant[side] = 8;
   }
 
   triggerMusou(side) {
@@ -4265,7 +4407,7 @@ export class BattleScene {
       <div class="dc-txt"><b><span class="zh">一騎討</span> ${esc(a.gen.name)} challenges you!</b>
       <span>WAR ${Math.round(a.gs.war)} · HP ${Math.round(a.G.hp)} against your WAR ${Math.round(e.gs.war)} · HP ${Math.round(e.G.hp)}. <em class="${word[0]}">${word[1]}.</em></span>
       <small>${this.outnumbers(e, a) ? 'Your army is far larger: you can laugh this off at no cost.' : 'Refuse and your troops lose heart (morale −15).'}</small></div>
-      <div class="dc-btns"><button data-d="0">Refuse</button><button data-d="1" class="go"><span class="zh">戰</span>Accept</button></div>`;
+      <div class="dc-btns"><button data-d="0">Refuse<kbd>N</kbd></button><button data-d="1" class="go"><span class="zh">戰</span>Accept<kbd>Y</kbd></button></div>`;
     card.classList.remove('hidden');
     this.hud.classList.add('daring');
     card.querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', (ev) => { ev.stopPropagation(); Audio.sfx('confirm'); this.answerDare(a, b.dataset.d === '1'); }));
@@ -5606,16 +5748,18 @@ export class BattleScene {
     if (this.cfg.siege) winner = this.cfg.siege.side;
     else winner = sc(A) >= sc(Bv) ? 0 : 1;
     this.stamp('時間切', 'TIME UP');
-    this.finish(winner, { timeout: true });
+    // Versus: a dead-even field is nobody's (the campaign gives it to the left, which is the player; here both are)
+    this.finish(winner, { timeout: true, draw: this.versus && Math.abs(sc(A) - sc(Bv)) < 1e-6 });
   }
 
   finish(winner, info = {}) {
     if (this.result) return;
     if (this.withdrawPrompt?.open) this.withdrawPrompt.close();
-    this.result = { winner, ...info };
+    const draw = !!info.draw;
+    this.result = { winner: draw ? -1 : winner, ...info };
     this.mode = 'end';
     this.duel = null;
-    this._musouWant = 0;
+    this._musouWant = [0, 0];
     if (this.plan) this.endPlan();
     this.dropStroke();
     for (const a of this.armies) for (const c of a.corps) if (c.path) { c.path.mark.finish(1); c.path = null; }
@@ -5627,25 +5771,28 @@ export class BattleScene {
     Engine.timeScale = info.defeated ? 0.25 : 1;
     this.realEvents.push({ t: info.defeated ? 1.2 : 0.3, fn: () => { Engine.timeScale = 1; } });
     const playerWon = winner === 0;
-    const spectate = this.armies[0].ai && this.armies[1].ai;
-    this.say(winner, 'victory', true);
-    setTimeout(() => this.armies && this.say(1 - winner, 'defeat', true), 1400);
+    const spectate = (this.armies[0].ai && this.armies[1].ai) || this.versus; // nobody's victory or defeat: the winner is named
+    if (!draw) {
+      this.say(winner, 'victory', true);
+      setTimeout(() => this.armies && this.say(1 - winner, 'defeat', true), 1400);
+    }
     this.realEvents.push({ t: info.timeout ? 2.2 : 1.0, fn: () => {
       if (!this.armies) return;
-      if (spectate) this.stamp('決着', `${esc(this.armies[winner].gen.name)} WINS`);
+      if (draw) this.stamp('平手', 'DRAW');
+      else if (spectate) this.stamp('決着', `${esc(this.armies[winner].gen.name)} WINS`);
       else if (info.withdraw) this.stamp('撤退', 'WITHDRAWN', 'lose');
       else if (info.escaped) this.stamp(this.cfg.endure?.zh || '脫出', playerWon ? this.cfg.endure?.en || 'ESCAPED' : 'THEY GOT AWAY', playerWon ? 'win' : 'lose');
       else this.stamp(playerWon ? '勝利' : '敗北', playerWon ? 'VICTORY' : 'DEFEAT', playerWon ? 'win' : 'lose');
       Audio.music(playerWon || spectate ? 'victory' : 'defeat');
-      Audio.sfx(playerWon ? 'victory' : 'defeat');
-      if (this.armies[winner].alive > 3) Audio.sfx('cheer', { vol: 0.6 });
+      if (!draw) Audio.sfx(playerWon || this.versus ? 'victory' : 'defeat');
+      if (!draw && this.armies[winner].alive > 3) Audio.sfx('cheer', { vol: 0.6 });
     } });
     this.realEvents.push({ t: 4.2, fn: () => {
       if (!this.armies) return;
       Engine.grade.uniforms.uLetterbox.value = 0;
       const [A, Bv] = this.armies;
       const out = {
-        winner,
+        winner: draw ? -1 : winner, draw,
         timeout: !!info.timeout, withdraw: !!info.withdraw, defeated: !!info.defeated, retreated: !!info.retreated, escaped: !!info.escaped,
         // survivors are counted back up to campaign numbers; `troops` is the commander's own men, `corps` every army
         sides: this.armies.map((a) => {
@@ -5662,6 +5809,19 @@ export class BattleScene {
       Audio.ambience(null);
       res?.(out);
     } });
+  }
+
+  // Versus: the match is called off from the pause card. Nobody wins, and it ends there and then.
+  vsEnd() {
+    if (!this.versus || !this.armies || this.result) return;
+    this.result = { winner: -1, ended: true };
+    this.mode = 'end';
+    this._move?.end?.(true);
+    Engine.grade.uniforms.uLetterbox.value = 0;
+    const res = this.resolve;
+    this.cleanup();
+    Audio.ambience(null);
+    res?.({ winner: -1, ended: true, sides: [] });
   }
 
   // ---------------- visuals & camera ----------------
@@ -5783,7 +5943,8 @@ export class BattleScene {
       if (t?.height) S.top = 1 - 2 * clamp((t.bottom + 10) / h, 0.1, 0.36);
       const o = this.hud.querySelector('.bh-orders')?.getBoundingClientRect();
       const ch = w > h ? this.hud.querySelector('.bh-corps')?.getBoundingClientRect() : null;
-      const ot = Math.min(o?.height ? o.top : h, ch?.height ? ch.top : h);
+      let ot = Math.min(o?.height ? o.top : h, ch?.height ? ch.top : h);
+      if (this.versus && this.hudLayout?.pads) ot = Math.min(...this.hudLayout.pads.map((p) => p.box.y)) * (this.hudLayout.k || 1);
       if (ot < h) S.bot = -1 + 2 * clamp((h - ot + 12) / h, 0.08, w > h ? 0.4 : 0.26);
       const card = this.plan && this.hud.querySelector('.plan-card')?.getBoundingClientRect();
       if (card?.height) {
@@ -5855,8 +6016,14 @@ export class BattleScene {
     // the picture hangs on the army you have picked; otherwise on wherever your armies are fighting
     const sel = this.sel && body(this.sel) ? this.sel : null;
     let fn = 0, fx = 0, fz = 0;
-    for (const c of A.corps) if (body(c) && c.engaged > 2 && !(c.fullFlank && c.order === 'flank')) { fn += c.alive; fx += c.cx * c.alive; fz += c.cz * c.alive; }
-    const anc = sel ? { x: sel.cx, z: sel.cz } : fn ? { x: fx / fn, z: fz / fn } : !A.G.dead ? A.G : body(h) ? { x: h.cx, z: h.cz } : !E.G.dead ? E.G : { x: eh.cx ?? 0, z: eh.cz ?? 0 };
+    // (Versus: the picture hangs on the fighting of both sides alike, and before it on the ground between them)
+    for (const c of this.versus ? [...A.corps, ...E.corps] : A.corps) if (body(c) && c.engaged > 2 && !(c.fullFlank && c.order === 'flank')) { fn += c.alive; fx += c.cx * c.alive; fz += c.cz * c.alive; }
+    const mid = () => {
+      const P = [A, E].map((a) => (!a.G.dead ? a.G : body(a.home) ? { x: a.home.cx, z: a.home.cz } : null)).filter(Boolean);
+      return P.length ? { x: P.reduce((n, p) => n + p.x, 0) / P.length, z: P.reduce((n, p) => n + p.z, 0) / P.length } : { x: 0, z: 0 };
+    };
+    const anc = this.versus ? (fn ? { x: fx / fn, z: fz / fn } : mid())
+      : sel ? { x: sel.cx, z: sel.cz } : fn ? { x: fx / fn, z: fz / fn } : !A.G.dead ? A.G : body(h) ? { x: h.cx, z: h.cz } : !E.G.dead ? E.G : { x: eh.cx ?? 0, z: eh.cz ?? 0 };
     const seen = this._camIn || (this._camIn = {});
     const near = (x, z, key, r = 38) => {
       if (!this._clashed) return true;
@@ -5865,10 +6032,11 @@ export class BattleScene {
     };
     add(anc.x, anc.z, 3, 3);
     for (const a of this.armies) {
-      if (!a.G.dead && near(a.G.x, a.G.z, 'g' + a.side, a.side === 0 ? 50 : 38)) add(a.G.x, a.G.z, 2.5, 2.5);
+      const own = this.versus ? 46 : a.side === 0 ? 50 : 38; // how far off this side stays in the picture
+      if (!a.G.dead && near(a.G.x, a.G.z, 'g' + a.side, own)) add(a.G.x, a.G.z, 2.5, 2.5);
       for (const c of a.corps) {
         if (!body(c)) continue;
-        const k = a.side + '.' + c.i, r = a.side === 0 ? 50 : 38; // your own armies stay in the picture from further off
+        const k = a.side + '.' + c.i, r = own; // your own armies stay in the picture from further off
         if (c.fullFlank && c.order === 'flank') { if (near(c.cx, c.cz, 'f' + k, r)) add(c.cx, c.cz, 3, 3); continue; } // away round the flank: just where it is
         if (near(c.cx, c.cz, 'b' + k, r)) add(c.cx, c.cz, Math.min(c.hd, 14), Math.min(c.hw, 14));
         const n = [0, 0], sx = [0, 0], sz = [0, 0];
@@ -5900,7 +6068,7 @@ export class BattleScene {
       px = lerp(A.G.x - 14, r.px, e); py = lerp(5, r.py, e); pz = lerp(14, r.pz, e);
       tx = lerp(A.G.x + 10, r.tx, e); ty = lerp(2.5, r.ty, e); tz = lerp(0, r.tz, e);
       k = 3;
-    } else if (this.mode === 'musou' && this.musouActive && (this.musouActive.side === 0 || A.ai)) {
+    } else if (this.mode === 'musou' && this.musouActive && (this.musouActive.side === 0 || A.ai || this.versus)) {
       // the close-up belongs to the musou you call yourself; the enemy's is announced by its banner alone
       const G = this.musouActive.G;
       const side = this.musouActive.dir;
@@ -6052,7 +6220,7 @@ export class BattleScene {
   // until they press "Auto camera": the view never wanders back on its own.
   camGrab() {
     const c = this.camState;
-    if (!c || (this.mode !== 'fight' && this.mode !== 'end')) return null;
+    if (!c || this.versus || (this.mode !== 'fight' && this.mode !== 'end')) return null;
     if (!c.manual || !c.man) {
       const u = c.cur || c.fr;
       if (!u) return null;
