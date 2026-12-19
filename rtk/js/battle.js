@@ -28,7 +28,7 @@ import { PlanView, orderPlan, orderOutlook, planBox } from './plan.js';
 import { HUNGER_MORALE } from './economy.js';
 import { applyBattleHUD, applyVersusHUD } from './hudlayout.js';
 import { keysOn, keyHeld, keyName } from './keys.js';
-import { versusState, versusMarkup, wireVersus, disposeVersus, refreshVersus, updateVersus, versusHold, versusKey, setTurn } from './versus.js';
+import { versusState, versusMarkup, wireVersus, disposeVersus, refreshVersus, updateVersus, versusHold, versusKey, setTurn, vsDare, vsDareOff, vsDuelPads, vsTeam } from './versus.js';
 import { PathMark, shapePath, makeWalk, pointAt, headingAt } from './pathdraw.js';
 
 const DEPLOY_X = 46; // the front line of each side forms up this far from the centre line
@@ -41,9 +41,11 @@ const AGGRO = 16; // how close a foe must come before men on the march break ran
 export { LINES, defaultLine };
 // The armies a side brings: its own list, or (older callers) one army of the commander's troop type.
 export const corpsSpec = (sd) => {
-  const list = (sd.corps?.length ? sd.corps : [{ type: sd.type, troops: sd.troops }]).filter((c) => c.troops > 0);
+  const list = (sd.corps?.length ? sd.corps : [{ type: sd.type, troops: sd.troops, over: sd.over }]).filter((c) => c.troops > 0);
   return list.length ? list.slice(0, 3) : [{ type: sd.corps?.[0]?.type || sd.type || 'spear', troops: 0 }];
 };
+// The most men one army fields: 100, or fewer of the great beasts. A Versus handicap raises it (`over`, a factor).
+const corpsCap = (c) => Math.round((TROOPS[c.type]?.maxCount || 100) * (c.over > 1 ? c.over : 1));
 
 export const ORDERS = [
   { id: 'advance', zh: '前進', name: 'Advance', desc: 'Engage the nearest foes' },
@@ -170,6 +172,11 @@ const DUEL_SCORN = [
   'Ha ha ha! Is this how {n} hopes to turn the day?',
 ];
 const DARE_CD = 30; // seconds before the same officer may call for single combat again
+const VS_DARE_MS = 7000; // Versus: how long a challenge waits for the other player's answer (then it counts as refused)
+const VS_DUEL_T = 5; // Versus: seconds both players have to choose a duel move
+export const SWAP_CD = 15; // Versus teams: seconds before a side may call in another officer again
+// Versus on flooded ground (cfg.mire): everything wades, and horses most of all
+export const MIRE = { foot: 0.88, mount: 0.7 };
 // An officer's figure leaving the field: free its meshes, and the bone texture each skinned part of it holds
 // (three.js keeps one per skeleton, and frees it only when asked).
 const freeRig = (root) => root.traverse((o) => {
@@ -524,7 +531,7 @@ export class BattleScene {
     this.contactSound = false;
     this.battleDust = 0; this._blows = 0; this._heatT = 0;
     // a host too big for the field is scaled down evenly on both sides; the result is scaled back up
-    const fielded = (sd) => corpsSpec(sd).reduce((n, c) => n + Math.min(c.troops, TROOPS[c.type]?.maxCount || 100), 0);
+    const fielded = (sd) => corpsSpec(sd).reduce((n, c) => n + Math.min(c.troops, corpsCap(c)), 0);
     this.manScale = Math.min(1, FIELD_CAP / Math.max(1, ...cfg.sides.map(fielded)));
     this.armies = cfg.sides.map((sd, side) => this.makeArmy(sd, side));
     for (const a of this.armies) battleBust(a.gen);
@@ -545,6 +552,10 @@ export class BattleScene {
     // (no plan card, no stopped clock), the camera is the director's, and there is no Manual, Withdraw or duel.
     this.versus = !!cfg.versus;
     this.multiplayer = !!cfg.multiplayer || this.versus;
+    // Versus fields (js/versus.js VS_FIELDS): flooded ground slows every man (mire), and at night neither player
+    // is shown what the other has ordered (dark). The campaign's flood and night change the look only.
+    this.mire = this.versus && cfg.mire ? MIRE : null;
+    this.dark = this.versus && !!cfg.dark;
     disposeVersus(this);
     this.vs = this.versus ? versusState() : null;
     this.buildSiege(cfg.siege);
@@ -614,9 +625,11 @@ export class BattleScene {
     G.hp = Math.min(G.hp, G.maxhp);
     army.G = G;
     if (sd.tag?.length) {
+      // (ids of campaign officers, or in Versus the officers themselves with the level they fight at)
       army.tag = sd.tag.map((id) => {
-        const gen = this.lookup?.(id) || sd.gen;
-        const st = this.lookupState?.(id);
+        const own = typeof id === 'object' && id;
+        const gen = own ? own.gen : this.lookup?.(id) || sd.gen;
+        const st = own ? own.state : this.lookupState?.(id);
         const gs2 = genStats(gen, st);
         return { gen, gs: gs2, hp: gs2.maxhp, out: false };
       });
@@ -729,7 +742,7 @@ export class BattleScene {
     const { side, dir, sd } = army;
     const T = TROOPS[cs.type] || TROOPS.spear;
     const lgs = cs.gen ? genStats(cs.gen, cs.state) : army.gs; // a lieutenant's men fight by his leadership
-    const real = Math.max(0, Math.min(cs.troops, T.maxCount || 100));
+    const real = Math.max(0, Math.min(cs.troops, corpsCap(cs)));
     const count = real > 0 ? Math.max(1, Math.round(real * this.manScale)) : 0;
     const formId = cs.form || sd.form || defaultForm(T.id);
     const c = {
@@ -962,7 +975,7 @@ export class BattleScene {
   layoutHUD() {
     if (!this.hud || !this.armies) return;
     if (this.versus) {
-      this.hudLayout = applyVersusHUD(this.hud, { ordWords: ORDERS.map((o) => o.name) });
+      this.hudLayout = applyVersusHUD(this.hud, { ordWords: ORDERS.map((o) => o.name), team: this.armies.map((a) => a.tag?.length || 1) });
       setTurn(this, !!this.hudLayout?.turn);
       this._safe = null;
       return;
@@ -1018,7 +1031,7 @@ export class BattleScene {
     this.hud?.remove();
     // a duel with no armies behind it (a challenge before the gate) shows no troop bars or orders
     const h = el('div', (this.cfg.duelOnly ? 'bhud duelonly' : 'bhud') + (this.cfg.manual === false ? ' nomanual' : '') + (this.versus ? ' versus' : ''));
-    const VK = { ORDERS, ORDER_FX, orderMult, ORDER_CD, RETREAT_CD }; // the rules the Versus pads read (js/versus.js)
+    const VK = { ORDERS, ORDER_FX, orderMult, ORDER_CD, RETREAT_CD, DARE_CD, SWAP_CD }; // the rules the Versus pads read (js/versus.js)
     const side = (a, cls) => `
       <div class="bh-side ${cls}" style="--fc:${a.fac.color};--fc2:${a.fac.color2 || '#fff'}">
         <div class="bh-por" style="background-image:url(${portrait(a.gen, undefined, !!a.gs.awake)})"></div>
@@ -1327,6 +1340,12 @@ export class BattleScene {
   giveOrder(o, list, side = 0) {
     const a = this.armies[side];
     for (const c of list || this.selCorps()) { c.queued = null; this.orderCorps(c, o); }
+    if (this.dark) {
+      // night (a Versus field): the order goes out with one low drum, the same for every order, and nobody calls it
+      Audio.sfx('drum', { vol: 0.5, pan: side ? 0.4 : -0.4 });
+      this.refreshOrders();
+      return;
+    }
     this.say(side, 'order_' + o);
     if (o === 'charge') {
       Audio.sfx('charge', { vol: 0.8, pan: side ? 0.4 : -0.4 });
@@ -1349,7 +1368,7 @@ export class BattleScene {
     for (const c of wait) c.queued = o;
     if (!now.length) { Audio.sfx('select', { pan: side ? 0.4 : -0.4 }); return; }
     this.giveOrder(o, now, side);
-    if (this.planView) {
+    if (this.planView && !this.dark) {
       const col = a.fac.color2 || a.fac.color;
       this.planView.show(now.map((c) => {
         const P = this.planOf(c, o, { enemy: true });
@@ -1918,7 +1937,7 @@ export class BattleScene {
       const op = v.z < 1 && ly > topY ? 1 : 0;
       if (L.v.op !== op) { L.v.op = op; L.el.style.opacity = op; }
       L.el.style.transform = `translate(${((v.x * 0.5 + 0.5) * w).toFixed(1)}px, ${ly.toFixed(1)}px) translate(-50%,-100%)`;
-      const men = this.menOf(c), ot = c.rout > 0 ? 'Rout' : orderLabel(c);
+      const men = this.menOf(c), ot = c.rout > 0 ? 'Rout' : this.dark ? '' : orderLabel(c); // (at night an army's badge keeps its order to itself)
       if (L.v.men !== men) { L.v.men = men; L.n.textContent = men; }
       if (L.v.ot !== ot) { L.v.ot = ot; L.o.textContent = ot; L.el.classList.toggle('rout', c.rout > 0); }
       const sel = c.side === 0 && this.sel === c;
@@ -2032,6 +2051,7 @@ export class BattleScene {
     WIND.value += rawDt;
     this.sky.material.uniforms.uTime.value += rawDt;
     if (this.plan && this.mode !== 'fight') this.endPlan();
+    if (this.dare?.until && performance.now() >= this.dare.until) this.answerDare(this.armies[this.dare.side], false);
     // the clock stops while an order, or a challenge, is being considered, and in Manual mode in single player
     let sdt = this.plan || this.dare || this.manualPaused || this.coachHold ? 0 : dt;
     Audio.focusScore(!!(this.plan || this.dare || this.manualPaused || this.coachHold));
@@ -2132,6 +2152,8 @@ export class BattleScene {
       Audio.sfx('charge', { vol: 0.6 });
       if (this.cfg.duelOnly) this.startDuel();
       else {
+        // an opening order chosen before the battle (a Versus plan): the ranks move off under it, with no wait
+        this.armies.forEach((a, s) => { const o = a.sd.order; if (o && o !== 'advance' && o !== 'retreat' && ORDER_FX[o]) this.setOrder(s, o, true); });
         this.say(0, 'start', true);
         // the enemy remembers how you treat captives (and whether you were fooled)
         this.say(1, this.cfg.repMood || 'start', true);
@@ -2271,7 +2293,7 @@ export class BattleScene {
       c.anchorZ += (c.cz - c.anchorZ) * k;
       return;
     }
-    const spd = c.T.speed * 0.92 * c.F.speed * Math.max(0.5, c.morale);
+    const spd = c.T.speed * 0.92 * c.F.speed * Math.max(0.5, c.morale) * (this.mire ? (c.T.mount ? this.mire.mount : this.mire.foot) : 1);
     const stand = c.T.ranged ? c.T.range * 0.7 : -2;
     let want = (f.cx - d * (f.hd + stand)) * d - c.depth;
     const ahead = this.lineAhead(c);
@@ -2881,7 +2903,7 @@ export class BattleScene {
     if (u.jeering) { u.jeering = false; u.cheer = false; }
     let gx, gz, engage = false, post = null;
     const t = u.target;
-    let spd = u.speed * (c.order === 'charge' ? 1.15 : 1) * (c.order === 'retreat' ? 0.9 : 1) * (c.path?.run > 0 ? PATH_BREAK : 1) * Math.min(1, c.morale) * c.F.speed * (u.inA === 'rider' ? AURA.rider.speed : u.inA === 'armor' ? AURA.armor.speed : 1) * (u.hexed ? (c.army.cls === 'armor' ? AURA.mage.slowIron : AURA.mage.slow) : 1);
+    let spd = u.speed * (this.mire ? (c.T.mount ? this.mire.mount : this.mire.foot) : 1) * (c.order === 'charge' ? 1.15 : 1) * (c.order === 'retreat' ? 0.9 : 1) * (c.path?.run > 0 ? PATH_BREAK : 1) * Math.min(1, c.morale) * c.F.speed * (u.inA === 'rider' ? AURA.rider.speed : u.inA === 'armor' ? AURA.armor.speed : 1) * (u.hexed ? (c.army.cls === 'armor' ? AURA.mage.slowIron : AURA.mage.slow) : 1);
     if (routing) {
       // broken: run for their own lines, backs to the enemy
       gx = u.x - c.dir * 30; gz = u.z + (u.z >= c.foe.cz ? 6 : -6);
@@ -3196,18 +3218,65 @@ export class BattleScene {
     this.labels[army.side].querySelector('span').textContent = nxt.gen.name;
     const gb = this.labels[army.side].querySelector('.cls');
     if (gb) gb.outerHTML = classBadge(nxt.gen);
-    this.msg(`${esc(nxt.gen.name)} rides in!`, 'good');
+    this.msg(`${esc(nxt.gen.name)} rides in!`, this.versus ? '' : 'good');
     this.fx.ring(army.G.x, army.G.z, 1, 6, army.fac.color, 0.6);
     Audio.sfx(gm.mounted ? 'gallop' : 'brace', { pan: army.side ? .4 : -.4 });
+    if (this.versus) {
+      // each officer of a team leads one army: the one on the field rides with his own
+      for (const c of army.corps) c.own = c.key === idx;
+      army.G.target = null;
+      vsTeam(this);
+    }
     this.renderTag();
     if (this.duel) this.renderSpirit();
     return true;
   }
 
+  // Versus teams: a player calls in another of their officers (the chips under their portrait, js/versus.js).
+  // The one on the field rides back with the health he has; the side then waits SWAP_CD before the next change.
+  // Returns true when the change was made.
+  vsSwap(side, idx) {
+    if (!this.versus || this.mode !== 'fight' || this.result || this.dare) return false;
+    const a = this.armies[side], T = a.tag;
+    if (!T || !T[idx] || idx === a.tagIdx || T[idx].out || a.G.dead) return false;
+    // not in the middle of his own move, and not before the last change has settled
+    if (this.musouActive === a || a.G.lock || a.G.special >= 0 || this.time < (a.swapAt ?? 0)) { Audio.sfx('cancel', { vol: 0.5, pan: side ? 0.4 : -0.4 }); return false; }
+    a.swapAt = this.time + SWAP_CD;
+    return this.swapPartner(a, idx);
+  }
+
+  // Versus teams: an officer fell in single combat and the next has ridden in. The duel is over; the battle goes on.
+  leaveDuel() {
+    const D = this.duel;
+    if (this.mode !== 'duel' || !D) return;
+    this.duelPoseReset(D);
+    this.duel = null;
+    this.mode = 'fight';
+    Engine.timeScale = 1;
+    Engine.grade.uniforms.uLetterbox.value = 0;
+    this._revealUp = false;
+    this.hud.classList.remove('dueling', 'dl-swap', 'dl-swapped');
+    this.hud.querySelector('.dl-reveal')?.classList.remove('show');
+    this.hudEls.duel.classList.add('hidden');
+    this.hudEls.sides[0].classList.remove('dl-you');
+    vsDuelPads(this, false);
+    for (const a of this.armies) {
+      a.spirit = 0;
+      a.cheerT = 0;
+      a.dareAt = this.time; // nobody calls the next one out at once
+      a.G.act = null; a.G.back = false; a.G.target = null;
+      for (const u of a.units) { u.cheer = false; u.target = null; u.retarget = 0; }
+    }
+    this.renderSpirit();
+    Audio.music(this.cfg.music || (this.cfg.siege ? 'siege' : 'battle'));
+    this.stamp('再戰', 'THE BATTLE GOES ON');
+    this.refreshOrders();
+  }
+
   renderTag() {
     const box = this.hudEls?.duel.querySelector('.dl-tag');
     const a = this.armies?.[0];
-    if (!box || !a?.tag) { if (box) box.innerHTML = ''; return; }
+    if (!box || !a?.tag || this.versus) { if (box) box.innerHTML = ''; return; }
     box.innerHTML = a.tag.map((t, i) => `<button data-i="${i}" class="${i === a.tagIdx ? 'on' : ''} ${t.out ? 'out' : ''}" ${t.out || i === a.tagIdx ? 'disabled' : ''}>
       <span class="p" style="background-image:url(${portrait(t.gen, a.fac)})"></span><span class="n">${esc(t.gen.name)}</span><i><b style="transform:scaleX(${Math.max(0, (i === a.tagIdx ? a.G.hp : t.hp) / t.gs.maxhp)})"></b></i></button>`).join('');
     box.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
@@ -3228,7 +3297,17 @@ export class BattleScene {
       army.tag[army.tagIdx].hp = 0;
       const next = army.tag.findIndex((t) => !t.out);
       if (next >= 0) {
-        this.msg(`${esc(army.gen.name)} falls back, wounded!`, 'bad');
+        if (this.versus) {
+          // a duel he lost ends there, and the battle goes on with the next officer; his move, if one was playing,
+          // stops with him; his side may change officers again only after a wait
+          if (this.mode === 'duel') this.leaveDuel();
+          if (this._move?.a === army) this._move.end(true);
+          G.special = -1; G.lock = false; G.air = false; G.y = 0; G.vy = 0;
+          army.swapAt = this.time + SWAP_CD;
+          army.fallen = (army.fallen || 0) + 1;
+          Audio.sfx('gong', { vol: .5, rate: .95 });
+        }
+        this.msg(`${esc(army.gen.name)} falls back, wounded!`, this.versus ? '' : 'bad');
         G.hp = 1;
         this.swapPartner(army, next);
         return;
@@ -4378,7 +4457,20 @@ export class BattleScene {
     this.dare = null;
     this.hud.querySelector('.dare-card')?.classList.add('hidden');
     this.hud.classList.remove('daring');
+    if (this.versus) vsDareOff(this);
     if (this.mode !== 'fight' || a.G.dead || e.G.dead) return;
+    if (this.versus && !accept) {
+      // (neither side is "you": the words name the officers)
+      if (this.outnumbers(e, a)) {
+        this.sayText(e.side, pick(DUEL_SCORN).replace('{n}', a.gen.name));
+        this.msg(`${esc(e.gen.name)} laughs off the challenge: that army is far larger.`);
+      } else {
+        this.msg(`${esc(e.gen.name)} refuses the duel. Those troops waver…`);
+        for (const c of e.corps) if (c.alive > 0 && !c.rout) { c.morale = Math.max(ROUT_AT + 0.07, c.morale - 0.15); c.shockT = 3; }
+      }
+      Audio.sfx('cancel');
+      return;
+    }
     if (accept) {
       this.msg(`${esc(e.gen.name)}: “I accept your challenge!”`);
       this.startDuel('challenge');
@@ -4400,6 +4492,14 @@ export class BattleScene {
   showDare(a) {
     const e = a.enemy, card = this.hud.querySelector('.dare-card');
     if (this.plan) this.endPlan();
+    if (this.versus) {
+      // the other player answers on their own side of the screen; left unanswered, it counts as refused
+      this.dare = { side: a.side, until: performance.now() + VS_DARE_MS, ms: VS_DARE_MS };
+      this.hud.classList.add('daring');
+      vsDare(this, a, { free: this.outnumbers(e, a) });
+      Audio.sfx('horn', { vol: 0.5 });
+      return;
+    }
     this.dare = { side: a.side };
     const odds = (x, y) => clamp(0.5 + (x.gs.war - y.gs.war) / 40 + (x.G.hp / x.G.maxhp - y.G.hp / y.G.maxhp) * 0.35, 0.1, 0.9);
     const mine = odds(e, a), word = mine >= 0.62 ? ['good', 'The duel favours you'] : mine <= 0.38 ? ['bad', 'The duel favours them'] : ['even', 'An even match'];
@@ -4466,7 +4566,7 @@ export class BattleScene {
     Audio.sfx('gong', { vol: .84, dur: .95 });
     this.hud.classList.add('dueling');
     // the player's own bar carries a "YOU" tab for the whole duel: the bars change ends with the riders
-    this.hudEls.sides[0].classList.toggle('dl-you', !this.armies[0].ai);
+    this.hudEls.sides[0].classList.toggle('dl-you', !this.armies[0].ai && !this.versus);
     this.renderTag();
     this.duelWatch(this.duel);
     this.signal?.('duelStart');
@@ -4728,7 +4828,18 @@ export class BattleScene {
       }
     });
     if (D.phase === 'walk' && ((arrived && D.t > 0.6) || D.t > 3)) this.duelBeginChoose();
-    if (D.phase === 'choose') {
+    if (D.phase === 'choose' && this.versus) {
+      // both players choose, each on their own pad; neither choice shows until both are in (or the time is up:
+      // a player who has not chosen guards)
+      const lim = VS_DUEL_T, P = D.vsPick;
+      const half = Math.ceil((lim - D.t) * 2);
+      if (half <= 3 && half !== D._tk && !(P[0] && P[1])) { D._tk = half; Audio.sfx('tick', { vol: 0.55, rate: 1 + (3 - half) * 0.07 }); }
+      if ((P[0] && P[1]) || D.t > lim) {
+        D.foeMove = P[1] || 'guard';
+        vsDuelPads(this, false);
+        this.duelResolve(P[0] || 'guard');
+      }
+    } else if (D.phase === 'choose') {
       const lim = 4;
       this.hudEls.duel.querySelector('.dl-timer i').style.transform = `scaleX(${1 - D.t / lim})`;
       const half = Math.ceil((lim - D.t) * 2); // wood-block ticks through the last second and a half
@@ -4773,8 +4884,19 @@ export class BattleScene {
     void rawDt;
   }
 
-  duelChoose(m) {
+  duelChoose(m, side = 0) {
     if (this.mode !== 'duel' || this.duel.phase !== 'choose' || this.armies[0].ai) return;
+    if (this.versus) {
+      // one choice each, kept to itself: the same sound whatever was chosen, and no going back on it
+      const D = this.duel;
+      if (!MOVE[m] || D.vsPick[side] || D.insight[side]) return;
+      if (m === 'sig' && (this.armies[side].spirit || 0) < SPIRIT_MAX) return;
+      D.vsPick[side] = m;
+      Audio.sfx('select', { vol: .76, pan: side ? 0.4 : -0.4 });
+      vsDuelPads(this, true);
+      return;
+    }
+    if (side) return;
     if (m === 'sig' && (this.armies[0].spirit || 0) < SPIRIT_MAX) return;
     this.duel.choice = m;
     Audio.sfx(m === 'sig' ? 'dDraw' : 'select', { vol: .76 });
@@ -4810,6 +4932,17 @@ export class BattleScene {
     D.phase = 'choose';
     D.t = 0;
     D.choice = null;
+    D._tk = 0;
+    if (this.versus) {
+      // two players: nobody's move is chosen for them and nobody is told the other's
+      D.foeMove = null;
+      // (a side led by the computer chooses for itself, and one with insight needs no choice: its officer reads the other's)
+      D.vsPick = this.armies.map((a, i) => (D.insight[i] ? 'guard' : a.ai ? this.duelAI(a, a.enemy, D) : null));
+      D.lim = VS_DUEL_T;
+      this.renderSpirit();
+      vsDuelPads(this, true); // (each player's moves on their own pad, and the question between them: js/versus.js)
+      return;
+    }
     D.foeMove = this.duelAI(Bv, A, D);
     D.myAuto = A.ai ? this.duelAI(A, Bv, D) : null;
     // a signature move of insight lets the player read this exchange for certain
@@ -4910,7 +5043,7 @@ export class BattleScene {
     let ec = D.foeMove || this.duelAI(Bv, A, D);
     // insight (a signature move's effect): that side reads this exchange for certain
     if (D.insight[1]) ec = this.duelAI(Bv, A, D, pc);
-    if (D.insight[0] && A.ai) pc = this.duelAI(A, Bv, D, ec);
+    if (D.insight[0] && (A.ai || this.versus)) pc = this.duelAI(A, Bv, D, ec);
     D.insight = [false, false];
     // a signature move needs a full spirit (the AI and the button both check; this is the last word)
     if (pc === 'sig' && (A.spirit || 0) < SPIRIT_MAX) pc = 'strike';
@@ -5743,13 +5876,18 @@ export class BattleScene {
       return;
     }
     const [A, Bv] = this.armies;
-    const sc = (a) => a.alive / Math.max(1, a.start) * 0.6 + (a.G.hp / a.G.maxhp) * 0.4;
+    // (a team: every officer counts, the fallen for nothing and those waiting for the health they left with)
+    const fit = (a) => (a.tag ? a.tag.reduce((n, t, i) => n + (t.out ? 0 : Math.max(0, i === a.tagIdx ? a.G.hp : t.hp) / t.gs.maxhp), 0) / a.tag.length : a.G.hp / a.G.maxhp);
+    const sc = (a) => a.alive / Math.max(1, a.start) * 0.6 + fit(a) * 0.4;
+    const even = Math.abs(sc(A) - sc(Bv)) < 1e-6, siege = this.cfg.siege;
     let winner;
-    if (this.cfg.siege) winner = this.cfg.siege.side;
+    // a wall held until time runs out is held. Between two players that would be too much (most rounds end on
+    // the clock), so there the gate's holder wins only a clock that is dead even
+    if (siege && (!this.versus || even)) winner = siege.side;
     else winner = sc(A) >= sc(Bv) ? 0 : 1;
     this.stamp('時間切', 'TIME UP');
     // Versus: a dead-even field is nobody's (the campaign gives it to the left, which is the player; here both are)
-    this.finish(winner, { timeout: true, draw: this.versus && Math.abs(sc(A) - sc(Bv)) < 1e-6 });
+    this.finish(winner, { timeout: true, held: !!siege && (this.versus ? even : true), draw: this.versus && !siege && even });
   }
 
   finish(winner, info = {}) {
@@ -5793,13 +5931,16 @@ export class BattleScene {
       const [A, Bv] = this.armies;
       const out = {
         winner: draw ? -1 : winner, draw,
-        timeout: !!info.timeout, withdraw: !!info.withdraw, defeated: !!info.defeated, retreated: !!info.retreated, escaped: !!info.escaped,
+        timeout: !!info.timeout, held: !!info.held, withdraw: !!info.withdraw, defeated: !!info.defeated, retreated: !!info.retreated, escaped: !!info.escaped,
         // survivors are counted back up to campaign numbers; `troops` is the commander's own men, `corps` every army
         sides: this.armies.map((a) => {
           const left = (c) => this.menOf(c);
           return {
             troops: a.corps.filter((c) => c.own).reduce((n, c) => n + left(c), 0), hp: Math.max(0, Math.round(a.G.hp)), dead: a.G.dead, musou: Math.round(a.musou), kos: this.kos[a.side],
             corps: a.corps.map((c) => ({ key: c.key, type: c.type, gen: c.leader?.id || null, troops: left(c), start: c.real })),
+            // every man of the side, and (a team) each officer: who stood at the end, and with how much health
+            men: a.corps.reduce((n, c) => n + left(c), 0), lead: a.gen.id,
+            team: a.tag ? a.tag.map((t, i) => ({ id: t.gen.id, hp: Math.max(0, Math.round(i === a.tagIdx ? a.G.hp : t.hp)), maxhp: t.gs.maxhp, out: !!t.out || (i === a.tagIdx && a.G.dead) })) : null,
           };
         }),
       };
