@@ -560,3 +560,69 @@ html.keys .mh-ctl .ic[data-kc]::before { right: auto; left: 50%; top: auto; bott
 /* (Affairs carries its count of orders in the top right corner) */
 html.keys .mh-right .ic[data-kc]::before { right: auto; left: calc(-4px * var(--k)); }
 
+
+/* ---- Two lords 雙雄 (js/lords.js): two players on the campaign map, each a lord ---- */
+/* the way in, on the Versus screen */
+.vsu-end { justify-self: end; display: flex; align-items: center; gap: calc(10px * var(--k)); min-width: 0; }
+.vsu-end .btn .zh { margin-right: calc(6px * var(--k)); color: var(--gold2); }
+/* the setup: a lord each, and how long */
+.vlords .vsu-top h1 { letter-spacing: .2em; }
+.vlo-how { flex: none; margin: 0; text-align: center; font-size: calc(13px * var(--k)); line-height: 1.35; color: var(--paper); }
+/* (all eight lords at once, with nothing to scroll: four across, two down, as tall as the screen leaves) */
+.vlords .vsu-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); justify-items: center; align-items: center; overflow: hidden; }
+.vlo-card { width: auto; max-width: 100%; height: 100%; max-height: calc(178px * var(--k)); min-height: 0; }
+.vlo-card .seal { position: absolute; top: calc(4px * var(--k)); left: calc(4px * var(--k)); width: calc(24px * var(--k)); height: calc(24px * var(--k)); font-size: calc(16px * var(--k)); }
+.vlo-len { flex: none; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: calc(6px * var(--k)) calc(10px * var(--k)); }
+.vlo-len > b { font-family: var(--disp); font-size: calc(12px * var(--k)); letter-spacing: .14em; text-transform: uppercase; color: var(--gold2); }
+.vlo-len .seg button { min-height: calc(40px * var(--k)); white-space: nowrap; }
+.vlords .vsu-rnd:not(:disabled) { border-color: var(--gold2); color: var(--paper); }
+
+/* the map's HUD: End turn where the clock's buttons are while a lord plans; nothing of one lord's while the week runs */
+.mhud.lords.lplan .mh-ctl [data-s], .mhud.lords.lwait .mh-ctl [data-s] { display: none; }
+.mhud.lords:not(.lplan) .endturn { display: none; }
+.mhud.lords.lwait .mh-fac, .mhud.lords.lwait .mh-res, .mhud.lords.lwait .mh-right,
+.mhud.lords.lplay .mh-fac, .mhud.lords.lplay .mh-res, .mhud.lords.lplay .mh-right { visibility: hidden; pointer-events: none; }
+.mh-ctl .ic.endturn { border-radius: calc(23px * var(--k)); padding: 0 calc(14px * var(--k)) 0 calc(10px * var(--k)); gap: calc(6px * var(--k)); font-family: var(--disp); font-size: calc(13px * var(--k)); letter-spacing: .08em; white-space: nowrap; color: #fff5e1; background: var(--cinnabar); border-color: #e3bc79; }
+.mh-ctl .ic.endturn .zh { font-size: calc(20px * var(--k)); letter-spacing: 0; color: #fff; }
+.mh-obj.lords .t { display: flex; align-items: center; gap: calc(8px * var(--k)); }
+.mh-obj.lords .t u { text-decoration: none; color: var(--muted); }
+.mh-obj.lords .ls { display: inline-flex; align-items: center; gap: calc(5px * var(--k)); padding: calc(1px * var(--k)) calc(5px * var(--k)); border: 1px solid transparent; border-radius: 2px; }
+.mh-obj.lords .ls.on { border-color: var(--fc2); background: color-mix(in srgb, var(--fc) 38%, transparent); }
+.mh-obj.lords .ls i { font-style: normal; font-family: var(--disp); font-size: calc(12px * var(--k)); letter-spacing: .06em; color: var(--fc2); }
+.mh-obj.lords .ls .seal { width: calc(22px * var(--k)); height: calc(22px * var(--k)); font-size: calc(15px * var(--k)); margin: 0; }
+.mh-obj.lords .ls b { font-family: var(--disp); font-size: calc(18px * var(--k)); color: var(--paper); }
+
+/* the card that hands the device over, and opens a lord's council */
+.modal-wrap:has(.lcover) { background: rgba(3, 9, 15, .9); }
+.modal.lcover { width: min(620px * var(--k), 100%); padding: calc(16px * var(--k)); }
+.lc { display: grid; grid-template-columns: calc(132px * var(--k)) minmax(0, 1fr); gap: calc(14px * var(--k)); align-items: stretch; }
+.lc-por { min-height: calc(150px * var(--k)); background: center 12% / cover no-repeat; border-radius: 3px; border: 1px solid var(--fc2); box-shadow: 0 0 calc(18px * var(--k)) var(--fc); }
+.lc-txt { min-width: 0; display: flex; flex-direction: column; gap: calc(5px * var(--k)); }
+.lc-who { font-family: var(--disp); font-size: calc(14px * var(--k)); letter-spacing: .16em; text-transform: uppercase; color: var(--fc2); }
+.lc-txt h2 { margin: 0; }
+.lc-when { margin: 0; font-size: calc(13px * var(--k)); letter-spacing: .06em; color: var(--muted); }
+.lc-news { margin: 0; padding: 0 0 0 calc(16px * var(--k)); font-size: calc(13px * var(--k)); line-height: 1.35; color: var(--paper); }
+p.lc-news { padding: 0; }
+.lc-pass { margin: calc(2px * var(--k)) 0 0; font-size: calc(13px * var(--k)); line-height: 1.35; color: var(--muted); }
+.lc-pass b { color: var(--gold2); }
+.lc-txt .row { margin-top: auto; justify-content: flex-end; }
+.lc-txt .row .btn .zh { margin-right: calc(8px * var(--k)); }
+@media (max-width: 520px) {
+  .lc { grid-template-columns: 1fr; }
+  .lc-por { min-height: calc(120px * var(--k)); max-height: 28vh; }
+}
+@media (max-height: 460px) {
+  .lc { grid-template-columns: calc(104px * var(--k)) minmax(0, 1fr); gap: calc(10px * var(--k)); }
+  .lc-por { min-height: calc(110px * var(--k)); }
+  .lc-news { font-size: calc(12px * var(--k)); }
+}
+
+/* a lord's plan for a battle against the other lord */
+.modal.vs.lplan { border-color: var(--fc2); box-shadow: 0 0 calc(26px * var(--k)) var(--fc); }
+.lp-lead { margin-top: calc(6px * var(--k)); }
+.lp-lead > b { display: block; margin-bottom: calc(4px * var(--k)); font-family: var(--disp); font-size: calc(12px * var(--k)); letter-spacing: .14em; text-transform: uppercase; color: var(--gold2); }
+.lp-lead .pickgrid { max-height: calc(150px * var(--k)); overflow-y: auto; }
+
+/* the end of the game */
+.vsr.lend .vsr-side .tally::after { content: ' towns'; font-family: var(--ui); font-weight: 400; font-size: calc(12px * var(--k)); letter-spacing: .04em; color: var(--muted); }
+html.keys .mh-ctl .ic.endturn[data-kc]::before { left: 50%; }
