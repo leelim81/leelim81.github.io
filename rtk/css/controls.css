@@ -483,3 +483,80 @@ button.vsu-mem:active { transform: scale(.98); }
   .vsr .row { margin-top: calc(2px * var(--k)); }
 }
 
+
+/* ---- 4. second commander (js/coop.js): a friend's pad in a campaign battle ----
+   Five orders in a row under a caption, in jade. Sizes and places come from js/hudlayout.js (layoutBattleHUD), set inline. */
+.co-pad { position: absolute; z-index: 6; pointer-events: none; }
+.co-cap {
+  position: absolute; display: flex; align-items: center; gap: calc(6px * var(--k)); box-sizing: border-box; padding: 0 calc(7px * var(--k));
+  font-size: calc(12px * var(--k)); line-height: 1; white-space: nowrap; overflow: hidden; color: var(--paper);
+  border-radius: 3px; border: 1px solid color-mix(in srgb, var(--fc) 60%, #0000); background: linear-gradient(90deg, color-mix(in srgb, var(--fc) 50%, #06110ce6), #06110cd9);
+}
+.co-cap b { font-family: var(--title, serif); font-weight: 700; letter-spacing: .06em; color: var(--fc2); }
+.co-cap .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.co-cap .nm i { font-style: normal; font-size: calc(13px * var(--k)); margin-right: calc(4px * var(--k)); color: var(--fc2); }
+.co-cap .men { margin-left: auto; font-weight: 700; font-variant-numeric: tabular-nums; }
+.co-cap em { font-style: normal; font-weight: 700; color: #ff9a8a; }
+.co-cap em:empty { display: none; }
+.cord {
+  position: absolute; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(1px * var(--k)); padding: 0;
+  border-radius: 3px; border: 1px solid color-mix(in srgb, var(--fc) 60%, #d2b17a); border-bottom-width: calc(3px * var(--k));
+  background: linear-gradient(145deg, #12281ff7, #07140ef5); box-shadow: 0 calc(4px * var(--k)) calc(12px * var(--k)) rgba(0, 0, 0, .5);
+  color: var(--paper); font-family: inherit; cursor: pointer;
+  pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; transition: transform .08s, box-shadow .2s, filter .2s;
+}
+.cord .zh { font-family: var(--disp); font-size: calc(19px * var(--k)); line-height: 1; color: var(--fc2); }
+.cord .en { font-size: var(--en-co, calc(13px * var(--k))); font-weight: 600; line-height: 1.15; white-space: nowrap; color: var(--paper); }
+.cord em { position: absolute; top: calc(3px * var(--k)); right: calc(4px * var(--k)); font-style: normal; font-size: calc(11px * var(--k)); line-height: 1; }
+.cord.adv { border-color: rgba(140, 220, 100, .8); }
+.cord.adv em { color: #9fe07a; }
+.cord.dis em { color: #ff7a6a; }
+.cord.on {
+  background: var(--fc); background: linear-gradient(180deg, color-mix(in srgb, var(--fc) 88%, #fff), color-mix(in srgb, var(--fc) 62%, #000));
+  border-color: #ffdd99; box-shadow: inset 0 1px #ffe6a387, 0 0 calc(14px * var(--k)) color-mix(in srgb, var(--fc) 70%, transparent);
+}
+.cord.on .zh, .cord.on .en { color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+.cord.queued { border-style: dashed; border-color: var(--gold2); animation: vsQueued 1s ease-in-out infinite; }
+.co-pad.cool .cord:not(.on) { filter: grayscale(.6) brightness(.72); }
+.co-pad.cool .cord:not(.on)::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(4px * var(--k)); background: var(--gold2); transform-origin: left; transform: scaleX(var(--cd, 0)); }
+.cord.rcool { filter: grayscale(.7) brightness(.62); }
+.cord.rcool::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(4px * var(--k)); background: #9fb8ff; transform-origin: left; transform: scaleX(min(1, var(--rc, 0))); }
+.co-pad.rout .cord, .co-pad.out .cord { filter: grayscale(1) brightness(.5); }
+.co-pad.out .co-cap { filter: grayscale(.8) brightness(.7); }
+.cord.hit { animation: vsHit .2s ease-out; }
+.cord:disabled { cursor: default; }
+/* the narrowest screens: the characters alone */
+.co-pad.tight .cord .en { display: none; }
+/* Player 1 reads a plan with the clock stopped, a challenge waits for its answer, or a duel is on: the pad stands down */
+.bhud.planning .co-pad, .bhud.dueling .co-pad, .bhud.ended .co-pad { visibility: hidden; }
+.bhud.spectate .co-pad { display: none; }
+/* the second player's army among Player 1's badges: theirs to see, not to press */
+.cchip.p2 { border-color: #2f9d6c; background: linear-gradient(180deg, rgba(18, 60, 42, .95), rgba(8, 26, 18, .95)); cursor: default; }
+.cchip.p2 .zh { color: #c4f3dc; }
+.cchip.p2 u i { background: #5fd3a0; }
+.cchip.p2::before { content: 'P2'; position: absolute; right: 0; top: 0; padding: 0 calc(3px * var(--k)); font-size: calc(9px * var(--k)); font-weight: 700; line-height: 1.25; color: #06110c; background: #5fd3a0; border-radius: 0 0 0 calc(3px * var(--k)); }
+html.keys .cord kbd { left: 1px; top: 1px; min-width: calc(12px * var(--k)); padding: 0 calc(2px * var(--k)); font-size: calc(9px * var(--k)); line-height: 1.3; }
+@media (hover: hover) { .cord:not(:disabled):hover { filter: brightness(1.22); } }
+@media (prefers-reduced-motion: reduce) { .cord.queued, .cord.hit { animation: none; } }
+/* the pre-battle panel: the button that hands an army to a second player */
+.vs .obp { font: inherit; font-size: calc(12px * var(--k)); padding: calc(6px * var(--k)) calc(8px * var(--k)); border-radius: calc(4px * var(--k)); border: 1px dashed #5fd3a0; background: none; color: #c4f3dc; cursor: pointer; position: relative; }
+.vs .obp.on { border-style: solid; background: rgba(47, 157, 108, .28); color: #fff; }
+.vs .ob.p2 { border-color: #2f9d6c; box-shadow: inset calc(3px * var(--k)) 0 #2f9d6c; }
+.vs .ob .p2t { margin-left: calc(4px * var(--k)); padding: 0 calc(4px * var(--k)); font-size: calc(11px * var(--k)); font-weight: 700; color: #06110c; background: #5fd3a0; border-radius: calc(2px * var(--k)); }
+
+/* ---- 5. keys outside the battle (js/appkeys.js): the map, the story, and the panels ----
+   A button a key presses carries data-kc, and where keys are in play the key is printed on it. */
+html.keys .mhud .ic[data-kc] { position: relative; }
+html.keys [data-kc]::before {
+  content: attr(data-kc); position: absolute; right: calc(-4px * var(--k)); top: calc(-7px * var(--k)); z-index: 3;
+  min-width: calc(15px * var(--k)); padding: 0 calc(3px * var(--k)); box-sizing: border-box;
+  font-family: var(--ui); font-size: calc(10px * var(--k)); font-weight: 700; font-style: normal; line-height: 1.5; letter-spacing: 0; text-transform: none; text-align: center; white-space: nowrap;
+  color: #1a1410; background: rgba(238, 220, 176, .94); border-radius: calc(3px * var(--k)); box-shadow: 0 1px 0 rgba(0, 0, 0, .55);
+  pointer-events: none;
+}
+/* (an answer clips what spills: its number sits inside the corner) */
+html.keys .ch-opt[data-kc]::before { right: calc(4px * var(--k)); top: calc(4px * var(--k)); }
+html.keys .mh-ctl .ic[data-kc]::before { right: auto; left: 50%; top: auto; bottom: calc(-8px * var(--k)); transform: translateX(-50%); }
+/* (Affairs carries its count of orders in the top right corner) */
+html.keys .mh-right .ic[data-kc]::before { right: auto; left: calc(-4px * var(--k)); }
+

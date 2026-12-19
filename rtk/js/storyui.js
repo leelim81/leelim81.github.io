@@ -82,7 +82,7 @@ export function choiceCard(app, a) {
       const [cid, line] = o.counsel || [];
       const cg = cid && speakerOf(cid);
       const por = cg ? `<span class="ch-por" style="background-image:url(${portrait(cg, facOfSpeaker(cg))})"></span>` : '';
-      return `<button class="ch-opt" data-i="${i}">
+      return `<button class="ch-opt" data-i="${i}" data-kc="${i + 1}">
         ${cleared && o.history ? '<span class="ch-hist zh" title="What history chose">史</span>' : ''}
         <span class="ch-zh zh">${esc(o.zh || '')}</span>
         <b class="ch-label">${esc(o.label)}</b>
