@@ -57,6 +57,8 @@ button { font-variant-numeric:tabular-nums }
 @media(max-height:520px) and (orientation:landscape){
  .front-menu{ margin-top:3.5vh; width:90% } .strap {letter-spacing:.14em}
  .front-menu button{ min-height:clamp(36px,11vh,48px) } .front-copy{width:min(43vw,88vh)}
+ /* six rows (a save adds Continue): a little less of each, so the last one stays on a phone's screen */
+ .front-menu.six{ margin-top:1.5vh; gap:clamp(2px,.8vh,8px) } .front-menu.six button{ min-height:clamp(32px,9.6vh,44px) }
 }
 @media(max-aspect-ratio:1/1){
  .boot,.title.front{align-items:center;justify-content:flex-end;padding:0 0 calc(6vh + var(--sab))}

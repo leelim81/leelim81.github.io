@@ -12,6 +12,7 @@ import { deedsOf } from './profile.js';
 import { conversation, warmDialogue } from './dialogue.js';
 import { chapterCard, choiceCard, teaserCard, pathEnding, showLantern, nightInvitation, visitLantern, annalsScreen } from './storyui.js';
 import { hallScreen, meetCast, noteAwake } from './hall.js';
+import { versusScreen } from './versusmode.js';
 const HULAO = REG.wei_01_hulao;
 const PUYANG = REG.wei_02_puyang;
 const WANCHENG = REG.wei_03_wancheng;
@@ -142,7 +143,7 @@ export class App {
     // the engine stepped the graphics down because the card was failing (js/engine.js stepDown)
     window.addEventListener('rtk:quality', (e) => this.toast(`Graphics set to <b>${e.detail.name}</b>: ${e.detail.why} at the higher setting. Settings can change it.`));
     map.onPick = (o) => this.onPick(o);
-    battle.signal = (name) => this.tutorial.signal(name);
+    battle.signal = (name) => { if (!battle.versus) this.tutorial.signal(name); }; // (a Versus match is nobody's lesson)
     // 行軍 Manual is handed over at the first battle of chapter 2, with a lesson that plays once (js/battle.js teachManual)
     battle.guide = (steps, done) => this.tutorial.guide(steps, done);
     battle.onManualTaught = () => { try { localStorage.setItem('rtk.manualTaught', '1'); } catch (e) { /* private mode */ } if (game.s) game.s.flags.manual_taught = true; };
@@ -377,9 +378,10 @@ export class App {
       <div class="front-art"></div><div class="glints" aria-hidden="true">${Array.from({length: 22}, (_,i) => `<i style="--x:${(43 + i * 23 % 57)}%;--t:${6 + i%5}s;--d:-${(i*1.71)%9}s"></i>`).join('')}</div>
       <div class="front-copy">
         <div class="wordmark"><div class="zh">三國天下</div><h1>RTK Force</h1><div class="strap">Chronicle of the Three Kingdoms</div></div>
-        <nav aria-label="Main menu" class="front-menu">
+        <nav aria-label="Main menu" class="front-menu${has ? ' six' : ''}">
           ${has ? '<button class="start" data-a="cont"><span class="zh">續</span>Continue</button>' : ''}
           <button class="${has ? '' : 'start'}" data-a="new"><span class="zh">戰</span>Chronicle</button>
+          <button data-a="versus"><span class="zh">對</span>Versus</button>
           <button data-a="hall"><span class="zh">將</span>Heroes</button>
           <button data-a="set"><span class="zh">設</span>Settings</button>
           <button data-a="credits"><span class="zh">謝</span>Credits</button>
@@ -390,6 +392,7 @@ export class App {
       const a = b.dataset.a;
       if (a === 'new') this.chapterSelect();
       if (a === 'cont') this.loadMenu();
+      if (a === 'versus') versusScreen(this, () => this.title());
       if (a === 'hall') hallScreen(this, () => this.title());
       if (a === 'set') this.settings();
       if (a === 'credits') this.credits();
