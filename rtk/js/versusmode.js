@@ -1,11 +1,19 @@
 // Versus 對戰: two players on one device, outside the campaign.
 //
-// The setup screen seats the players as the battle does: Player 1 on the left in azure, Player 2 on the right in
-// crimson. Each picks one officer (not the same one); both fight at the same level with the same number of men
-// (js/versus.js: VS_RULES, versusConfig). After the battle a result card keeps the score and offers a rematch.
+// A match runs through these screens, each seating the players as the battle does (Player 1 on the left in azure,
+// Player 2 on the right in crimson):
+//   rules   one officer each or teams of three, the level, the first field, the length of the series, secret plans
+//           or none, and a handicap;
+//   draft   the players pick in turn from the whole roster. Every officer has a cost (js/versus.js: officerCost)
+//           and a team of three has VS_RULES.cap points to spend, so nobody fields three of the greatest;
+//   plans   before each round each player in turn, the other looking away, picks who rides out first, a
+//           formation, and an opening order. Their scouts recall the rival's earlier formations in this match,
+//           more of them the cleverer the team's best mind;
+//   battle  js/battle.js, with cfg.versus;
+//   result  who took the round and how, the series so far, and (the loser's right) the next field.
 //
-// Nothing here reads or writes a campaign: no save, no profile, no Hall of Heroes. The last picks and the level are
-// remembered on this device as a convenience, and the score lasts until the page is closed.
+// Nothing here reads or writes a campaign: no save, no profile, no Hall of Heroes. The rules and the last picks
+// are remembered on this device as a convenience; the score lasts until the page is closed.
 import { Engine } from './engine.js';
 import { Audio } from './audio.js';
 import { el, esc, pick } from './util.js';
@@ -14,78 +22,239 @@ import { artName } from './arts.js';
 import { classBadge, classInfo } from './classes.js';
 import { TROOPS } from './troops.js';
 import { allOfficers } from './hall.js';
-import { VS_SIDES, VS_RULES, versusConfig } from './versus.js';
-import { keysOn, keyName } from './keys.js';
+import { FORMATIONS, FORM_IDS, FORM_FX, defaultForm, historyDepth } from './formations.js';
+import { ORDERS } from './battle.js';
+import { VS_SIDES, VS_RULES, VS_FIELDS, VS_FIELD_IDS, versusMatch, officerCost, evenMen } from './versus.js';
+import { keysOn, keyName, screenKeys } from './keys.js';
 
 const KINGDOMS = [['all', '', 'All'], ['wei', '魏', 'Wei'], ['shu', '蜀', 'Shu'], ['wu', '吳', 'Wu'], ['other', '群', 'Others']];
 const kingdomOf = (g) => (g.faction === 'wei' || g.faction === 'shu' || g.faction === 'wu' ? g.faction : 'other');
 const STORE = 'rtk.versus';
+/** The order of a draft of three: the first pick, then two each, and the last (a "snake"). */
+export const DRAFT_SEQ = [0, 1, 1, 0, 0, 1];
+const OPENERS = ORDERS.filter((o) => o.id !== 'retreat'); // nobody opens a round by falling back
 
-// what the session remembers: the picks, the level, and the score since the page opened
-const VS = { picks: [null, null], lv: VS_RULES.levels[0], score: [0, 0], loaded: false };
+// what the session remembers: the rules, the picks, the matches won since the page opened, and the series on now
+const VS = {
+  rules: { team: VS_RULES.team, lv: VS_RULES.levels[0], field: 'open', holder: 1, bestOf: 3, extra: -1, plans: true },
+  picks: [[], []],
+  score: [0, 0],
+  series: null,
+  home: null,
+  loaded: false,
+};
+const gen = (id) => allOfficers().byId.get(id) || null;
+const facOf = (g) => allOfficers().facs[g.faction] || NEUTRAL;
+const awake = () => VS.rules.lv >= 20;
+const sideStyle = (s) => `--fc:${VS_SIDES[s].color};--fc2:${VS_SIDES[s].color2}`;
+const kbd = (code) => (keysOn() ? ` <kbd>${keyName(code)}</kbd>` : '');
+const fieldName = (id) => `<span class="zh">${VS_FIELDS[id].zh}</span> ${VS_FIELDS[id].name}`;
+
+// ---- the draft's sums ----
+const spent = (s) => VS.picks[s].reduce((n, id) => n + officerCost(gen(id)), 0);
+/** The most Player s+1 can pay for their next officer and still fill the team (each of the rest costs 1 at least). */
+const room = (s) => VS_RULES.cap - spent(s) - (VS.rules.team - VS.picks[s].length - 1);
+/** Whose pick it is (0 or 1), or -1 once both teams are full. */
+function turn() {
+  const N = VS.rules.team, a = VS.picks[0].length, b = VS.picks[1].length;
+  if (a >= N && b >= N) return -1;
+  if (a === b) return N > 1 ? DRAFT_SEQ[a + b] : 0;
+  return a < b ? 0 : 1;
+}
+// what was stored, or was picked under other rules, cut to what these rules allow
+function trim() {
+  const N = VS.rules.team, seen = new Set();
+  VS.picks = [0, 1].map((s) => {
+    const out = [];
+    for (const id of VS.picks[s] || []) if (out.length < N && !seen.has(id) && gen(id)) { seen.add(id); out.push(id); }
+    return out;
+  });
+  if (N > 1) for (const s of [0, 1]) while (VS.picks[s].length && room(s) < 1) VS.picks[s].pop();
+}
 function load() {
   if (VS.loaded) return;
   VS.loaded = true;
   try {
     const s = JSON.parse(localStorage.getItem(STORE) || 'null');
-    const { byId } = allOfficers();
-    if (s && Array.isArray(s.picks)) VS.picks = s.picks.slice(0, 2).map((id) => (byId.has(id) ? id : null));
-    if (VS.picks[0] && VS.picks[0] === VS.picks[1]) VS.picks[1] = null;
-    if (s && VS_RULES.levels.includes(s.lv)) VS.lv = s.lv;
+    if (!s) return;
+    const R = s.rules || {}, r = VS.rules;
+    if (R.team === 1 || R.team === VS_RULES.team) r.team = R.team;
+    const lv = R.lv ?? s.lv; // (the first version kept the level beside the picks)
+    if (VS_RULES.levels.includes(lv)) r.lv = lv;
+    if (VS_FIELDS[R.field]) r.field = R.field;
+    if (R.holder === 0 || R.holder === 1) r.holder = R.holder;
+    if (VS_RULES.bestOf.includes(R.bestOf)) r.bestOf = R.bestOf;
+    if (R.extra === 0 || R.extra === 1) r.extra = R.extra;
+    if (typeof R.plans === 'boolean') r.plans = R.plans;
+    if (Array.isArray(s.picks) && s.picks.length === 2 && s.picks.every(Array.isArray)) VS.picks = s.picks.map((t) => t.filter((id) => typeof id === 'string'));
+    trim();
   } catch (e) { /* private mode, or nothing saved */ }
 }
 function save() {
-  try { localStorage.setItem(STORE, JSON.stringify({ picks: VS.picks, lv: VS.lv })); } catch (e) { /* private mode */ }
+  try { localStorage.setItem(STORE, JSON.stringify({ rules: VS.rules, picks: VS.picks })); } catch (e) { /* private mode */ }
 }
-const gen = (id) => allOfficers().byId.get(id) || null;
-const facOf = (g) => allOfficers().facs[g.faction] || NEUTRAL;
-const awake = () => VS.lv >= 20;
 
-/** For tests: what the mode holds. */
+/** For tests: what the mode holds, whose pick it is, what they can pay, and a series begun without its screens. */
 export const versusSession = VS;
+export const draftTurn = () => turn();
+export const draftRoom = (s) => room(s);
+export function beginSeries() {
+  const r = VS.rules;
+  VS.series = { wins: [0, 0], round: 1, field: r.field, holder: r.holder, forms: [[], []], order: VS.picks.map((t) => [...t]), plans: [null, null] };
+  VS.series.plans = [defaultPlan(0), defaultPlan(1)];
+  return VS.series;
+}
 
-/** The setup screen. `back` returns to the title. */
+// one screen at a time on the app's layer
+function show(app, node, keys) {
+  app.clearLayer();
+  app.mode = 'versus';
+  app.layer.appendChild(node);
+  screenKeys(node, keys || {});
+  return node;
+}
+function leave() {
+  VS.series = null;
+  Audio.sfx('cancel');
+  VS.home?.();
+}
+const scoreHTML = () => (VS.score[0] + VS.score[1] ? `<b style="color:${VS_SIDES[0].color2}">${VS.score[0]}</b> : <b style="color:${VS_SIDES[1].color2}">${VS.score[1]}</b>` : '');
+
+// ---- 1. the rules ----
+const RULE_NOTES = {
+  team: (r) => (r.team === 1
+    ? `One officer and ${VS_RULES.troops} men each. If one officer costs less, that side is given more men: about ${VS_RULES.even} for each point between the two.`
+    : `Three officers each, with ${VS_RULES.cap} points to spend. Each brings ${VS_RULES.teamTroops} men of his own. One officer is on the field at a time; the next rides in when he falls, or when you call.`),
+  lv: (r) => (r.lv >= 20 ? 'Level 20: every officer is awakened 覺醒, with a new look and a stronger art.' : 'Level 10: officers in their prime.'),
+  field: (r) => VS_FIELDS[r.field].note,
+  bestOf: (r) => (r.bestOf === 1 ? 'One round decides the match.' : `First to ${Math.ceil(r.bestOf / 2)} rounds. The loser of a round picks the next field.`),
+  plans: (r) => (r.plans ? 'Before each round each player in turn, the other looking away, picks a formation and an opening order.' : 'Straight to the fight: each army forms up as its troops prefer and advances.'),
+  extra: (r) => (r.extra < 0 ? 'Even numbers.' : `Player ${r.extra + 1}'s armies start with a quarter more men. For a new player against an old hand.`),
+};
+const RULE_VAL = { team: Number, lv: Number, field: String, holder: Number, bestOf: Number, plans: (v) => v === '1', extra: Number };
+
+/** The first screen: the rules of the match. `back` returns to the title. */
 export function versusScreen(app, back) {
   load();
-  const { list } = allOfficers();
-  let filter = 'all';
-  let turn = VS.picks[0] ? (VS.picks[1] ? 0 : 1) : 0; // whose pick the next tap on an officer is
-  const m = el('div', 'vsetup', `
+  VS.home = back;
+  VS.series = null;
+  const r = VS.rules;
+  const seg = (key, opts, label) => `<div class="seg" role="group" aria-label="${label}">${opts.map(([v, text]) => `<button data-r="${key}" data-v="${v}">${text}</button>`).join('')}</div>`;
+  const m = el('div', 'vsetup vrules', `
     <div class="vsu-top">
-      <button class="btn ghost back">Back</button>
+      <button class="btn ghost back">Back${kbd('Escape')}</button>
       <h1><span class="zh">對戰</span>Versus</h1>
-      <div class="seg vsu-lv" role="group" aria-label="Level">${VS_RULES.levels.map((lv) => `<button data-lv="${lv}">Lv ${lv}${lv >= 20 ? ' <span class="zh">覺</span>' : ''}</button>`).join('')}</div>
+      <span class="vsu-score"></span>
+    </div>
+    <div class="vru-grid scroll">
+      <section><h2>Match</h2>${seg('team', [[1, 'One officer each'], [VS_RULES.team, 'Teams of three']], 'Match')}<p data-n="team"></p></section>
+      <section><h2>Series</h2>${seg('bestOf', VS_RULES.bestOf.map((n) => [n, n === 1 ? 'One round' : `Best of ${n}`]), 'Series')}<p data-n="bestOf"></p></section>
+      <section class="wide"><h2>First field</h2>${seg('field', VS_FIELD_IDS.map((id) => [id, fieldName(id)]), 'Field')}<p data-n="field"></p>
+        <div class="vru-holder">${seg('holder', [[0, 'Player 1 holds the gate'], [1, 'Player 2 holds the gate']], 'Who holds the gate')}</div></section>
+      <section><h2>Level</h2>${seg('lv', VS_RULES.levels.map((lv) => [lv, `Lv ${lv}${lv >= 20 ? ' <span class="zh">覺</span>' : ''}`]), 'Level')}<p data-n="lv"></p></section>
+      <section><h2>Plans</h2>${seg('plans', [[1, 'Secret plans'], [0, 'No plans']], 'Plans')}<p data-n="plans"></p></section>
+      <section class="wide"><h2>Handicap</h2>${seg('extra', [[-1, 'None'], [0, 'Player 1: more men'], [1, 'Player 2: more men']], 'Handicap')}<p data-n="extra"></p></section>
+    </div>
+    <div class="vsu-foot"><span class="vsu-rules">Two players, one device. Player 1 sits on the left, Player 2 on the right.</span><button class="btn primary vsu-go"><span class="zh">將</span> Choose officers${kbd('Enter')}</button></div>`);
+  const refresh = () => {
+    const cur = (k) => (typeof r[k] === 'boolean' ? (r[k] ? '1' : '0') : String(r[k]));
+    m.querySelectorAll('[data-r]').forEach((b) => b.classList.toggle('on', cur(b.dataset.r) === b.dataset.v));
+    m.querySelectorAll('[data-n]').forEach((p) => { p.textContent = RULE_NOTES[p.dataset.n](r); });
+    m.querySelector('.vru-holder').classList.toggle('hidden', r.field !== 'gate');
+    m.querySelector('.vsu-score').innerHTML = scoreHTML();
+  };
+  m.querySelectorAll('[data-r]').forEach((b) => b.addEventListener('click', () => {
+    const k = b.dataset.r;
+    r[k] = RULE_VAL[k](b.dataset.v);
+    if (k === 'team') trim();
+    save();
+    Audio.sfx(k === 'lv' && r.lv >= 20 ? 'levelUp' : 'click');
+    refresh();
+  }));
+  const next = () => { Audio.sfx('confirm'); draftScreen(app); };
+  m.querySelector('.back').addEventListener('click', () => leave());
+  m.querySelector('.vsu-go').addEventListener('click', next);
+  show(app, m, { Enter: next, NumpadEnter: next, Escape: () => leave() });
+  refresh();
+}
+
+// ---- 2. the draft ----
+function randomTeams() {
+  const { list } = allOfficers(), N = VS.rules.team;
+  let best = null;
+  // (a few tries, keeping the one that spends most of both purses: random teams should be a fair fight)
+  for (let t = 0; t < (N > 1 ? 24 : 1); t++) {
+    VS.picks = [[], []];
+    const used = new Set();
+    for (let i = 0; i < N; i++) for (const s of [0, 1]) {
+      const max = N > 1 ? room(s) : 9;
+      const g = pick(list.filter((x) => !used.has(x.id) && officerCost(x) <= max));
+      used.add(g.id);
+      VS.picks[s].push(g.id);
+    }
+    const low = Math.min(spent(0), spent(1)), gap = Math.abs(spent(0) - spent(1));
+    if (!best || low - gap > best.v) best = { v: low - gap, picks: VS.picks };
+  }
+  VS.picks = best.picks;
+}
+
+function draftScreen(app) {
+  const { list } = allOfficers(), r = VS.rules, N = r.team;
+  trim();
+  let filter = 'all';
+  const m = el('div', `vsetup vdraft${N > 1 ? ' teams' : ''}`, `
+    <div class="vsu-top">
+      <button class="btn ghost back">Rules${kbd('Escape')}</button>
+      <h1><span class="zh">選將</span>${N > 1 ? 'Draft' : 'Officers'}</h1>
+      <button class="btn ghost vsu-rnd">${N > 1 ? 'Random teams' : 'Random'}</button>
     </div>
     <div class="vsu-body">
-      <div class="vsu-slot p1" data-s="0" style="--fc:${VS_SIDES[0].color};--fc2:${VS_SIDES[0].color2}"></div>
+      <div class="vsu-slot p1" data-s="0" style="${sideStyle(0)}"></div>
       <div class="vsu-mid">
         <div class="seg vsu-filter">${KINGDOMS.map(([k, zh, name]) => `<button data-k="${k}">${zh ? `<span class="zh">${zh}</span> ` : ''}${name}</button>`).join('')}</div>
         <div class="vsu-grid scroll"></div>
-        <div class="vsu-foot"><span class="vsu-rules">One officer each · ${VS_RULES.troops} men a side · 3 minutes</span><span class="vsu-score"></span><button class="btn primary vsu-go" disabled><span class="zh">戰</span> Fight</button></div>
+        <div class="vsu-foot"><span class="vsu-rules"></span><span class="vsu-score"></span><button class="btn primary vsu-go" disabled><span class="zh">戰</span> ${r.plans ? 'To the plans' : 'Fight'}${kbd('Enter')}</button></div>
       </div>
-      <div class="vsu-slot p2" data-s="1" style="--fc:${VS_SIDES[1].color};--fc2:${VS_SIDES[1].color2}"></div>
+      <div class="vsu-slot p2" data-s="1" style="${sideStyle(1)}"></div>
     </div>`);
   const grid = m.querySelector('.vsu-grid'), go = m.querySelector('.vsu-go');
 
+  const drop = (s, i) => { VS.picks[s].splice(i, 1); save(); Audio.sfx('select'); refresh(); };
   const slot = (s) => {
-    const box = m.querySelector(`.vsu-slot[data-s="${s}"]`), g = gen(VS.picks[s]);
-    box.classList.toggle('turn', turn === s);
-    box.classList.toggle('empty', !g);
-    if (!g) {
-      box.innerHTML = `<button class="vsu-pick"><b>Player ${s + 1}</b><span class="q zh">？</span><em>${turn === s ? 'Choose an officer' : 'Waiting'}</em></button>`;
-    } else {
-      const C = classInfo(g), T = TROOPS[g.troops?.[0]] || TROOPS.infantry, art = artName(g, awake());
-      box.innerHTML = `<button class="vsu-pick" aria-label="Player ${s + 1}: ${esc(g.name)}. Press to choose again.">
-          <b>Player ${s + 1}</b>
+    const box = m.querySelector(`.vsu-slot[data-s="${s}"]`), ids = VS.picks[s], t = turn();
+    box.classList.toggle('turn', t === s);
+    box.classList.toggle('empty', !ids.length);
+    const who = `<b>Player ${s + 1}${N > 1 ? ` <i class="pts">${spent(s)} / ${VS_RULES.cap}</i>` : ''}</b>`;
+    if (N === 1) {
+      const g = gen(ids[0]);
+      if (!g) box.innerHTML = `<div class="vsu-pick">${who}<span class="q zh">？</span><em>${t === s ? 'Choose an officer' : 'Waiting'}</em></div>`;
+      else {
+        const C = classInfo(g), T = TROOPS[g.troops?.[0]] || TROOPS.infantry, art = artName(g, awake());
+        box.innerHTML = `<button class="vsu-pick" data-i="0" aria-label="Player ${s + 1}: ${esc(g.name)}. Press to choose again.">
+          ${who}
           <span class="por${awake() ? ' awake' : ''}" style="background-image:url(${portrait(g, VS_SIDES[s], awake())})"></span>
           <span class="nm"><i class="zh">${esc(g.zh || '')}</i>${esc(g.name)}</span>
           <span class="ln">${classBadge(g)} ${esc(C.name)} · <span class="zh">${T.zh}</span> ${T.name}</span>
           <span class="ln art"><span class="zh">${esc(art.zh || '無雙')}</span> ${esc(art.name)}</span>
-          <span class="ln st">WAR ${Math.round(g.war)} · LEAD ${Math.round(g.lead)} · INT ${Math.round(g.int)}</span>
-          <em>${turn === s ? 'Choosing' : 'Press to change'}</em>
+          <span class="ln st">WAR ${Math.round(g.war)} · LEAD ${Math.round(g.lead)} · INT ${Math.round(g.int)} · Cost ${officerCost(g)}</span>
+          <em>Press to change</em>
         </button>`;
+      }
+    } else {
+      const row = (i) => {
+        const g = gen(ids[i]);
+        if (!g) return `<div class="vsu-mem none"><span class="q zh">？</span><span class="ln">${i === ids.length && t === s ? 'Choose an officer' : ''}</span></div>`;
+        const T = TROOPS[g.troops?.[0]] || TROOPS.infantry;
+        return `<button class="vsu-mem" data-i="${i}" aria-label="Player ${s + 1}: ${esc(g.name)}, cost ${officerCost(g)}. Press to take him out of the team.">
+          <span class="por${awake() ? ' awake' : ''}" style="background-image:url(${portrait(g, VS_SIDES[s], awake())})"></span>
+          <span class="nm"><i class="zh">${esc(g.zh || '')}</i>${esc(g.name)}</span>
+          <span class="ln">${classBadge(g)} <span class="zh">${T.zh}</span> ${T.name}</span>
+          <span class="cost">${officerCost(g)}</span>
+        </button>`;
+      };
+      box.innerHTML = `<div class="vsu-pick team">${who}${[0, 1, 2].map(row).join('')}<em>${t === s ? `Choosing: up to ${room(s)} points` : ids.length ? 'Press an officer to change' : 'Waiting'}</em></div>`;
     }
-    box.querySelector('.vsu-pick').addEventListener('click', () => { Audio.sfx('select'); turn = s; refresh(); });
+    box.querySelectorAll('button[data-i]').forEach((b) => b.addEventListener('click', () => drop(s, +b.dataset.i)));
   };
   const paint = (c) => {
     if (c.dataset.done) return;
@@ -96,37 +265,42 @@ export function versusScreen(app, back) {
   const io = typeof IntersectionObserver === 'function'
     ? new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { paint(e.target); io.unobserve(e.target); } }, { root: grid, rootMargin: '200px' })
     : null;
+  // can the player whose turn it is take this officer?
+  const open = (g) => { const t = turn(); return t >= 0 && !VS.picks[0].includes(g.id) && !VS.picks[1].includes(g.id) && (N === 1 || officerCost(g) <= room(t)); };
   const marks = () => {
+    const t = turn();
     grid.querySelectorAll('.vsu-card[data-id]').forEach((c) => {
-      const s = VS.picks.indexOf(c.dataset.id);
+      const id = c.dataset.id, s = VS.picks[0].includes(id) ? 0 : VS.picks[1].includes(id) ? 1 : -1;
       c.classList.toggle('p1', s === 0);
       c.classList.toggle('p2', s === 1);
-      // the other player's officer cannot be taken; one's own is already chosen
-      c.disabled = s >= 0 && s !== turn;
+      // taken, or more than the player whose turn it is can pay
+      c.classList.toggle('dear', s < 0 && t >= 0 && N > 1 && +c.dataset.c > room(t));
+      c.disabled = s >= 0 || t < 0 || c.classList.contains('dear');
       c.querySelector('.tag').textContent = s >= 0 ? `P${s + 1}` : '';
     });
+    const rnd = grid.querySelector('[data-rnd]');
+    if (rnd) rnd.disabled = t < 0;
   };
   const choose = (id) => {
-    if (VS.picks[1 - turn] === id) return;
-    VS.picks[turn] = id;
+    const g = gen(id);
+    if (!g || !open(g)) return;
+    VS.picks[turn()].push(id);
     save();
     Audio.sfx('confirm');
-    // the other player next, if they have nobody yet
-    if (!VS.picks[1 - turn]) turn = 1 - turn;
     refresh();
   };
   const fill = () => {
     io?.disconnect();
-    const show = list.filter((g) => filter === 'all' || kingdomOf(g) === filter);
+    const showing = list.filter((g) => filter === 'all' || kingdomOf(g) === filter);
     grid.innerHTML = `<button class="ocard vsu-card rnd" data-rnd="1"><span class="q zh">？</span><span class="nm">Random</span></button>`
-      + show.map((g) => `<button class="ocard vsu-card" data-id="${esc(g.id)}">${classBadge(g, 'hall-cls')}<span class="tag"></span><span class="nm"><i class="zh">${esc(g.zh || '')}</i>${esc(g.name)}</span></button>`).join('');
+      + showing.map((g) => `<button class="ocard vsu-card" data-id="${esc(g.id)}" data-c="${officerCost(g)}" aria-label="${esc(g.name)}, cost ${officerCost(g)}">${classBadge(g, 'hall-cls')}<span class="cost">${officerCost(g)}</span><span class="tag"></span><span class="nm"><i class="zh">${esc(g.zh || '')}</i>${esc(g.name)}</span></button>`).join('');
     grid.scrollTop = 0;
     grid.querySelectorAll('.vsu-card[data-id]').forEach((c) => {
       if (io) io.observe(c); else paint(c);
       c.addEventListener('click', () => choose(c.dataset.id));
     });
     grid.querySelector('[data-rnd]').addEventListener('click', () => {
-      const free = show.filter((g) => !VS.picks.includes(g.id));
+      const free = showing.filter(open);
       if (free.length) choose(pick(free).id);
     });
     marks();
@@ -134,32 +308,144 @@ export function versusScreen(app, back) {
   function refresh() {
     slot(0); slot(1);
     marks();
-    m.querySelectorAll('[data-lv]').forEach((b) => b.classList.toggle('on', +b.dataset.lv === VS.lv));
     m.querySelectorAll('[data-k]').forEach((b) => b.classList.toggle('on', b.dataset.k === filter));
-    const ready = !!(VS.picks[0] && VS.picks[1]);
+    const ready = turn() < 0;
     go.disabled = !ready;
-    m.querySelector('.vsu-score').innerHTML = VS.score[0] + VS.score[1] ? `<b style="color:${VS_SIDES[0].color2}">${VS.score[0]}</b> : <b style="color:${VS_SIDES[1].color2}">${VS.score[1]}</b>` : '';
+    let note = N > 1 ? `Teams of three · ${VS_RULES.cap} points each · ${VS_RULES.teamTroops} men an officer` : `One officer each · ${VS_RULES.troops} men a side`;
+    if (N === 1 && ready) {
+      const [a, b] = [gen(VS.picks[0][0]), gen(VS.picks[1][0])], ev = evenMen(a, b);
+      if (ev[0] || ev[1]) note = `${esc((ev[0] ? a : b).name)} costs less and is given ${ev[0] || ev[1]} more men.`;
+    }
+    m.querySelector('.vsu-rules').innerHTML = `${note} · Lv ${r.lv} · ${r.bestOf === 1 ? 'one round' : `best of ${r.bestOf}`}`;
+    m.querySelector('.vsu-score').innerHTML = scoreHTML();
   }
-  m.querySelectorAll('[data-lv]').forEach((b) => b.addEventListener('click', () => { VS.lv = +b.dataset.lv; save(); Audio.sfx(VS.lv >= 20 ? 'levelUp' : 'click'); refresh(); }));
-  m.querySelectorAll('[data-k]').forEach((b) => b.addEventListener('click', () => { filter = b.dataset.k; Audio.sfx('click'); fill(); refresh(); }));
-  m.querySelector('.back').addEventListener('click', () => { io?.disconnect(); Audio.sfx('cancel'); back(); });
-  go.addEventListener('click', () => {
-    if (!(VS.picks[0] && VS.picks[1])) return;
+  const back = () => { io?.disconnect(); Audio.sfx('cancel'); versusScreen(app, VS.home); };
+  const start = () => {
+    if (turn() >= 0) return;
     io?.disconnect();
     Audio.sfx('confirm');
-    playVersus(app, back);
-  });
-  app.clearLayer();
-  app.mode = 'versus';
-  app.layer.appendChild(m);
+    startSeries(app);
+  };
+  m.querySelectorAll('[data-k]').forEach((b) => b.addEventListener('click', () => { filter = b.dataset.k; Audio.sfx('click'); fill(); refresh(); }));
+  m.querySelector('.back').addEventListener('click', back);
+  m.querySelector('.vsu-rnd').addEventListener('click', () => { randomTeams(); save(); Audio.sfx('confirm'); refresh(); });
+  go.addEventListener('click', start);
+  show(app, m, { Enter: start, NumpadEnter: start, Escape: back });
   fill();
   refresh();
 }
 
-/** One match with the officers picked, then its result card. */
-export async function playVersus(app, back) {
-  const [g1, g2] = VS.picks.map(gen);
-  if (!g1 || !g2) { versusScreen(app, back); return; }
+// ---- 3. a series, and the plans before each round ----
+const need = () => Math.ceil(VS.rules.bestOf / 2);
+function startSeries(app) {
+  const r = VS.rules;
+  // forms: the formations each side has used in this series, oldest first (what the other's scouts may recall)
+  VS.series = { wins: [0, 0], round: 0, field: r.field, holder: r.holder, forms: [[], []], order: VS.picks.map((t) => [...t]), plans: [null, null] };
+  nextRound(app);
+}
+const team = (s) => VS.series.order[s].map(gen);
+const defaultPlan = (s) => ({ form: defaultForm(team(s)[0].troops?.[0]), order: 'advance' });
+function nextRound(app) {
+  const S = VS.series;
+  S.round++;
+  // (a player's last plan is where their next one starts; the first starts from what the lead's troops prefer)
+  S.plans = [0, 1].map((s) => (S.round > 1 && S.plans[s] ? { ...S.plans[s] } : defaultPlan(s)));
+  if (!VS.rules.plans) { fight(app); return; }
+  const step = (s) => cover(app, s, () => planScreen(app, s, () => { if (s === 0) step(1); else fight(app); }));
+  step(0);
+}
+const roundLine = () => { const S = VS.series; return `${VS.rules.bestOf > 1 ? `Round ${S.round} · ` : ''}${fieldName(S.field)}`; };
+
+// The device changes hands: nothing of either plan is on the screen until the player it is for says so.
+function cover(app, s, go) {
+  const m = el('div', `vsr vcover p${s + 1}`, `
+    <div class="vsr-in">
+      <h1 style="color:${VS_SIDES[s].color2}"><span class="zh">密</span>Player ${s + 1}: your plan</h1>
+      <p class="vsr-how">${roundLine()}</p>
+      <p class="vsr-how"><b>Player ${2 - s}, look away.</b> ${s === 0 ? 'Player 1 plans first.' : 'Pass the device to Player 2.'}</p>
+      <div class="row">
+        <button class="btn ghost" data-a="leave">Leave</button>
+        <button class="btn primary" data-a="go">Show my plan${kbd('Enter')}</button>
+      </div>
+    </div>`);
+  m.style.cssText = sideStyle(s);
+  const ok = () => { Audio.sfx('open'); go(); };
+  m.querySelector('[data-a=go]').addEventListener('click', ok);
+  m.querySelector('[data-a=leave]').addEventListener('click', () => leave());
+  show(app, m, { Enter: ok, NumpadEnter: ok });
+}
+
+/** What Player s+1's scouts recall of the rival's formations in this series: the last few, oldest first. */
+export function scoutRecall(s) {
+  const S = VS.series, int = Math.max(...team(s).map((g) => g.int || 0)), depth = historyDepth(int);
+  const best = team(s).find((g) => (g.int || 0) === int);
+  return { depth, int, best, seen: depth ? S.forms[1 - s].slice(-depth) : [], played: S.forms[1 - s].length };
+}
+
+function planScreen(app, s, done) {
+  const S = VS.series, N = VS.rules.team, P = S.plans[s];
+  const rc = scoutRecall(s);
+  const scout = !rc.played ? 'Scouts: nothing to report yet. This is the first round of the match.'
+    : !rc.depth ? `Scouts: ${esc(rc.best.name)} (INT ${Math.round(rc.int)}) recalls nothing of the rival's formations. A cleverer officer would.`
+      : `Scouts: ${esc(rc.best.name)} (INT ${Math.round(rc.int)}) recalls the rival's last ${rc.seen.length > 1 ? `${rc.seen.length} formations` : 'formation'}: <b>${rc.seen.map((f) => `${FORMATIONS[f].zh} ${FORMATIONS[f].name}`).join(' → ')}</b>.`;
+  const gate = S.field === 'gate' ? ` ${S.holder === s ? 'You hold the gate.' : `Player ${2 - s} holds the gate.`}` : '';
+  const m = el('div', `vsetup vplan p${s + 1}`, `
+    <div class="vsu-top" style="${sideStyle(s)}">
+      <span class="vpl-round">${roundLine()}</span>
+      <h1 style="color:${VS_SIDES[s].color2}"><span class="zh">軍議</span>Player ${s + 1}'s plan</h1>
+      <span></span>
+    </div>
+    <div class="vpl-body scroll" style="${sideStyle(s)}">
+      ${N > 1 ? '<section><h2>Who rides out first</h2><div class="vpl-team"></div><p>Press an officer to send him out first. The others follow in this order.</p></section>' : ''}
+      <section><h2>Formation</h2><div class="forms">${FORM_IDS.map((id) => `<button class="fm" data-f="${id}"><span class="zh">${FORMATIONS[id].zh}</span><span class="fn">${FORMATIONS[id].name}<small>${FORM_FX[id] || ''}</small></span></button>`).join('')}</div>
+        <p>Arrowhead beats Square, Square beats Crane Wing, Crane Wing beats Arrowhead. Fish Scale is neutral.</p><p class="vpl-scout">${scout}</p></section>
+      <section><h2>Opening order</h2><div class="vpl-ord">${OPENERS.map((o) => `<button data-o="${o.id}"><span class="zh">${o.zh}</span>${o.name}</button>`).join('')}</div><p data-n="order"></p></section>
+    </div>
+    <div class="vsu-foot"><span class="vsu-rules">${VS_FIELDS[S.field].note}${gate}</span><button class="btn primary vsu-go"><span class="zh">定</span> Ready${kbd('Enter')}</button></div>`);
+  const refresh = () => {
+    const box = m.querySelector('.vpl-team');
+    if (box) {
+      box.innerHTML = team(s).map((g, i) => `<button class="vpl-off${i === 0 ? ' on' : ''}" data-i="${i}" aria-label="${esc(g.name)}: ${i === 0 ? 'rides out first' : 'press to send him out first'}">
+          <span class="por${awake() ? ' awake' : ''}" style="background-image:url(${portrait(g, VS_SIDES[s], awake())})"></span>
+          <span class="nm"><i class="zh">${esc(g.zh || '')}</i>${esc(g.name)}</span>
+          <span class="ln">${classBadge(g)} <span class="zh">${(TROOPS[g.troops?.[0]] || TROOPS.infantry).zh}</span> · ${['1st', '2nd', '3rd'][i]}</span>
+        </button>`).join('');
+      box.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => {
+        const i = +b.dataset.i;
+        if (!i) return;
+        const o = S.order[s];
+        o.unshift(o.splice(i, 1)[0]);
+        Audio.sfx('select');
+        refresh();
+      }));
+    }
+    m.querySelectorAll('[data-f]').forEach((b) => b.classList.toggle('on', b.dataset.f === P.form));
+    m.querySelectorAll('[data-o]').forEach((b) => b.classList.toggle('on', b.dataset.o === P.order));
+    m.querySelector('[data-n=order]').textContent = `${OPENERS.find((o) => o.id === P.order).desc}. It is in force the moment the lines move.`;
+  };
+  m.querySelectorAll('[data-f]').forEach((b) => b.addEventListener('click', () => { P.form = b.dataset.f; Audio.sfx('click'); refresh(); }));
+  m.querySelectorAll('[data-o]').forEach((b) => b.addEventListener('click', () => { P.order = b.dataset.o; Audio.sfx('click'); refresh(); }));
+  const ok = () => { Audio.sfx('confirm'); done(); };
+  m.querySelector('.vsu-go').addEventListener('click', ok);
+  show(app, m, { Enter: ok, NumpadEnter: ok });
+  refresh();
+}
+
+// ---- 4. the round ----
+/** The battle config of the round about to be fought (for tests too). */
+export function roundConfig() {
+  const S = VS.series, r = VS.rules, teams = [team(0), team(1)];
+  // one officer each: the cheaper is given more men; and the handicap, a quarter more for one player
+  const extra = r.team === 1 ? evenMen(teams[0][0], teams[1][0]) : [0, 0];
+  if (r.extra === 0 || r.extra === 1) extra[r.extra] += Math.round(VS_RULES.extra * VS_RULES.troops);
+  return versusMatch({ teams, lv: r.lv, field: S.field, holder: S.holder, plans: S.plans, extra });
+}
+
+async function fight(app) {
+  const S = VS.series;
+  if (!S) { versusScreen(app, VS.home); return; }
+  const gens = [team(0), team(1)];
+  screenKeys(null);
   await app.fade(true);
   // (not 'battle': that is a campaign battle, which the app saves when the page is put away)
   app.mode = 'versus';
@@ -172,7 +458,7 @@ export async function playVersus(app, back) {
   Engine.tintTarget.setRGB(1, 1, 1);
   Engine.tint.setRGB(1, 1, 1);
   Engine.covered = false; // the title covers the canvas; a battle is drawn on it
-  const p = app.battle.start(versusConfig(g1, g2, { lv: VS.lv }));
+  const p = app.battle.start(roundConfig());
   await Engine.warm?.(app.battle);
   await app.fade(false);
   const r = await p;
@@ -185,49 +471,73 @@ export async function playVersus(app, back) {
   app.toasts.style.display = '';
   Audio.music('title');
   Audio.ambience('map');
-  if (r.winner === 0 || r.winner === 1) VS.score[r.winner]++;
-  if (r.ended || !r.sides?.length) versusScreen(app, back); // called off: straight back to the officers
-  else resultScreen(app, back, r, [g1, g2]); // (a winner, or a draw: nobody's point)
+  if (r.ended || !r.sides?.length) { VS.series = null; draftScreen(app); } // called off: back to the officers, and no point
+  else {
+    const w = r.winner === 0 || r.winner === 1 ? r.winner : -1; // -1: a draw, nobody's round
+    for (const s of [0, 1]) S.forms[s].push(S.plans[s].form);
+    if (w >= 0) S.wins[w]++;
+    const over = w >= 0 && S.wins[w] >= need();
+    if (over) VS.score[w]++;
+    resultScreen(app, r, gens, w, over);
+  }
   await app.fade(false);
 }
 
-function resultScreen(app, back, r, gens) {
-  const w = r.winner === 0 || r.winner === 1 ? r.winner : -1; // -1: a draw
-  const how = w < 0 ? '' : r.timeout ? 'on the clock: more of the army still stood' : r.sides[1 - w].dead ? `${esc(gens[1 - w].name)} was cut down` : `${esc(gens[1 - w].name)}'s army was routed`;
+function resultScreen(app, r, gens, w, over) {
+  const S = VS.series, N = VS.rules.team, series = VS.rules.bestOf > 1;
+  const last = (s) => gen(r.sides[s].lead) || gens[s][0];
+  const how = w < 0 ? ''
+    : r.timeout ? (r.held ? 'on a clock that ran out dead even: the gate was still theirs' : N > 1 ? 'on the clock: more of their armies and officers still stood' : 'on the clock: more of the army still stood')
+      : N > 1 ? `${esc(last(1 - w).name)}, the last of the other team, fell` : r.sides[1 - w].dead ? `${esc(gens[1 - w][0].name)} was cut down` : `${esc(gens[1 - w][0].name)}'s army was routed`;
   const card = (s) => {
-    const g = gens[s], sd = r.sides[s] || {};
-    return `<div class="vsr-side${s === w ? ' won' : ''}" style="--fc:${VS_SIDES[s].color};--fc2:${VS_SIDES[s].color2}">
-        <b class="who">Player ${s + 1}</b>
-        <span class="por${awake() ? ' awake' : ''}" style="background-image:url(${portrait(g, VS_SIDES[s], awake())})"></span>
-        <span class="nm"><i class="zh">${esc(g.zh || '')}</i>${esc(g.name)}</span>
-        <span class="ln">${sd.dead ? 'Fell on the field' : `HP ${sd.hp ?? 0}`} · ${sd.troops ?? 0} men left</span>
-        <span class="ln">${sd.kos ?? 0} cut down</span>
-        <span class="tally">${VS.score[s]}</span>
+    const sd = r.sides[s] || {};
+    const body = N > 1
+      ? `<div class="vsr-team">${(sd.team || []).map((t) => { const g = gen(t.id); return `<span class="vsr-off${t.out ? ' out' : ''}" title="${esc(g.name)}"><span class="por${awake() ? ' awake' : ''}" style="background-image:url(${portrait(g, VS_SIDES[s], awake())})"></span><i><b style="transform:scaleX(${t.out ? 0 : Math.max(0, Math.min(1, t.hp / t.maxhp)).toFixed(2)})"></b></i><em>${t.out ? 'Fell' : `<span class="zh">${esc(g.zh || g.name)}</span>`}</em></span>`; }).join('')}</div>
+         <span class="ln">${sd.men ?? 0} men left · ${sd.kos ?? 0} cut down</span>`
+      : `<span class="por${awake() ? ' awake' : ''}" style="background-image:url(${portrait(gens[s][0], VS_SIDES[s], awake())})"></span>
+         <span class="nm"><i class="zh">${esc(gens[s][0].zh || '')}</i>${esc(gens[s][0].name)}</span>
+         <span class="ln">${sd.dead ? 'Fell on the field' : `HP ${sd.hp ?? 0}`} · ${sd.men ?? sd.troops ?? 0} men left</span>
+         <span class="ln">${sd.kos ?? 0} cut down</span>`;
+    return `<div class="vsr-side${s === w ? ' won' : ''}${N > 1 ? ' team' : ''}" style="${sideStyle(s)}">
+        <b class="who">Player ${s + 1}</b>${body}
+        <span class="tally">${series ? S.wins[s] : VS.score[s]}</span>
       </div>`;
   };
+  const head = w < 0 ? '<h1><span class="zh">平手</span>Draw</h1><p class="vsr-how">Time ran out with the two sides dead even. Nobody takes the round.</p>'
+    : `<h1 style="color:${VS_SIDES[w].color2}"><span class="zh">勝</span>Player ${w + 1} wins${over && series ? ' the match' : series ? ' the round' : ''}</h1>
+       <p class="vsr-how">${N > 1 ? `Player ${w + 1}` : esc(gens[w][0].name)} takes it ${how}.${over && series ? ` The match is theirs, ${S.wins[w]} to ${S.wins[1 - w]}.` : ''}</p>`;
+  // the loser of a round picks where the next is fought (and holds the gate, should they pick it); a draw is
+  // fought again on the same field
+  const picker = !over && w >= 0 ? `<div class="vsr-next" style="${sideStyle(1 - w)}"><b>Player ${2 - w} picks the next field</b>
+      <div class="seg">${VS_FIELD_IDS.map((id) => `<button data-fd="${id}">${fieldName(id)}</button>`).join('')}</div><p data-n="field"></p></div>`
+    : !over ? '<div class="vsr-next"><b>The round is fought again on the same field.</b></div>' : '';
   const m = el('div', 'vsr', `
     <div class="vsr-in">
-      ${w < 0 ? '<h1><span class="zh">平手</span>Draw</h1><p class="vsr-how">Time ran out with the two armies dead even. Nobody takes the point.</p>'
-    : `<h1 style="color:${VS_SIDES[w].color2}"><span class="zh">勝</span>Player ${w + 1} wins</h1>
-      <p class="vsr-how">${esc(gens[w].name)} takes it ${how}.</p>`}
+      ${head}
+      ${series ? `<p class="vsr-series">Round ${S.round} · best of ${VS.rules.bestOf} · first to ${need()}</p>` : ''}
       <div class="vsr-sides">${card(0)}<span class="vsr-vs">VS</span>${card(1)}</div>
+      ${picker}
       <div class="row">
         <button class="btn ghost" data-a="leave">Leave</button>
-        <button class="btn" data-a="pick">New officers</button>
-        <button class="btn primary" data-a="again">Rematch${keysOn() ? ` <kbd>${keyName('Enter')}</kbd>` : ''}</button>
+        ${over ? `<button class="btn" data-a="pick">New officers</button><button class="btn primary" data-a="again">Rematch${kbd('Enter')}</button>`
+    : `<button class="btn primary" data-a="next">Next round${kbd('Enter')}</button>`}
       </div>
     </div>`);
-  const done = (a) => {
-    window.removeEventListener('keydown', onKey);
-    if (a === 'again') { Audio.sfx('confirm'); playVersus(app, back); }
-    else if (a === 'pick') { Audio.sfx('click'); versusScreen(app, back); }
-    else { Audio.sfx('cancel'); back(); }
+  const fieldUI = () => {
+    m.querySelectorAll('[data-fd]').forEach((b) => b.classList.toggle('on', b.dataset.fd === S.field));
+    const n = m.querySelector('.vsr-next [data-n=field]');
+    if (n) n.textContent = `${VS_FIELDS[S.field].note}${S.field === 'gate' ? ` Player ${S.holder + 1} holds it.` : ''}`;
   };
-  // (the battle's key listener is deaf here: Engine.covered. Enter on this card is its own.)
-  const onKey = (e) => { if (e.code === 'Enter' && !e.repeat && m.isConnected) { e.preventDefault(); done('again'); } };
-  window.addEventListener('keydown', onKey);
-  m.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', () => done(b.dataset.a)));
-  app.clearLayer();
-  app.layer.appendChild(m);
+  m.querySelectorAll('[data-fd]').forEach((b) => b.addEventListener('click', () => { S.field = b.dataset.fd; if (S.field === 'gate') S.holder = 1 - w; Audio.sfx('click'); fieldUI(); }));
+  const act = (a) => {
+    if (a === 'next') { Audio.sfx('confirm'); nextRound(app); }
+    else if (a === 'again') { Audio.sfx('confirm'); startSeries(app); }
+    else if (a === 'pick') { Audio.sfx('click'); VS.series = null; draftScreen(app); }
+    else leave();
+  };
+  m.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', () => act(b.dataset.a)));
+  const enter = () => act(over ? 'again' : 'next');
+  show(app, m, { Enter: enter, NumpadEnter: enter });
+  fieldUI();
   if (w >= 0) Audio.sfx('victory');
 }

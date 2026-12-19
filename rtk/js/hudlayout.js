@@ -382,7 +382,9 @@ export function applyBattleHUD(h, opts) {
 // row where the screen is wide enough and in a grid of three where it is not. The two pads mirror each other:
 // Advance is the order nearest each player's own corner and Fall Back the furthest, so neither has the longer reach. A pause button for each player sits
 // under the portraits at the outer edge (the battle pauses when both are pressed); on a very short screen, where
-// that would leave no field to watch, the two sit between the pads at the bottom. The camera is the director's, so
+// that would leave no field to watch, the two sit between the pads at the bottom. Beside each pause button, still
+// under that player's portrait, are 一騎討 Duel and (a team of three) a chip for each officer. In a duel the three
+// moves take the places of the first three orders and the signature move takes Musou's. The camera is the director's, so
 // there is no auto camera button; the minimap goes between the pads when there is room for it, and is left out
 // when there is not. Boxes are design pixels, as above.
 //
@@ -399,6 +401,7 @@ export const VS_PAUSE = 46;
  * @param {{t:number,r:number,b:number,l:number}} [o.safe] safe-area insets
  * @param {number} [o.topBar] bottom edge of the portraits bar
  * @param {string[]} [o.ordWords] the English names of the orders
+ * @param {number[]} [o.team] how many officers each side fields (a chip each when more than one)
  */
 export function layoutVersusHUD(o) {
   const W = o.W, H = o.H, s = { t: 0, r: 0, b: 0, l: 0, ...(o.safe || {}) };
@@ -421,7 +424,7 @@ export function layoutVersusHUD(o) {
   function attempt(ow, oh, mus, cols, low) {
     const rows = Math.ceil(nOrd / cols), gh = rows * oh + (rows - 1) * VS_GAP;
     const pw = padW(ow, mus, cols), top = B - Math.max(gh, mus);
-    const lay = { W, H, small, versus: true, safe: s, top: T, pads: [], pause: [], map: null, ordWords: words, arrangement: { ow, oh, mus, cols, low } };
+    const lay = { W, H, small, versus: true, safe: s, top: T, pads: [], pause: [], duel: [], team: [], map: null, ordWords: words, arrangement: { ow, oh, mus, cols, low } };
     for (const side of [0, 1]) {
       // Musou in the outer corner; the orders beside it, the first nearest the corner and the last towards the middle
       const x0 = side === 0 ? L : R - pw;
@@ -435,6 +438,12 @@ export function layoutVersusHUD(o) {
       lay.pads.push({ side, musou, ord, box: box(x0, top, pw, B - top) });
       // each player's pause: under their portrait, or (a very short screen) on their side of the middle, at the bottom
       lay.pause.push(low ? box(W / 2 + (side === 0 ? -VS_PAUSE - GAP / 2 : GAP / 2), B - VS_PAUSE, VS_PAUSE, VS_PAUSE) : box(side === 0 ? L : R - VS_PAUSE, T + GAP, VS_PAUSE, VS_PAUSE));
+      // the row under the portrait, from the outer edge inwards: (pause,) Duel, then the team
+      const n = (o.team?.[side] || 1) > 1 ? o.team[side] : 0, step = VS_PAUSE + VS_GAP;
+      const slot = (k) => box(side === 0 ? L + k * step : R - VS_PAUSE - k * step, T + GAP, VS_PAUSE, VS_PAUSE);
+      const k0 = low ? 0 : 1;
+      lay.duel.push(slot(k0));
+      lay.team.push(Array.from({ length: n }, (_, i) => slot(k0 + 1 + i)));
     }
     const gap = lay.pads[1].box.x - (lay.pads[0].box.x + lay.pads[0].box.w);
     const mw = small ? 132 : 150, mh = Math.round(mw * 0.56);
@@ -453,6 +462,8 @@ export function versusControls(lay) {
     out.push({ name: `${who} musou`, b: p.musou, tap: true });
   }
   lay.pause.forEach((b, i) => out.push({ name: `player ${i + 1} pause`, b, tap: true }));
+  (lay.duel || []).forEach((b, i) => out.push({ name: `player ${i + 1} duel`, b, tap: true }));
+  (lay.team || []).forEach((t, i) => t.forEach((b, j) => out.push({ name: `player ${i + 1} officer ${j + 1}`, b, tap: true })));
   if (lay.map) out.push({ name: 'minimap', b: lay.map, tap: false });
   return out;
 }
@@ -516,7 +527,30 @@ export function applyVersusHUD(h, opts = {}) {
     put(pad.querySelector('.vs-musou'), p.musou);
     pad.querySelectorAll('.vord').forEach((n, i) => put(n, p.ord[i]));
     put(h.querySelector(`.vs-pause.p${p.side + 1}`), lay.pause[p.side]);
+    put(h.querySelector(`.vs-duel.p${p.side + 1}`), lay.duel[p.side]);
+    h.querySelectorAll(`.vs-team.p${p.side + 1} .vs-chip`).forEach((n, i) => put(n, lay.team[p.side][i]));
+    // the duel: its moves where the first orders are, its signature move where Musou is, a line of words above
+    const dl = h.querySelector(`.vs-dl.p${p.side + 1}`);
+    if (dl) {
+      dl.querySelectorAll('.vmove').forEach((n, i) => put(n, p.ord[i]));
+      put(dl.querySelector('.vs-sig'), p.musou);
+      put(dl.querySelector('.vs-dl-note'), { x: p.box.x, y: p.box.y - 26, w: p.box.w, h: 22 });
+    }
+    // a challenge is answered on the challenged player's own side, above their pad
+    const dare = h.querySelector(`.vs-dare.p${p.side + 1}`);
+    if (dare) {
+      const dw = Math.min(lay.W / 2 - 16, Math.max(p.box.w, 300)), dh = Math.min(150, p.box.y - lay.top - 12);
+      put(dare, { x: p.side === 0 ? p.box.x : p.box.x + p.box.w - dw, y: p.box.y - dh - 8, w: dw, h: dh });
+      dare.classList.toggle('tight', dh < 132);
+    }
   }
+  // where each side's row under the portrait ends (the words "Flanked" and "Routed" stand beside it)
+  for (const side of [0, 1]) {
+    const last = (lay.team[side].length ? lay.team[side][lay.team[side].length - 1] : lay.duel[side]);
+    const edge = side === 0 ? last.x + last.w - lay.safe.l : lay.W - lay.safe.r - last.x;
+    h.style.setProperty(`--vs-row${side + 1}`, px(edge + 8));
+  }
+  h.style.setProperty('--vs-top', px(lay.top));
   const mapEl = h.querySelector('.bh-map');
   put(mapEl, lay.map);
   if (mapEl) mapEl.style.visibility = lay.map ? '' : 'hidden';

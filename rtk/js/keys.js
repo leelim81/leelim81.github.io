@@ -32,6 +32,20 @@ export function keyName(code) {
   return code;
 }
 
+// A screen outside the battle (a menu, a card) can claim keys for as long as its root element is on the page.
+let screen = null; // { root, map: { code: fn } }
+/** The keys of the screen now showing: `map` gives a function for each key code. `screenKeys(null)` lets go. */
+export function screenKeys(root, map) { screen = root ? { root, map: map || {} } : null; }
+/** A key outside the battle: true when the screen showing has a use for it. */
+export function screenKey(code) {
+  if (!screen) return false;
+  if (!screen.root.isConnected) { screen = null; return false; }
+  const fn = screen.map[code];
+  if (!fn) return false;
+  fn();
+  return true;
+}
+
 /**
  * Listen for keys. `handler(code, event)` is called on each fresh press (not on auto-repeat) and returns true when
  * the key was used, which stops the browser doing its own thing with it (scrolling on Space, pressing the focused
