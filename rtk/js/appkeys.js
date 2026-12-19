@@ -6,7 +6,8 @@
 // player can see, so a key can do nothing a tap cannot.
 //
 //   the map        Space pause or go on · 1 and 2 the speed · A Affairs · O Officers · H the capital · M March
-//                  (with a city's sheet open) · Esc closes a sheet, calls off a march, or opens the Council ·
+//                  (with a city's sheet open) · E End turn (two lords) · Esc closes a sheet, calls off a march,
+//                  or opens the Council ·
 //                  the arrows move the map, + and - bring it nearer or further
 //   the story      Space or Enter the next line · Esc skips a scene · 1 to 4 pick an answer (again, or Enter, to seal)
 //   a panel        Enter its main button · Esc Back, Cancel, or Close when the panel has one
@@ -14,7 +15,8 @@
 import { Engine } from './engine.js';
 import { keyHeld, keysOn } from './keys.js';
 
-const seen = (b) => !!b && !b.disabled && b.isConnected && b.getClientRects().length > 0;
+// (a key presses only what a click could reach: a button put out of sight keeps its box, so its style is asked too)
+const seen = (b) => !!b && !b.disabled && b.isConnected && b.getClientRects().length > 0 && getComputedStyle(b).visibility !== 'hidden';
 const press = (b) => { if (!seen(b)) return false; b.click(); return true; };
 const ENTER = (c) => c === 'Enter' || c === 'NumpadEnter';
 const digitOf = (c) => +(/^(?:Digit|Numpad)([1-9])$/.exec(c)?.[1] || 0);
@@ -79,6 +81,7 @@ function mapKey(app, code) {
     case 'KeyA': return press(h.querySelector('[data-a=affairs]'));
     case 'KeyO': return press(h.querySelector('[data-a=roster]'));
     case 'KeyH': return press(h.querySelector('[data-a=home]'));
+    case 'KeyE': return press(h.querySelector('[data-a=endturn]')); // (two lords: this lord's orders are given)
     case 'KeyM': {
       // March: with nobody picked yet, everyone in the city
       const s = app.sheet;

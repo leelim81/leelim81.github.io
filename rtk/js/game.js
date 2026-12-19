@@ -91,6 +91,12 @@ export function gearBonus(st) {
   return b;
 }
 
+// Two lords (js/lords.js): what of the game belongs to the lord whose turn it is, and waits in their seat while
+// the other plans (Game.sit).
+const SEAT_KEYS = ['gold', 'food', 'orders', 'hungry', 'rep', 'treasury', 'stats', 'domesticWeek', 'odds', 'lantern', 'talkWeek'];
+/** Where a game of two lords is kept: its own slot, so it never writes over a campaign's autosave. */
+export const LORDS_SLOT = 'lords';
+
 class Game {
   constructor() {
     this.s = null;
@@ -166,6 +172,10 @@ class Game {
   }
   save(slot = 'auto') {
     if (!this.s) return false;
+    if (this.s.lords) {
+      if (this.s.over) return false; // (a finished game of two lords leaves nothing to continue)
+      slot = LORDS_SLOT; // (two lords keep one game, in a slot of its own)
+    }
     try {
       this.s.savedAt = new Date().toISOString();
       localStorage.setItem(SAVE_PREFIX + slot, JSON.stringify(this.s));
@@ -176,6 +186,7 @@ class Game {
   static writeSave(slot, json) {
     try {
       const o = JSON.parse(json);
+      if (o.lords) slot = LORDS_SLOT;
       o.savedAt = new Date().toISOString();
       localStorage.setItem(SAVE_PREFIX + slot, JSON.stringify(o));
       return true;
@@ -228,6 +239,47 @@ class Game {
 
   // ---------- queries ----------
   get player() { return this.s.player; }
+
+  // ---------- two lords (js/lords.js): two people, each a lord, on one map ----------
+  // `s.lords` holds a seat for each: [{ fac, ...SEAT_KEYS }]. The ledger of the lord whose turn it is lives in `s`
+  // itself (gold, food, orders, reputation ...) and `s.player` is their side, so every rule and screen written
+  // for one player serves whoever is seated; the other's ledger waits in their seat. A game with one player has
+  // no seats, and none of this changes it.
+  /** Does a person lead side `f`? */
+  isHuman(f) { return !!f && (f === this.s.player || !!this.s.lords?.some((L) => L.fac === f)); }
+  /** The seat of side `f` (0 or 1), or -1. */
+  seatOf(f) { return this.s.lords ? this.s.lords.findIndex((L) => L.fac === f) : -1; }
+  /** The ledger of side `f` when a person leads it: `s` for the lord seated now, their seat for the other. */
+  ledgerOf(f) { const s = this.s; return f === s.player ? s : s.lords?.find((L) => L.fac === f) || null; }
+  /** Seat lord `i`: their ledger comes into `s`, the other's goes back to its seat. */
+  sit(i) {
+    const s = this.s;
+    if (!s.lords?.[i] || i === s.seat) return false;
+    const out = s.lords[s.seat], into = s.lords[i];
+    for (const k of SEAT_KEYS) { out[k] = s[k]; s[k] = into[k]; }
+    s.seat = i;
+    s.player = into.fac;
+    this.emit('seat', i);
+    return true;
+  }
+  /** Run `fn(i)` with each lord seated in turn, then seat again whoever was (one player: once, with no seats). */
+  eachSeat(fn) {
+    const s = this.s;
+    if (!s.lords) { fn(-1); return; }
+    const home = s.seat;
+    for (let i = 0; i < s.lords.length; i++) { this.sit(i); fn(i); }
+    this.sit(home);
+  }
+  /** Begin a game of two lords from a new game of `facs[0]`: the second lord's ledger starts as the first's did. */
+  seatLords(facs) {
+    const s = this.s;
+    const fresh = () => ({ gold: START_RES.gold, food: START_RES.food, orders: 3, hungry: 0, rep: { ...REP0 }, treasury: [], stats: { battles: 0, wins: 0, captured: 0 }, domesticWeek: 0, odds: {}, lantern: null, talkWeek: -99 });
+    s.lords = facs.map((fac) => ({ fac, ...fresh() }));
+    s.seat = 0;
+    s.player = facs[0];
+    for (const k of SEAT_KEYS) s[k] = s.lords[0][k];
+    return s.lords;
+  }
   st(id) { return this.s.gens[id]; }
   citiesOf(f) { return Object.keys(this.s.cities).filter((c) => this.s.cities[c].owner === f); }
   gensIn(cityId, f) {
@@ -462,7 +514,7 @@ class Game {
     if (!this.pending) this.checkFieldEncounters();
     if (after > s.wk && !this.pending) { s.wk = after; this.newWeek(); }
     else if (!this.pending && Math.floor((s.day + WEEK_DAYS / 2) / WEEK_DAYS) > Math.floor((s.day - dtDays + WEEK_DAYS / 2) / WEEK_DAYS)) {
-      for (const f of Object.keys(s.facs)) if (f !== s.player && s.facs[f].alive && !this.pending) this.aiMilitary(f);
+      for (const f of Object.keys(s.facs)) if (!this.isHuman(f) && s.facs[f].alive && !this.pending) this.aiMilitary(f);
     }
   }
 
@@ -589,7 +641,7 @@ class Game {
     } else e.defFac = s.gens[e.def].faction;
     e.attFac = attF;
     if (this.aiBalks(e)) return;
-    const involves = attF === s.player || e.defFac === s.player;
+    const involves = this.isHuman(attF) || this.isHuman(e.defFac);
     if (involves) {
       this.pending = e;
       this.emit('encounter', e);
@@ -702,7 +754,7 @@ class Game {
     const dk = this.difficulty?.ai ?? 1;
     const odds = this.fightOdds(e);
     for (const [id, f, mine] of [[e.att, e.attFac, odds], [e.def, e.defFac, 1 - odds]]) {
-      if (f === s.player || (e.kind === 'siege' && id === e.def)) continue;
+      if (this.isHuman(f) || (e.kind === 'siege' && id === e.def)) continue;
       const a = this.armyOf(id);
       if (!a) continue;
       if (a.must) { delete a.must; continue; } // the story's own meeting: this one is fought
@@ -718,7 +770,7 @@ class Game {
       if (e.kind === 'siege' && a.plan) (s.aiWary ||= {})[`${f}|${e.city}`] = s.week + 2; // and his side leaves that town alone a while
       const to = CITY[this.armyOf(id)?.dest]?.name;
       const who = back.length > 1 ? `${GEN[id].name}'s column` : GEN[id].name;
-      const mineToo = e.attFac === s.player || e.defFac === s.player;
+      const mineToo = this.isHuman(e.attFac) || this.isHuman(e.defFac);
       const home = to ? ` on ${to}` : '';
       this.emit('log', e.kind === 'siege'
         ? (few ? `${who} comes up to ${CITY[e.city].name} with too few men to attack it, and falls back${home}.` : `${who} comes up to ${CITY[e.city].name}, finds it too strongly held, and falls back${home}.`)
@@ -787,6 +839,8 @@ class Game {
     const lines = [];
     const involves = e.attFac === s.player || e.defFac === s.player;
     if (involves) s.stats.battles++;
+    // (two lords: the one seated is counted above, the other here)
+    for (const f of [e.attFac, e.defFac]) if (f !== s.player) { const L = this.ledgerOf(f); if (L) L.stats.battles++; }
     ids.forEach((id, i) => {
       const st = s.gens[id];
       const sd = r.sides[i];
@@ -951,7 +1005,7 @@ class Game {
     st.captor = captor;
     st.city = null;
     delete st.vouched;
-    if (captor === this.s.player) { st.caught = (st.caught || 0) + 1; st.beatBy = by || null; }
+    if (this.isHuman(captor)) { st.caught = (st.caught || 0) + 1; st.beatBy = by || null; }
   }
 
   capture(c, f, byGen) {
@@ -960,10 +1014,11 @@ class Game {
     s.cities[c].owner = f;
     s.cities[c].fort = Math.max(1, s.cities[c].fort - 1);
     if (s.flooded?.[c]) { delete s.flooded[c]; this.emit('flood', c, false); } // the new master mends the dykes
-    if (f === s.player) {
+    const led = this.ledgerOf(f); // (the lord seated now, or the other of two lords: an empty town taken on the march)
+    if (led) {
       const pl = plunder(CITY[c], s.cities[c]);
-      s.gold += pl.gold; s.food += pl.food;
-      this.emit('log', `${CITY[c].name}'s stores are yours: +${pl.gold} gold, +${pl.food} food.`, 'good', f);
+      led.gold += pl.gold; led.food += pl.food;
+      this.emit('log', s.lords ? `${CITY[c].name}'s stores go to ${fac(f).name}: +${pl.gold} gold, +${pl.food} food.` : `${CITY[c].name}'s stores are yours: +${pl.gold} gold, +${pl.food} food.`, 'good', f);
     }
     // any remaining garrison of old owner flees / captured
     for (const id of Object.keys(s.gens)) {
@@ -1003,10 +1058,13 @@ class Game {
           st.city = pick(C.CITIES).id;
         }
         this.emit('fall', f);
-        if (f === s.player && !s.over) { s.over = 'defeat'; this.emit('over', 'defeat'); }
+        // two lords: the game ends when either falls (js/lords.js names the winner)
+        if (s.lords) { if (this.isHuman(f) && !s.over) { s.over = 'lords'; this.emit('over', 'lords'); } }
+        else if (f === s.player && !s.over) { s.over = 'defeat'; this.emit('over', 'defeat'); }
       }
     }
     if (C.scenario) this.checkObjectives();
+    else if (s.lords) { /* (one lord holding every town has already seen the other fall) */ }
     else if (!s.over && Object.values(s.cities).every((c) => c.owner === s.player)) {
       s.over = 'victory';
       this.emit('over', 'victory');
@@ -1110,22 +1168,26 @@ class Game {
     const s = this.s;
     s.week++;
     if ((s.week - 1 + this.seasonShift()) % 48 === 0) s.year++; // the year turns with the spring
-    // the realm's ledger: taxes and harvest come in, the soldiers eat
+    // the realm's ledger: taxes and harvest come in, the soldiers eat (two lords: each lord's own, js/lords.js)
     this.supply();
-    const ec = this.economy();
-    s.gold += ec.gold;
-    s.food += ec.net;
-    const hungry = s.food < 0;
-    if (hungry) s.food = 0;
-    s.hungry = hungry ? (s.hungry || 0) + 1 : 0;
-    s.gold = Math.round(s.gold); s.food = Math.round(s.food);
+    const led = {}; // by side: { ec, hungry } for each side a person leads
+    this.eachSeat(() => {
+      const ec = this.economy();
+      s.gold += ec.gold;
+      s.food += ec.net;
+      const hungry = s.food < 0;
+      if (hungry) s.food = 0;
+      s.hungry = hungry ? (s.hungry || 0) + 1 : 0;
+      s.gold = Math.round(s.gold); s.food = Math.round(s.food);
+      led[s.player] = { ec, hungry };
+    });
     // recovery: officers resting in a city of their own get men back at that city's rate (a famine slows it for all)
     const famine = s.famine && s.week <= s.famine.until ? s.famine : null;
     for (const id of Object.keys(s.gens)) {
       const st = s.gens[id];
       if (st.status !== 'active') continue;
       const mx = maxTroops(GEN[id], st);
-      const mine = st.faction === s.player;
+      const mine = !!led[st.faction], hungry = mine && led[st.faction].hungry;
       if (mine && hungry) st.troops = Math.max(0, Math.round(st.troops * (1 - HUNGER_DESERT)));
       if (st.city && s.cities[st.city].owner === st.faction) {
         if (s.cut[st.city]) st.troops = Math.max(0, Math.round(st.troops * (1 - CUT_DESERT)));
@@ -1135,10 +1197,12 @@ class Game {
         st.hp = genStats(GEN[id], st).maxhp;
       } else st.hp = Math.min(genStats(GEN[id], st).maxhp, st.hp + 100);
     }
-    this.emit('econ', { ...ec, hungry });
-    this.courtWeek();
+    this.eachSeat(() => {
+      this.emit('econ', { ...led[s.player].ec, hungry: led[s.player].hungry });
+      this.courtWeek();
+    });
     this.aiWeek();
-    s.orders = Math.max(0, Math.min(12, (s.orders || 0) + 2 + Math.floor(this.citiesOf(s.player).length / 4) + (famine?.orders ?? 0)));
+    this.eachSeat(() => { s.orders = Math.max(0, Math.min(12, (s.orders || 0) + 2 + Math.floor(this.citiesOf(s.player).length / 4) + (famine?.orders ?? 0))); });
     this.weekTurn = true; // (the week has ended: the week limits are judged now, after the week's story)
     this.emit('week', s.week);
     if (C.scenario) this.checkObjectives();
@@ -1189,7 +1253,7 @@ class Game {
   // defending a city that is cut off.
   starving(id, e) {
     const s = this.s, st = s.gens[id];
-    if (st.faction === s.player && s.hungry > 0) return true;
+    if ((this.ledgerOf(st.faction)?.hungry || 0) > 0) return true;
     return e?.kind === 'siege' && id === e.def && (!!s.cut?.[e.city] || !!s.flooded?.[e.city]);
   }
   pay(n) { if (this.s.gold < n) return false; this.s.gold -= n; return true; }
@@ -1669,7 +1733,7 @@ class Game {
   aiWeek() {
     const s = this.s;
     for (const f of Object.keys(s.facs)) {
-      if (f === s.player || !s.facs[f].alive) continue;
+      if (this.isHuman(f) || !s.facs[f].alive) continue;
       const F = C.FACTIONS[f];
       // domestic
       for (const id of this.captivesOf(f)) {
@@ -1762,7 +1826,7 @@ class Game {
         continue;
       }
       // first, as before: all it has in reach must outweigh all that holds the town (a siege is every defender in turn)
-      const vsPlayer = owner === s.player;
+      const vsPlayer = this.isHuman(owner);
       const dp = this.cityPower(t), ap = from.flatMap((c) => free[c]).reduce((n, id) => n + this.power(id), 0);
       if (ap <= dp * (1.12 - aggr * 0.4) * (vsPlayer && s.week < 5 ? 1.4 : 1)) continue;
       // then the fight at the gate itself: the column it would send must have the chance it asks for
