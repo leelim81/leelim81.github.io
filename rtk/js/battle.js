@@ -28,6 +28,7 @@ import { PlanView, orderPlan, orderOutlook, planBox } from './plan.js';
 import { HUNGER_MORALE } from './economy.js';
 import { applyBattleHUD, applyVersusHUD } from './hudlayout.js';
 import { keysOn, keyHeld, keyName } from './keys.js';
+import { coopMarkup, wireCoop, refreshCoop, updateCoop, coopKey, coopDeny, COOP_SIDE } from './coop.js';
 import { versusState, versusMarkup, wireVersus, disposeVersus, refreshVersus, updateVersus, versusHold, versusKey, setTurn, vsDare, vsDareOff, vsDuelPads, vsTeam } from './versus.js';
 import { PathMark, shapePath, makeWalk, pointAt, headingAt } from './pathdraw.js';
 
@@ -558,6 +559,13 @@ export class BattleScene {
     this.dark = this.versus && !!cfg.dark;
     disposeVersus(this);
     this.vs = this.versus ? versusState() : null;
+    // Second commander (cfg.coop, js/coop.js): a friend commands one of the player's armies from a pad of their
+    // own. Any army but the commander's first; nothing else about the battle changes.
+    this.coop = null;
+    if (cfg.coop && !this.versus && !cfg.duelOnly && !this.armies[0].ai && this.armies[0].corps.length > 1) {
+      const c = this.armies[0].corps.find((k, i) => i > 0 && String(k.key) === String(cfg.coop.key));
+      if (c) this.coop = { c };
+    }
     this.buildSiege(cfg.siege);
     this.setPlace(cfg.siege ? null : cfg.place);
     this.setFlood(!!cfg.flood);
@@ -986,7 +994,18 @@ export class BattleScene {
       ordWords: ORDERS.map((o) => o.name), // the English under the order buttons, sized to fit
       spectate: this.hud.classList.contains('spectate'),
       manual: this.cfg.manual !== false, // Manual is handed over at the first battle of chapter 2
+      coop: !!this.coop, // the second player's pad
     });
+    // a screen with no room for the second pad: that army answers Player 1 until there is (the phone is turned)
+    if (this.coop) {
+      const off = !!this.hudLayout?.coopDropped;
+      if (this.coop.off !== off) {
+        this.coop.off = off;
+        if (off) this.coop.c.queued = null;
+        this.hud.querySelector(`.cchip[data-c="${this.armies[0].corps.indexOf(this.coop.c)}"]`)?.classList.toggle('p2', !off);
+        if (this.mode === 'fight') { if (this.sel === this.coop.c) this.select(null, true); else this.refreshOrders(); }
+      }
+    }
     this._safe = null; // the camera's safe frame follows the controls
   }
 
@@ -1030,7 +1049,7 @@ export class BattleScene {
   buildHUD() {
     this.hud?.remove();
     // a duel with no armies behind it (a challenge before the gate) shows no troop bars or orders
-    const h = el('div', (this.cfg.duelOnly ? 'bhud duelonly' : 'bhud') + (this.cfg.manual === false ? ' nomanual' : '') + (this.versus ? ' versus' : ''));
+    const h = el('div', (this.cfg.duelOnly ? 'bhud duelonly' : 'bhud') + (this.cfg.manual === false ? ' nomanual' : '') + (this.versus ? ' versus' : '') + (this.coop ? ' coop' : ''));
     const VK = { ORDERS, ORDER_FX, orderMult, ORDER_CD, RETREAT_CD, DARE_CD, SWAP_CD }; // the rules the Versus pads read (js/versus.js)
     const side = (a, cls) => `
       <div class="bh-side ${cls}" style="--fc:${a.fac.color};--fc2:${a.fac.color2 || '#fff'}">
@@ -1052,7 +1071,7 @@ export class BattleScene {
         <div class="bh-center"><div class="bh-timer">3:00</div><div class="bh-ko"><b>0</b> KO${this.versus ? ' <b class="k2">0</b>' : ''}</div></div>
         ${side(this.armies[1], 'right')}
       </div>
-      <div class="bh-orders">${this.armies[0].corps.length > 1 ? `<div class="bh-corps"><button class="cchip all" data-c="all"><b class="zh">全</b><span>All</span></button>${this.armies[0].corps.map((c, i) => `<button class="cchip" data-c="${i}" title="${LINES[c.line].name} line: ${c.T.name}"><b class="zh">${c.T.zh[0]}</b><span>${c.real}</span><em></em><u><i></i></u></button>`).join('')}</div>` : ''}<div class="ord-hint"></div>${ORDERS.map((o, i) => `<button class="ord" data-o="${o.id}"><span class="zh">${o.zh}</span><span class="en">${o.name}</span><em></em><kbd>${i + 1}</kbd></button>`).join('')}</div>
+      <div class="bh-orders">${this.armies[0].corps.length > 1 ? `<div class="bh-corps"><button class="cchip all" data-c="all"><b class="zh">全</b><span>All</span></button>${this.armies[0].corps.map((c, i) => `<button class="cchip${this.coop?.c === c ? ' p2' : ''}" data-c="${i}" title="${this.coop?.c === c ? 'Player 2 commands this army' : `${LINES[c.line].name} line: ${c.T.name}`}"><b class="zh">${c.T.zh[0]}</b><span>${c.real}</span><em></em><u><i></i></u></button>`).join('')}</div>` : ''}<div class="ord-hint"></div>${ORDERS.map((o, i) => `<button class="ord" data-o="${o.id}"><span class="zh">${o.zh}</span><span class="en">${o.name}</span><em></em><kbd>${i + 1}</kbd></button>`).join('')}</div>
       <button class="bh-musou" disabled><span class="zh">無雙</span><span class="lbl">MUSOU</span><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/></svg><kbd>Space</kbd></button>
       <button class="bh-manual" aria-pressed="false" aria-label="Manual: lead your armies by hand"><span class="zh">行軍</span><span class="en">Manual</span><kbd>M</kbd></button>
       <div class="bh-util">
@@ -1069,6 +1088,7 @@ export class BattleScene {
       <div class="dare-card hidden"></div>
       ${!this.versus && window.innerHeight > window.innerWidth ? '<div class="rotate-hint">Rotate your device for the full battlefield</div>' : ''}
       ${this.versus ? versusMarkup(this, VK) : ''}
+      ${this.coop ? coopMarkup(this, VK) : ''}
       <div class="bh-stamp"></div>
       <div class="dl-reveal"></div>
       <div class="bh-duel hidden">
@@ -1086,6 +1106,7 @@ export class BattleScene {
     this.uiRoot.appendChild(h);
     this.hud = h;
     if (this.versus) wireVersus(this, VK);
+    if (this.coop) wireCoop(this, VK);
     const player = !this.armies[0].ai;
     h.classList.toggle('spectate', !player);
     h.classList.toggle('multi', this.armies[0].corps.length > 1);
@@ -1099,6 +1120,7 @@ export class BattleScene {
     h.querySelectorAll('.cchip').forEach((b) => b.addEventListener('click', () => {
       if (this.dare) return;
       const c = b.dataset.c === 'all' ? null : this.armies[0].corps[+b.dataset.c];
+      if (c && c === this.p2Corps()) { coopDeny(); return; } // the second player's army answers their pad only
       this.select(c && this.sel === c ? null : c);
     }));
     h.querySelectorAll('.ord').forEach((b) => b.addEventListener('click', () => this.tapOrder(b.dataset.o)));
@@ -1228,15 +1250,24 @@ export class BattleScene {
   // ---------------- armies and orders ----------------
   // The player's armies that an order would go to now: the selected one, or every army still on its feet.
   selCorps() {
-    const a = this.armies[0];
     if (this.sel && this.sel.alive > 0) return [this.sel];
-    const live = a.corps.filter((c) => c.alive > 0);
-    return live.length ? live : [a.corps[0]];
+    const mine = this.myCorps();
+    const live = mine.filter((c) => c.alive > 0);
+    return live.length ? live : [mine[0]];
   }
+
+  // Player 1's armies: all of side 0, but for the one a second commander leads (cfg.coop).
+  myCorps() {
+    const a = this.armies[0], p2 = this.p2Corps();
+    return p2 ? a.corps.filter((c) => c !== p2) : a.corps;
+  }
+
+  // The army the second commander leads now (null: no co-op, or no room on this screen for their pad).
+  p2Corps() { return this.coop && !this.coop.off ? this.coop.c : null; }
 
   // Choose which army the order buttons speak to (null = all). The chosen army is ringed on the field for a moment.
   select(c, quiet = false) {
-    if (c && (c.alive <= 0 || c.side !== 0)) c = null;
+    if (c && (c.alive <= 0 || c.side !== 0 || c === this.p2Corps())) c = null;
     this.sel = c;
     if (this.plan) this.endPlan();
     this.refreshOrders();
@@ -1379,6 +1410,29 @@ export class BattleScene {
     }
   }
 
+  // The second commander's pad gives an order to their army (cfg.coop). Like a Versus pad it goes out at once, or
+  // follows as soon as the last order has passed down the ranks; the field shows it in Player 2's colour.
+  coopOrder(o) {
+    const c = this.p2Corps();
+    if (!c || this.mode !== 'fight' || this.result || this.dare || this.plan || !ORDER_FX[o]) return false;
+    if (c.alive <= 0 || this.blocked(c, o)) { coopDeny(); return false; }
+    if (c.orderCd > 0) { c.queued = o; Audio.sfx('select', { pan: 0.2 }); return true; }
+    c.queued = null;
+    this.orderCorps(c, o);
+    Audio.sfx('confirm', { vol: 0.7, pan: 0.2 });
+    this.orderCue(0, o);
+    const on = ordName(o);
+    this.msg(`<b style="color:${COOP_SIDE.color2}">Player 2</b> · ${c.T.zh[0]} <span class="mv">${on.zh} ${on.name}</span>`);
+    this.refreshOrders();
+    if (this.planView && !this.plan) {
+      const P = this.planOf(c, o, { enemy: true });
+      for (const k of ['arrows', 'rings', 'bars', 'units']) for (const x of P[k]) x.color = COOP_SIDE.color2;
+      this.planView.show([P]);
+      this.planView.fade(1.8);
+    }
+    return true;
+  }
+
   endPlan(keep = false) {
     if (!this.plan) return;
     this.plan = null;
@@ -1396,10 +1450,10 @@ export class BattleScene {
     if (this.plan) { Audio.sfx('cancel'); this.endPlan(); return; }
     if (this.drawMode && x !== undefined) { this.drawTap(x, y); return; }
     const a = this.armies?.[0];
-    if (!a || a.ai || this.mode !== 'fight' || a.corps.length < 2 || x === undefined) return;
+    if (!a || a.ai || this.mode !== 'fight' || this.myCorps().length < 2 || x === undefined) return;
     const v = new THREE.Vector3(), w = window.innerWidth, h = window.innerHeight;
     let best = null, bd = 64;
-    for (const c of a.corps) {
+    for (const c of this.myCorps()) {
       if (c.alive <= 0) continue;
       v.set(c.cx, 1.2, c.cz).project(this.camera);
       if (v.z > 1) continue;
@@ -1473,7 +1527,7 @@ export class BattleScene {
   // the ghost finger's stroke for the lesson: from one of the player's armies most of the way toward the enemy
   coachDrag() {
     const a = this.armies?.[0], b = this.armies?.[1];
-    const c = a && (this.sel?.alive > 0 ? this.sel : a.corps.find((k) => k.alive > 0));
+    const c = a && (this.sel?.alive > 0 ? this.sel : this.myCorps().find((k) => k.alive > 0));
     const e = b?.corps.filter((k) => k.alive > 0).sort((p, q) => Math.hypot(p.cx - c.cx, p.cz - c.cz) - Math.hypot(q.cx - c.cx, q.cz - c.cz))[0];
     if (!c || !e) return null;
     const w = window.innerWidth, h = window.innerHeight, v = new THREE.Vector3();
@@ -1512,7 +1566,7 @@ export class BattleScene {
     const v = this._hv2 || (this._hv2 = new THREE.Vector3()), w = window.innerWidth, h = window.innerHeight;
     const g = this.groundAt(x, y);
     let best = null, bd = reach;
-    for (const c of a.corps) {
+    for (const c of this.myCorps()) {
       if (c.alive <= 0) continue;
       if (g && Math.abs(g[0] - c.cx) < c.hd * 0.8 + 1 && Math.abs(g[1] - c.cz) < c.hw * 0.8 + 1 && bd > 1) { best = c; bd = 1; continue; }
       const live = c.units.filter((u) => !u.dead);
@@ -1575,12 +1629,13 @@ export class BattleScene {
     const a = this.armies?.[0];
     if (!a || a.ai || this.mode !== 'fight') return;
     // with an army picked, only a tap right on another army switches to it; near misses send the picked one
-    const hit = this.drawHit(x, y, this.sel || a.corps.length === 1 ? DRAW_PICK * 0.45 : DRAW_PICK);
+    const mine = this.myCorps();
+    const hit = this.drawHit(x, y, this.sel || mine.length === 1 ? DRAW_PICK * 0.45 : DRAW_PICK);
     if (hit && hit !== this.sel) { this.select(hit); return; }
     // A tap on the army already picked does not let it go. A player who comes back to Manual taps their army to be
     // sure of it and then the ground: letting it go on the first tap left the second with nothing to send. It is a
     // tap on the ground the army stands on: far enough from its middle, it sends the army there.
-    const c = this.sel && this.sel.alive > 0 ? this.sel : a.corps.length === 1 && a.corps[0].alive > 0 ? a.corps[0] : null;
+    const c = this.sel && this.sel.alive > 0 ? this.sel : mine.length === 1 && mine[0].alive > 0 ? mine[0] : null;
     const g = this.groundAt(x, y);
     if (c && g) { if (!this.sendPath(c, [g])) { if (hit) this.select(c); else Audio.sfx('cancel'); } return; }
     Audio.sfx('cancel');
@@ -1762,6 +1817,7 @@ export class BattleScene {
       }
     });
     if (this.versus) refreshVersus(this);
+    if (this.coop) refreshCoop(this);
   }
 
   msg(text, cls = '') {
@@ -1913,6 +1969,7 @@ export class BattleScene {
     const dash = Math.round(289 * (1 - this.armies[0].musou / 100));
     if (hv.dash !== dash) { hv.dash = dash; (e.musouRing || (e.musouRing = e.musou.querySelector('circle'))).style.strokeDashoffset = `${dash}`; }
     if (this.versus) updateVersus(this);
+    if (this.coop) updateCoop(this);
     // labels
     const v = new THREE.Vector3();
     const w = window.innerWidth, h = window.innerHeight;
@@ -1979,6 +2036,8 @@ export class BattleScene {
     if (!this.armies || !this.hud || this.result) return false;
     if (this.versus) return versusKey(this, code);
     if (this.armies[0].ai || this.coachHold) return false; // watching, or being shown where to tap
+    // the second commander's keys (0 9 8 7 6, or the number pad) are theirs whatever Player 1 has open
+    if (this.p2Corps() && this.mode === 'fight' && !this.dare && coopKey(this, code)) return true;
     const digit = +(/^(?:Digit|Numpad)([1-9])$/.exec(code)?.[1] || 0);
     if (this.dare) {
       const d = code === 'KeyY' || code === 'Enter' || code === 'NumpadEnter' ? '1' : code === 'KeyN' ? '0' : null;
@@ -2014,8 +2073,8 @@ export class BattleScene {
       case 'KeyC': Audio.sfx('click'); this.camAuto(); return true;
       case 'Tab': {
         // the next army (after the last, all of them again)
-        const live = this.armies[0].corps.filter((c) => c.alive > 0);
-        if (this.armies[0].corps.length < 2) return false;
+        const live = this.myCorps().filter((c) => c.alive > 0);
+        if (this.myCorps().length < 2) return false;
         const i = this.sel ? live.indexOf(this.sel) : -1;
         this.select(live[i + 1] || null);
         return true;
@@ -6426,7 +6485,7 @@ export class BattleScene {
     g.strokeRect(X(-FX_X - 10), Z(-FX_Z), X(FX_X + 10) - X(-FX_X - 10), Z(FX_Z) - Z(-FX_Z));
     const ds = clamp(W / (2 * V.hw) * 1.5, 2.5, 5);
     for (const a of this.armies) for (const c of a.corps) {
-      g.fillStyle = a.side === 0 ? (this.sel === c ? '#ffe08a' : '#7fc4ff') : '#ff7a66';
+      g.fillStyle = a.side === 0 ? (this.sel === c ? '#ffe08a' : c === this.p2Corps() ? COOP_SIDE.color2 : '#7fc4ff') : '#ff7a66';
       g.globalAlpha = c.rout > 0 ? 0.55 : 1;
       for (const u of c.units) if (!u.dead) g.fillRect(X(u.x) - ds / 2, Z(u.z) - ds / 2, ds, ds);
       g.globalAlpha = 1;

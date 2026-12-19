@@ -13,6 +13,8 @@ import { conversation, warmDialogue } from './dialogue.js';
 import { chapterCard, choiceCard, teaserCard, pathEnding, showLantern, nightInvitation, visitLantern, annalsScreen } from './storyui.js';
 import { hallScreen, meetCast, noteAwake } from './hall.js';
 import { versusScreen } from './versusmode.js';
+import { coopChoices } from './coop.js';
+import { mapKeyCamera } from './appkeys.js';
 const HULAO = REG.wei_01_hulao;
 const PUYANG = REG.wei_02_puyang;
 const WANCHENG = REG.wei_03_wancheng;
@@ -309,6 +311,7 @@ export class App {
       if (this.routeT <= 0) { this.routeT = 1.5; this.map.updateRoutes(); }
     }
     if (this.mode === 'map' && this.sheetArmy) this.updateArmySheet();
+    mapKeyCamera(this, rawDt); // (a PC: the arrows and + - move the map)
   }
 
   // ---------- generic widgets ----------
@@ -348,7 +351,7 @@ export class App {
     for (const t of [...this.toasts.children]) { if (t._note) (this.toastQ ||= []).push(t._note); t.remove(); }
     if (this.toastQ?.length > 3) this.toastQ.splice(0, this.toastQ.length - 3);
     Audio.sfx('open');
-    if (opts.dismiss) wrap.addEventListener('click', (e) => { if (e.target === wrap) { Audio.sfx('close'); close(); } });
+    if (opts.dismiss) { wrap.dataset.dismiss = '1'; wrap.addEventListener('click', (e) => { if (e.target === wrap) { Audio.sfx('close'); close(); } }); } // (data-dismiss: Esc does the same, js/appkeys.js)
     // the panel plays its exit before it goes; the game state moves on at once (behind the title or a told scene no
     // frame runs to show the notes that waited, so the closing panel shows them itself)
     const close = () => { if (!wrap.parentNode || wrap.classList.contains('leaving')) return; wrap.classList.add('leaving'); setTimeout(() => wrap.remove(), 210); this.modalDepth--; opts.onClose?.(); if (Engine.covered) setTimeout(() => this.flushNotes(), 0); };
@@ -555,7 +558,7 @@ export class App {
 
   narrate(lines) {
     return new Promise((res) => {
-      const n = el('div', 'narr', `<div class="line"></div><button class="btn ghost skip">Skip ›</button>`);
+      const n = el('div', 'narr', `<div class="line"></div><button class="btn ghost skip" data-kc="Esc">Skip ›</button>`);
       this.layer.appendChild(n);
       let i = 0, done = false, timer = null;
       const line = n.querySelector('.line');
@@ -628,16 +631,16 @@ export class App {
         </button>
         <div class="mh-date"><span class="d"></span><small class="w"></small><div class="daybar"><i></i></div></div>
         <div class="mh-ctl">
-          <button class="ic" aria-label="Pause" data-s="0">${ICON.pause}</button>
-          <button class="ic" aria-label="Play" data-s="1">${ICON.play}</button>
-          <button class="ic" data-s="2">×2</button>
-          <button class="ic" aria-label="Campaign menu" data-a="menu">${ICON.menu}</button>
+          <button class="ic" aria-label="Pause" data-s="0" data-kc="Space">${ICON.pause}</button>
+          <button class="ic" aria-label="Play" data-s="1" data-kc="1">${ICON.play}</button>
+          <button class="ic" data-s="2" data-kc="2">×2</button>
+          <button class="ic" aria-label="Campaign menu" data-a="menu" data-kc="Esc">${ICON.menu}</button>
         </div>
       </div>
       <div class="mh-right">
-        <button class="ic aff cap" data-a="affairs" title="Domestic affairs"><span class="zh" style="font-size:calc(20px * var(--k))">政</span><b class="badge"></b><small>Affairs</small></button>
-        <button class="ic cap" data-a="roster" title="Your officers">${ICON.people}<small>Officers</small></button>
-        <button class="ic cap" data-a="home" title="Fly to your capital">${ICON.home}<small>Capital</small></button>
+        <button class="ic aff cap" data-a="affairs" title="Domestic affairs" data-kc="A"><span class="zh" style="font-size:calc(20px * var(--k))">政</span><b class="badge"></b><small>Affairs</small></button>
+        <button class="ic cap" data-a="roster" title="Your officers" data-kc="O">${ICON.people}<small>Officers</small></button>
+        <button class="ic cap" data-a="home" title="Fly to your capital" data-kc="H">${ICON.home}<small>Capital</small></button>
       </div>
       <div class="mh-obj"><b class="objective-label">Objective</b><span class="t"></span><small class="wk"></small></div>
       <div class="feed"></div>`);
@@ -802,7 +805,7 @@ export class App {
       acts.innerHTML = `<span class="note" style="margin-right:auto">${n ? `${n} selected` : 'Select officers to march'}</span>
         <button class="btn" data-a="all">Select all</button>
         <button class="btn" data-a="info" ${n === 1 ? '' : 'disabled'}>Details</button>
-        <button class="btn primary" data-a="march" ${n ? '' : 'disabled'}><span class="zh">出陣</span>March</button>`;
+        <button class="btn primary" data-a="march" data-kc="M" ${n ? '' : 'disabled'}><span class="zh">出陣</span>March</button>`;
       acts.querySelector('[data-a=all]').addEventListener('click', () => { gens.forEach((g) => this.marchSel.add(g)); this.citySheet(id); });
       acts.querySelector('[data-a=info]').addEventListener('click', () => this.officer([...this.marchSel][0]));
       acts.querySelector('[data-a=march]').addEventListener('click', () => this.startMarchMode(id));
@@ -1582,6 +1585,9 @@ export class App {
     const manned = (list) => { const l = list.filter((c) => c.troops > 0); return l.length ? l : list.slice(0, 1); };
     let myCorps = ov.duel ? [] : manned(game.battleCorps(myId, e));
     const foeCorps = ov.duel ? [] : manned(game.battleCorps(foeId, e));
+    // the army a second player commands (its key), or null: remembered while the page is open
+    let p2 = null;
+    if (this.coopOn && !ov.duel) { const opts = coopChoices(myCorps); p2 = (opts.find((c) => String(c.key) === String(this.coopKey)) || opts[0])?.key ?? null; }
     // The enemy's numbers are the men who take the field: difficulty scales them (fieldMen), and the panel must
     // say what the battle's own bars will say a moment later. (It showed the campaign count: on Easy the panel
     // said 100 men and the fight opened on 80, on Hard 115.)
@@ -1590,13 +1596,18 @@ export class App {
     const obRow = (c, mine) => {
       const T = TROOPS[c.type], ln = LINES[c.line];
       const stats = `${T.name}: Speed ${T.speed} · Atk ${T.atk} · Def ${T.def}${T.ranged ? ` · Range ${T.range}` : ''}`;
-      return `<div class="ob"><span class="zh">${T.zh[0]}</span><b>${shown(c, mine)}</b><span class="obn" title="${stats}">${T.name}${c.gen ? ` <small>${esc(c.gen.name)}</small>` : ''}</span>${mine ? `<button class="obl" data-line="${c.key}" title="Where this army forms up">${ln.zh} ${ln.name}</button>` : `<span class="obl ro">${ln.zh} ${ln.name}</span>`}</div>`;
+      const two = mine && p2 !== null && String(c.key) === String(p2);
+      return `<div class="ob${two ? ' p2' : ''}"><span class="zh">${T.zh[0]}</span><b>${shown(c, mine)}</b><span class="obn" title="${stats}">${T.name}${c.gen ? ` <small>${esc(c.gen.name)}</small>` : ''}${two ? '<i class="p2t">P2</i>' : ''}</span>${mine ? `<button class="obl" data-line="${c.key}" title="Where this army forms up">${ln.zh} ${ln.name}</button>` : `<span class="obl ro">${ln.zh} ${ln.name}</span>`}</div>`;
     };
     const oob = () => {
       const alt = game.altType(myId), st = game.st(myId);
       const can = alt && st.troops >= 20 && (st.split || myCorps.length < 3);
       const split = can ? `<button class="obs" data-split>${st.split ? 'Rejoin as one army' : `Split evenly with ${TROOPS[alt].zh[0]} ${TROOPS[alt].name}`}</button>` : '';
-      return `<div class="ob-side">${myCorps.map((c) => obRow(c, true)).join('')}${split}</div><div class="ob-side foe">${foeCorps.map((c) => obRow(c, false)).join('')}</div>`;
+      // a friend may command any army but the commander's first (js/coop.js); the choice lasts the session
+      const opts = coopChoices(myCorps);
+      if (p2 !== null && !opts.some((c) => String(c.key) === String(p2))) p2 = this.coopOn && opts.length ? opts[0].key : null;
+      const two = opts.length ? `<button class="obp${p2 !== null ? ' on' : ''}" data-p2 title="A second player commands one army from a pad of their own">${p2 !== null ? 'Player 2 commands' : 'Add Player 2'}</button>` : '';
+      return `<div class="ob-side">${myCorps.map((c) => obRow(c, true)).join('')}${split}${two}</div><div class="ob-side foe">${foeCorps.map((c) => obRow(c, false)).join('')}</div>`;
     };
     // formations: the enemy commits first; a clever officer can read it
     let myForm = game.formOf(L.gen.id);
@@ -1635,7 +1646,8 @@ export class App {
         <p><b>Officers</b> · Riders beat archers and mages. Armour stops riders. Mages beat armour, and archers beat mages.</p>
         <p><b>Formations</b>: Arrowhead beats Square, Square beats Crane Wing, Crane Wing beats Arrowhead. Fish Scale is neutral.</p>
         <p><b>Lines</b>: tap 前 Front, 中 Middle or 後 Rear to place each army. A line never passes the one ahead, so shields in front screen bowmen behind.</p>
-        <p><b>Scouts</b>: right ${Math.round(acc * 100)}% of the time. ${recall}</p></div>`;
+        <p><b>Scouts</b>: right ${Math.round(acc * 100)}% of the time. ${recall}</p>
+        <p><b>Two players</b>: with two armies or more, Add Player 2 hands one to a friend, who commands it from a pad of their own. Tap again for the next army, or to take it back.</p></div>`;
     };
     const hunger = () => (ov.duel ? '' : [[L, 'Your men are starving.'], [R, e.kind === 'siege' && R.gen.id === e.def ? `${esc(where.name)} is cut off: its garrison starts weaker.` : 'Their men are starving.']].filter(([sd]) => game.starving(sd.gen.id, e)).map(([sd, t]) => `<p class="hunger ${sd === L ? 'bad' : 'good'}"><b class="zh">飢</b> ${t}</p>`).join(''));
     // Stepping back from a fight: only when there is a road home (game.canWithdraw). A battle the story started is
@@ -1668,7 +1680,13 @@ export class App {
           if (!c) return;
           (st.lines ||= {})[c.key] = (c.line + 1) % LINES.length;
         } else if (ev.target.closest('[data-split]')) st.split = st.split ? null : game.altType(myId);
-        else return;
+        else if (ev.target.closest('[data-p2]')) {
+          // off, then each army a friend may take in turn, then off again
+          const opts = coopChoices(myCorps), i = opts.findIndex((c) => String(c.key) === String(p2));
+          p2 = (p2 === null ? opts[0] : opts[i + 1])?.key ?? null;
+          this.coopOn = p2 !== null;
+          if (p2 !== null) this.coopKey = p2;
+        } else return;
         Audio.sfx('select');
         myCorps = manned(game.battleCorps(myId, e));
         ob.innerHTML = oob();
@@ -1698,7 +1716,7 @@ export class App {
       return;
     }
     let result;
-    if (choice === 'fight') result = await this.runBattle(e, playerAtt, L, R, ov, myCorps, foeCorps);
+    if (choice === 'fight') result = await this.runBattle(e, playerAtt, L, R, ov, myCorps, foeCorps, p2);
     else result = game.autoResolve(e);
     // scripted fates only apply when the player wins; a beaten champion simply falls back
     const playerWon = (result.winner === 0) === playerAtt;
@@ -1746,7 +1764,7 @@ export class App {
     this.map.updateRoutes?.();
   }
 
-  async runBattle(e, playerAtt, L, R, ov = {}, myCorps = null, foeCorps = null) {
+  async runBattle(e, playerAtt, L, R, ov = {}, myCorps = null, foeCorps = null, p2 = null) {
     await this.fade(true);
     this.mode = 'battle';
     this.map.setLabelsVisible(false);
@@ -1783,6 +1801,7 @@ export class App {
       siege: siegeSide !== null ? { side: siegeSide, fac: siegeSide === 1 ? R.fac : L.fac, kind: CITY[e.city]?.kind, fort: game.s.cities[e.city]?.fort || 0, wallDef: WALL_DEF } : null,
       allowRetreat: !ov.duel && !ov.endure, // there is no withdrawing from inside a burning city
       multiplayer: false, // the campaign is single player: Manual pauses the battle (a multiplayer battle would not pause)
+      coop: p2 !== null && !ov.duel ? { key: p2 } : null, // a friend commands this army of the player's (js/coop.js)
       // chapter 1 fights with the orders alone; Manual comes in chapter 2, taught the first time it is there
       manual: (C.scenario?.chapter ?? 2) >= 2,
       manualTeach: (C.scenario?.chapter ?? 2) >= 2 && !manualTaught(),

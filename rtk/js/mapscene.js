@@ -1092,6 +1092,16 @@ export class MapScene {
     this.cam.d = clamp(this.cam.d / s, 16, this.bounds?.dmax || 190);
     this.cam.tgt = null;
   }
+  // The map from the keyboard (js/appkeys.js): the arrows move it and + and - bring it nearer or further.
+  keyMove(kx, kz, kn, dt) {
+    if (this.cinematic) return;
+    const step = this.cam.d * 0.9 * dt;
+    this.cam.tx += kx * step;
+    this.cam.tz += kz * step;
+    if (kn) this.cam.d = clamp(this.cam.d * Math.exp(-kn * 1.4 * dt), 16, this.bounds?.dmax || 190);
+    this.cam.tgt = null;
+    this.clampCam();
+  }
   clampCam() {
     const b = this.bounds || { x0: -125, x1: 125, z0: -125, z1: 120 };
     this.cam.tx = clamp(this.cam.tx, b.x0, b.x1);
