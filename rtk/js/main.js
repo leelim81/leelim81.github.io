@@ -14,6 +14,7 @@ import { DEFAULT_SCENARIO } from '../content/index.js';
 import { sleep } from './util.js';
 import { installTips } from './tips.js';
 import { installUiScale } from './uiscale.js';
+import { installKeys } from './keys.js';
 import { GLYPHS } from './glyphs.js';
 
 // text and controls grow on large screens (foldables, tablets, desktop) before anything is drawn
@@ -104,6 +105,8 @@ async function main() {
     drag: (dx, dy, x, y, n) => { Engine.current?.onDrag?.(dx, dy, x, y, n); if (Engine.current === map) app.tutorial.signal('pan'); },
     pinch: (s) => { Engine.current?.onPinch?.(s); if (Engine.current === map) app.tutorial.signal('pan'); },
   });
+  // a PC also takes shortcut keys in battle (js/keys.js); the battle says what each one does
+  installKeys((code) => Engine.current === battle && !Engine.covered && battle.onKey(code));
   await fontsReady;
   await Promise.race([portraitsReady, sleep(1200)]);
   progress(1, '');

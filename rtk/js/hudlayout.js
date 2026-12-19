@@ -376,3 +376,156 @@ export function applyBattleHUD(h, opts) {
   h.classList.toggle('hud-fallback', !!lay.fallback);
   return lay;
 }
+
+// ---- Versus: two players on one screen (cfg.versus) ----
+// Each player has a pad in a bottom corner: 無雙 Musou in the outer corner and the five orders beside it, in one
+// row where the screen is wide enough and in a grid of three where it is not. The two pads mirror each other:
+// Advance is the order nearest each player's own corner and Fall Back the furthest, so neither has the longer reach. A pause button for each player sits
+// under the portraits at the outer edge (the battle pauses when both are pressed); on a very short screen, where
+// that would leave no field to watch, the two sit between the pads at the bottom. The camera is the director's, so
+// there is no auto camera button; the minimap goes between the pads when there is room for it, and is left out
+// when there is not. Boxes are design pixels, as above.
+//
+// A screen too narrow for two pads (a phone held upright) gets `turn: true`: the battle asks for the phone to be
+// turned and waits.
+const VS_GAP = 6; // between two buttons of one pad
+const VS_MID = 24; // the least space between the two pads
+export const VS_PAUSE = 46;
+
+/**
+ * @param {object} o
+ * @param {number} o.W screen width
+ * @param {number} o.H screen height
+ * @param {{t:number,r:number,b:number,l:number}} [o.safe] safe-area insets
+ * @param {number} [o.topBar] bottom edge of the portraits bar
+ * @param {string[]} [o.ordWords] the English names of the orders
+ */
+export function layoutVersusHUD(o) {
+  const W = o.W, H = o.H, s = { t: 0, r: 0, b: 0, l: 0, ...(o.safe || {}) };
+  const small = W <= 900 || H <= 430;
+  const L = 10 + s.l, R = W - 10 - s.r, B = H - 10 - s.b;
+  const T = Math.max(o.topBar ?? 0, s.t + (small ? 74 : 90)) + 6;
+  const words = o.ordWords || ORD_WORDS, nOrd = words.length;
+  const sizes = small ? [[58, 56, 76], [52, 52, 72]] : [[74, 70, 100], [64, 62, 88], [58, 56, 76], [52, 52, 72]];
+  for (const low of [false, true]) for (const [ow, oh, mus] of sizes) for (const cols of [nOrd, 3]) {
+    const lay = attempt(ow, oh, mus, cols, low);
+    if (checkVersusLayout(lay).length === 0) return lay;
+  }
+  // nothing fits: the last, smallest arrangement, marked (a phone held upright is asked to turn)
+  const lay = attempt(52, 52, 72, 3, false);
+  lay.fallback = true;
+  lay.turn = H > W || R - L < 2 * padW(52, 72, 3) + VS_MID;
+  return lay;
+
+  function padW(ow, mus, cols) { return mus + 10 + cols * ow + (cols - 1) * VS_GAP; }
+  function attempt(ow, oh, mus, cols, low) {
+    const rows = Math.ceil(nOrd / cols), gh = rows * oh + (rows - 1) * VS_GAP;
+    const pw = padW(ow, mus, cols), top = B - Math.max(gh, mus);
+    const lay = { W, H, small, versus: true, safe: s, top: T, pads: [], pause: [], map: null, ordWords: words, arrangement: { ow, oh, mus, cols, low } };
+    for (const side of [0, 1]) {
+      // Musou in the outer corner; the orders beside it, the first nearest the corner and the last towards the middle
+      const x0 = side === 0 ? L : R - pw;
+      const musou = box(side === 0 ? x0 : R - mus, B - mus, mus, mus);
+      const gx = side === 0 ? x0 + mus + 10 : x0;
+      const ord = [];
+      for (let i = 0; i < nOrd; i++) {
+        const col = side === 0 ? i % cols : cols - 1 - (i % cols);
+        ord.push(box(gx + col * (ow + VS_GAP), B - gh + Math.floor(i / cols) * (oh + VS_GAP), ow, oh));
+      }
+      lay.pads.push({ side, musou, ord, box: box(x0, top, pw, B - top) });
+      // each player's pause: under their portrait, or (a very short screen) on their side of the middle, at the bottom
+      lay.pause.push(low ? box(W / 2 + (side === 0 ? -VS_PAUSE - GAP / 2 : GAP / 2), B - VS_PAUSE, VS_PAUSE, VS_PAUSE) : box(side === 0 ? L : R - VS_PAUSE, T + GAP, VS_PAUSE, VS_PAUSE));
+    }
+    const gap = lay.pads[1].box.x - (lay.pads[0].box.x + lay.pads[0].box.w);
+    const mw = small ? 132 : 150, mh = Math.round(mw * 0.56);
+    if (!low && gap >= mw + 2 * GAP + 8) lay.map = box(W / 2 - mw / 2, B - mh, mw, mh);
+    lay.en = { ord: enFit(words, ow - EN_STYLE.ord.pad, small ? EN_ORD : EN_ORD_BIG, EN_STYLE.ord) };
+    return lay;
+  }
+}
+
+/** Every control of a Versus layout, with a name for messages. */
+export function versusControls(lay) {
+  const out = [];
+  for (const p of lay.pads) {
+    const who = `player ${p.side + 1}`;
+    p.ord.forEach((b, i) => out.push({ name: `${who} order ${i + 1}`, b, tap: true }));
+    out.push({ name: `${who} musou`, b: p.musou, tap: true });
+  }
+  lay.pause.forEach((b, i) => out.push({ name: `player ${i + 1} pause`, b, tap: true }));
+  if (lay.map) out.push({ name: 'minimap', b: lay.map, tap: false });
+  return out;
+}
+
+/** Problems with a Versus layout: overlaps, controls off the screen or under the top bar, small buttons, words that do not fit, pads that meet. */
+export function checkVersusLayout(lay) {
+  const errs = [];
+  const { W, H, safe: s, top } = lay;
+  const all = versusControls(lay);
+  for (const c of all) {
+    const b = c.b;
+    if (b.x < s.l || b.y < top || b.x + b.w > W - s.r || b.y + b.h > H - s.b) errs.push(`${c.name} is outside the safe screen area`);
+    if (c.tap && (b.w < MIN_TAP || b.h < MIN_TAP)) errs.push(`${c.name} is ${b.w}x${b.h}, under ${MIN_TAP} px`);
+  }
+  for (let i = 0; i < all.length; i++)
+    for (let j = i + 1; j < all.length; j++)
+      if (overlaps(all[i].b, all[j].b, 3)) errs.push(`${all[i].name} touches ${all[j].name}`);
+  const [p1, p2] = lay.pads;
+  if (p2.box.x - (p1.box.x + p1.box.w) < VS_MID) errs.push('the two pads are under 24 px apart');
+  // each player's half is his own: nothing of one player's reaches past the middle of the screen
+  if (p1.box.x + p1.box.w > W / 2 || p2.box.x < W / 2) errs.push('a pad crosses the middle of the screen');
+  const room = Math.min(...lay.pads.flatMap((p) => p.ord.map((b) => b.w))) - EN_STYLE.ord.pad;
+  if (lay.en.ord < EN_MIN) errs.push(`order words are ${lay.en.ord} px, under ${EN_MIN}`);
+  for (const w of lay.ordWords) if (enWidth(w, lay.en.ord, EN_STYLE.ord) > room + 0.01) errs.push(`"${w}" at ${lay.en.ord} px is wider than its ${Math.round(room)} px button`);
+  // the field between the bars and the pads: under 90 px of it and there is no battle left to watch
+  const field = Math.min(...lay.pads.map((p) => p.box.y)) - (lay.arrangement.low ? top : top + GAP + VS_PAUSE);
+  if (field < 60) errs.push(`only ${Math.round(field)} px of field between the pause buttons and the pads`);
+  return errs;
+}
+
+/** Applies a Versus layout to the live HUD (the .vs-pad, .vs-pause and .bh-map elements). */
+export function applyVersusHUD(h, opts = {}) {
+  const vw = h.clientWidth || window.innerWidth, vh = h.clientHeight || window.innerHeight;
+  if (!vw || !vh) return null;
+  let probe = h.querySelector('.bh-safe');
+  if (!probe) {
+    probe = document.createElement('div');
+    probe.className = 'bh-safe';
+    probe.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;padding:var(--sat) var(--sar) var(--sab) var(--sal);';
+    h.appendChild(probe);
+  }
+  const cs = typeof getComputedStyle === 'function' ? getComputedStyle(probe) : {};
+  const num = (v) => parseFloat(v) || 0;
+  const safe = { t: num(cs.paddingTop), r: num(cs.paddingRight), b: num(cs.paddingBottom), l: num(cs.paddingLeft) };
+  const top = h.querySelector('.bh-top')?.getBoundingClientRect?.();
+  const host = h.getBoundingClientRect?.();
+  const topBar = top && host && top.height ? top.bottom - host.top : undefined;
+  const k = uiScaleFor(vw, vh, TEXT_SIZES[textSize()], safe);
+  const tb = Number.isFinite(topBar) && topBar > 0 && topBar < vh / 2 ? topBar / k : undefined;
+  const lay = layoutVersusHUD({ W: vw / k, H: vh / k, safe: { t: safe.t / k, r: safe.r / k, b: safe.b / k, l: safe.l / k }, topBar: tb, ...opts });
+  lay.k = k;
+  const px = (v) => `${Math.round(v * k * 10) / 10}px`;
+  const put = (n, b) => {
+    if (!n || !b) return;
+    const st = n.style;
+    st.position = 'absolute'; st.left = px(b.x); st.top = px(b.y); st.width = px(b.w); st.height = px(b.h); st.right = 'auto'; st.bottom = 'auto';
+  };
+  for (const p of lay.pads) {
+    const pad = h.querySelector(`.vs-pad.p${p.side + 1}`);
+    if (!pad) continue;
+    put(pad.querySelector('.vs-musou'), p.musou);
+    pad.querySelectorAll('.vord').forEach((n, i) => put(n, p.ord[i]));
+    put(h.querySelector(`.vs-pause.p${p.side + 1}`), lay.pause[p.side]);
+  }
+  const mapEl = h.querySelector('.bh-map');
+  put(mapEl, lay.map);
+  if (mapEl) mapEl.style.visibility = lay.map ? '' : 'hidden';
+  h.style.setProperty('--en-ord', px(lay.en.ord));
+  h.style.setProperty('--vs-ow', px(lay.arrangement.ow));
+  h.style.setProperty('--vs-mus', px(lay.arrangement.mus));
+  h.classList.add('laid');
+  h.classList.toggle('hud-fallback', !!lay.fallback);
+  h.classList.toggle('vs-turn', !!lay.turn);
+  h.classList.toggle('vs-low', !!lay.arrangement.low);
+  return lay;
+}

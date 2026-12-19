@@ -1,0 +1,265 @@
+/* Controls beyond the single-player touch HUD:
+   1. shortcut key hints (js/keys.js), shown only where keys are in play (a PC, or once a key has been pressed);
+   2. Versus (js/versus.js): a pad for each of two players, their pause buttons, and the pause, count and turn cards.
+   Sizes and places of the Versus controls come from js/hudlayout.js (layoutVersusHUD), set inline. */
+
+/* ---- 1. key hints ---- */
+.bhud kbd, .vs-card kbd, .vsr kbd { display: none; font-family: var(--ui); font-style: normal; }
+html.keys .bhud kbd {
+  display: block; position: absolute; left: calc(3px * var(--k)); top: calc(3px * var(--k)); z-index: 3;
+  min-width: calc(15px * var(--k)); padding: 0 calc(3px * var(--k)); box-sizing: border-box;
+  font-size: calc(10px * var(--k)); font-weight: 700; line-height: 1.5; letter-spacing: 0; text-transform: none; text-align: center; white-space: nowrap;
+  color: #1a1410; background: rgba(238, 220, 176, .94); border-radius: calc(3px * var(--k)); box-shadow: 0 1px 0 rgba(0, 0, 0, .55);
+  pointer-events: none;
+}
+/* round and pill-shaped buttons carry the key on their rim */
+html.keys .bh-musou kbd, html.keys .vs-musou kbd { left: 50%; top: calc(-7px * var(--k)); transform: translateX(-50%); }
+html.keys .bh-util .ub kbd, html.keys .bh-recentre kbd { left: calc(-4px * var(--k)); top: calc(-6px * var(--k)); }
+html.keys .bhud.laid .bh-util .ub { overflow: visible; } /* (the pill clips what spills, and the key sits on its rim) */
+/* small buttons (a short window): a smaller cap, tight in the corner, off the character */
+@media (max-height: 480px) {
+  html.keys .ord kbd, html.keys .bh-manual kbd, html.keys .vord kbd { left: 1px; top: 1px; min-width: calc(12px * var(--k)); padding: 0 calc(2px * var(--k)); font-size: calc(9px * var(--k)); line-height: 1.3; }
+}
+html.keys .dl-btns button, html.keys .dc-btns button { position: relative; }
+html.keys .dc-btns button kbd { left: auto; right: calc(-4px * var(--k)); top: calc(-7px * var(--k)); }
+html.keys .vs-pause kbd { left: 50%; top: auto; bottom: calc(-8px * var(--k)); transform: translateX(-50%); }
+html.keys .bhud .vs-card kbd, html.keys .vsr kbd {
+  position: static; transform: none; vertical-align: baseline;
+  display: inline-block; min-width: 1.5em; padding: 0 .35em; margin: 0 .1em; font-size: .86em; font-weight: 700; line-height: 1.5; text-align: center; letter-spacing: 0; text-transform: none;
+  color: #1a1410; background: rgba(238, 220, 176, .94); border-radius: 3px; box-shadow: 0 1px 0 rgba(0, 0, 0, .55);
+}
+
+/* ---- 2. Versus ---- */
+/* the single player's own controls are not in play */
+.bhud.versus .bh-orders, .bhud.versus .bh-musou, .bhud.versus .bh-manual, .bhud.versus .bh-util, .bhud.versus .bh-recentre,
+.bhud.versus .plan-banner, .bhud.versus .draw-banner, .bhud.versus .plan-card, .bhud.versus .dare-card, .bhud.versus .bh-duel,
+.bhud.versus .manual-dim { display: none !important; }
+.bhud.versus .bh-map { left: auto; }
+.bhud.versus .bh-ko b { color: #9fd0ff; }
+.bhud.versus .bh-ko b.k2 { color: #ff9c8c; }
+
+.vs-pad { position: static; }
+.vord {
+  position: absolute; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(1px * var(--k));
+  border-radius: 3px; border: 1px solid color-mix(in srgb, var(--fc) 55%, #d2b17a); border-bottom-width: calc(3px * var(--k));
+  background: linear-gradient(145deg, #172634f7, #08121bf5); box-shadow: 0 calc(4px * var(--k)) calc(12px * var(--k)) rgba(0, 0, 0, .5);
+  pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; transition: transform .08s, box-shadow .2s, filter .2s;
+}
+.vord .zh { font-size: calc(var(--vs-ow, 58px) * .36); line-height: 1; color: #e1c58d; }
+.vord .en { font-size: var(--en-ord, calc(13px * var(--k))); font-weight: 600; line-height: 1.15; white-space: nowrap; color: var(--paper); }
+.vord em { position: absolute; top: calc(3px * var(--k)); right: calc(4px * var(--k)); font-style: normal; font-size: calc(11px * var(--k)); line-height: 1; }
+.vord.adv { border-color: rgba(140, 220, 100, .8); }
+.vord.adv em { color: #9fe07a; }
+.vord.dis em { color: #ff7a6a; }
+/* the order in force is lit in the player's own colour */
+.vord.on {
+  background: var(--fc); background: linear-gradient(180deg, color-mix(in srgb, var(--fc) 88%, #fff), color-mix(in srgb, var(--fc) 62%, #000));
+  border-color: #ffdd99; box-shadow: inset 0 1px #ffe6a387, 0 0 calc(14px * var(--k)) color-mix(in srgb, var(--fc) 70%, transparent);
+}
+.vord.on .zh, .vord.on .en { color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); }
+.vord.queued { border-style: dashed; border-color: var(--gold2); animation: vsQueued 1s ease-in-out infinite; }
+/* an order has just gone out: the others wait while it passes down the ranks */
+.vs-pad.cool .vord:not(.on) { filter: grayscale(.6) brightness(.72); }
+.vs-pad.cool .vord:not(.on)::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(4px * var(--k)); background: var(--gold2); transform-origin: left; transform: scaleX(var(--cd, 0)); }
+.vord.rcool { filter: grayscale(.7) brightness(.62); }
+.vord.rcool::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(4px * var(--k)); background: #9fb8ff; transform-origin: left; transform: scaleX(min(1, var(--rc, 0))); }
+/* a broken army hears nothing */
+.vs-pad.rout .vord { filter: grayscale(1) brightness(.5); }
+.vord.hit, .vs-pause.hit { animation: vsHit .2s ease-out; }
+.vs-musou.hit { animation: vsHit .2s ease-out; }
+.vs-musou.ready.hit { animation: vsHit .2s ease-out, musou .9s ease-in-out .2s infinite; }
+@keyframes vsHit { 0% { transform: scale(.9); filter: brightness(1.7); } 100% { transform: none; } }
+@keyframes vsQueued { 50% { box-shadow: 0 0 0 calc(2px * var(--k)) rgba(255, 216, 102, .6); } }
+
+.vs-musou {
+  position: absolute; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: radial-gradient(circle, #223447, #101622); border: calc(2px * var(--k)) solid color-mix(in srgb, var(--fc) 60%, #d2b17a);
+  box-shadow: 0 calc(6px * var(--k)) calc(20px * var(--k)) rgba(0, 0, 0, .6);
+  pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; transition: transform .08s;
+}
+.vs-musou .zh { font-size: calc(var(--vs-mus, 76px) * .32); line-height: 1; color: rgba(255, 240, 210, .45); position: relative; z-index: 2; }
+.vs-musou .lbl { font-family: var(--disp); font-size: max(calc(9px * var(--k)), calc(var(--vs-mus, 76px) * .125)); letter-spacing: .1em; color: rgba(255, 240, 210, .45); position: relative; z-index: 2; }
+.vs-musou svg { position: absolute; inset: calc(-4px * var(--k)); width: calc(100% + 8px * var(--k)); height: calc(100% + 8px * var(--k)); transform: rotate(-90deg); pointer-events: none; }
+.vs-musou circle { fill: none; stroke: #ffc34a; stroke-width: 5; stroke-dasharray: 289; stroke-dashoffset: 289; stroke-linecap: round; filter: drop-shadow(0 0 calc(4px * var(--k)) #ff9a2a); transition: stroke-dashoffset .3s; }
+.vs-musou.ready { background: radial-gradient(circle at 50% 40%, #ffcf6a, #d0481a 55%, #6e1208); border-color: #fff3c0; animation: musou .9s ease-in-out infinite; }
+.vs-musou.ready .zh, .vs-musou.ready .lbl { color: #fff; text-shadow: 0 0 calc(10px * var(--k)) #ff8a2a; }
+/* pressed while the rival's move was still playing: it follows the moment that one ends */
+.vs-musou.want { border-color: #fff; box-shadow: 0 0 0 calc(4px * var(--k)) rgba(255, 255, 255, .75), 0 0 calc(26px * var(--k)) #ffb040; }
+
+.vs-pause {
+  position: absolute; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: rgba(8, 18, 27, .82); border: 1px solid color-mix(in srgb, var(--fc) 50%, #d2b17a); box-shadow: 0 2px 8px rgba(0, 0, 0, .5);
+  pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent;
+}
+.vs-pause i { display: block; width: 30%; height: 34%; border-left: calc(4px * var(--k)) solid #e8d5a6; border-right: calc(4px * var(--k)) solid #e8d5a6; box-sizing: border-box; }
+.vs-pause span {
+  position: absolute; top: calc(100% + 6px * var(--k)); white-space: nowrap; pointer-events: none;
+  padding: calc(4px * var(--k)) calc(9px * var(--k)); font-size: calc(13px * var(--k)); color: var(--paper); background: rgba(8, 18, 27, .88); border: 1px solid rgba(214, 176, 90, .4); border-radius: 3px;
+}
+.vs-pause span:empty { display: none; }
+.vs-pause.p1 span { left: 0; }
+.vs-pause.p2 span { right: 0; }
+/* a very short screen: the pause buttons sit between the pads at the bottom, and their words go above them */
+.bhud.vs-low .vs-pause span { top: auto; bottom: calc(100% + 6px * var(--k)); }
+.bhud.vs-low .vs-pause.p1 span { left: auto; right: 0; }
+.bhud.vs-low .vs-pause.p2 span { right: auto; left: 0; }
+/* "Flanked" and "Routed" stand beside the pause button, not on it */
+.bhud.versus:not(.vs-low) .bh-side.left .bh-alert { left: calc(58px * var(--k)); }
+.bhud.versus:not(.vs-low) .bh-side.right .bh-alert { right: calc(58px * var(--k)); }
+.vs-pause.asked { background: var(--fc); border-color: #fff; }
+.vs-pause.wanted { animation: vsWanted .7s ease-in-out infinite; border-color: var(--gold2); }
+@keyframes vsWanted { 50% { box-shadow: 0 0 0 calc(5px * var(--k)) rgba(255, 216, 102, .7), 0 0 calc(22px * var(--k)) rgba(255, 200, 80, .9); transform: scale(1.08); } }
+
+/* paused, counting back in, or waiting for the phone to be turned: the cards sit over the whole battle */
+.vs-card, .vs-turn-card {
+  position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; pointer-events: auto;
+  padding: calc(12px + var(--sat)) calc(12px + var(--sar)) calc(12px + var(--sab)) calc(12px + var(--sal)); box-sizing: border-box;
+  background: rgba(3, 9, 15, .67);
+}
+.vs-card.hidden, .vs-turn-card.hidden, .vs-count.hidden { display: none; }
+.vs-card .modal { width: min(500px * var(--k), 100%); max-height: 100%; }
+.vs-card h2 { margin: 0 0 calc(8px * var(--k)); }
+.vs-card p { margin: 0 0 calc(8px * var(--k)); font-size: calc(14px * var(--k)); line-height: 1.45; color: var(--paper); }
+.vs-card .vs-tip b.up { color: #9fe07a; }
+.vs-card .vs-tip b.dn { color: #ff7a6a; }
+.vs-card .row { display: grid; grid-template-columns: 1fr 1.2fr; gap: calc(14px * var(--k)); margin-top: calc(6px * var(--k)); }
+.vs-card .btn { padding-inline: 4px; font-size: min(14px * var(--k), 4vw); touch-action: manipulation; }
+.vs-card [data-vs="resume"] { border-color: var(--gold); }
+.vs-card .btn.armed, .vs-turn-card .btn.armed { background: #7a1a12; color: #fff; }
+.vs-card .btn:focus-visible { outline: 2px solid var(--gold2); outline-offset: 3px; }
+.vs-legend { width: 100%; margin: 0 0 calc(10px * var(--k)); border-collapse: collapse; font-size: calc(13px * var(--k)); color: var(--paper); }
+.vs-legend th, .vs-legend td { padding: calc(4px * var(--k)) calc(6px * var(--k)); text-align: left; border-bottom: 1px solid rgba(214, 176, 90, .2); vertical-align: top; }
+.vs-legend th { font-family: var(--disp); letter-spacing: .06em; }
+.vs-legend td:first-child { color: var(--gold2); white-space: nowrap; }
+.vs-count {
+  position: absolute; left: 50%; top: 46%; z-index: 31; transform: translate(-50%, -50%); pointer-events: none;
+  font-family: var(--disp); font-size: calc(110px * var(--k)); line-height: 1; color: #fff; text-shadow: 0 0 calc(24px * var(--k)) #ffb040, 0 calc(4px * var(--k)) calc(10px * var(--k)) #000;
+}
+.vs-turn-card { background: rgba(3, 9, 15, .94); text-align: center; }
+.vs-turn-card svg { display: block; width: calc(96px * var(--k)); height: calc(96px * var(--k)); margin: 0 auto calc(14px * var(--k)); color: var(--gold2); }
+.vs-turn-card p { margin: 0 0 calc(8px * var(--k)); font-family: var(--disp); font-size: calc(20px * var(--k)); letter-spacing: .04em; color: var(--paper); }
+.vs-turn-card small { display: block; max-width: 34ch; margin: 0 auto; font-size: calc(14px * var(--k)); line-height: 1.4; color: rgba(240, 226, 196, .75); }
+.vs-turn-card .btn { margin-top: calc(22px * var(--k)); min-height: calc(44px * var(--k)); }
+/* while the battle stands still the pads are not for pressing */
+.bhud.vs-held .vs-pad, .bhud.vs-held .vs-pause { opacity: .35; pointer-events: none; }
+.bhud.vs-held .vs-pad .vord, .bhud.vs-held .vs-pad .vs-musou, .bhud.vs-held .vs-pause { pointer-events: none; }
+
+@media (hover: hover) { .vord:hover, .vs-pause:hover { filter: brightness(1.22); } }
+@media (prefers-reduced-motion: reduce) { .vord.queued, .vs-pause.wanted, .vord.hit, .vs-pause.hit, .vs-musou.hit { animation: none; } }
+
+/* ---- 3. Versus: choosing officers, and the result (js/versusmode.js) ---- */
+.vsetup, .vsr {
+  position: absolute; inset: 0; pointer-events: auto; animation: fadein .4s; box-sizing: border-box;
+  padding: calc(10px * var(--k) + var(--sat)) calc(14px * var(--k) + var(--sar)) calc(8px * var(--k) + var(--sab)) calc(14px * var(--k) + var(--sal));
+  background: linear-gradient(180deg, #06101af7, #0b1722f2 40%, #050c14fa);
+}
+.vsetup { display: flex; flex-direction: column; gap: calc(8px * var(--k)); }
+.vsu-top { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: calc(10px * var(--k)); }
+.vsu-top .back { justify-self: start; min-height: calc(44px * var(--k)); }
+.vsu-top h1 { margin: 0; text-align: center; font-family: var(--disp); letter-spacing: .3em; color: var(--gold2); font-size: clamp(16px * var(--k), 2.6vw, 24px * var(--k)); white-space: nowrap; }
+.vsu-top h1 .zh { font-size: 1.6em; letter-spacing: 0; color: var(--paper); margin-right: calc(10px * var(--k)); }
+.vsu-lv { justify-self: end; }
+.vsu-lv button { min-height: calc(44px * var(--k)); white-space: nowrap; }
+.vsu-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(calc(150px * var(--k)), calc(230px * var(--k))) minmax(0, 1fr) minmax(calc(150px * var(--k)), calc(230px * var(--k))); gap: calc(10px * var(--k)); }
+.vsu-slot {
+  min-width: 0; min-height: 0; border: 2px solid var(--fc); border-color: color-mix(in srgb, var(--fc) 60%, transparent); border-radius: 4px;
+  background: #0a1620; background: linear-gradient(180deg, color-mix(in srgb, var(--fc) 30%, #08121b), #08121b 72%); transition: box-shadow .2s, border-color .2s;
+}
+.vsu-slot.turn { border-color: var(--fc2); box-shadow: 0 0 0 calc(2px * var(--k)) var(--fc), 0 0 calc(22px * var(--k)) var(--fc); }
+.vsu-pick { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; gap: calc(3px * var(--k)); padding: calc(8px * var(--k)); box-sizing: border-box; text-align: center; overflow: hidden; color: var(--paper); }
+.vsu-pick > b { flex: none; font-family: var(--disp); font-size: calc(14px * var(--k)); letter-spacing: .14em; text-transform: uppercase; color: var(--fc2); }
+.vsu-pick .por { flex: 1 1 0; min-height: calc(40px * var(--k)); width: 100%; background: center 12% / cover no-repeat; border-radius: 3px; border: 1px solid rgba(255, 255, 255, .14); }
+.vsu-pick .nm { flex: none; font-weight: 700; font-size: calc(15px * var(--k)); line-height: 1.15; }
+.vsu-pick .nm i { font-style: normal; font-size: calc(20px * var(--k)); margin-right: calc(6px * var(--k)); color: #fff; }
+.vsu-pick .ln { flex: none; max-width: 100%; font-size: calc(12px * var(--k)); line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vsu-pick .ln.art { color: var(--gold2); }
+.vsu-pick .ln.st { color: var(--muted); }
+.vsu-pick em { flex: none; font-style: normal; font-size: calc(12px * var(--k)); letter-spacing: .08em; text-transform: uppercase; color: var(--fc2); }
+.vsu-slot.empty .q { flex: 1 1 0; display: flex; align-items: center; font-size: calc(64px * var(--k)); color: var(--fc2); opacity: .5; }
+.vsu-mid { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: calc(6px * var(--k)); }
+.vsu-filter { align-self: center; flex: none; max-width: 100%; }
+.vsu-filter button { min-width: calc(44px * var(--k)); min-height: calc(40px * var(--k)); padding: calc(6px * var(--k)) calc(11px * var(--k)); white-space: nowrap; }
+.vsu-grid { flex: 1; min-height: 0; display: flex; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: calc(8px * var(--k)); padding: calc(5px * var(--k)); }
+.vsu-card { width: calc(84px * var(--k)); background-color: #17110d; }
+.vsu-card .nm { left: calc(5px * var(--k)); right: calc(5px * var(--k)); bottom: calc(5px * var(--k)); font-size: calc(11px * var(--k)); font-weight: 600; }
+.vsu-card .nm i { display: block; font-style: normal; font-size: calc(15px * var(--k)); color: #fff; line-height: 1.1; }
+.vsu-card .hall-cls { position: absolute; top: calc(4px * var(--k)); left: calc(4px * var(--k)); margin: 0; font-size: calc(12px * var(--k)); }
+.vsu-card .tag { position: absolute; top: calc(4px * var(--k)); right: calc(4px * var(--k)); padding: 0 calc(5px * var(--k)); border-radius: 2px; font-family: var(--disp); font-weight: 700; font-size: calc(12px * var(--k)); line-height: 1.5; color: #fff; }
+.vsu-card .tag:empty { display: none; }
+.vsu-card.p1 { box-shadow: 0 0 0 calc(3px * var(--k)) #2f6fd6; }
+.vsu-card.p1 .tag { background: #2f6fd6; }
+.vsu-card.p2 { box-shadow: 0 0 0 calc(3px * var(--k)) #c8362b; }
+.vsu-card.p2 .tag { background: #c8362b; }
+.vsu-card:disabled { filter: grayscale(.5) brightness(.62); }
+.vsu-card:active { transform: scale(.97); }
+.vsu-card.rnd { background: radial-gradient(ellipse at 50% 38%, #24384a, #0b141d 72%); border-style: dashed; border-color: rgba(214, 176, 90, .5); }
+.vsu-card.rnd::after { display: none; }
+.vsu-card.rnd .q { position: absolute; inset: 0 0 calc(18px * var(--k)); display: flex; align-items: center; justify-content: center; font-size: calc(36px * var(--k)); color: var(--gold2); }
+.vsu-card.rnd .nm { text-align: center; color: var(--paper); }
+.vsu-foot { flex: none; display: flex; align-items: center; gap: calc(12px * var(--k)); }
+.vsu-rules { flex: 1; min-width: 0; font-size: calc(12px * var(--k)); line-height: 1.3; color: var(--muted); }
+.vsu-score { flex: none; font-family: var(--disp); font-size: calc(22px * var(--k)); color: var(--muted); white-space: nowrap; }
+.vsu-go { flex: none; min-width: calc(150px * var(--k)); }
+.vsu-go:disabled { opacity: .45; }
+/* a screen taller than it is wide, or nearly square (a phone held upright, an open foldable): the two players'
+   officers across the top, the roster below */
+@media (max-aspect-ratio: 5/4) {
+  .vsu-body { grid-template-columns: 1fr 1fr; grid-template-rows: calc(236px * var(--k)) minmax(0, 1fr); }
+  .vsu-slot.p1 { grid-column: 1; grid-row: 1; }
+  .vsu-slot.p2 { grid-column: 2; grid-row: 1; }
+  .vsu-mid { grid-column: 1 / 3; grid-row: 2; }
+}
+/* the same, on a wide one: the portrait beside the words, not above them */
+@media (max-aspect-ratio: 5/4) and (min-width: 700px) {
+  .vsu-slot:not(.empty) .vsu-pick { display: grid; grid-template-columns: 46% minmax(0, 1fr); grid-template-rows: auto 1fr auto auto auto 1fr; column-gap: calc(12px * var(--k)); justify-items: start; text-align: left; }
+  .vsu-slot:not(.empty) .vsu-pick > b { grid-column: 1 / 3; justify-self: center; }
+  .vsu-slot:not(.empty) .vsu-pick .por { grid-column: 1; grid-row: 2 / span 5; height: 100%; min-height: 0; }
+  .vsu-slot:not(.empty) .vsu-pick .nm { align-self: end; }
+  .vsu-slot:not(.empty) .vsu-pick .nm i { display: block; margin: 0; }
+  .vsu-slot:not(.empty) .vsu-pick .ln { white-space: normal; }
+}
+@media (max-aspect-ratio: 5/4) and (max-width: 520px) {
+  .vsu-top { grid-template-columns: auto 1fr auto; }
+  .vsu-top h1 { letter-spacing: .06em; font-size: calc(14px * var(--k)); }
+  .vsu-top h1 .zh { margin-right: calc(5px * var(--k)); }
+  .vsu-lv button { padding-inline: calc(9px * var(--k)); }
+  .vsu-filter button { padding-inline: calc(8px * var(--k)); font-size: calc(13px * var(--k)); }
+  .vsu-rules { font-size: calc(11px * var(--k)); }
+  .vsu-go { min-width: calc(110px * var(--k)); }
+}
+/* a phone on its side: narrower seats, smaller cards, so more of the roster shows */
+@media (orientation: landscape) and (max-height: 480px) {
+  .vsu-body { grid-template-columns: minmax(calc(140px * var(--k)), calc(186px * var(--k))) minmax(0, 1fr) minmax(calc(140px * var(--k)), calc(186px * var(--k))); }
+  .vsu-card { width: calc(72px * var(--k)); }
+  .vsu-rules { font-size: calc(11px * var(--k)); }
+  .vsu-go { min-width: calc(128px * var(--k)); }
+}
+/* and a very short one: the seats keep the names and drop a line */
+@media (orientation: landscape) and (max-height: 360px) { .vsu-pick .ln.st { display: none; } }
+
+.vsr { display: grid; place-items: center; overflow-y: auto; }
+.vsr-in { width: min(720px * var(--k), 100%); display: flex; flex-direction: column; align-items: center; gap: calc(8px * var(--k)); }
+.vsr h1 { margin: 0; font-family: var(--disp); letter-spacing: .18em; text-transform: uppercase; text-align: center; font-size: clamp(20px * var(--k), 4vw, 34px * var(--k)); text-shadow: 0 2px calc(10px * var(--k)) #000; }
+.vsr h1 { color: var(--paper); }
+.vsr h1 .zh { font-size: 1.5em; letter-spacing: 0; margin-right: calc(12px * var(--k)); color: var(--gold2); }
+.vsr-how { margin: 0; text-align: center; font-size: calc(14px * var(--k)); line-height: 1.4; color: var(--paper); }
+.vsr-sides { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: calc(10px * var(--k)); }
+.vsr-vs { font-family: var(--disp); font-size: calc(16px * var(--k)); letter-spacing: .1em; color: var(--muted); }
+.vsr-side {
+  position: relative; min-width: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: calc(10px * var(--k)); row-gap: calc(2px * var(--k)); align-content: start;
+  padding: calc(8px * var(--k)) calc(10px * var(--k)); border: 2px solid var(--fc); border-color: color-mix(in srgb, var(--fc) 55%, transparent); border-radius: 4px;
+  background: #0a1620; background: linear-gradient(180deg, color-mix(in srgb, var(--fc) 26%, #08121b), #08121b 80%); opacity: .74;
+}
+.vsr-side.won { opacity: 1; border-color: var(--fc2); box-shadow: 0 0 calc(24px * var(--k)) var(--fc); }
+.vsr-side .who { grid-column: 1 / 3; font-family: var(--disp); font-size: calc(13px * var(--k)); letter-spacing: .14em; text-transform: uppercase; color: var(--fc2); }
+.vsr-side .por { grid-column: 1; grid-row: 2 / 5; width: calc(72px * var(--k)); height: calc(88px * var(--k)); background: center 12% / cover no-repeat; border-radius: 3px; border: 1px solid rgba(255, 255, 255, .14); }
+.vsr-side .nm { grid-column: 2; font-weight: 700; font-size: calc(15px * var(--k)); line-height: 1.2; color: var(--paper); }
+.vsr-side .nm i { display: block; font-style: normal; font-size: calc(20px * var(--k)); color: #fff; }
+.vsr-side .ln { grid-column: 2; font-size: calc(12px * var(--k)); line-height: 1.3; color: var(--paper); }
+.vsr-side .tally { position: absolute; top: calc(2px * var(--k)); right: calc(10px * var(--k)); font-family: var(--disp); font-weight: 700; font-size: calc(30px * var(--k)); line-height: 1.2; color: var(--fc2); }
+.vsr .row { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(10px * var(--k)); margin-top: calc(6px * var(--k)); }
+.vsr .btn { min-width: calc(120px * var(--k)); }
+@media (max-width: 520px) {
+  .vsr-sides { grid-template-columns: 1fr; }
+  .vsr-vs { display: none; }
+}
