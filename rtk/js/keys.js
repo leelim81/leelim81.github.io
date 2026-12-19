@@ -67,8 +67,9 @@ export function installKeys(handler) {
       used.add(e.code);
       e.preventDefault();
       // a button clicked with the mouse keeps the focus, and Space or Enter would press it again
+      // (not one the keyboard itself has walked to: the arrows on a menu, js/appkeys.js)
       const f = document.activeElement;
-      if (f && f !== document.body && f.tagName === 'BUTTON') f.blur();
+      if (f && f !== document.body && f.tagName === 'BUTTON' && !f.matches(':focus-visible')) f.blur();
     }
   });
   window.addEventListener('keyup', (e) => {
