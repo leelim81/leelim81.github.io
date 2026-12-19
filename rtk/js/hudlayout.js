@@ -11,6 +11,9 @@ import { uiScaleFor, textSize, TEXT_SIZES } from './uiscale.js';
 
 export const MIN_TAP = 44;
 const GAP = 8; // the least space between two controls
+// the second commander's pad (co-op, js/coop.js): five orders in a row under a caption
+const COOP_N = 5, COOP_GAP = 6, COOP_CAP = 20;
+const COOP_EN_MIN = 13;
 
 // ---- the English words under the buttons ----
 // Each battle button has its Chinese name with the English word under it. The English is sized for each layout:
@@ -68,6 +71,7 @@ const bound = (list) => {
  * @param {string[]} [o.ordWords] the English names of the orders (ORD_WORDS)
  * @param {number} [o.nCorps] armies on the player's side; above 1 adds a badge for each and one for All
  * @param {boolean} [o.spectate] a battle the player watches: no orders, Musou, Duel or Withdraw
+ * @param {boolean} [o.coop] a second commander's pad (js/coop.js): a row of five orders under a caption
  */
 export function layoutBattleHUD(o) {
   const W = o.W, H = o.H, s = { t: 0, r: 0, b: 0, l: 0, ...(o.safe || {}) };
@@ -91,6 +95,8 @@ export function layoutBattleHUD(o) {
   for (const scale of [1, 0.85, 0.72])
     for (const ua of utilArr) for (const cols of colsList) for (const ca of chipArr) tries.push({ ua, cols, ca, scale });
 
+  // co-op: first look for an arrangement with the second player's pad on the bottom edge, where hands are
+  if (o.coop && !o.spectate) { tries.unshift(...tries.map((t) => ({ ...t, coopLow: true }))); tries.push(...tries.map((t) => ({ ...t, tight: true }))); }
   let firstFail = null;
   for (const t of tries) {
     const r = attempt(t);
@@ -103,11 +109,14 @@ export function layoutBattleHUD(o) {
     const r = attempt({ ...t, noMap: true });
     if (r.ok) return r.lay;
   }
+  // a screen with no room for the second commander's pad (a folded cover screen on its side) is laid out without
+  // it, and says so: the battle hands that army back to Player 1 (js/battle.js layoutHUD)
+  if (o.coop && !o.spectate) { const lay = layoutBattleHUD({ ...o, coop: false }); lay.coopDropped = true; return lay; }
   firstFail.fallback = true;
   return firstFail;
 
-  function attempt({ ua, cols, ca, scale, noMap }) {
-    const lay = { W, H, small, portrait, spectate: !!o.spectate, safe: s, top: T, ord: [], manual: null, chips: [], util: [], musou: null, map: null, recentre: null, hint: null };
+  function attempt({ ua, cols, ca, scale, noMap, coopLow, tight }) {
+    const lay = { W, H, small, portrait, spectate: !!o.spectate, safe: s, top: T, ord: [], manual: null, chips: [], util: [], musou: null, map: null, recentre: null, hint: null, coop: null };
     const S = (v) => Math.max(MIN_TAP, Math.round(v * scale));
     const OW = Math.round(ow * (scale < 1 ? Math.max(scale, 0.86) : 1)), OH = Math.max(MIN_TAP, Math.round(oh * (scale < 1 ? Math.max(scale, 0.86) : 1)));
     // ---- right: Musou in the corner, the utility buttons beside it or stacked above it ----
@@ -186,6 +195,34 @@ export function layoutBattleHUD(o) {
     const mw = Math.round((small ? (portrait && W <= 560 ? 118 : 132) : 150) * scale);
     const mh = Math.round(mw * 0.56);
     const fixed = [...lay.ord, ...(lay.manual ? [lay.manual] : []), ...lay.chips, ...lay.util, ...(lay.musou ? [lay.musou] : []), ...(lay.hint ? [lay.hint] : [])];
+    // ---- the second commander's pad (co-op): a row of five under a caption, in the gap along the bottom, else
+    // over the right group, else over the left one. Its row runs right to left (Advance outermost), as its keys do.
+    if (o.coop && !o.spectate) {
+      // (tight: the narrowest screens, where the row keeps its characters and drops the English under them)
+      const pw = tight ? MIN_TAP : Math.max(MIN_TAP, Math.round((small ? 58 : 68) * Math.max(scale, 0.9))), ph = tight ? MIN_TAP : Math.max(MIN_TAP, Math.round((small ? 50 : 62) * scale));
+      const cg = tight ? 4 : COOP_GAP;
+      const rowW = COOP_N * pw + (COOP_N - 1) * cg, capH = COOP_CAP;
+      const clear = (b) => b.x >= L - 0.5 && b.y >= T && b.x + b.w <= R + 0.5 && b.y + b.h <= B + 0.5 && fixed.every((q) => !overlaps(b, q, GAP - 0.5));
+      const g0 = cols ? Math.max(...fixed.filter((q) => q.x < W / 2 && q.y + q.h > B - ph - capH - COOP_GAP - GAP).map((q) => q.x + q.w), L - 16) + 16 : L;
+      const spots = [
+        [(g0 + rightLeft - 16 - rowW) / 2, B - ph],
+        [rightLeft - 16 - rowW, B - ph],
+        [R - rowW, rightTop - GAP - ph],
+        [L, leftTop - GAP - ph],
+        [(W - rowW) / 2, Math.min(leftTop, rightTop) - GAP - ph],
+      ];
+      for (const [x, y] of coopLow ? spots.slice(0, 2) : spots) {
+        const all = box(Math.round(x), y - capH - COOP_GAP, rowW, ph + capH + COOP_GAP);
+        if (!clear(all)) continue;
+        lay.coop = { cap: box(all.x, all.y, rowW, capH), ord: Array.from({ length: COOP_N }, (_, i) => box(all.x + (COOP_N - 1 - i) * (pw + cg), y, pw, ph)), box: all, tight: !!tight };
+        break;
+      }
+      if (lay.coop) {
+        fixed.push(lay.coop.box);
+        if (lay.coop.box.x + lay.coop.box.w > rightLeft - 1 && lay.coop.box.y < rightTop) rightTop = lay.coop.box.y;
+        if (lay.coop.box.x < leftRight + 1 && lay.coop.box.y < leftTop) leftTop = lay.coop.box.y;
+      }
+    }
     const fits = (b, others) => b.x >= L - 0.5 && b.y >= T && b.x + b.w <= R + 0.5 && b.y + b.h <= B + 0.5 && others.every((q) => !overlaps(b, q, GAP - 0.5));
     const gapL = (cols ? Math.max(...lay.ord.map((q) => q.x + q.w), ...(lay.manual ? [lay.manual.x + lay.manual.w] : []), ...lay.chips.filter((q) => q.y + q.h > B - mh).map((q) => q.x + q.w)) : L - 16) + 16;
     const mapC = [
@@ -236,9 +273,10 @@ export function layoutBattleHUD(o) {
       util: lay.util.length && !o.spectate ? enFit(UTIL_WORDS.slice(3 - nUtil), Math.min(...lay.util.map((b) => b.w)) - EN_STYLE.util.pad, EN_UTIL, EN_STYLE.util) : EN_UTIL,
       ord: lay.ord.length ? enFit([...lay.ordWords, ...(lay.manual ? MANUAL_WORDS : [])], Math.min(...lay.ord.map((b) => b.w)) - EN_STYLE.ord.pad, small ? EN_ORD : EN_ORD_BIG, EN_STYLE.ord) : EN_ORD,
     };
+    if (lay.coop) lay.en.coop = lay.coop.tight ? 0 : enFit(lay.ordWords, lay.coop.ord[0].w - EN_STYLE.ord.pad, small ? 14 : 16, EN_STYLE.ord);
     lay.rotateHint = box(W / 2 - Math.min(150, (W - 20) / 2), T + 40, Math.min(300, W - 20), 26);
     lay.arrangement = { util: ua, cols, chips: ca, scale };
-    lay.ok = !!((lay.map || noMap) && lay.recentre && checkLayout(lay).length === 0);
+    lay.ok = !!((lay.map || noMap) && lay.recentre && (!o.coop || o.spectate || lay.coop) && checkLayout(lay).length === 0);
     return { ok: lay.ok, lay };
   }
 }
@@ -254,6 +292,10 @@ export function controls(lay) {
   if (lay.map) out.push({ name: 'minimap', b: lay.map, tap: false });
   if (lay.recentre) out.push({ name: 'auto camera', b: lay.recentre, tap: true });
   if (lay.hint) out.push({ name: 'order hint', b: lay.hint, tap: false });
+  if (lay.coop) {
+    lay.coop.ord.forEach((b, i) => out.push({ name: `Player 2 order ${i + 1}`, b, tap: true }));
+    out.push({ name: 'Player 2 caption', b: lay.coop.cap, tap: false });
+  }
   return out;
 }
 
@@ -284,6 +326,11 @@ export function checkLayout(lay) {
         if (enWidth(w, lay.en[kind], EN_STYLE[kind]) > room + 0.01) errs.push(`"${w}" at ${lay.en[kind]} px is wider than its ${Math.round(room)} px button`);
       }
     }
+  }
+  if (lay.coop && lay.en?.coop > 0) {
+    const room = lay.coop.ord[0].w - EN_STYLE.ord.pad;
+    if (lay.en.coop < COOP_EN_MIN) errs.push(`Player 2's button words are ${lay.en.coop} px, under ${COOP_EN_MIN}`);
+    for (const w of lay.ordWords || ORD_WORDS) if (enWidth(w, lay.en.coop, EN_STYLE.ord) > room + 0.01) errs.push(`"${w}" at ${lay.en.coop} px is wider than Player 2's ${Math.round(room)} px button`);
   }
   const pc = lay.planCard;
   if (pc) {
@@ -370,6 +417,20 @@ export function applyBattleHUD(h, opts) {
   }
   const rot = h.querySelector('.rotate-hint');
   if (rot) { rot.style.top = px(lay.rotateHint.y); rot.style.bottom = 'auto'; }
+  // the second commander's pad
+  const co = h.querySelector('.co-pad');
+  if (co) {
+    co.style.display = lay.coop ? '' : 'none';
+    if (lay.coop) {
+      const cb = lay.coop.box;
+      put(co, cb);
+      put(co.querySelector('.co-cap'), lay.coop.cap, cb);
+      // (the pad's buttons are in the page right to left: Fall Back first; lay.coop.ord is in the order of the orders)
+      co.querySelectorAll('.cord').forEach((n) => { const i = ['advance', 'charge', 'flank', 'hold', 'retreat'].indexOf(n.dataset.o); put(n, lay.coop.ord[i], cb); n.style.position = 'absolute'; });
+      if (lay.en.coop) h.style.setProperty('--en-co', px(lay.en.coop));
+      co.classList.toggle('tight', !!lay.coop.tight);
+    }
+  }
   // the English under the buttons, sized for this layout
   if (lay.en) { h.style.setProperty('--en-ub', px(lay.en.util)); h.style.setProperty('--en-ord', px(lay.en.ord)); }
   h.classList.add('laid');

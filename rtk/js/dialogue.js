@@ -120,7 +120,7 @@ export function conversation(app, lines, place, opts = {}) {
     <div class="cast" aria-hidden="true"><div class="actor left"></div><div class="actor right"></div></div>
     <div class="motes" aria-hidden="true">${Array.from({length:14},(_,i)=>`<i style="--x:${i*29%97}%;--delay:-${i*2.3}s;--speed:${7 + i%5}s"></i>`).join('')}</div>
     ${location ? `<div class="where"><span class="zh">${esc(zh || '')}</span>${esc(location)}</div>` : ''}
-    <button class="dlg-skip" type="button">Skip <span aria-hidden="true">››</span></button>
+    <button class="dlg-skip" type="button" data-kc="Esc">Skip <span aria-hidden="true">››</span></button>
     <div class="speech" aria-live="polite" aria-atomic="true">
       <div class="who"></div>
       <div class="words"><span class="measure"></span><span class="spoken" aria-hidden="true"></span></div>

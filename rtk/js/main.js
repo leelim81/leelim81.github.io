@@ -15,6 +15,7 @@ import { sleep } from './util.js';
 import { installTips } from './tips.js';
 import { installUiScale } from './uiscale.js';
 import { installKeys, screenKey } from './keys.js';
+import { appKey, topOf, watchHints, hintKeys } from './appkeys.js';
 import { GLYPHS } from './glyphs.js';
 
 // text and controls grow on large screens (foldables, tablets, desktop) before anything is drawn
@@ -107,7 +108,15 @@ async function main() {
   });
   // a PC also takes shortcut keys in battle (js/keys.js); the battle says what each one does
   // a battle on the screen has the keys; otherwise the screen showing may have claimed some (js/keys.js: screenKeys)
-  installKeys((code) => (Engine.current === battle && !Engine.covered ? battle.onKey(code) : screenKey(code)));
+  // (and outside the battle the map, the story, and the panels take what is left: js/appkeys.js)
+  installKeys((code, e) => {
+    // (a panel over a screen with keys of its own, such as a Versus screen, takes its keys first)
+    const panel = topOf(app)?.kind === 'modal';
+    const used = (Engine.current === battle && !Engine.covered ? battle.onKey(code) : !panel && screenKey(code)) || appKey(app, code, e);
+    hintKeys(app); // (the first key pressed on a tablet brings the hints out)
+    return used;
+  });
+  watchHints(app);
   await fontsReady;
   await Promise.race([portraitsReady, sleep(1200)]);
   progress(1, '');
