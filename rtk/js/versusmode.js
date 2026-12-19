@@ -26,6 +26,7 @@ import { FORMATIONS, FORM_IDS, FORM_FX, defaultForm, historyDepth } from './form
 import { ORDERS } from './battle.js';
 import { VS_SIDES, VS_RULES, VS_FIELDS, VS_FIELD_IDS, versusMatch, officerCost, evenMen } from './versus.js';
 import { keysOn, keyName, screenKeys } from './keys.js';
+import { lordsScreen } from './lords.js';
 
 const KINGDOMS = [['all', '', 'All'], ['wei', '魏', 'Wei'], ['shu', '蜀', 'Shu'], ['wu', '吳', 'Wu'], ['other', '群', 'Others']];
 const kingdomOf = (g) => (g.faction === 'wei' || g.faction === 'shu' || g.faction === 'wu' ? g.faction : 'other');
@@ -144,7 +145,7 @@ export function versusScreen(app, back) {
     <div class="vsu-top">
       <button class="btn ghost back">Back${kbd('Escape')}</button>
       <h1><span class="zh">對戰</span>Versus</h1>
-      <span class="vsu-score"></span>
+      <span class="vsu-end"><span class="vsu-score"></span><button class="btn ghost vsu-rnd" data-a="lords" title="Two players share the campaign map, each a lord"><span class="zh">雙雄</span>Two lords${kbd('KeyL')}</button></span>
     </div>
     <div class="vru-grid scroll">
       <section><h2>Match</h2>${seg('team', [[1, 'One officer each'], [VS_RULES.team, 'Teams of three']], 'Match')}<p data-n="team"></p></section>
@@ -172,9 +173,12 @@ export function versusScreen(app, back) {
     refresh();
   }));
   const next = () => { Audio.sfx('confirm'); draftScreen(app); };
+  // the other game for two: each a lord on the campaign map (js/lords.js)
+  const lords = () => { Audio.sfx('confirm'); lordsScreen(app, () => versusScreen(app, VS.home)); };
   m.querySelector('.back').addEventListener('click', () => leave());
   m.querySelector('.vsu-go').addEventListener('click', next);
-  show(app, m, { Enter: next, NumpadEnter: next, Escape: () => leave() });
+  m.querySelector('[data-a=lords]').addEventListener('click', lords);
+  show(app, m, { Enter: next, NumpadEnter: next, Escape: () => leave(), KeyL: lords });
   refresh();
 }
 

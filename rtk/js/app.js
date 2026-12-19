@@ -2,7 +2,7 @@ import { Engine, shakeMode, setShakeMode, hapticsOn, setHaptics } from './engine
 import { textSize, setTextSize } from './uiscale.js';
 import { classBadge, classInfo, CLASSES } from './classes.js';
 import { Audio } from './audio.js';
-import { game, Game, CITY, GEN, ITEM, fac, DAY_SEC, ADJ, difficultyFor, WALL_DEF, DRILL } from './game.js';
+import { game, Game, CITY, GEN, ITEM, fac, DAY_SEC, ADJ, difficultyFor, WALL_DEF, DRILL, LORDS_SLOT } from './game.js';
 import { C, useScenario, useConquest } from './content.js';
 import { indexContent } from './game.js';
 import { EventSystem, encounterCtx, battleEndCtx } from './events.js';
@@ -13,6 +13,7 @@ import { conversation, warmDialogue } from './dialogue.js';
 import { chapterCard, choiceCard, teaserCard, pathEnding, showLantern, nightInvitation, visitLantern, annalsScreen } from './storyui.js';
 import { hallScreen, meetCast, noteAwake } from './hall.js';
 import { versusScreen } from './versusmode.js';
+import { lordsEncounter, lordsHud, lordsDrama, lordsCanPick, resumeLords, lordTag } from './lords.js';
 import { coopChoices } from './coop.js';
 import { mapKeyCamera } from './appkeys.js';
 const HULAO = REG.wei_01_hulao;
@@ -182,7 +183,9 @@ export class App {
     game.on('city', (c, old, nw) => {
       map.refreshOwners();
       map.captureFx(c);
-      if (nw === game.s.player) { Audio.sfx('capture'); this.toast(`<b>${esc(CITY[c].name)}</b> is now yours!`); }
+      // (two lords, js/lords.js: nobody is "you" while the week plays out, so the lord is named)
+      if (game.s.lords) { if (game.isHuman(nw) || game.isHuman(old)) { Audio.sfx('capture'); this.toast(`<b>${esc(CITY[c].name)}</b> falls to ${esc(fac(nw).name)}${lordTag(nw) ? ` (${lordTag(nw)})` : ''}.`); } }
+      else if (nw === game.s.player) { Audio.sfx('capture'); this.toast(`<b>${esc(CITY[c].name)}</b> is now yours!`); }
       else if (old === game.s.player) { Audio.sfx('defeat'); this.toast(`<b>${esc(CITY[c].name)}</b> has fallen to ${esc(fac(nw).name)}!`); }
       if (game.s.burning?.[c] && nw === game.s.player) { delete game.s.burning[c]; this.map.setBurning(c, false); }
       this.refreshSheet();
@@ -200,11 +203,13 @@ export class App {
       Audio.sfx('gong');
     });
     game.on('army', () => this.map.updateRoutes());
-    game.on('drama', (d) => this.queue(() => this.drama(d)));
-    game.on('encounter', (e) => this.queue(() => this.handleEncounter(e)));
+    // (two lords: a lord's court news waits for that lord's council, and a battle goes to the lord it concerns)
+    game.on('drama', (d) => { if (game.s.lords) lordsDrama(d); else this.queue(() => this.drama(d)); });
+    game.on('encounter', (e) => this.queue(() => (game.s?.lords ? lordsEncounter(this, e) : this.handleEncounter(e))));
     game.on('week', () => {
       const d = game.date();
       Audio.sfx(d.week === 1 ? 'week' : 'weekTap');
+      if (game.s.lords) { this.updateHud(true); if (this.mode === 'map') this.applySeason(); return; } // (each lord reads the week's news as their council opens)
       this.toast(`<span class="zh" style="font-size:calc(20px * var(--k))">${d.season === 'Spring' ? '春' : d.season === 'Summer' ? '夏' : d.season === 'Autumn' ? '秋' : '冬'}</span> Week ${game.s.week} · <b>${game.s.orders}</b> ${game.s.orders === 1 ? 'order' : 'orders'} available`);
       this.updateHud(true);
       if (this.mode === 'map') this.applySeason();
@@ -214,6 +219,7 @@ export class App {
       if (this.mode === 'map' && !this.tutorial.cur) this.tutorial.signal('week');
     });
     game.on('econ', (ec) => {
+      if (game.s.lords) return; // (js/lords.js keeps it for that lord's council)
       const p = game.s.player;
       this.feed(`Taxes +${ec.gold} gold. Harvest ${ec.food}, the soldiers ate ${ec.upkeep}: food ${ec.net >= 0 ? '+' : '−'}${Math.abs(ec.net)}.`, p);
       if (ec.hungry) {
@@ -226,7 +232,7 @@ export class App {
       else if (ec.net < 0 && game.s.food + ec.net * 2 < 0) this.toast(`<b style="color:#ffc46a">Food is running low</b>: about ${Math.max(1, Math.ceil(game.s.food / -ec.net))} week${game.s.food / -ec.net > 1 ? 's' : ''} left. Armies on the march eat twice as much.`, 5000);
       this.updateHud(true);
     });
-    game.on('over', (k) => this.queue(() => this.ending(k)));
+    game.on('over', (k) => { if (k !== 'lords') this.queue(() => this.ending(k)); }); // (two lords end on a card of their own)
     game.on('lantern', () => showLantern(this));
     game.on('court', (kind, id) => {
       const t = this.events.trigger('court', { att: id, def: id, fate: kind });
@@ -302,7 +308,8 @@ export class App {
       if (now - (this.snapT || 0) > 1000) { this.snapT = now; try { this.snap = JSON.stringify(game.s); } catch (e) { this.snap = null; } }
     }
     this.flushNotes();
-    game.paused = this.paused || this.running || this.mode !== 'map' || this.modalDepth > 0 || !!this.marching;
+    // (`hold`: two lords are giving their orders, and the clock waits for both, js/lords.js)
+    game.paused = this.paused || this.running || this.mode !== 'map' || this.modalDepth > 0 || !!this.marching || !!this.hold;
     game.speed = this.speed;
     if (this.mode === 'map' && !game.paused && game.s && !game.pending && !game.s.over) {
       game.tick((rawDt * this.speed) / DAY_SEC);
@@ -369,6 +376,7 @@ export class App {
   title() {
     Engine.covered = true;
     this.mode = 'title';
+    this.hold = false;
     this.toastQ = [];
     this.clearLayer();
     this.map.cinematic = true;
@@ -528,7 +536,8 @@ export class App {
     this.snap = null; this.snapT = 0;
     meetCast(C.GENERALS);
     applyDifficulty(s.difficulty || 'normal');
-    this.tutorialOn = !!s.tutorial;
+    if (!s.lords) this.tutorialOn = !!s.tutorial;
+    this.hold = false;
     this.map.loadContent();
     this.map.refreshOwners();
     this.map.clearTokens();
@@ -541,6 +550,38 @@ export class App {
     const c = game.s.cities[cap]?.owner === game.s.player ? cap : game.citiesOf(game.s.player)[0];
     if (c) this.map.flyToCity(c, 60, 1.2);
     this.paused = false;
+    if (game.s.lords) resumeLords(this);
+  }
+
+  // Two lords (js/lords.js): a new game on the whole map, each player a lord. Normal difficulty, no tutorial.
+  startLords(facs, weeks) {
+    warmDialogue();
+    useConquest();
+    indexContent();
+    game.newGame(facs[0]);
+    game.seatLords(facs);
+    game.s.lordsCfg = { weeks };
+    game.s.difficulty = 'normal';
+    applyDifficulty('normal');
+    this.snap = null; this.snapT = 0;
+    meetCast(C.GENERALS);
+    this.map.loadContent();
+    this.map.refreshOwners();
+    this.map.clearTokens();
+    clearPortraits();
+    prewarm(facs.flatMap((f) => game.gensOf(f)).map((id) => GEN[id]));
+    this.enterMap();
+    resumeLords(this);
+  }
+  // The lord seated has changed: the map HUD shows theirs.
+  reseat() {
+    if (!this.hud) return;
+    const F = C.FACTIONS[game.s.player], seal = this.hud.querySelector('.mh-fac .seal');
+    seal.style.setProperty('--fc', F.color);
+    seal.textContent = F.zh;
+    this.hud.querySelector('.mh-fac .nm').firstChild.textContent = GEN[F.ruler].name;
+    this.marchSel.clear();
+    this.updateHud(true);
   }
 
   saveMenu() {
@@ -659,6 +700,7 @@ export class App {
     h.querySelector('[data-a=affairs]').addEventListener('click', () => { if (!this.running) this.queue(() => this.domestic()); });
     h.querySelector('[data-a=res]').addEventListener('click', () => { if (!this.running) this.queue(() => this.domestic()); });
     h.querySelector('[data-a=home]').addEventListener('click', () => {
+      if (!lordsCanPick()) return;
       const cap = C.FACTIONS[game.s.player].capital;
       const c = game.s.cities[cap].owner === game.s.player ? cap : game.citiesOf(game.s.player)[0];
       if (c) { this.map.flyToCity(c, 50); this.onPick({ kind: 'city', id: c }); }
@@ -701,16 +743,16 @@ export class App {
       const v = +b.dataset.s;
       b.classList.toggle('on', v === 0 ? this.paused : !this.paused && this.speed === v);
     });
+    if (game.s.lords) lordsHud(this);
   }
 
   gameMenu() {
     Audio.sfx('open');
     const m = this.modal(`<h2><span class="zh">軍議</span>Council</h2>
       <div class="row" style="flex-direction:column;align-items:stretch">
-        <button class="btn" data-a="roster">Officers</button>
-        ${game.s.lantern ? '<button class="btn" data-a="night">Night Talk · Ready</button>' : ''}
-        <button class="btn" data-a="save">Save Game</button>
-        <button class="btn" data-a="obj">Objectives</button>
+        ${lordsCanPick() ? '<button class="btn" data-a="roster">Officers</button>' : ''}
+        ${game.s.lantern && lordsCanPick() ? '<button class="btn" data-a="night">Night Talk · Ready</button>' : ''}
+        ${game.s.lords ? '' : '<button class="btn" data-a="save">Save Game</button><button class="btn" data-a="obj">Objectives</button>'}
         <button class="btn" data-a="set">Settings</button>
         <button class="btn" data-a="full">Toggle Fullscreen</button>
         <button class="btn ghost" data-a="quit">Quit to Title</button>
@@ -732,7 +774,7 @@ export class App {
 
   // ---------- picking ----------
   onPick(o) {
-    if (this.mode !== 'map' || this.running) return;
+    if (this.mode !== 'map' || this.running || !lordsCanPick()) return; // (two lords: only the lord whose council is open)
     if (!o) { this.closeSheet(); return; }
     Audio.sfx('select');
     if (this.marching && o.kind === 'city') return this.chooseDest(o.id);
@@ -990,6 +1032,7 @@ export class App {
   }
 
   roster() {
+    if (!lordsCanPick()) return; // (two lords: a lord's officers are that lord's business, in their own council)
     const p = game.s.player;
     const gens = game.gensOf(p).sort((a, b) => game.st(b).lv - game.st(a).lv);
     const caps = game.captivesOf(p);
@@ -1013,7 +1056,7 @@ export class App {
   // ---------- domestic phase ----------
   domestic(initialCity) {
     return new Promise((res) => {
-      if (game.s.over) return res();
+      if (game.s.over || !lordsCanPick()) return res(); // (two lords: nothing is ordered while the week plays out)
       this.closeSheet();
       this.tutorial.signal('affairs');
       const p = game.s.player, s = game.s;
@@ -1764,6 +1807,24 @@ export class App {
     this.map.updateRoutes?.();
   }
 
+  // How the field of a campaign battle looks: the hour, the weather, the backdrop, and water on the ground.
+  // The season shows: storms bring rain (snow in winter), spring petals, autumn leaves, embers over a burning city.
+  fieldOf(e, ov = {}) {
+    const season = game.date().season;
+    const time = ov.time || pick(TIMES_BY_SEASON[season] || ['day']);
+    const roll = Math.random();
+    const weather = ov.weather ?? (e.city && game.s.burning?.[e.city] ? 'embers'
+      : time === 'storm' ? (season === 'Winter' ? 'snow' : 'rain')
+      : season === 'Winter' ? (roll < 0.5 ? 'snow' : null)
+      : season === 'Spring' ? (roll < 0.45 ? 'petals' : null)
+      : season === 'Autumn' ? (roll < 0.5 ? 'leaves' : null) : null);
+    return {
+      time, weather,
+      place: ov.place ?? (e.road ? placeFor(...e.road.map((id) => CITY[id] && roleId(CITY[id]))) : null),
+      flood: ov.flood ?? !!(e.city && game.s.flooded?.[e.city]),
+    };
+  }
+
   async runBattle(e, playerAtt, L, R, ov = {}, myCorps = null, foeCorps = null, p2 = null) {
     await this.fade(true);
     this.mode = 'battle';
@@ -1771,16 +1832,8 @@ export class App {
     this.layer.style.display = 'none';
     this.toasts.style.display = 'none';
     this.tutorial.hide();
-    const season = game.date().season;
-    const time = ov.time || pick(TIMES_BY_SEASON[season] || ['day']);
+    const { time, weather, place, flood } = this.fieldOf(e, ov);
     const siegeSide = e.kind === 'siege' ? (playerAtt ? 1 : 0) : null;
-    // the season shows on the field: storms bring rain (snow in winter), spring petals, autumn leaves, embers over a burning city
-    const roll = Math.random();
-    const weather = ov.weather ?? (e.city && game.s.burning?.[e.city] ? 'embers'
-      : time === 'storm' ? (season === 'Winter' ? 'snow' : 'rain')
-      : season === 'Winter' ? (roll < 0.5 ? 'snow' : null)
-      : season === 'Spring' ? (roll < 0.45 ? 'petals' : null)
-      : season === 'Autumn' ? (roll < 0.5 ? 'leaves' : null) : null);
     const enemyTroops = fieldMen(R.troops, R.type, R.fac);
     // difficulty scales every enemy army's fielded numbers (`real` keeps the campaign count to convert back)
     const several = !ov.duel && myCorps?.length && foeCorps?.length;
@@ -1797,7 +1850,7 @@ export class App {
       ],
       time,
       weather,
-      place: ov.place ?? (e.road ? placeFor(...e.road.map((id) => CITY[id] && roleId(CITY[id]))) : null),
+      place,
       siege: siegeSide !== null ? { side: siegeSide, fac: siegeSide === 1 ? R.fac : L.fac, kind: CITY[e.city]?.kind, fort: game.s.cities[e.city]?.fort || 0, wallDef: WALL_DEF } : null,
       allowRetreat: !ov.duel && !ov.endure, // there is no withdrawing from inside a burning city
       multiplayer: false, // the campaign is single player: Manual pauses the battle (a multiplayer battle would not pause)
@@ -1809,7 +1862,7 @@ export class App {
       endure: ov.endure ? { side: 0, secs: ov.endure, ...(ov.held || {}) } : null, // held: the words for a stand that is not a break-out
       boss: ov.boss ? { side: 1, ...ov.boss } : null, // a second wind for the enemy officer (battle.js bossWatch)
       hero: ov.hero ? { side: 0, ...ov.hero } : null, // the same for the player's own officer
-      flood: ov.flood ?? !!(e.city && game.s.flooded?.[e.city]), // ankle-deep water on the field
+      flood, // ankle-deep water on the field
       hunt: ov.hunt ? { side: 1 } : null, // a story battle where the whole enemy hunts your officer (as Lu Bu's men hunt Cao Cao through burning Puyang)
       retreatAt: ov.retreatAt ? { side: 1, frac: ov.retreatAt } : null,
       title: ov.titleZh ? { zh: ov.titleZh, en: ov.title } : null,
