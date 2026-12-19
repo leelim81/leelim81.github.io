@@ -5941,12 +5941,14 @@ export class BattleScene {
     const even = Math.abs(sc(A) - sc(Bv)) < 1e-6, siege = this.cfg.siege;
     let winner;
     // a wall held until time runs out is held. Between two players that would be too much (most rounds end on
-    // the clock), so there the gate's holder wins only a clock that is dead even
-    if (siege && (!this.versus || even)) winner = siege.side;
+    // the clock), so there the gate's holder wins only a clock that is dead even. Two lords on the campaign map
+    // (cfg.walls, js/lords.js) fight for a real town with real walls: there the campaign's rule stands.
+    const holds = !!siege && (!this.versus || even || !!this.cfg.walls);
+    if (holds) winner = siege.side;
     else winner = sc(A) >= sc(Bv) ? 0 : 1;
     this.stamp('時間切', 'TIME UP');
     // Versus: a dead-even field is nobody's (the campaign gives it to the left, which is the player; here both are)
-    this.finish(winner, { timeout: true, held: !!siege && (this.versus ? even : true), draw: this.versus && !siege && even });
+    this.finish(winner, { timeout: true, held: holds, draw: this.versus && !siege && even });
   }
 
   finish(winner, info = {}) {
