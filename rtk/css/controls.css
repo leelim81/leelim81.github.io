@@ -4,7 +4,7 @@
    Sizes and places of the Versus controls come from js/hudlayout.js (layoutVersusHUD), set inline. */
 
 /* ---- 1. key hints ---- */
-.bhud kbd, .vs-card kbd, .vsr kbd { display: none; font-family: var(--ui); font-style: normal; }
+.bhud kbd, .vs-card kbd, .vsr kbd, .vsetup kbd { display: none; font-family: var(--ui); font-style: normal; }
 html.keys .bhud kbd {
   display: block; position: absolute; left: calc(3px * var(--k)); top: calc(3px * var(--k)); z-index: 3;
   min-width: calc(15px * var(--k)); padding: 0 calc(3px * var(--k)); box-sizing: border-box;
@@ -23,7 +23,7 @@ html.keys .bhud.laid .bh-util .ub { overflow: visible; } /* (the pill clips what
 html.keys .dl-btns button, html.keys .dc-btns button { position: relative; }
 html.keys .dc-btns button kbd { left: auto; right: calc(-4px * var(--k)); top: calc(-7px * var(--k)); }
 html.keys .vs-pause kbd { left: 50%; top: auto; bottom: calc(-8px * var(--k)); transform: translateX(-50%); }
-html.keys .bhud .vs-card kbd, html.keys .vsr kbd {
+html.keys .bhud .vs-card kbd, html.keys .vsr kbd, html.keys .vsetup kbd {
   position: static; transform: none; vertical-align: baseline;
   display: inline-block; min-width: 1.5em; padding: 0 .35em; margin: 0 .1em; font-size: .86em; font-weight: 700; line-height: 1.5; text-align: center; letter-spacing: 0; text-transform: none;
   color: #1a1410; background: rgba(238, 220, 176, .94); border-radius: 3px; box-shadow: 0 1px 0 rgba(0, 0, 0, .55);
@@ -103,9 +103,9 @@ html.keys .bhud .vs-card kbd, html.keys .vsr kbd {
 .bhud.vs-low .vs-pause span { top: auto; bottom: calc(100% + 6px * var(--k)); }
 .bhud.vs-low .vs-pause.p1 span { left: auto; right: 0; }
 .bhud.vs-low .vs-pause.p2 span { right: auto; left: 0; }
-/* "Flanked" and "Routed" stand beside the pause button, not on it */
-.bhud.versus:not(.vs-low) .bh-side.left .bh-alert { left: calc(58px * var(--k)); }
-.bhud.versus:not(.vs-low) .bh-side.right .bh-alert { right: calc(58px * var(--k)); }
+/* "Flanked" and "Routed" stand beside the row under the portrait (pause, Duel, the team), not on it */
+.bhud.versus .bh-side.left .bh-alert { left: var(--vs-row1, calc(110px * var(--k))); }
+.bhud.versus .bh-side.right .bh-alert { right: var(--vs-row2, calc(110px * var(--k))); }
 .vs-pause.asked { background: var(--fc); border-color: #fff; }
 .vs-pause.wanted { animation: vsWanted .7s ease-in-out infinite; border-color: var(--gold2); }
 @keyframes vsWanted { 50% { box-shadow: 0 0 0 calc(5px * var(--k)) rgba(255, 216, 102, .7), 0 0 calc(22px * var(--k)) rgba(255, 200, 80, .9); transform: scale(1.08); } }
@@ -140,14 +140,110 @@ html.keys .bhud .vs-card kbd, html.keys .vsr kbd {
 .vs-turn-card p { margin: 0 0 calc(8px * var(--k)); font-family: var(--disp); font-size: calc(20px * var(--k)); letter-spacing: .04em; color: var(--paper); }
 .vs-turn-card small { display: block; max-width: 34ch; margin: 0 auto; font-size: calc(14px * var(--k)); line-height: 1.4; color: rgba(240, 226, 196, .75); }
 .vs-turn-card .btn { margin-top: calc(22px * var(--k)); min-height: calc(44px * var(--k)); }
+/* 一騎討: a challenge to single combat, under each player's portrait */
+.vs-duel {
+  position: absolute; overflow: hidden; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  border-radius: calc(8px * var(--k)); background: rgba(8, 18, 27, .86); border: 1px solid color-mix(in srgb, var(--fc) 50%, #d2b17a); box-shadow: 0 2px 8px rgba(0, 0, 0, .5);
+  color: var(--paper); pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; transition: transform .08s, filter .2s;
+}
+.vs-duel .zh { font-size: calc(12px * var(--k)); line-height: 1.05; letter-spacing: -.04em; color: #e1c58d; }
+.vs-duel .en { font-size: calc(13px * var(--k)); font-weight: 600; line-height: 1.1; }
+.vs-duel u { position: absolute; left: 0; right: 0; bottom: 0; height: calc(3px * var(--k)); background: var(--gold2); transform-origin: left; transform: scaleX(var(--cd, 0)); }
+.vs-duel:disabled { filter: grayscale(.6) brightness(.66); }
+.vs-duel.ready { border-color: #ffdd99; }
+.vs-duel.asked { filter: none; background: var(--fc); border-color: #fff; animation: vsWanted .7s ease-in-out infinite; }
+/* a team of three: one chip an officer. The one on the field is lit; one who has fallen is struck out. */
+.vs-team { position: static; }
+.vs-chip {
+  position: absolute; overflow: hidden; padding: 0; border-radius: calc(8px * var(--k)); background: #0b1620;
+  border: calc(2px * var(--k)) solid color-mix(in srgb, var(--fc) 45%, #55606a); box-shadow: 0 2px 8px rgba(0, 0, 0, .5);
+  pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; transition: transform .08s, filter .2s;
+}
+.vs-chip .p { position: absolute; inset: 0; background: center 16% / cover no-repeat; }
+.vs-chip i { position: absolute; left: 0; right: 0; bottom: 0; height: calc(5px * var(--k)); background: rgba(0, 0, 0, .72); }
+.vs-chip i b { display: block; height: 100%; background: #77d86c; transform-origin: left; transition: transform .25s; }
+.vs-chip u { position: absolute; inset: 0; background: rgba(4, 10, 16, .7); transform-origin: bottom; transform: scaleY(var(--cd, 0)); pointer-events: none; }
+.vs-chip.on { border-color: #ffdd99; box-shadow: 0 0 calc(12px * var(--k)) color-mix(in srgb, var(--fc) 80%, transparent); }
+.vs-chip.on u { display: none; }
+.vs-chip.out { filter: grayscale(1) brightness(.42); }
+.vs-chip.out::after { content: ''; position: absolute; left: 12%; right: 12%; top: 50%; height: calc(3px * var(--k)); margin-top: calc(-1.5px * var(--k)); background: #ff7a6a; transform: rotate(-38deg); }
+.vs-duel.hit, .vs-chip.hit, .vmove.hit, .vs-sig.hit { animation: vsHit .2s ease-out; }
+/* in a duel the pads show its moves instead, and only while both players choose */
+.vs-dl { position: static; display: none; }
+.bhud.vs-choosing .vs-dl { display: block; }
+.bhud.versus.dueling .vs-pad, .bhud.versus.dueling .vs-duel, .bhud.versus.dueling .vs-team { display: none; }
+.vmove {
+  position: absolute; overflow: hidden; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(1px * var(--k));
+  border-radius: 3px; border: 1px solid color-mix(in srgb, var(--fc) 55%, #d2b17a); border-bottom-width: calc(3px * var(--k));
+  background: linear-gradient(145deg, #2a1c14f7, #120b08f5); box-shadow: 0 calc(4px * var(--k)) calc(12px * var(--k)) rgba(0, 0, 0, .5);
+  pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; transition: transform .08s, filter .2s;
+}
+.vmove .zh { font-size: calc(var(--vs-ow, 58px) * .4); line-height: 1; color: #ffd9a0; }
+.vmove .en { font-size: var(--en-ord, calc(13px * var(--k))); font-weight: 600; line-height: 1.15; white-space: nowrap; color: var(--paper); }
+.vs-sig {
+  position: absolute; overflow: hidden; padding: 0 calc(4px * var(--k)); border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  background: radial-gradient(circle, #223447, #101622); border: calc(2px * var(--k)) solid color-mix(in srgb, var(--fc) 60%, #d2b17a);
+  box-shadow: 0 calc(6px * var(--k)) calc(20px * var(--k)) rgba(0, 0, 0, .6); color: rgba(255, 240, 210, .5);
+  pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; transition: transform .08s;
+}
+.vs-sig .zh { font-size: calc(var(--vs-mus, 76px) * .2); line-height: 1.05; max-width: 100%; white-space: nowrap; overflow: hidden; }
+.vs-sig .lbl { font-size: calc(11px * var(--k)); line-height: 1.1; max-width: 92%; text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.vs-sig.ready { background: radial-gradient(circle at 50% 40%, #ffcf6a, #d0481a 55%, #6e1208); border-color: #fff3c0; color: #fff; animation: musou .9s ease-in-out infinite; }
+.vmove:disabled, .vs-sig:disabled { filter: grayscale(.55) brightness(.6); }
+.vs-dl.picked .vmove, .vs-dl.picked .vs-sig, .vs-dl.sure .vmove, .vs-dl.sure .vs-sig { filter: grayscale(.8) brightness(.5); }
+.vs-dl-note { position: absolute; display: flex; align-items: center; font-size: calc(13px * var(--k)); line-height: 1.2; color: var(--paper); text-shadow: 0 1px 3px #000, 0 0 6px #000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+.vs-dl.p2 .vs-dl-note { justify-content: flex-end; }
+.vs-dl-note:empty { display: none; }
+.vs-dlq {
+  position: absolute; z-index: 6; left: 50%; top: calc(var(--vs-top, 86px) + 4px * var(--k)); transform: translateX(-50%); width: max-content; max-width: min(calc(420px * var(--k)), 62vw);
+  display: grid; gap: calc(3px * var(--k)); justify-items: center; padding: calc(6px * var(--k)) calc(14px * var(--k)) calc(9px * var(--k)); text-align: center;
+  background: rgba(20, 13, 9, .9); border: 1px solid rgba(214, 176, 90, .55); border-radius: calc(6px * var(--k)); pointer-events: none;
+}
+.vs-dlq.hidden { display: none; }
+.vs-dlq b { font-family: var(--disp); font-size: calc(16px * var(--k)); letter-spacing: .05em; color: var(--paper); }
+.vs-dlq span { font-size: calc(12.5px * var(--k)); line-height: 1.3; color: #d9cbb0; }
+.vs-dlq i { display: block; width: 100%; height: calc(4px * var(--k)); background: rgba(0, 0, 0, .6); border-radius: 2px; overflow: hidden; }
+.vs-dlq u { display: block; height: 100%; background: var(--gold2); transform-origin: left; }
+/* a challenge: the challenged player's card, above their own pad */
+.vs-dare {
+  position: absolute; z-index: 8; overflow: hidden; box-sizing: border-box; display: grid; grid-template-columns: auto 1fr; grid-template-rows: 1fr auto; gap: calc(6px * var(--k)) calc(10px * var(--k));
+  padding: calc(8px * var(--k)) calc(10px * var(--k)) calc(11px * var(--k)); border-radius: calc(8px * var(--k)); border: 1px solid var(--fc2, var(--gold)); background: rgba(20, 13, 9, .96);
+  box-shadow: 0 calc(10px * var(--k)) calc(40px * var(--k)) rgba(0, 0, 0, .7), 0 0 calc(26px * var(--k)) color-mix(in srgb, var(--fc) 55%, transparent); pointer-events: auto; animation: rise .25s;
+}
+.vs-dare.hidden { display: none; }
+.vs-dare .vd-por { width: calc(46px * var(--k)); height: calc(58px * var(--k)); border-radius: calc(4px * var(--k)); background: center 16% / cover; border: calc(2px * var(--k)) solid var(--red2); }
+.vs-dare .vd-txt { display: flex; flex-direction: column; gap: calc(2px * var(--k)); min-width: 0; font-size: calc(13px * var(--k)); line-height: 1.3; color: #e5d8bd; overflow: hidden; }
+.vs-dare .vd-txt b { font-family: var(--disp); font-size: calc(15px * var(--k)); line-height: 1.2; color: var(--paper); letter-spacing: .03em; }
+.vs-dare .vd-txt b .zh { color: var(--red2); margin-right: calc(4px * var(--k)); }
+.vs-dare .vd-txt em { font-style: normal; font-weight: 700; }
+.vs-dare em.good { color: #b6ee96; } .vs-dare em.bad { color: #ff9c8c; } .vs-dare em.even { color: var(--gold2); }
+.vs-dare .vd-txt small { color: #c4bcab; font-size: calc(12px * var(--k)); }
+.vs-dare .vd-btns { grid-column: 1 / -1; display: flex; gap: calc(10px * var(--k)); }
+.vs-dare.p2 .vd-btns { flex-direction: row-reverse; } /* Accept nearest each player's own corner, like Advance */
+.vs-dare .vd-btns button { position: relative; flex: 1; min-height: calc(44px * var(--k)); border-radius: calc(6px * var(--k)); border: 1px solid rgba(214, 176, 90, .5); background: rgba(18, 12, 9, .9); color: var(--gold2); font: inherit; font-size: calc(14px * var(--k)); letter-spacing: .08em; text-transform: uppercase; touch-action: none; }
+.vs-dare .vd-btns button.go { background: linear-gradient(#a8281e, #7c1a13); border-color: var(--red2); color: #fff; }
+.vs-dare .vd-btns .zh { margin-right: calc(6px * var(--k)); }
+.vs-dare .vd-time { position: absolute; left: 0; right: 0; bottom: 0; height: calc(4px * var(--k)); background: rgba(0, 0, 0, .6); }
+.vs-dare .vd-time u { display: block; height: 100%; background: var(--gold2); transform-origin: left; }
+/* (a very short screen: the card keeps its title and its buttons) */
+.vs-dare.tight { grid-template-columns: 1fr; }
+.vs-dare.tight .vd-por, .vs-dare.tight .vd-txt span, .vs-dare.tight .vd-txt small { display: none; }
+/* night: nobody is shown what either side has ordered */
+.bhud.versus.vs-dark .bh-ord, .bhud.versus.dueling .bh-ord { visibility: hidden; }
+html.keys .vs-duel kbd, html.keys .vs-chip kbd { left: 1px; top: 1px; min-width: calc(12px * var(--k)); padding: 0 calc(2px * var(--k)); font-size: calc(9px * var(--k)); line-height: 1.3; }
+html.keys .vs-sig kbd { left: 50%; top: calc(-7px * var(--k)); transform: translateX(-50%); }
+html.keys .vs-sig { overflow: visible; }
+html.keys .vs-dare .vd-btns button kbd { left: auto; right: calc(4px * var(--k)); top: calc(4px * var(--k)); }
+@media (max-height: 480px) { html.keys .vmove kbd { left: 1px; top: 1px; min-width: calc(12px * var(--k)); padding: 0 calc(2px * var(--k)); font-size: calc(9px * var(--k)); line-height: 1.3; } }
+
 /* while the battle stands still the pads are not for pressing */
-.bhud.vs-held .vs-pad, .bhud.vs-held .vs-pause { opacity: .35; pointer-events: none; }
-.bhud.vs-held .vs-pad .vord, .bhud.vs-held .vs-pad .vs-musou, .bhud.vs-held .vs-pause { pointer-events: none; }
+.bhud.vs-held .vs-pad, .bhud.vs-held .vs-pause, .bhud.vs-held .vs-duel, .bhud.vs-held .vs-team, .bhud.vs-held .vs-dl, .bhud.vs-held .vs-dare { opacity: .35; pointer-events: none; }
+.bhud.vs-held .vs-pad .vord, .bhud.vs-held .vs-pad .vs-musou, .bhud.vs-held .vs-pause, .bhud.vs-held .vs-duel, .bhud.vs-held .vs-chip, .bhud.vs-held .vmove, .bhud.vs-held .vs-sig, .bhud.vs-held .vs-dare button { pointer-events: none; }
 
-@media (hover: hover) { .vord:hover, .vs-pause:hover { filter: brightness(1.22); } }
-@media (prefers-reduced-motion: reduce) { .vord.queued, .vs-pause.wanted, .vord.hit, .vs-pause.hit, .vs-musou.hit { animation: none; } }
+@media (hover: hover) { .vord:hover, .vs-pause:hover, .vs-duel:not(:disabled):hover, .vs-chip:not(:disabled):hover, .vmove:not(:disabled):hover { filter: brightness(1.22); } }
+@media (prefers-reduced-motion: reduce) { .vord.queued, .vs-pause.wanted, .vord.hit, .vs-pause.hit, .vs-musou.hit, .vs-duel.hit, .vs-chip.hit, .vmove.hit, .vs-sig.hit, .vs-duel.asked, .vs-sig.ready, .vs-dare { animation: none; } }
 
-/* ---- 3. Versus: choosing officers, and the result (js/versusmode.js) ---- */
+/* ---- 3. Versus: the rules, the draft, the plans and the result (js/versusmode.js) ---- */
 .vsetup, .vsr {
   position: absolute; inset: 0; pointer-events: auto; animation: fadein .4s; box-sizing: border-box;
   padding: calc(10px * var(--k) + var(--sat)) calc(14px * var(--k) + var(--sar)) calc(8px * var(--k) + var(--sab)) calc(14px * var(--k) + var(--sal));
@@ -211,12 +307,12 @@ html.keys .bhud .vs-card kbd, html.keys .vsr kbd {
 }
 /* the same, on a wide one: the portrait beside the words, not above them */
 @media (max-aspect-ratio: 5/4) and (min-width: 700px) {
-  .vsu-slot:not(.empty) .vsu-pick { display: grid; grid-template-columns: 46% minmax(0, 1fr); grid-template-rows: auto 1fr auto auto auto 1fr; column-gap: calc(12px * var(--k)); justify-items: start; text-align: left; }
-  .vsu-slot:not(.empty) .vsu-pick > b { grid-column: 1 / 3; justify-self: center; }
-  .vsu-slot:not(.empty) .vsu-pick .por { grid-column: 1; grid-row: 2 / span 5; height: 100%; min-height: 0; }
-  .vsu-slot:not(.empty) .vsu-pick .nm { align-self: end; }
-  .vsu-slot:not(.empty) .vsu-pick .nm i { display: block; margin: 0; }
-  .vsu-slot:not(.empty) .vsu-pick .ln { white-space: normal; }
+  .vsu-slot:not(.empty) .vsu-pick:not(.team) { display: grid; grid-template-columns: 46% minmax(0, 1fr); grid-template-rows: auto 1fr auto auto auto 1fr; column-gap: calc(12px * var(--k)); justify-items: start; text-align: left; }
+  .vsu-slot:not(.empty) .vsu-pick:not(.team) > b { grid-column: 1 / 3; justify-self: center; }
+  .vsu-slot:not(.empty) .vsu-pick:not(.team) .por { grid-column: 1; grid-row: 2 / span 5; height: 100%; min-height: 0; }
+  .vsu-slot:not(.empty) .vsu-pick:not(.team) .nm { align-self: end; }
+  .vsu-slot:not(.empty) .vsu-pick:not(.team) .nm i { display: block; margin: 0; }
+  .vsu-slot:not(.empty) .vsu-pick:not(.team) .ln { white-space: normal; }
 }
 @media (max-aspect-ratio: 5/4) and (max-width: 520px) {
   .vsu-top { grid-template-columns: auto 1fr auto; }
@@ -263,3 +359,127 @@ html.keys .bhud .vs-card kbd, html.keys .vsr kbd {
   .vsr-sides { grid-template-columns: 1fr; }
   .vsr-vs { display: none; }
 }
+
+/* the price of an officer in a draft: a coin */
+.vsetup .cost {
+  display: inline-grid; place-items: center; box-sizing: border-box; min-width: calc(20px * var(--k)); height: calc(20px * var(--k)); padding: 0 calc(4px * var(--k));
+  border-radius: calc(10px * var(--k)); background: linear-gradient(#ffe9a8, #e0a93a); color: #1a1206; font: 800 calc(12px * var(--k))/1 var(--disp); box-shadow: 0 1px 2px rgba(0, 0, 0, .6);
+}
+.vsu-card .cost { position: absolute; top: calc(4px * var(--k)); right: calc(4px * var(--k)); }
+.vsu-card.p1 .cost, .vsu-card.p2 .cost { display: none; }
+.vsu-card.dear { filter: grayscale(.85) brightness(.45); }
+.vsu-rnd { justify-self: end; min-height: calc(44px * var(--k)); white-space: nowrap; }
+.vsu-score { justify-self: end; }
+div.vsu-pick { cursor: default; }
+.vsu-pick > b .pts { font-style: normal; margin-left: calc(6px * var(--k)); padding: 0 calc(6px * var(--k)); border-radius: 2px; background: rgba(0, 0, 0, .4); color: var(--paper); letter-spacing: .04em; white-space: nowrap; }
+/* a team's seat: three officers, one under the other */
+.vsu-pick.team { gap: calc(4px * var(--k)); padding: calc(6px * var(--k)); }
+.vsu-mem {
+  flex: 1 1 0; min-height: calc(44px * var(--k)); width: 100%; box-sizing: border-box; display: grid; grid-template-columns: calc(44px * var(--k)) minmax(0, 1fr) auto; grid-template-rows: 1fr auto auto 1fr;
+  column-gap: calc(8px * var(--k)); align-items: center; padding: calc(3px * var(--k)) calc(6px * var(--k)) calc(3px * var(--k)) calc(3px * var(--k));
+  border: 1px solid rgba(255, 255, 255, .16); border-radius: 3px; background: rgba(0, 0, 0, .28); color: var(--paper); text-align: left; overflow: hidden;
+}
+.vsu-mem .por { grid-column: 1; grid-row: 1 / 5; align-self: stretch; min-height: calc(38px * var(--k)); background: center 12% / cover no-repeat; border-radius: 2px; }
+.vsu-mem .nm { grid-column: 2; grid-row: 2; font-weight: 700; font-size: calc(13px * var(--k)); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vsu-mem .nm i { font-style: normal; font-size: calc(16px * var(--k)); margin-right: calc(5px * var(--k)); color: #fff; }
+.vsu-mem .ln { grid-column: 2; grid-row: 3; font-size: calc(11px * var(--k)); line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+.vsu-mem .cost { grid-column: 3; grid-row: 1 / 5; }
+.vsu-mem.none { border-style: dashed; background: none; }
+.vsu-mem.none .q { grid-column: 1; grid-row: 1 / 5; text-align: center; font-size: calc(26px * var(--k)); color: var(--fc2); opacity: .5; }
+.vsu-mem.none .ln { grid-row: 2 / 4; color: var(--fc2); }
+button.vsu-mem:active { transform: scale(.98); }
+@media (hover: hover) { button.vsu-mem:hover, .vpl-off:hover, .vpl-ord button:hover { filter: brightness(1.2); } }
+@media (max-aspect-ratio: 5/4) { .vdraft.teams .vsu-body { grid-template-rows: calc(250px * var(--k)) minmax(0, 1fr); } }
+/* narrow seats: the name under its characters */
+@media (max-width: 900px) { .vsu-mem .nm i { display: block; margin: 0; } }
+/* an upright phone: short rows, so the class and troops are left to the roster's cards; smaller buttons on top */
+@media (max-aspect-ratio: 5/4) and (max-width: 699px) {
+  .vsu-mem:not(.none) .ln { display: none; }
+  .vsu-top .btn { padding-inline: calc(10px * var(--k)); letter-spacing: .04em; font-size: calc(12px * var(--k)); }
+}
+/* a wide upright screen (an open foldable): the three officers side by side, each under his portrait */
+@media (max-aspect-ratio: 5/4) and (min-width: 700px) {
+  .vsu-pick.team { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto minmax(0, 1fr) auto; }
+  .vsu-pick.team > b, .vsu-pick.team > em { grid-column: 1 / -1; justify-self: center; }
+  .vsu-pick.team .vsu-mem { height: 100%; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) auto auto; row-gap: calc(2px * var(--k)); padding: calc(4px * var(--k)); }
+  .vsu-pick.team .vsu-mem .por { grid-column: 1 / 3; grid-row: 1; }
+  .vsu-pick.team .vsu-mem .nm { grid-column: 1; grid-row: 2; }
+  .vsu-pick.team .vsu-mem .nm i { display: block; margin: 0; }
+  .vsu-pick.team .vsu-mem .ln { grid-column: 1; grid-row: 3; }
+  .vsu-pick.team .vsu-mem .cost { grid-column: 2; grid-row: 2 / 4; }
+  .vsu-pick.team .vsu-mem.none .q { grid-column: 1 / 3; grid-row: 1; align-self: center; }
+  .vsu-pick.team .vsu-mem.none .ln { grid-column: 1 / 3; grid-row: 2 / 4; text-align: center; }
+}
+
+/* the rules: a few choices, each with a line that says what it means */
+.vru-grid, .vpl-body { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(8px * var(--k)) calc(16px * var(--k)); align-content: start; padding: calc(2px * var(--k)); }
+.vru-grid section, .vpl-body section { min-width: 0; display: flex; flex-direction: column; gap: calc(4px * var(--k)); }
+.vru-grid section.wide { grid-column: 1 / -1; }
+.vru-grid h2, .vpl-body h2 { margin: 0; font: 700 calc(12px * var(--k))/1.3 var(--ui); letter-spacing: .14em; text-transform: uppercase; color: var(--gold2); }
+.vru-grid .seg { align-self: flex-start; max-width: 100%; flex-wrap: wrap; }
+.vru-grid .seg button { flex: 1 1 auto; min-height: calc(44px * var(--k)); white-space: nowrap; }
+.vru-grid p, .vpl-body p { margin: 0; font-size: calc(12px * var(--k)); line-height: 1.35; color: var(--muted); }
+.vru-holder { margin-top: calc(2px * var(--k)); }
+@media (max-width: 620px) {
+  .vru-grid { grid-template-columns: minmax(0, 1fr); }
+  .vru-grid .seg { align-self: stretch; }
+  .vru-grid .seg button { padding-inline: calc(8px * var(--k)); font-size: calc(13px * var(--k)); }
+}
+
+/* a plan: who rides out first, the formation, the opening order */
+.vplan .vsu-top { grid-template-columns: 1fr auto 1fr; }
+.vpl-round { font-size: calc(12px * var(--k)); line-height: 1.3; color: var(--paper); }
+.vpl-body { grid-template-columns: repeat(auto-fit, minmax(calc(250px * var(--k)), 1fr)); }
+.vpl-body .forms { margin-top: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.vpl-body .forms .fm { min-height: calc(52px * var(--k)); padding: calc(4px * var(--k)); }
+.vpl-body .forms .fm .zh { white-space: nowrap; font-size: calc(18px * var(--k)); }
+.vpl-body .forms .fm .fn { letter-spacing: .02em; }
+.vpl-body .vpl-scout { color: var(--paper); }
+.vpl-team { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(6px * var(--k)); }
+.vpl-off {
+  min-width: 0; min-height: calc(44px * var(--k)); display: flex; flex-direction: column; align-items: stretch; gap: calc(2px * var(--k)); padding: calc(4px * var(--k));
+  border: 1px solid rgba(255, 255, 255, .16); border-radius: 3px; background: rgba(0, 0, 0, .28); color: var(--paper); text-align: center; overflow: hidden;
+}
+.vpl-off .por { height: calc(64px * var(--k)); background: center 12% / cover no-repeat; border-radius: 2px; }
+.vpl-off .nm { font-weight: 700; font-size: calc(12px * var(--k)); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vpl-off .nm i { display: block; font-style: normal; font-size: calc(15px * var(--k)); color: #fff; }
+.vpl-off .ln { font-size: calc(11px * var(--k)); line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+.vpl-off.on { border-color: var(--fc2); box-shadow: 0 0 0 calc(2px * var(--k)) var(--fc); background: color-mix(in srgb, var(--fc) 30%, #08121b); }
+.vpl-off.on .ln { color: var(--fc2); }
+.vpl-ord { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: calc(6px * var(--k)); }
+.vpl-ord button {
+  min-width: 0; min-height: calc(52px * var(--k)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(1px * var(--k)); padding: calc(4px * var(--k)) calc(2px * var(--k));
+  background: rgba(255, 255, 255, .05); border: 1px solid rgba(214, 176, 90, .3); border-radius: calc(3px * var(--k)); color: #f3e6c8; font-size: calc(12px * var(--k)); letter-spacing: .04em; text-transform: uppercase;
+}
+.vpl-ord button .zh { font-family: var(--zh); font-size: calc(18px * var(--k)); letter-spacing: 0; text-transform: none; }
+.vpl-ord button.on { background: linear-gradient(180deg, rgba(180, 60, 40, .55), rgba(110, 30, 20, .55)); border-color: var(--gold); box-shadow: 0 0 calc(12px * var(--k)) rgba(214, 176, 90, .35); }
+@media (orientation: landscape) and (max-height: 480px) { .vpl-off .por { height: calc(48px * var(--k)); } }
+
+/* the device changes hands: a card in the colour of the player it is for */
+.vcover { background: linear-gradient(180deg, #06101a, #050c14); background: linear-gradient(180deg, color-mix(in srgb, var(--fc) 42%, #06101a), #050c14 78%); }
+.vcover .vsr-how b { color: var(--fc2); }
+
+/* the result of a round in a series, and of a team */
+.vsr-series { margin: 0; font-size: calc(12px * var(--k)); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); text-align: center; }
+.vsr-side.team { grid-template-columns: minmax(0, 1fr); }
+.vsr-side.team .who, .vsr-side.team .ln { grid-column: 1; }
+.vsr-team { display: grid; grid-template-columns: repeat(3, minmax(0, calc(64px * var(--k)))); gap: calc(6px * var(--k)); }
+.vsr-off { min-width: 0; display: flex; flex-direction: column; gap: calc(2px * var(--k)); }
+.vsr-off .por { width: 100%; height: calc(64px * var(--k)); background: center 12% / cover no-repeat; border-radius: 3px; border: 1px solid rgba(255, 255, 255, .14); box-sizing: border-box; }
+.vsr-off > i { display: block; height: calc(4px * var(--k)); background: rgba(0, 0, 0, .55); border-radius: 2px; overflow: hidden; }
+.vsr-off > i b { display: block; height: 100%; background: #6fd58a; transform-origin: left; }
+.vsr-off em { font-style: normal; font-size: calc(11px * var(--k)); line-height: 1.2; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--paper); }
+.vsr-off.out .por { filter: grayscale(1) brightness(.42); }
+.vsr-off.out em { color: #ff9c8c; }
+.vsr-next { width: 100%; display: flex; flex-direction: column; align-items: center; gap: calc(4px * var(--k)); }
+.vsr-next > b { font-size: calc(13px * var(--k)); letter-spacing: .06em; color: var(--fc2, var(--paper)); text-align: center; }
+.vsr-next .seg { max-width: 100%; flex-wrap: wrap; justify-content: center; }
+.vsr-next .seg button { flex: 1 1 auto; min-height: calc(44px * var(--k)); white-space: nowrap; }
+.vsr-next p { margin: 0; font-size: calc(12px * var(--k)); line-height: 1.35; color: var(--muted); text-align: center; }
+@media (orientation: landscape) and (max-height: 480px) {
+  .vsr h1 { font-size: calc(20px * var(--k)); }
+  .vsr-in { gap: calc(5px * var(--k)); }
+  .vsr-off .por { height: calc(44px * var(--k)); }
+  .vsr .row { margin-top: calc(2px * var(--k)); }
+}
+
