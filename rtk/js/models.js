@@ -448,6 +448,12 @@ export function buildWeapon(kind, colors) {
     }
     case 'spear': {
       add(cyl(0.03, 0.03, 3.0, 6, [0, 0.6, 0]), wood);
+      if (colors.crowd) {
+        add(cone(.088,.469,4,[0,2.317,0],[0,.79,0],[1,1,.65]),steel);
+        add(cyl(.046,.036,.13,6,[0,2.052,0]),gold);
+        add(cone(.068,.238,5,[0,1.898,.055],[-.35,0,0]),mat('#ae211a'));
+        break;
+      }
       const pts = [];
       for (let i = 0; i <= 8; i++) {
         const y = i * 0.08;
@@ -482,9 +488,24 @@ export function buildWeapon(kind, colors) {
       break;
     }
     case 'bow': {
-      add(tor(0.62, 0.025, 5, 18, Math.PI * 0.85, [0, 0, 0], [0, Math.PI / 2, Math.PI / 2 + Math.PI * 0.075]), mat('#4a2c17', { r: 0.5 }));
-      add(box(0.006, 1.18, 0.006, [0, 0, -0.17]), mat('#eeeeee'));
-      add(cyl(0.03, 0.03, 0.18, 6, [0, 0, 0]), gold);
+      // Both recurved limbs meet the grip at the socket. String endpoints
+      // come from the actual nocks in the same plane.
+      const stations = [[0,0],[.135,0],[.3,-.045],[.5,-.18],[.605,-.24],[.66,-.215]];
+      for (const sign of [-1,1]) {
+        for (let j=1; j<stations.length; j++) {
+          const [a,b] = stations[j-1], [y,z] = stations[j];
+          add(cyl(.03-j*.003, .033-j*.003, Math.hypot(y-a,z-b), 5, [0,sign*(y+a)/2,(z+b)/2],
+            [Math.atan2(z-b,sign*(y-a)),0,0]), j===1||j===5?gold:wood);
+        }
+      }
+      const [y,z] = stations[stations.length-1];
+      if (colors.crowd) {
+        // Separate half strings let the baked animation pull the centre
+        // back to the archer's other hand, then snap taut at release.
+        for (const sign of [-1,1]) add(box(.01,y,.01,[0,sign*y*.5,z]),mat('#efe1bc')).userData.bowPart = 'cord';
+        add(box(.018,.018,.88,[0,0,.44]),mat('#e2c184')).userData.bowPart = 'arrow';
+        add(cone(.047,.103,4,[0,0,.89],[Math.PI/2,0,0]),steel).userData.bowPart = 'arrow';
+      } else add(box(.009,2*y,.009,[0,0,z]),mat('#efe1bc'));
       break;
     }
     case 'axe': {
@@ -546,6 +567,12 @@ export function buildWeapon(kind, colors) {
       break;
     }
     case 'staff': {
+      if (colors.crowd) {
+        add(cyl(.032,.04,2.14,6,[0,.51,0]),wood);
+        add(tor(.164,.03,4,10,Math.PI*2,[0,1.71,0]),gold);
+        add(sph(.093,6,4,[0,1.71,0]),mat('#ffe89e'));
+        break;
+      }
       add(cyl(0.03, 0.035, 2.2, 6, [0, 0.55, 0]), mat('#6b4a2a', { r: 0.6 }));
       add(tor(0.15, 0.02, 5, 12, Math.PI * 2, [0, 1.75, 0]), gold);
       for (let i = 0; i < 4; i++) add(tor(0.04, 0.012, 4, 8, Math.PI * 2, [Math.cos(i * 1.57) * 0.15, 1.75, Math.sin(i * 1.57) * 0.15], [0, i * 1.57, 0]), gold);

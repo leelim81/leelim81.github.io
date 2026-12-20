@@ -3,6 +3,7 @@ import { textSize, setTextSize, uiScale } from './uiscale.js';
 import { classBadge, classInfo, CLASSES } from './classes.js';
 import { Audio } from './audio.js';
 import { game, Game, CITY, GEN, ITEM, fac, DAY_SEC, ADJ, difficultyFor, WALL_DEF, DRILL, LORDS_SLOT } from './game.js';
+import { FACTIONS } from './data.js';
 import { C, useScenario, useConquest } from './content.js';
 import { indexContent } from './game.js';
 import { EventSystem, encounterCtx, battleEndCtx } from './events.js';
@@ -56,7 +57,7 @@ function loseLine(o) {
 }
 import { TROOPS, advantageText, LINES, genStats, isAwake, AWAKE_LV } from './troops.js';
 import { FORMATIONS, FORM_IDS, FORM_FX, formAdvantage, scoutAccuracy, scoutReport, historyDepth } from './formations.js';
-import { portrait, prewarm, clearPortraits } from './portraits.js';
+import { portrait, prewarm, clearPortraits, setPortraitFactionResolver, NEUTRAL } from './portraits.js';
 import { setAwakeResolver } from './models.js';
 import { awakeTitle, awakeLine } from './awaken.js';
 import { artName } from './arts.js';
@@ -173,6 +174,10 @@ export class App {
     game.on('look', () => { clearPortraits(); this.refreshSheet(); this.updateHud(true); }); // a changed face is painted again
     // 覺醒: whether an officer is awakened is read from the level he has reached in this campaign
     setAwakeResolver((g) => isAwake(g, game.s?.gens?.[g.id]));
+    setPortraitFactionResolver((g, awake) => {
+      const id = awake && (game.s?.gens?.[g.id]?.faction || g.faction);
+      return (id && (C.FACTIONS[id] || FACTIONS[id])) || FACTIONS[g.faction] || NEUTRAL;
+    });
     game.on('awaken', (id, lv0) => {
       noteAwake(id); // the Hall of Heroes shows his awakened form from now on
       this.map?.refreshToken?.(id);
