@@ -693,7 +693,7 @@ export class MapScene {
     while ((pi < N || bi < N) && tries < N * 12) {
       tries++;
       // Concentrate some of the existing tree budget near the playable roads.
-      const focus = tries % 3 === 0 && C.scenario?.region && cityXZ.length
+      const focus = tries % 3 === 0 && (C.scenario?.region || C.region) && cityXZ.length
         ? cityXZ[Math.floor(rnd()*cityXZ.length)] : null;
       const x = (focus?.[0] || 0) + (rnd() - .5)*(focus ? 34 : 290);
       const z = (focus?.[1] || 0) + (rnd() - .5)*(focus ? 34 : 290);
@@ -795,7 +795,7 @@ export class MapScene {
     this.buildCities();
     this.buildTownWorks();
     this.buildLabels();
-    const reg = C.scenario?.region;
+    const reg = (C.scenario?.region || C.region);
     if (reg) {
       this.terrU.uRegion.value.set(toX(reg.lon[0]), toZ(reg.lat[1]), toX(reg.lon[1]), toZ(reg.lat[0]));
       this.terrU.uShroud.value = 1;
@@ -874,7 +874,7 @@ export class MapScene {
 
   buildLabels() {
     for (const r of this.regionLabels || []) r.d.remove();
-    const reg = C.scenario?.region;
+    const reg = (C.scenario?.region || C.region);
     this.regionLabels = REGION_LABELS.filter((r) => !reg || (r.lon >= reg.lon[0] && r.lon <= reg.lon[1] && r.lat >= reg.lat[0] && r.lat <= reg.lat[1])).map((r) => {
       const d = el('div', 'rlabel', r.zh);
       this.labelRoot.appendChild(d);
@@ -1151,11 +1151,11 @@ export class MapScene {
       this.cinT = (this.cinT || 0) + rawDt;
       const t = this.cinT * 0.035;
       const b = this.bounds;
-      const cx = b && C.scenario ? (b.x0 + b.x1) / 2 : 5, cz = b && C.scenario ? (b.z0 + b.z1) / 2 : -10;
-      const rx = b && C.scenario ? (b.x1 - b.x0) * 0.3 : 30, rz = b && C.scenario ? (b.z1 - b.z0) * 0.25 : 20;
+      const cx = b && (C.scenario || C.region) ? (b.x0 + b.x1) / 2 : 5, cz = b && (C.scenario || C.region) ? (b.z0 + b.z1) / 2 : -10;
+      const rx = b && (C.scenario || C.region) ? (b.x1 - b.x0) * 0.3 : 30, rz = b && (C.scenario || C.region) ? (b.z1 - b.z0) * 0.25 : 20;
       c.tx = Math.sin(t) * rx + cx;
       c.tz = Math.cos(t * 0.8) * rz + cz;
-      c.d = (C.scenario ? 60 : 95) + Math.sin(t * 1.3) * (C.scenario ? 12 : 20);
+      c.d = ((C.scenario || C.region) ? 60 : 95) + Math.sin(t * 1.3) * ((C.scenario || C.region) ? 12 : 20);
     } else if (c.tgt) {
       const T = c.tgt;
       T.t += rawDt;
