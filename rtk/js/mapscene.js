@@ -9,7 +9,7 @@ import { makeFlag, flagMaterial, WIND, treeGeos, mat, buildGeneral, animateGener
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bannerTexture, skyMaterial } from './textures.js';
 import { roleOf } from './economy.js';
-import { makeNoise2D, fbm, ridged, distToPolyline, distToSegment, pointInPoly, clamp, lerp, smoothstep, el, esc, mulberry32, hexToRgb, SVG } from './util.js';
+import { makeNoise2D, fbm, ridged, distToPolyline, distToSegment, pointInPoly, clamp, lerp, smoothstep, el, esc, mulberry32, hexToRgb, SVG, sealCls } from './util.js';
 import { portrait } from './portraits.js';
 import { FX } from './fx.js';
 import { CityBuildings, roadCurve } from './citybuild.js';
@@ -928,7 +928,9 @@ export class MapScene {
       this.ringMesh.setColorAt(ct.ringIdx, new THREE.Color(F.color).multiplyScalar(owner ? 1.6 : 0.6));
       this.ringMesh.instanceColor.needsUpdate = true;
       ct.label.style.setProperty('--fc', F.color);
-      ct.label.querySelector('.s').textContent = owner ? F.zh : '空';
+      const sl = ct.label.querySelector('.s');
+      sl.textContent = owner ? F.zh : '空';
+      sl.className = `s${owner ? sealCls(F.zh, F.color) : ''}`;
     }
     this.paintTerritory();
   }
@@ -1255,20 +1257,54 @@ export class MapScene {
     this.updateLabels();
   }
 
+  // The parts of the map's HUD that have no backdrop of their own (the bar along the top, the buttons down the
+  // right with their captions, the objective): a label under one would put text across text. Read now and then.
+  hudRects() {
+    const t = performance.now(), wh = window.innerWidth + 'x' + window.innerHeight;
+    if (!this._hr || t - this._hr.t > 400 || this._hr.wh !== wh) {
+      const R = [];
+      const top = document.querySelector('.mhud .mh-top');
+      const tr = top?.getBoundingClientRect();
+      if (tr?.height) R.push([0, 0, window.innerWidth, tr.bottom - (parseFloat(getComputedStyle(top).paddingBottom) || 0) + 2]);
+      for (const n of document.querySelectorAll('.mhud .mh-right, .mhud .mh-obj, .mhud .mh-res, .layer > .banner')) { // (upright, the gold and food hang below the bar)
+        const r = n.getBoundingClientRect();
+        if (r.width && r.height && getComputedStyle(n).visibility !== 'hidden') R.push([r.left, r.top, r.right, r.bottom]);
+      }
+      this._hr = { t, wh, R };
+    }
+    return this._hr.R;
+  }
+
   updateLabels() {
     if (!this.labelsOn || !this.labelRoot) return;
     const w = window.innerWidth, h = window.innerHeight;
     const v = new THREE.Vector3();
     const s = game.s;
-    const far = this.cam.d > 120;
-    this.labelRoot.classList.toggle('far', this.cam.d > 88);
+    const far = this.cam.d > 120, small = this.cam.d > 88;
+    this.labelRoot.classList.toggle('far', small);
+    // the labels' sizes, read in one go and only now and then (never between this frame's writes)
+    const now = performance.now(), M = this._lm, mk = `${w}x${h}${small ? 'f' : ''}`;
+    if (!M || M.k !== mk || M.dirty || now - M.t > 1500) {
+      for (const id of Object.keys(this.cities)) { const ct = this.cities[id], lw = ct.label.offsetWidth; if (lw) { ct.lw = lw; ct.lh = ct.label.offsetHeight; } }
+      for (const [, tk] of this.tokens) { const lw = tk.lab.offsetWidth; if (lw) { tk.lw = lw; tk.lh = tk.lab.offsetHeight; } }
+      this._lm = { k: mk, t: now, dirty: false };
+    }
+    const HR = this.hudRects();
+    const hits = (x0, y0, x1, y1, R) => R.some((r) => x0 < r[2] && x1 > r[0] && y0 < r[3] && y1 > r[1]);
+    const under = (node, o, on) => { if (o.under !== on) { o.under = on; node.classList.toggle('under', on); } };
+    const towns = []; // (the boxes of the town labels on show: an army's label keeps off them)
+    const placed = [];
     for (const id of Object.keys(this.cities)) {
       const ct = this.cities[id];
       v.copy(ct.labelP).project(this.camera);
       const vis = v.z < 1 && v.x > -1.2 && v.x < 1.2 && v.y > -1.2 && v.y < 1.2;
-      ct.label.style.display = vis && !(far && ct.c.size === 1 && !this.highlight.has(id) && id !== this.lanternCity) ? '' : 'none';
+      const show = vis && !(far && ct.c.size === 1 && !this.highlight.has(id) && id !== this.lanternCity);
+      ct.label.style.display = show ? '' : 'none';
       if (!vis) continue;
-      ct.label.style.transform = `translate(${Math.round((v.x * 0.5 + 0.5) * w)}px,${Math.round((-v.y * 0.5 + 0.5) * h)}px) translate(-50%,-100%)`;
+      const lx = Math.round((v.x * 0.5 + 0.5) * w), ly = Math.round((-v.y * 0.5 + 0.5) * h), lw = ct.lw || 110, lh = ct.lh || 26;
+      const hid = hits(lx - lw / 2, ly - lh, lx + lw / 2, ly, HR);
+      under(ct.label, ct, hid);
+      placed.push({ ct, x: lx, y: ly, lw, lh, on: show && !hid });
       if (s) {
         const n = game.gensIn(id).length;
         const siege = s.armies.some((a) => a.dest === id && a.fac !== s.cities[id].owner && a.path[a.i + 1] === id);
@@ -1276,25 +1312,84 @@ export class MapScene {
         const sig = n + '|' + siege + '|' + cut;
         if (sig !== ct.sig) {
           ct.sig = sig;
+          if (this._lm) this._lm.dirty = true;
           ct.label.classList.toggle('cut', cut);
           ct.label.querySelector('.g').innerHTML = n ? `${SVG.flag}${n}` : '';
           ct.label.classList.toggle('siege', siege);
         }
       }
     }
+    // Towns close together on the screen (the map seen from far off): their names move apart sideways until none
+    // lies on another, each by no more than two fifths of its own width. A row of three or more settles in a few
+    // rounds: the one in the middle is pushed from both sides, so one round is not enough.
+    const shown = placed.filter((o) => o.on);
+    for (const o of shown) o.x0 = o.x;
+    for (let round = 0, moved = true; round < 6 && moved; round++) {
+      moved = false;
+      for (let i = 0; i < shown.length; i++) for (let j = i + 1; j < shown.length; j++) {
+        const A = shown[i], B = shown[j];
+        const ox = Math.min(A.x + A.lw / 2, B.x + B.lw / 2) - Math.max(A.x - A.lw / 2, B.x - B.lw / 2);
+        const oy = Math.min(A.y, B.y) - Math.max(A.y - A.lh, B.y - B.lh);
+        if (ox <= 0 || oy <= 2) continue;
+        const [L, R] = A.x <= B.x ? [A, B] : [B, A], d = ox / 2 + 1;
+        const lx = Math.max(L.x0 - L.lw * 0.4, L.x - d), rx = Math.min(R.x0 + R.lw * 0.4, R.x + d);
+        if (lx !== L.x || rx !== R.x) moved = true;
+        L.x = lx; R.x = rx;
+      }
+    }
+    for (const o of placed) {
+      o.ct.label.style.transform = `translate(${Math.round(o.x)}px,${o.y}px) translate(-50%,-100%)`;
+      if (o.on) towns.push([o.x - o.lw / 2, o.y - o.lh, o.x + o.lw / 2, o.y]);
+    }
+    // Officers of one house whose labels would lie on one another (a column at its start, or in file on the road)
+    // share one label: the first of them (the selected one, if it is among them) with the number of the others.
+    // A label that would cover a town's name hangs below its officer instead.
+    const groups = [];
     for (const [, tk] of this.tokens) {
       v.copy(tk.pos).setY(tk.pos.y + 3.2).project(this.camera);
-      const vis = v.z < 1;
-      tk.lab.style.display = vis ? '' : 'none';
-      if (vis) tk.lab.style.transform = `translate(${(v.x * 0.5 + 0.5) * w}px,${(-v.y * 0.5 + 0.5) * h}px) translate(-50%,-100%)`;
+      if (!(v.z < 1)) { tk.lab.style.display = 'none'; continue; }
+      const x = (v.x * 0.5 + 0.5) * w, y = (-v.y * 0.5 + 0.5) * h, lw = tk.lw || 90, lh = tk.lh || 26;
+      const g = groups.find((o) => o.fac === tk.a.fac && Math.abs(o.x - x) < lw * 0.6 && Math.abs(o.y - y) < lh * 0.8);
+      if (g) g.tks.push({ tk, x, y });
+      else groups.push({ x, y, fac: tk.a.fac, tks: [{ tk, x, y }] });
+    }
+    for (const g of groups) {
+      const top = g.tks.find((o) => o.tk.lab.classList.contains('sel')) || g.tks[0], lead = top.tk;
+      g.x = top.x; g.y = top.y;
+      g.tks = g.tks.map((o) => o.tk);
+      for (const tk of g.tks) if (tk !== lead) tk.lab.style.display = 'none';
+      const more = g.tks.length > 1 ? `+${g.tks.length - 1}` : '';
+      if (lead.more !== more) { lead.more = more; if (more) lead.lab.dataset.more = more; else delete lead.lab.dataset.more; if (this._lm) this._lm.dirty = true; }
+      for (const tk of g.tks) if (tk !== lead && tk.more) { tk.more = ''; delete tk.lab.dataset.more; }
+      const lw = lead.lw || 90, lh = lead.lh || 26;
+      let x = g.x, y = g.y;
+      const T = towns.find((r) => x - lw / 2 < r[2] && x + lw / 2 > r[0] && y - lh < r[3] && y > r[1]);
+      if (T) {
+        // the places it may go instead, in order: under its officer, then beside the town's name (right, left),
+        v.copy(lead.pos).project(this.camera);
+        // (then above the town's name, then lower still; with no place clear, the one that covers least)
+        const yu = (-v.y * 0.5 + 0.5) * h + lh + 6;
+        const share = (cx, cy, R) => R.reduce((n, r) => n + Math.max(0, Math.min(cx + lw / 2, r[2]) - Math.max(cx - lw / 2, r[0])) * Math.max(0, Math.min(cy, r[3]) - Math.max(cy - lh, r[1])), 0);
+        let best = null;
+        for (const [cx, cy] of [[x, yu], [T[2] + lw / 2 + 4, T[3]], [T[0] - lw / 2 - 4, T[3]], [(T[0] + T[2]) / 2, T[1] - 3], [x, yu + lh + 4]]) {
+          const n = share(cx, cy, towns) + 2 * share(cx, cy, HR);
+          if (!best || n < best.n) best = { n, cx, cy };
+          if (!n) break;
+        }
+        x = best.cx; y = best.cy;
+      }
+      lead.lab.style.display = '';
+      lead.lab.style.transform = `translate(${x}px,${y}px) translate(-50%,-100%)`;
+      under(lead.lab, lead, hits(x - lw / 2, y - lh, x + lw / 2, y, HR));
     }
     const showR = this.cam.d > 70;
     for (const r of this.regionLabels) {
       if (!showR) { r.d.style.display = 'none'; continue; }
       v.copy(r.p).project(this.camera);
-      const vis = v.z < 1;
+      const rx = (v.x * 0.5 + 0.5) * w, ry = (-v.y * 0.5 + 0.5) * h;
+      const vis = v.z < 1 && !hits(rx - 40, ry - 14, rx + 40, ry + 14, HR);
       r.d.style.display = vis ? '' : 'none';
-      if (vis) r.d.style.transform = `translate(${(v.x * 0.5 + 0.5) * w}px,${(-v.y * 0.5 + 0.5) * h}px) translate(-50%,-50%)`;
+      if (vis) r.d.style.transform = `translate(${rx}px,${ry}px) translate(-50%,-50%)`;
     }
   }
 

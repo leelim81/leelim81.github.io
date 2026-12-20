@@ -39,6 +39,7 @@ const OPENERS = ORDERS.filter((o) => o.id !== 'retreat'); // nobody opens a roun
 const VS = {
   rules: { team: VS_RULES.team, lv: VS_RULES.levels[0], field: 'open', holder: 1, bestOf: 3, extra: -1, plans: true },
   picks: [[], []],
+  gaps: [[], []], // places in the draft left empty by an officer taken out (see places)
   score: [0, 0],
   series: null,
   home: null,
@@ -62,8 +63,35 @@ function turn() {
   if (a === b) return N > 1 ? DRAFT_SEQ[a + b] : 0;
   return a < b ? 0 : 1;
 }
+// A team's places in the draft. An officer taken out leaves his place empty (VS.gaps), and the next pick fills the
+// first empty place, so no one else moves. VS.picks keeps only the officers, in order; the gaps are not saved.
+function places(s) {
+  const N = VS.rules.team, gaps = VS.gaps?.[s] || [], ids = [...VS.picks[s]], out = [];
+  for (let i = 0; i < N; i++) out.push(gaps.includes(i) ? null : (ids.shift() ?? null));
+  return out;
+}
+// (an empty place with no officer after it is only the end of the list)
+function tidyGaps(s) {
+  const v = places(s), last = v.reduce((n, id, i) => (id ? i : n), -1);
+  VS.gaps[s] = (VS.gaps[s] || []).filter((i) => i < last);
+}
+function takeOut(s, place) {
+  const before = (VS.gaps[s] || []).filter((i) => i < place).length;
+  VS.picks[s].splice(place - before, 1);
+  VS.gaps[s] = [...(VS.gaps[s] || []), place];
+  tidyGaps(s);
+}
+function putIn(s, id) {
+  const v = places(s), at = v.indexOf(null);
+  if (at < 0) return;
+  VS.picks[s].splice(v.slice(0, at).filter(Boolean).length, 0, id);
+  VS.gaps[s] = (VS.gaps[s] || []).filter((i) => i !== at);
+  tidyGaps(s);
+}
+
 // what was stored, or was picked under other rules, cut to what these rules allow
 function trim() {
+  VS.gaps = [[], []];
   const N = VS.rules.team, seen = new Set();
   VS.picks = [0, 1].map((s) => {
     const out = [];
@@ -200,6 +228,7 @@ function randomTeams() {
     if (!best || low - gap > best.v) best = { v: low - gap, picks: VS.picks };
   }
   VS.picks = best.picks;
+  VS.gaps = [[], []];
 }
 
 function draftScreen(app) {
@@ -223,7 +252,7 @@ function draftScreen(app) {
     </div>`);
   const grid = m.querySelector('.vsu-grid'), go = m.querySelector('.vsu-go');
 
-  const drop = (s, i) => { VS.picks[s].splice(i, 1); save(); Audio.sfx('select'); refresh(); };
+  const drop = (s, i) => { takeOut(s, i); save(); Audio.sfx('select'); refresh(); };
   const slot = (s) => {
     const box = m.querySelector(`.vsu-slot[data-s="${s}"]`), ids = VS.picks[s], t = turn();
     box.classList.toggle('turn', t === s);
@@ -245,9 +274,10 @@ function draftScreen(app) {
         </button>`;
       }
     } else {
+      const view = places(s), next = view.indexOf(null);
       const row = (i) => {
-        const g = gen(ids[i]);
-        if (!g) return `<div class="vsu-mem none"><span class="q zh">？</span><span class="ln">${i === ids.length && t === s ? 'Choose an officer' : ''}</span></div>`;
+        const g = gen(view[i]);
+        if (!g) return `<div class="vsu-mem none"><span class="q zh">？</span><span class="ln">${i === next && t === s ? 'Choose an officer' : ''}</span></div>`;
         const T = TROOPS[g.troops?.[0]] || TROOPS.infantry;
         return `<button class="vsu-mem" data-i="${i}" aria-label="Player ${s + 1}: ${esc(g.name)}, cost ${officerCost(g)}. Press to take him out of the team.">
           <span class="por${awake() ? ' awake' : ''}" style="background-image:url(${portrait(g, VS_SIDES[s], awake())})"></span>
@@ -288,7 +318,7 @@ function draftScreen(app) {
   const choose = (id) => {
     const g = gen(id);
     if (!g || !open(g)) return;
-    VS.picks[turn()].push(id);
+    putIn(turn(), id);
     save();
     Audio.sfx('confirm');
     refresh();
@@ -391,7 +421,7 @@ function planScreen(app, s, done) {
   const rc = scoutRecall(s);
   const scout = !rc.played ? 'Scouts: nothing to report yet. This is the first round of the match.'
     : !rc.depth ? `Scouts: ${esc(rc.best.name)} (INT ${Math.round(rc.int)}) recalls nothing of the rival's formations. A cleverer officer would.`
-      : `Scouts: ${esc(rc.best.name)} (INT ${Math.round(rc.int)}) recalls the rival's last ${rc.seen.length > 1 ? `${rc.seen.length} formations` : 'formation'}: <b>${rc.seen.map((f) => `${FORMATIONS[f].zh} ${FORMATIONS[f].name}`).join(' → ')}</b>.`;
+      : `Scouts: ${esc(rc.best.name)} (INT ${Math.round(rc.int)}) recalls the rival's last ${rc.seen.length > 1 ? `${rc.seen.length} formations` : 'formation'}: <b>${rc.seen.map((f) => `<span class="nw">${FORMATIONS[f].zh} ${FORMATIONS[f].name}</span>`).join(' → ')}</b>.`;
   const gate = S.field === 'gate' ? ` ${S.holder === s ? 'You hold the gate.' : `Player ${2 - s} holds the gate.`}` : '';
   const m = el('div', `vsetup vplan p${s + 1}`, `
     <div class="vsu-top" style="${sideStyle(s)}">
@@ -400,29 +430,41 @@ function planScreen(app, s, done) {
       <span></span>
     </div>
     <div class="vpl-body scroll" style="${sideStyle(s)}">
-      ${N > 1 ? '<section><h2>Who rides out first</h2><div class="vpl-team"></div><p>Press an officer to send him out first. The others follow in this order.</p></section>' : ''}
+      ${N > 1 ? '<section><h2>Who rides out first</h2><div class="vpl-team" role="group" aria-label="Who rides out first"></div><p>Press the officer who rides out first. The others follow from left to right.</p></section>' : ''}
       <section><h2>Formation</h2><div class="forms">${FORM_IDS.map((id) => `<button class="fm" data-f="${id}"><span class="zh">${FORMATIONS[id].zh}</span><span class="fn">${FORMATIONS[id].name}<small>${FORM_FX[id] || ''}</small></span></button>`).join('')}</div>
         <p>Arrowhead beats Square, Square beats Crane Wing, Crane Wing beats Arrowhead. Fish Scale is neutral.</p><p class="vpl-scout">${scout}</p></section>
       <section><h2>Opening order</h2><div class="vpl-ord">${OPENERS.map((o) => `<button data-o="${o.id}"><span class="zh">${o.zh}</span>${o.name}</button>`).join('')}</div><p data-n="order"></p></section>
     </div>
     <div class="vsu-foot"><span class="vsu-rules">${VS_FIELDS[S.field].note}${gate}</span><button class="btn primary vsu-go"><span class="zh">定</span> Ready${kbd('Enter')}</button></div>`);
-  const refresh = () => {
-    const box = m.querySelector('.vpl-team');
-    if (box) {
-      box.innerHTML = team(s).map((g, i) => `<button class="vpl-off${i === 0 ? ' on' : ''}" data-i="${i}" aria-label="${esc(g.name)}: ${i === 0 ? 'rides out first' : 'press to send him out first'}">
+  // The cards keep their places, in the order the officers were drafted. The lit border goes to the officer who rides
+  // out first, and each card's order word changes where it stands: the others follow from left to right.
+  const box = m.querySelector('.vpl-team');
+  const seats = box ? [...S.order[s]].sort((x, y) => VS.picks[s].indexOf(x) - VS.picks[s].indexOf(y)) : [];
+  if (box) {
+    box.innerHTML = seats.map((id) => {
+      const g = gen(id);
+      return `<button class="vpl-off" data-id="${esc(id)}">
           <span class="por${awake() ? ' awake' : ''}" style="background-image:url(${portrait(g, VS_SIDES[s], awake())})"></span>
           <span class="nm"><i class="zh">${esc(g.zh || '')}</i>${esc(g.name)}</span>
-          <span class="ln">${classBadge(g)} <span class="zh">${(TROOPS[g.troops?.[0]] || TROOPS.infantry).zh}</span> · ${['1st', '2nd', '3rd'][i]}</span>
-        </button>`).join('');
-      box.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => {
-        const i = +b.dataset.i;
-        if (!i) return;
-        const o = S.order[s];
-        o.unshift(o.splice(i, 1)[0]);
-        Audio.sfx('select');
-        refresh();
-      }));
-    }
+          <span class="ln">${classBadge(g)} <span class="zh">${(TROOPS[g.troops?.[0]] || TROOPS.infantry).zh}</span> · <span class="nth"></span></span>
+        </button>`;
+    }).join('');
+    box.querySelectorAll('[data-id]').forEach((b) => b.addEventListener('click', () => {
+      const id = b.dataset.id;
+      if (S.order[s][0] === id) return;
+      S.order[s] = [id, ...seats.filter((x) => x !== id)];
+      Audio.sfx('select');
+      refresh();
+    }));
+  }
+  const refresh = () => {
+    box?.querySelectorAll('[data-id]').forEach((b) => {
+      const i = S.order[s].indexOf(b.dataset.id), g = gen(b.dataset.id);
+      b.classList.toggle('on', i === 0);
+      b.setAttribute('aria-pressed', String(i === 0));
+      b.setAttribute('aria-label', `${g.name}: rides out ${['first', 'second', 'third'][i]}${i ? '. Press to send him out first.' : ''}`);
+      b.querySelector('.nth').textContent = ['1st', '2nd', '3rd'][i];
+    });
     m.querySelectorAll('[data-f]').forEach((b) => b.classList.toggle('on', b.dataset.f === P.form));
     m.querySelectorAll('[data-o]').forEach((b) => b.classList.toggle('on', b.dataset.o === P.order));
     m.querySelector('[data-n=order]').textContent = `${OPENERS.find((o) => o.id === P.order).desc}. It is in force the moment the lines move.`;
