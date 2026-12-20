@@ -1,5 +1,5 @@
 import { Engine, shakeMode, setShakeMode, hapticsOn, setHaptics } from './engine.js';
-import { textSize, setTextSize } from './uiscale.js';
+import { textSize, setTextSize, uiScale } from './uiscale.js';
 import { classBadge, classInfo, CLASSES } from './classes.js';
 import { Audio } from './audio.js';
 import { game, Game, CITY, GEN, ITEM, fac, DAY_SEC, ADJ, difficultyFor, WALL_DEF, DRILL, LORDS_SLOT } from './game.js';
@@ -63,7 +63,7 @@ import { artName } from './arts.js';
 import { affairLine, inviteLine } from './affairs.js';
 import { repTitle, captiveLine, warnLine, oddsWord, lordLine, desertLine, betrayLine, battleMood, intercedeLine, afterPleaLine, counselLine } from './court.js';
 import { natureOf, closeTo, bondWord } from './persona.js';
-import { el, esc, sleep, pick, clamp, countTo, leave, SVG } from './util.js';
+import { el, esc, sleep, pick, clamp, countTo, leave, SVG, sealHTML, setSeal } from './util.js';
 import { toX, toZ } from './geo.js';
 import { placeFor } from './backdrop.js';
 import { proposals, signed } from './council.js';
@@ -144,7 +144,9 @@ export class App {
     this.events = new EventSystem(this);
     this.tutorial = new Tutorial(this);
     // the engine stepped the graphics down because the card was failing (js/engine.js stepDown)
-    window.addEventListener('rtk:quality', (e) => this.toast(`Graphics set to <b>${e.detail.name}</b>: ${e.detail.why} at the higher setting. Settings can change it.`));
+    window.addEventListener('rtk:quality', (e) => this.toast(e.detail.bloom === false
+      ? `The glow effect is off: ${e.detail.why} with it on. Choosing a Graphics setting in Settings turns it back on.`
+      : `Graphics set to <b>${e.detail.name}</b>: ${e.detail.why} at the higher setting. Settings can change it.`));
     map.onPick = (o) => this.onPick(o);
     battle.signal = (name) => { if (!battle.versus) this.tutorial.signal(name); }; // (a Versus match is nobody's lesson)
     // 行軍 Manual is handed over at the first battle of chapter 2, with a lesson that plays once (js/battle.js teachManual)
@@ -338,6 +340,20 @@ export class App {
     setTimeout(() => { t._note = null; t.style.transition = 'opacity .5s'; t.style.opacity = 0; }, ms);
     setTimeout(() => t.remove(), ms + 600);
     while (this.toasts.children.length > 3) this.toasts.firstChild.remove();
+    this.seatToasts();
+  }
+  // the notes come up under the top bar. Where the gold and food or the objective box hang there too (an upright
+  // phone, or a long note on a narrow screen), the notes go below them and cover neither
+  seatToasts() {
+    const a = this.toasts;
+    a.style.top = '';
+    const r = a.getBoundingClientRect();
+    if (!r.height) return;
+    let top = r.top;
+    const boxes = [...document.querySelectorAll('.mhud .mh-res, .mhud .mh-obj')].map((n) => [n, n.getBoundingClientRect()])
+      .filter(([, q]) => q.width && q.height).sort((x, y) => x[1].top - y[1].top); // (a box hidden for the moment counts: the march banner hides the objective, and the note outlives the banner)
+    for (const [, q] of boxes) if (q.left < r.right && q.right > r.left && q.top < top + r.height && q.bottom > top) top = q.bottom + 6;
+    if (top > r.top + 1 && top + r.height < window.innerHeight * 0.6) a.style.top = Math.round(top) + 'px';
   }
   feed(msg, f) {
     if (!this.feedEl) return;
@@ -442,7 +458,7 @@ export class App {
     const complete = !!(last?.finale && done[last.id]);
     const m = el('div', 'chronicle', `
       <header><button class="back btn ghost">Back</button><h1>Chronicle</h1><button class="btn annals-btn">Annals</button></header>
-      <div class="path-title${complete ? ' done' : ''}"><span class="seal" style="--fc:${path.color}">${path.zh}</span> <span class="pt-name">${esc(path.name)}</span> <small>${playable.filter(c=>done[c.scenario.id]).length} / ${playable.length} cleared</small>${complete ? '<span class="path-done"><span class="zh">完</span>Path complete</span>' : ''}</div>
+      <div class="path-title${complete ? ' done' : ''}">${sealHTML(path.zh, path.color)} <span class="pt-name">${esc(path.name)}</span> <small>${playable.filter(c=>done[c.scenario.id]).length} / ${playable.length} cleared</small>${complete ? '<span class="path-done"><span class="zh">完</span>Path complete</span>' : ''}</div>
       <div class="volumes scroll${playable.length > 6 ? ' many' : ''}">${playable.map((c,i) => {
         const ready = state(c) === 'open';
         const status = !ready ? 'Clear chapter ' + i : done[c.scenario.id] ? 'Replay' : 'Begin';
@@ -577,8 +593,7 @@ export class App {
   reseat() {
     if (!this.hud) return;
     const F = C.FACTIONS[game.s.player], seal = this.hud.querySelector('.mh-fac .seal');
-    seal.style.setProperty('--fc', F.color);
-    seal.textContent = F.zh;
+    setSeal(seal, F.zh, F.color);
     this.hud.querySelector('.mh-fac .nm').firstChild.textContent = GEN[F.ruler].name;
     this.marchSel.clear();
     this.updateHud(true);
@@ -666,7 +681,7 @@ export class App {
     const F = C.FACTIONS[game.s.player];
     const h = el('div', 'mhud', `
       <div class="mh-top">
-        <div class="mh-fac"><span class="seal" style="--fc:${F.color}">${F.zh}</span><div class="nm">${esc(GEN[F.ruler].name)}<small class="sub"></small></div></div>
+        <div class="mh-fac">${sealHTML(F.zh, F.color)}<div class="nm">${esc(GEN[F.ruler].name)}<small class="sub"></small></div></div>
         <button class="mh-res" data-a="res" title="Treasury and granaries">
           <span class="rs g"><b class="zh">金</b><strong>Gold</strong><em></em><i></i></span><span class="rs f"><b class="zh">糧</b><strong>Food</strong><em></em><i></i></span>
         </button>
@@ -824,7 +839,7 @@ export class App {
         ${y.cut ? '<span class="tag bad"><b class="zh">孤</b> Cut off: −10% men a week</span>' : ''}
       </div>`;
     const sh = el('div', 'panel sheet', `
-      <div class="hd"><span class="seal" style="--fc:${F.color}">${cs.owner ? F.zh : '空'}</span>
+      <div class="hd">${sealHTML(cs.owner ? F.zh : '空', F.color)}
         <div class="tt"><div class="a"><span class="zh">${esc(c.zh)}</span>${esc(c.name)} ${isCap ? '<span class="tag even">Capital</span>' : ''}${c.kind === 'gate' ? '<span class="tag">Fortress</span>' : ''}</div>
         <div class="b">${cs.owner ? esc(F.title || F.name) : 'Unclaimed'} · Walls <span class="fort">${'★'.repeat(cs.fort)}${'☆'.repeat(5 - cs.fort)}</span></div></div>
         <button class="x" aria-label="Close">${SVG.x}</button></div>
@@ -896,7 +911,7 @@ export class App {
     const g = GEN[a.gen], F = fac(a.fac);
     const mine = a.fac === game.s.player;
     const sh = el('div', 'panel sheet', `
-      <div class="hd"><span class="seal" style="--fc:${F.color}">${F.zh}</span>
+      <div class="hd">${sealHTML(F.zh, F.color)}
         <div class="tt"><div class="a">${esc(g.name)} <small class="tag">${TROOPS[game.st(a.gen).type].name}</small></div><div class="b eta"></div></div>
         <button class="x" aria-label="Close">${SVG.x}</button></div>
       <div class="olist"></div>
@@ -938,9 +953,33 @@ export class App {
     b.querySelector('button').addEventListener('click', () => { Audio.sfx('cancel'); this.endMarchMode(); this.citySheet(from); this.map.select({ kind: 'city', id: from }); });
     this.layer.appendChild(b);
     this.marchBanner = b;
+    this.seatBanner();
     void dests;
-    this.map.flyTo(this.map.cam.tx, this.map.cam.tz, Math.max(this.map.cam.d, 75), 0.8);
+    // back from the sheet's view (the town held high, clear of the sheet) to the town with its neighbours round it,
+    // a little below the middle on a short screen, where the bar and this banner take the top third
+    this.map.flyToCity(from, Math.max(this.map.cam.d, 75), 0.8, window.innerHeight < 520 ? -0.14 : -0.04);
     this.tutorial.signal('marchmode');
+  }
+  // the march banner hangs in the middle under the top bar. On a screen that is narrow for its text size (an open
+  // foldable) the middle reaches the objective box at the left: the banner then moves right, clear of the box, or
+  // goes below it when there is no room beside. (Offsets, not the drawn box: the banner is still rising into place)
+  seatBanner() {
+    const b = this.marchBanner;
+    if (!b) return;
+    b.style.marginLeft = b.style.top = '';
+    const o = document.querySelector('.mhud .mh-obj');
+    if (!o || getComputedStyle(o).visibility === 'hidden') return;
+    const q = o.getBoundingClientRect(), gap = 8 * uiScale();
+    if (!q.width || !q.height) return;
+    const P = b.offsetParent?.getBoundingClientRect() || { left: 0, top: 0 };
+    const w = b.offsetWidth, h = b.offsetHeight, top = P.top + b.offsetTop;
+    const left = P.left + b.offsetLeft - (getComputedStyle(b).transform === 'none' ? 0 : w / 2);
+    if (top >= q.bottom || top + h <= q.top || left >= q.right + gap) return;
+    const R = document.querySelector('.mhud .mh-right')?.getBoundingClientRect();
+    const lim = (R && R.width && R.top < top + h && R.bottom > top ? R.left : window.innerWidth) - gap;
+    const shift = q.right + gap - left;
+    if (left + shift + w <= lim) b.style.marginLeft = `${Math.ceil(shift)}px`;
+    else b.style.top = `${Math.ceil(q.bottom + gap - P.top)}px`;
   }
   endMarchMode() {
     this.marching = null;

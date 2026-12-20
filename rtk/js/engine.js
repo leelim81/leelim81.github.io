@@ -5,14 +5,27 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
-// Clamps runaway HDR values before bloom. Stacked additive effects can overflow the half-float buffer
-// to Inf; the bloom blur then turns Inf into NaN and smears it across the screen as black blocks.
-const SanitizeShader = {
+// Cleans the 3D picture before the bloom: a value that is not a finite number becomes one (NaN and -Inf to 0, +Inf to
+// the cap) and the rest is clamped to 0..48. Stacked additive effects and mirror-bright glints can overflow the
+// half-float buffer to Inf, and Inf turns to NaN the moment it is blended or filtered. The bloom blurs through five
+// shrinking copies of the picture, so ONE NaN pixel comes out as a black rectangle most of the screen wide.
+// The test reads the bit pattern, not isnan() or a comparison: Direct3D shader compilers (Chrome and Edge on Windows)
+// build shaders as if no value were ever NaN and may drop both, which let the NaN through there (the owner's
+// Surface Pro, 20 December 2026: the battlefield black behind the HUD, a strip of it still showing at one edge).
+export const SanitizeShader = {
   uniforms: { tDiffuse: { value: null } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
-    float fix(float x) { return (isnan(x) || !(x > 0.0)) ? 0.0 : (isinf(x) || x > 48.0) ? 48.0 : x; }
-    void main() { vec4 c = texture2D(tDiffuse, vUv); gl_FragColor = vec4(fix(c.r), fix(c.g), fix(c.b), clamp(isnan(c.a) ? 1.0 : c.a, 0.0, 1.0)); }`,
+    // (nan: what NaN and -Inf become; top: the cap, and what +Inf becomes)
+    float fix(highp float x, float nan, float top) {
+      highp uint b = floatBitsToUint(x);
+      if ((b & 0x7f800000u) == 0x7f800000u) return (b & 0x807fffffu) == 0u ? top : nan;
+      return clamp(x, 0.0, top);
+    }
+    void main() {
+      vec4 c = texture2D(tDiffuse, vUv);
+      gl_FragColor = vec4(fix(c.r, 0.0, 48.0), fix(c.g, 0.0, 48.0), fix(c.b, 0.0, 48.0), fix(c.a, 1.0, 1.0));
+    }`,
 };
 
 const GradeShader = {
@@ -106,6 +119,7 @@ export const Engine = {
     this.canvas = canvas;
     this.qualityName = detectQuality();
     this.q = QUALITY[this.qualityName];
+    this.noBloom = stored('rtk.bloom') === 'off';
     const r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.0;
@@ -140,7 +154,8 @@ export const Engine = {
     comp.addPass(this.renderPass);
     comp.addPass(new ShaderPass(SanitizeShader));
     this.bloom = new UnrealBloomPass(new THREE.Vector2(w / 2, h / 2), 0.55, 0.55, 0.92);
-    this.bloom.enabled = this.q.bloom;
+    this.bloom.enabled = this.q.bloom && !this.noBloom;
+    this.bloomTrial = false;
     comp.addPass(this.bloom);
     comp.addPass(new OutputPass());
     this.grade = new ShaderPass(GradeShader);
@@ -149,11 +164,13 @@ export const Engine = {
     this.scaledBattle = false;
   },
 
-  setQuality(name) {
+  // (auto: the engine stepping down by itself. A choice made by hand in Settings also gives the bloom another try.)
+  setQuality(name, auto = false) {
     if (!QUALITY[name]) return;
     this.qualityName = name;
     this.q = QUALITY[name];
     try { localStorage.setItem('rtk.quality', name); } catch (e) { /* ignore */ }
+    if (!auto && this.noBloom) { this.noBloom = false; keep('rtk.bloom', 'on'); }
     this.renderer.shadowMap.enabled = this.q.shadows;
     this.composer.dispose?.();
     this.buildComposer();
@@ -200,6 +217,9 @@ export const Engine = {
     if (this.current && this.current !== s) this.current.exit?.();
     if (this.scaledBattle) this.composer.setPixelRatio(this.renderer.getPixelRatio());
     this.scaledBattle = false;
+    // a run of black frames, or a try without the bloom, belongs to the scene it was seen in
+    this.blackN = 0;
+    if (this.bloomTrial) { this.bloomTrial = false; this.bloom.enabled = this.q.bloom && !this.noBloom; }
     this.sampleTime = this.sampleFrames = 0;
     this.current = s;
     this.sceneT = this.time;
@@ -302,13 +322,17 @@ export const Engine = {
   // the lit world black while the flat overlays still show (the owner's desktop Chrome, 9 December 2026). Two
   // guards: a lost context is restored with its lighting rebuilt (three.js keeps no copy of the prefiltered
   // environment maps), and twice in two minutes steps the quality down; and a frame that comes out black for about
-  // seven seconds while a scene is up steps it down too. The step is saved, as if chosen in Settings.
+  // seven seconds while a scene is up is looked at once more with the bloom off. Not black now: the bloom was
+  // spreading a broken pixel (see SanitizeShader), and it stays off. Still black: the quality steps down. Either
+  // result is saved, as if chosen in Settings; choosing a quality there by hand turns the bloom back on.
   scenes: new Set(),
   restoreHooks: [],
   losses: [],
   lost: false,
   blackT: 0,
   blackN: 0,
+  noBloom: false,
+  bloomTrial: false,
   sceneT: 0,
   watchGPU(canvas) {
     if (!canvas?.addEventListener) return;
@@ -370,10 +394,32 @@ export const Engine = {
       gl.deleteBuffer(buf);
       let black = 0;
       for (let i = 0; i < 64; i += 4) if (Math.max(px[i], px[i + 1], px[i + 2]) <= 8) black++;
-      this.blackN = black >= 14 ? this.blackN + 1 : 0;
-      if (this.blackN >= 3) { this.blackN = 0; this.stepDown('the picture came out black'); }
+      this.judgeBlack(black >= 14);
     };
     requestAnimationFrame(poll);
+  },
+
+  // What to do with one reading of the shown frame (isBlack: nearly all of the sixteen points were black).
+  judgeBlack(isBlack) {
+    if (this.bloomTrial) { // this frame was drawn without the bloom
+      this.bloomTrial = false;
+      this.blackN = 0;
+      if (!isBlack) {
+        this.noBloom = true;
+        keep('rtk.bloom', 'off');
+        console.warn('Bloom off: the picture came out black with it on');
+        window.dispatchEvent(new CustomEvent('rtk:quality', { detail: { name: this.qualityName, why: 'the picture came out black', bloom: false } }));
+      } else {
+        this.bloom.enabled = this.q.bloom && !this.noBloom;
+        this.stepDown('the picture came out black');
+      }
+      return;
+    }
+    this.blackN = isBlack ? this.blackN + 1 : 0;
+    if (this.blackN < 3) return;
+    this.blackN = 0;
+    if (this.bloom.enabled) { this.bloom.enabled = false; this.bloomTrial = true; this.blackT = this.time - 1.9; } // read again in under half a second
+    else this.stepDown('the picture came out black');
   },
 
   // One downshift at most per battlefield. Change only the 3D render targets, leaving
@@ -396,7 +442,7 @@ export const Engine = {
     const next = { high: 'medium', medium: 'low' }[this.qualityName];
     if (!next) return false;
     console.warn(`Graphics ${this.qualityName} -> ${next}: ${why}`);
-    this.setQuality(next);
+    this.setQuality(next, true);
     this.setScene(this.current);
     window.dispatchEvent(new CustomEvent('rtk:quality', { detail: { name: next, why } }));
     return true;

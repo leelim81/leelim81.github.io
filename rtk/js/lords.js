@@ -24,7 +24,7 @@ import { Audio } from './audio.js';
 import { C } from './content.js';
 import * as FULL from './data.js';
 import { game, Game, GEN, CITY, fac, LORDS_SLOT, WALL_DEF, DRILL } from './game.js';
-import { el, esc } from './util.js';
+import { el, esc, sealHTML } from './util.js';
 import { portrait } from './portraits.js';
 import { TROOPS } from './troops.js';
 import { FORMATIONS, FORM_IDS, FORM_FX, historyDepth } from './formations.js';
@@ -42,7 +42,7 @@ export const lordsSession = LD;
 const seatStyle = (i) => `--fc:${VS_SIDES[i].color};--fc2:${VS_SIDES[i].color2}`;
 const kbd = (code) => (keysOn() ? ` <kbd>${keyName(code)}</kbd>` : '');
 const lordOf = (f) => GEN[C.FACTIONS[f]?.ruler];
-const seals = (f) => `<span class="seal" style="--fc:${fac(f).color}">${esc(fac(f).zh)}</span>`;
+const seals = (f) => sealHTML(fac(f).zh, fac(f).color);
 const who = (i) => `Player ${i + 1}`;
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const menOf = (f) => game.gensOf(f).reduce((n, id) => n + Math.round(game.st(id).troops), 0);
@@ -183,7 +183,7 @@ export function lordsScreen(app, back) {
   };
   grid.innerHTML = majors().map((F) => {
     const g = baseGen(F.ruler);
-    return `<button class="ocard vsu-card vlo-card" data-f="${F.id}" style="--fc:${F.color};background-image:url(${portrait(g, F)})" aria-label="${esc(g.name)}, ${esc(F.name)}"><span class="seal">${esc(F.zh)}</span><span class="tag"></span><span class="nm"><i class="zh">${esc(g.zh || '')}</i>${esc(g.name)}</span></button>`;
+    return `<button class="ocard vsu-card vlo-card" data-f="${F.id}" style="--fc:${F.color};background-image:url(${portrait(g, F)})" aria-label="${esc(g.name)}, ${esc(F.name)}">${sealHTML(F.zh, F.color)}<span class="tag"></span><span class="nm"><i class="zh">${esc(g.zh || '')}</i>${esc(g.name)}</span></button>`;
   }).join('');
   grid.querySelectorAll('.vsu-card').forEach((c) => c.addEventListener('click', () => {
     const t = turn();
@@ -497,15 +497,15 @@ async function planCard(app, e, k) {
       return `<div class="sd" style="--fc:${F.color}"><div class="por" style="background-image:url(${portrait(g, F)})"></div>
         <div class="nm"><span class="zh">${esc(g.zh || '')}</span>${esc(g.name)}</div>
         <div class="info">Lv${st.lv} · ${list.length > 1 ? `${menIn(list)} men in ${list.length} armies` : `${menIn(list)} ${TROOPS[list[0]?.type || st.type].name}`}</div>
-        <div class="info">HP ${Math.ceil(Math.max(0, st.hp))} · WAR ${g.war}${own ? '' : ` · ${esc(who(game.seatOf(st.faction)))}`}</div></div>`;
+        <div class="info">HP ${Math.ceil(Math.max(0, st.hp))} · WAR ${g.war}</div></div>`;
     };
     const scouts = () => {
       const depth = historyDepth(GEN[mine].int), hist = game.formHistory(foeId(), depth);
       return !depth ? `${esc(GEN[mine].name)} (INT ${GEN[mine].int}) recalls nothing of ${esc(GEN[foeId()].name)}'s formations.`
-        : hist.length ? `${esc(GEN[mine].name)} recalls ${esc(GEN[foeId()].name)}'s last ${hist.length > 1 ? `${hist.length} formations` : 'formation'}: <b>${hist.map((x) => `${FORMATIONS[x].zh} ${FORMATIONS[x].name}`).join(' → ')}</b>.`
+        : hist.length ? `${esc(GEN[mine].name)} recalls ${esc(GEN[foeId()].name)}'s last ${hist.length > 1 ? `${hist.length} formations` : 'formation'}: <b>${hist.map((x) => `<span class="nw">${FORMATIONS[x].zh} ${FORMATIONS[x].name}</span>`).join(' → ')}</b>.`
           : `${esc(GEN[foeId()].name)} has not been seen in battle yet.`;
     };
-    const m = app.modal(`<div class="vs-l"><div class="title2"><span class="zh">${e.kind === 'siege' ? `${esc(where?.zh || '')}之戰` : '遭遇戰'}</span>${title} · ${who(seat)}'s plan</div>
+    const m = app.modal(`<div class="vs-l"><div class="title2"><span class="zh">${e.kind === 'siege' ? `${esc(where?.zh || '')}之戰` : '遭遇戰'}</span><span class="nw">${title}:</span> <span class="nw">${who(seat)}'s plan</span></div>
         <div class="sides"></div>
         <div class="lp-lead"></div>
       </div>
@@ -638,8 +638,8 @@ async function lordsEnd(app) {
   const name = (i) => esc(lordOf(s.lords[i].fac).name);
   const how = V.how === 'fall' ? `${name(1 - w)}'s last town has fallen.`
     : V.how === 'both' ? 'Both houses have fallen. The realm belongs to another.'
-      : V.how === 'even' ? `After ${cfg.weeks} weeks the two lords stand dead even.`
-        : `After ${cfg.weeks} weeks ${name(w)} holds ${V.how === 'towns' ? `${V.score[w].towns} towns to ${V.score[1 - w].towns}` : V.how === 'officers' ? `as many towns, and more officers: ${V.score[w].officers} to ${V.score[1 - w].officers}` : `as many towns and officers, and more men: ${V.score[w].men} to ${V.score[1 - w].men}`}.`;
+      : V.how === 'even' ? `After ${plural(cfg.weeks, 'week')} the two lords stand dead even.`
+        : `After ${plural(cfg.weeks, 'week')} ${name(w)} holds ${V.how === 'towns' ? `${plural(V.score[w].towns, 'town')} to ${V.score[1 - w].towns}` : V.how === 'officers' ? `as many towns, and more officers: ${V.score[w].officers} to ${V.score[1 - w].officers}` : `as many towns and officers, and more men: ${V.score[w].men} to ${V.score[1 - w].men}`}.`;
   const card = (i) => {
     const L = s.lords[i], F = C.FACTIONS[L.fac], g = GEN[F.ruler], sc = V.score[i], st = i === s.seat ? s.stats : L.stats;
     return `<div class="vsr-side${i === w ? ' won' : ''}" style="${seatStyle(i)}">
