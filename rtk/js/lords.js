@@ -39,11 +39,15 @@ import { keysOn, keyName, screenKeys } from './keys.js';
 export const LORD_WEEKS = [8, 12, 24, 0];
 /** How many may play. */
 export const LORD_MAX = 4;
+/** How long each council may last, in seconds: 0 for no timer. */
+export const LORD_CLOCKS = [0, 120, 240, 480];
+/** A council's time left, as the HUD writes it (minutes and seconds). */
+export const clockText = (t) => { const k = Math.ceil(Math.max(0, t)); return `${Math.floor(k / 60)}:${String(k % 60).padStart(2, '0')}`; };
 /** The four seats' colours: the Versus pads' azure and crimson, then amber and violet. */
 export const LORD_SEATS = [VS_SIDES[0], VS_SIDES[1], { color: '#b07a16', color2: '#ffe3a8' }, { color: '#7a52c9', color2: '#e4d6ff' }];
 const STORE = 'rtk.lords';
 // what the session holds: the app, who has the device, whether a council is open, and the setup screen's picks
-const LD = { app: null, wired: false, holder: -1, council: false, ending: false, n: 2, picks: [null, null, null, null], weeks: 12, home: null };
+const LD = { app: null, wired: false, holder: -1, council: false, ending: false, n: 2, picks: [null, null, null, null], weeks: 12, clock: 0, home: null, tickT: null };
 /** For tests. */
 export const lordsSession = LD;
 
@@ -72,6 +76,7 @@ function wire(app) {
   LD.app = app;
   if (LD.wired) return;
   LD.wired = true;
+  setInterval(tick, 250);
   const note = (L, t) => { (L.news ||= []).push(t); if (L.news.length > 6) L.news.shift(); };
   game.on('econ', (ec) => {
     const s = game.s;
@@ -167,6 +172,7 @@ export function lordsScreen(app, back) {
     const o = JSON.parse(localStorage.getItem(STORE) || 'null');
     if (o) {
       if (LORD_WEEKS.includes(o.weeks)) LD.weeks = o.weeks;
+      if (LORD_CLOCKS.includes(o.clock)) LD.clock = o.clock;
       // (a device that remembers a game of two lords from before there were four seats: two picks, no count)
       const got = Array.isArray(o.picks) ? o.picks.slice(0, LORD_MAX).map((f) => (FULL.FACTIONS[f]?.major ? f : null)) : [];
       if (got.every((f, i) => f === null || got.indexOf(f) === i)) LD.picks = [...got, null, null, null, null].slice(0, LORD_MAX);
@@ -189,6 +195,7 @@ export function lordsScreen(app, back) {
         <div class="vlo-len">
           <span class="vlo-opt"><b>Players</b><div class="seg" role="group" aria-label="Players">${[1, 2, 3, 4].map((k) => `<button data-n="${k}" aria-label="${plural(k, 'player')}">${k}</button>`).join('')}</div></span>
           <span class="vlo-opt"><b>Weeks</b><div class="seg" role="group" aria-label="Length">${LORD_WEEKS.map((w) => `<button data-w="${w}" aria-label="${w ? `${w} weeks` : 'No limit'}">${w || 'No limit'}</button>`).join('')}</div></span>
+          <span class="vlo-opt"><b>Council timer</b><div class="seg" role="group" aria-label="Council timer">${LORD_CLOCKS.map((c) => `<button data-c="${c}" aria-label="${c ? `${c / 60} minutes for each council` : 'No timer'}">${c ? `${c / 60} min` : 'Off'}</button>`).join('')}</div></span>
         </div>
         <div class="vsu-foot"><span class="vsu-rules"></span><button class="btn primary vsu-go" disabled><span class="zh">戰</span> Begin${kbd('Enter')}</button></div>
       </div>
@@ -197,7 +204,7 @@ export function lordsScreen(app, back) {
   const grid = m.querySelector('.vsu-grid'), go = m.querySelector('.vsu-go');
   const picks = () => LD.picks.slice(0, LD.n);
   const turn = () => picks().indexOf(null); // whose pick it is, or -1 when every seat has a lord
-  const keep = () => { try { localStorage.setItem(STORE, JSON.stringify({ n: LD.n, picks: LD.picks, weeks: LD.weeks })); } catch (e) { /* private mode */ } };
+  const keep = () => { try { localStorage.setItem(STORE, JSON.stringify({ n: LD.n, picks: LD.picks, weeks: LD.weeks, clock: LD.clock })); } catch (e) { /* private mode */ } };
   const slot = (i) => {
     const box = m.querySelector(`.vsu-slot[data-s="${i}"]`), f = LD.picks[i], t = turn();
     box.hidden = i >= LD.n;
@@ -239,8 +246,9 @@ export function lordsScreen(app, back) {
     });
     m.querySelectorAll('[data-n]').forEach((b) => { const on = +b.dataset.n === n; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     m.querySelectorAll('[data-w]').forEach((b) => { const on = +b.dataset.w === LD.weeks; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    m.querySelectorAll('[data-c]').forEach((b) => { const on = +b.dataset.c === LD.clock; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     go.disabled = t >= 0;
-    m.querySelector('.vsu-rules').textContent = lordsRules(n, LD.weeks);
+    m.querySelector('.vsu-rules').textContent = `${lordsRules(n, LD.weeks)}${LD.clock ? ` Each council lasts ${LD.clock / 60} minutes.` : ''}`;
   };
   grid.innerHTML = majors().map((F) => {
     const g = baseGen(F.ruler);
@@ -258,6 +266,7 @@ export function lordsScreen(app, back) {
   }));
   m.querySelectorAll('[data-n]').forEach((b) => b.addEventListener('click', () => { LD.n = +b.dataset.n; keep(); Audio.sfx('click'); refresh(); }));
   m.querySelectorAll('[data-w]').forEach((b) => b.addEventListener('click', () => { LD.weeks = +b.dataset.w; keep(); Audio.sfx('click'); refresh(); }));
+  m.querySelectorAll('[data-c]').forEach((b) => b.addEventListener('click', () => { LD.clock = +b.dataset.c; keep(); Audio.sfx('click'); refresh(); }));
   const leave = () => { Audio.sfx('cancel'); LD.home?.(); };
   const start = async () => {
     if (turn() >= 0) return;
@@ -265,7 +274,7 @@ export function lordsScreen(app, back) {
     if (saved && !(await app.ask('Start a new game?', `<p>The game of Warlords already saved (week ${saved.week}, ${plural(saved.facs.length, 'player')}) will be replaced.</p>`, [{ label: 'Back', v: false, cls: 'ghost' }, { label: 'New game', v: true, cls: 'primary' }]))) return;
     Audio.sfx('confirm');
     screenKeys(null);
-    app.startLords(picks(), LD.weeks);
+    app.startLords(picks(), LD.weeks, LD.clock);
   };
   m.querySelector('.back').addEventListener('click', leave);
   m.querySelector('[data-a=cont]')?.addEventListener('click', () => { Audio.sfx('confirm'); screenKeys(null); app.loadSlot(LORDS_SLOT); });
@@ -325,6 +334,9 @@ async function council(app) {
   LD.council = true;
   dress(app);
   for (const d of (L.inbox || []).splice(0)) await app.drama(d);
+  // (the council's clock runs from here: the news read out to the lord does not count against it)
+  if (s.lordsCfg?.clock && LD.council && s.lt === lt && lt.left == null) lt.left = s.lordsCfg.clock;
+  lordsHud(app);
 }
 
 function coverCard(app, seat) {
@@ -341,6 +353,7 @@ function coverCard(app, seat) {
           <p class="lc-when">Week ${s.week}${cfg.weeks ? ` of ${cfg.weeks}` : ''} · ${d.season} ${d.year}</p>
           ${body}
           ${away ? `<p class="lc-pass"><b>${away}</b> What is ordered now stays sealed until the week begins.</p>` : ''}
+          ${cfg.clock ? `<p class="lc-clock"><span class="zh">時</span> ${s.lt?.left != null ? `${clockText(s.lt.left)} left of this council.` : `${cfg.clock / 60} minutes for this council, from when it opens. When the time is up, the turn ends with what has been ordered.`}</p>` : ''}
           <div class="row"><button class="btn primary"><span class="zh">議</span>Open my council</button></div>
         </div>
       </div>`, 'lcover');
@@ -391,11 +404,67 @@ async function endTurnNow(app, s, lt) {
   LD.council = false;
   app.closeSheet();
   sealOrders(seat);
+  await nextCouncil(app, lt);
+}
+// the next lord's council, or the week when every lord has given orders
+async function nextCouncil(app, lt) {
   lt.k++;
   lt.base = null;
+  lt.left = null;
   app.map.updateRoutes();
   if (lt.k < lt.order.length) await council(app);
   else play(app);
+}
+
+// ---- the council's clock (s.lordsCfg.clock): it runs while a council is open and the page is on screen ----
+function tick() {
+  const app = LD.app, s = game.s, lt = s?.lt, clk = s?.lordsCfg?.clock;
+  if (!app || !s?.lords || !clk || s.over || !LD.council || lt?.phase !== 'plan' || lt.left == null) { LD.tickT = null; showClock(); return; }
+  const now = performance.now(), dt = LD.tickT == null || document.hidden ? 0 : Math.min(0.5, (now - LD.tickT) / 1000);
+  LD.tickT = now;
+  const was = lt.left;
+  lt.left = Math.max(0, lt.left - dt);
+  if (was > 30 && lt.left <= 30) { Audio.sfx('drum'); app.toast(`<b>${who(s.seat)}</b>: 30 seconds left in this council.`, 2500); }
+  else if (was > 10 && lt.left <= 10) Audio.sfx('drum');
+  showClock();
+  // (time is up: the turn ends as soon as no panel or story scene is open, with what has been ordered)
+  if (lt.left <= 0 && !LD.ending && app.modalDepth === 0 && !app.running) timeUp(app);
+}
+function showClock() {
+  const ob = LD.app?.hud?.querySelector('.mh-obj.lords');
+  if (!ob) return;
+  let c = ob.querySelector('.lclk');
+  const lt = game.s?.lt, on = !!(game.s?.lordsCfg?.clock && LD.council && lt?.phase === 'plan' && lt.left != null);
+  if (!c) { if (!on) return; c = el('b', 'lclk', '<span class="zh">時</span><span class="v"></span>'); c.setAttribute('role', 'timer'); ob.appendChild(c); }
+  c.hidden = !on;
+  if (!on) return;
+  const v = clockText(lt.left);
+  if (c._v !== v) { c._v = v; c.querySelector('.v').textContent = v; c.setAttribute('aria-label', `${v} left in this council`); }
+  c.classList.toggle('low', lt.left <= 30);
+}
+function timeUp(app) {
+  const s = game.s, lt = s.lt;
+  if (!LD.council || LD.ending || !lt || lt.phase !== 'plan') return;
+  LD.ending = true;
+  app.queue(async () => {
+    try { await timeUpNow(app, s, lt); } finally { LD.ending = false; }
+  });
+}
+async function timeUpNow(app, s, lt) {
+  if (!LD.council || game.s !== s || s.lt !== lt || lt.phase !== 'plan') return;
+  const seat = lt.order[lt.k];
+  if (app.marching) app.endMarchMode(); // (a march half ordered, its town not yet chosen, is not sent)
+  LD.council = false;
+  app.closeSheet();
+  showClock();
+  const n = sealOrders(seat);
+  const next = lt.order.slice(lt.k + 1).find((i) => !s.lords[i].fell), seats = s.lords.length;
+  Audio.sfx('gong');
+  await app.ask(`Time is up for ${who(seat)}`,
+    `<p>${n ? `${plural(n, 'officer')} will march when the week begins.` : 'No army was ordered to march this week.'}</p>
+     <p>${seats === 1 || next === undefined ? 'The week now plays out.' : `Pass the device to ${who(next)}.`}</p>`,
+    [{ label: 'Continue', v: true, cls: 'primary' }]);
+  await nextCouncil(app, lt);
 }
 
 // Every lord has planned: the sealed orders go out together and the clock runs to the end of the week.
@@ -453,6 +522,7 @@ export function lordsHud(app) {
   // (no longer than the campaign's own line, or End turn is pushed off a narrow screen; the towns are in the score)
   const sub = h.querySelector('.mh-fac .sub');
   if (sub) sub.textContent = `${who(s.seat)} · ${plural(game.gensOf(s.player).length, 'officer')}`;
+  showClock();
 }
 
 // ---------------------------------------------------------------------------------------------------------------
