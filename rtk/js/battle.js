@@ -28,7 +28,7 @@ import { PlanView, orderPlan, orderOutlook, planBox } from './plan.js';
 import { HUNGER_MORALE } from './economy.js';
 import { applyBattleHUD, applyVersusHUD } from './hudlayout.js';
 import { keysOn, keyHeld, keyName } from './keys.js';
-import { coopMarkup, wireCoop, refreshCoop, updateCoop, coopKey, coopDeny, COOP_SIDE } from './coop.js';
+import { coopMarkup, wireCoop, refreshCoop, updateCoop, coopKey, coopDeny, coopWho, COOP_SIDE } from './coop.js';
 import { versusState, versusMarkup, wireVersus, disposeVersus, refreshVersus, updateVersus, versusHold, versusKey, setTurn, vsDare, vsDareOff, vsDuelPads, vsTeam } from './versus.js';
 import { PathMark, shapePath, makeWalk, pointAt, headingAt } from './pathdraw.js';
 
@@ -1072,7 +1072,7 @@ export class BattleScene {
         <div class="bh-center"><div class="bh-timer">3:00</div><div class="bh-ko"><b>0</b> KO${this.versus ? ' <b class="k2">0</b>' : ''}</div></div>
         ${side(this.armies[1], 'right')}
       </div>
-      <div class="bh-orders">${this.armies[0].corps.length > 1 ? `<div class="bh-corps"><button class="cchip all" data-c="all"><b class="zh">全</b><span>All</span></button>${this.armies[0].corps.map((c, i) => `<button class="cchip${this.coop?.c === c ? ' p2' : ''}" data-c="${i}" title="${this.coop?.c === c ? 'Player 2 commands this army' : `${LINES[c.line].name} line: ${c.T.name}`}"><b class="zh">${c.T.zh[0]}</b><span>${c.real}</span><em></em><u><i></i></u></button>`).join('')}</div>` : ''}<div class="ord-hint"></div>${ORDERS.map((o, i) => `<button class="ord" data-o="${o.id}"><span class="zh">${o.zh}</span><span class="en">${o.name}</span><em></em><kbd>${i + 1}</kbd></button>`).join('')}</div>
+      <div class="bh-orders">${this.armies[0].corps.length > 1 ? `<div class="bh-corps"><button class="cchip all" data-c="all"><b class="zh">全</b><span>All</span></button>${this.armies[0].corps.map((c, i) => `<button class="cchip${this.coop?.c === c ? ' p2' : ''}" data-c="${i}" data-tag="${coopWho(this.cfg).tag}" title="${this.coop?.c === c ? `${coopWho(this.cfg).name} commands this army` : `${LINES[c.line].name} line: ${c.T.name}`}"><b class="zh">${c.T.zh[0]}</b><span>${c.real}</span><em></em><u><i></i></u></button>`).join('')}</div>` : ''}<div class="ord-hint"></div>${ORDERS.map((o, i) => `<button class="ord" data-o="${o.id}"><span class="zh">${o.zh}</span><span class="en">${o.name}</span><em></em><kbd>${i + 1}</kbd></button>`).join('')}</div>
       <button class="bh-musou" disabled><span class="zh">無雙</span><span class="lbl">MUSOU</span><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/></svg><kbd>Space</kbd></button>
       <button class="bh-manual" aria-pressed="false" aria-label="Manual: lead your armies by hand"><span class="zh">行軍</span><span class="en">Manual</span><kbd>M</kbd></button>
       <div class="bh-util">
@@ -1425,7 +1425,7 @@ export class BattleScene {
     Audio.sfx('confirm', { vol: 0.7, pan: 0.2 });
     this.orderCue(0, o);
     const on = ordName(o);
-    this.msg(`<b style="color:${COOP_SIDE.color2}">Player 2</b> · ${c.T.zh[0]} <span class="mv">${on.zh} ${on.name}</span>`);
+    this.msg(`<b style="color:${COOP_SIDE.color2}">${coopWho(this.cfg).name}</b> · ${c.T.zh[0]} <span class="mv">${on.zh} ${on.name}</span>`);
     this.refreshOrders();
     if (this.planView && !this.plan) {
       const P = this.planOf(c, o, { enemy: true });
@@ -1816,7 +1816,13 @@ export class BattleScene {
       if (c) {
         b.classList.toggle('out', c.alive <= 0);
         b.disabled = c.alive <= 0;
-        b.querySelector('em').textContent = c.alive <= 0 ? 'Lost' : c.rout > 0 ? 'Rout' : orderLabel(c);
+        // the order's word, or its two characters when a narrow chip would cut the word off (checked when either changes)
+        const w = c.alive <= 0 ? ['Lost', '敗'] : c.rout > 0 ? ['Rout', '潰'] : c.path ? ['Manual', '行軍'] : [ordName(c.order).name, ordName(c.order).zh];
+        if (b._w !== w[0]) {
+          const em = b.querySelector('em');
+          b._w = w[0]; em.textContent = w[0]; em.classList.remove('zh');
+          if (b.scrollWidth > b.clientWidth + 1) { em.textContent = w[1]; em.classList.add('zh'); }
+        }
       }
     });
     if (this.versus) refreshVersus(this);
@@ -1986,15 +1992,15 @@ export class BattleScene {
       for (const L of this.clabels || []) { L.v.w = L.el.offsetWidth || 44; L.v.h = L.el.offsetHeight || 46; }
     }
     const hideC = this.mode === 'musou' || this.mode === 'duel' || this.mode === 'end' || this.mode === 'intro' && this.introT < 1.2;
-    const topY = barY + 46; // a label must not sit on the bars at the top
     const badges = []; // (the badges on show: an officer's name keeps off them)
     for (const L of this.clabels || []) {
       const c = L.c;
       if (hideC || c.alive <= 0) { if (L.v.op !== 0) { L.v.op = 0; L.el.style.opacity = 0; } continue; }
       v.set(c.cx + c.dir * Math.min(5, c.hd * 0.6), c.T.id === 'beast' ? 6 : c.T.mount ? 4.2 : 3.4, c.cz).project(this.camera);
-      const lx = (v.x * 0.5 + 0.5) * w, ly = (-v.y * 0.5 + 0.5) * h;
-      const op = v.z < 1 && ly > topY ? 1 : 0;
-      if (L.v.op !== op) { L.v.op = op; L.el.style.opacity = op; }
+      // (an army up by the bars at the top keeps its badge just below them, the order row included)
+      const lx = (v.x * 0.5 + 0.5) * w, ly0 = (-v.y * 0.5 + 0.5) * h, ly = Math.max(ly0, barY + 2 + (L.v.h || 46));
+      const op = v.z < 1 && ly0 > 0 ? 1 : 0;
+      if (!op && L.v.op !== 0) { L.v.op = 0; L.el.style.opacity = 0; }
       if (op) badges.push({ L, x: lx, y: ly, w: L.v.w || 44, h: L.v.h || 46 });
       else L.el.style.transform = `translate(${lx.toFixed(1)}px, ${ly.toFixed(1)}px) translate(-50%,-100%)`;
       const men = this.menOf(c), ot = c.rout > 0 ? 'Rout' : this.dark ? '' : orderLabel(c); // (at night an army's badge keeps its order to itself)
@@ -2010,18 +2016,38 @@ export class BattleScene {
       v.set(a.G.x, a.G.gm.height * 1.2 + 1.2, a.G.z).project(this.camera);
       const lhp = clamp(a.G.hp / a.G.maxhp, 0, 1).toFixed(3);
       if (lv.hp !== lhp) { lv.hp = lhp; lv.bar.style.transform = `scaleX(${lhp})`; }
-      return { l, lv, x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h, z: v.z };
+      const lw = lv.w || 90, nx = clamp((v.x * 0.5 + 0.5) * w, lw / 2 + 2, Math.max(lw / 2 + 2, w - lw / 2 - 2)); // (whole at the screen's edge)
+      return { l, lv, x: nx, y: (-v.y * 0.5 + 0.5) * h, z: v.z };
     });
+    // (at the edge of the screen a badge stays whole; in Versus, it keeps clear of each player's buttons down the sides)
+    const S = this.versus ? this.vsSides() : null;
+    const fit = (B) => {
+      const sl = S && B.y > S.top - 4 && B.y - B.h < S.bottom + 4 ? 4 : -9999;
+      const lo = B.w / 2 + 2 + Math.max(0, S ? S.l + sl : 0), hi = w - B.w / 2 - 2 - Math.max(0, S ? S.r + sl : 0);
+      const x = clamp(B.x, lo, Math.max(lo, hi)), moved = Math.abs(x - B.x) > 0.5;
+      B.x = x;
+      return moved;
+    };
     // armies in one melee: a badge that would lie on another (the nearer one keeps its place) moves up clear of it
-    badges.sort((a, b) => b.y - a.y);
-    badges.forEach((B, i) => {
-      for (let n = 0; n < 3; n++) {
-        const O = badges.find((o, k) => k < i && Math.abs(o.x - B.x) < (o.w + B.w) / 2 - 3 && B.y - B.h < o.y && B.y > o.y - o.h);
-        if (!O) break;
-        B.y = O.y - O.h - 2;
-      }
+    const stack = () => {
+      badges.sort((a, b) => b.y - a.y);
+      badges.forEach((B, i) => {
+        for (let n = 0; n < 3; n++) {
+          const O = badges.find((o, k) => k < i && Math.abs(o.x - B.x) < (o.w + B.w) / 2 - 3 && B.y - B.h < o.y && B.y > o.y - o.h);
+          if (!O) break;
+          B.y = O.y - O.h - 2;
+        }
+      });
+    };
+    badges.forEach(fit);
+    stack();
+    if (S && badges.map(fit).some(Boolean)) stack(); // (moved up beside a player's buttons: in from the side, and clear again)
+    for (const B of badges) {
+      const op = B.y - B.h > barY + 1 ? 1 : 0; // (moved up into the bars by the others: off until there is room)
+      if (B.L.v.op !== op) { B.L.v.op = op; B.L.el.style.opacity = op; }
+      if (!op) B.y = -9999; // (and no name keeps clear of it)
       B.L.el.style.transform = `translate(${B.x.toFixed(1)}px, ${B.y.toFixed(1)}px) translate(-50%,-100%)`;
-    });
+    }
     // a name that would lie on a badge moves up clear of it (a badge above that one, and it moves up again)
     for (const p of at) {
       if (!p) continue;
@@ -2038,7 +2064,8 @@ export class BattleScene {
     }
     for (const p of at) {
       if (!p) continue;
-      const lop = p.z < 1 && p.y - p.lv.h > barY - 20 ? 1 : 0;
+      // (shown only below the bars at the top, the order row under them included)
+      const lop = p.z < 1 && p.y - p.lv.h > barY + 2 ? 1 : 0;
       if (p.lv.op !== lop) { p.lv.op = lop; p.l.style.opacity = lop; }
       p.l.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%,-100%)`;
     }
@@ -2338,7 +2365,7 @@ export class BattleScene {
     const t = performance.now(), wh = window.innerWidth + 'x' + window.innerHeight;
     if (!this._vsS || t - this._vsS.t > 800 || this._vsS.wh !== wh) {
       const S = this._vsS = { t, wh, l: 0, r: 0, top: Infinity, bottom: -Infinity };
-      for (const n of this.hud?.querySelectorAll('.vs-pause, .vs-duel, .vs-team') || []) {
+      for (const n of this.hud?.querySelectorAll('.vs-pause, .vs-pause span, .vs-duel, .vs-team') || []) { // (the pause button's caption too)
         const r = n.getBoundingClientRect();
         if (!r.width || !r.height) continue;
         if (r.left < window.innerWidth / 2) S.l = Math.max(S.l, r.right); else S.r = Math.max(S.r, window.innerWidth - r.left);
@@ -6020,7 +6047,7 @@ export class BattleScene {
     const even = Math.abs(sc(A) - sc(Bv)) < 1e-6, siege = this.cfg.siege;
     let winner;
     // a wall held until time runs out is held. Between two players that would be too much (most rounds end on
-    // the clock), so there the gate's holder wins only a clock that is dead even. Two lords on the campaign map
+    // the clock), so there the gate's holder wins only a clock that is dead even. Warlords on the campaign map
     // (cfg.walls, js/lords.js) fight for a real town with real walls: there the campaign's rule stands.
     const holds = !!siege && (!this.versus || even || !!this.cfg.walls);
     if (holds) winner = siege.side;
