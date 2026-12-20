@@ -184,6 +184,7 @@ export const MIRE = { foot: 0.88, mount: 0.7 };
 const freeRig = (root) => root.traverse((o) => {
   if (o.isMesh && o.geometry && o.geometry.type !== 'PlaneGeometry') o.geometry.dispose();
   if (o.isSkinnedMesh) o.skeleton?.dispose();
+  if (o.isInstancedMesh && o.geometry.hasAttribute('aVat')) { o.dispose(); o.material.dispose(); o.customDepthMaterial?.dispose(); }
 });
 
 const SPECIAL_COL = {
@@ -4106,7 +4107,7 @@ export class BattleScene {
     const hue = artOf(a.gen)?.color ?? a.fac.color;
     if (!REDUCED_MOTION()) {
       flourish(this.fx,G,a.gen,hue,signatureOf(a.gen).arche);
-      this.fx.aura(() => ({ x: G.x, z: G.z, y: (G.y || 0) + (G.gm.mounted ? 2.6 : 1.5) }), hue, 1.05);
+      this.fx.aura(() => ({ x: G.x, z: G.z, y: (G.y || 0) + (G.gm.beast ? 4.26 : G.gm.mounted ? 2.6 : 1.5) }), hue, 1.05);
     }
     if (side === 0) this.signal?.('musou');
     G.special = 0;
@@ -4690,12 +4691,13 @@ export class BattleScene {
       a.G.target = null;
       const sgn = this.duel.side[i];
       const live = a.units.filter((u) => !u.dead);
-      const perRow = Math.max(8, Math.ceil(Math.sqrt(live.length) * 1.9));
+      const herd = live.some(u=>u.type === 'beast');
+      const perRow = herd ? 7 : Math.max(8, Math.ceil(Math.sqrt(live.length) * 1.9));
       live.forEach((u, k) => {
         const row = Math.floor(k / perRow), col = k % perRow;
         const n = Math.min(perRow, live.length - row * perRow);
         const phi = 0.14 + ((col + 0.5 + (row % 2) * 0.5) / (n + 0.5)) * 1.12; // angle away from the far axis, toward this army's side
-        const r = clear + 1.5 + row * (a.T.mount ? 2.6 : 1.8) + rand(-0.3, 0.3);
+        const r = clear + (herd ? 8 : 1.5) + row * (herd ? 5.3 : a.T.mount ? 2.6 : 1.8) + rand(-0.3, 0.3);
         u.x = mx + sgn * Math.sin(phi) * r;
         u.z = mz - Math.cos(phi) * r;
         u.yaw = Math.atan2(mx - u.x, mz - u.z);
@@ -4956,7 +4958,7 @@ export class BattleScene {
       if (Math.abs(G.look) < 1e-3) G.look = 0;
       // a raised guard goes where its holder goes
       const arc = D.arcs[i];
-      if (arc?.obj) arc.obj.position.set(G.x - D.side[i] * 0.35, (G.gm.mounted ? 2.6 : 1.4) + (G.y || 0), G.z);
+      if (arc?.obj) arc.obj.position.set(G.x - D.side[i] * 0.35, (G.gm.beast ? 4.26 : G.gm.mounted ? 2.6 : 1.4) + (G.y || 0), G.z);
       // the flash of a blow: a strong rim and, for whoever was struck, the whole body going red
       const F = D.fl[i];
       if (F) {
@@ -5238,7 +5240,7 @@ export class BattleScene {
     const zkey = (i, t, dz, e) => { if (!M) P.zt[i].push([t, dz, e]); }; // on foot: a step to the side
     const colOf = (a) => a.fac.color2 || '#ffd77a';
     const rgb = (a) => { const c = new THREE.Color(colOf(a)); return [c.r, c.g, c.b]; };
-    const chest = (G) => (G.gm.mounted ? 2.7 : 1.5) + (G.y || 0);
+    const chest = (G) => (G.gm.beast ? 4.36 : G.gm.mounted ? 2.7 : 1.5) + (G.y || 0);
     const act = (i, t, name, dur) => at(t, () => { if (!arm[i].G.dead) this.duelAct(arm[i].G, name, dur); });
     const swing = (i, t, move, dur) => at(t, () => { if (!arm[i].G.dead) this.duelAct(arm[i].G, this.duelClip(arm[i].G.gm, move), dur); });
     const slow = (steps) => { for (const [t, v] of steps) this.realEvents.push({ t, fn: () => { if (this.mode === 'duel' && this.duel === D) Engine.timeScale = v; } }); };
@@ -5779,7 +5781,7 @@ export class BattleScene {
   // (回馬槍) a long line running back through the foe with a burst out of the far side. heavy: the last blow.
   duelTechFx(kind, WG, LG, col, heavy) {
     const c = new THREE.Color(col), hot = c.clone().multiplyScalar(heavy ? 2.1 : 1.6), white = new THREE.Color('#fff6e0');
-    const ch = (G) => (G.gm.mounted ? 2.7 : 1.5) + (G.y || 0);
+    const ch = (G) => (G.gm.beast ? 4.36 : G.gm.mounted ? 2.7 : 1.5) + (G.y || 0);
     const wx = WG.x, wy = ch(WG), wz = WG.z, lx = LG.x, ly = ch(LG), lz = LG.z;
     let vx = lx - wx, vz = lz - wz;
     const L = Math.hypot(vx, vz) || 1;
@@ -5827,7 +5829,7 @@ export class BattleScene {
     const G = army.G, col = sg.col || army.fac.color2 || '#ffd77a';
     if (!REDUCED_MOTION()) flourish(this.fx,G,army.gen,col,sg.arche);
     // on the real clock, so it plays out during the freeze, follows the officer and is gone before the charge
-    this.fx.aura(() => ({ x: G.x, z: G.z, y: (G.gm.mounted ? 2.5 : 1.3) + (G.y || 0) }), col, 1.05);
+    this.fx.aura(() => ({ x: G.x, z: G.z, y: (G.gm.beast ? 4.26 : G.gm.mounted ? 2.5 : 1.3) + (G.y || 0) }), col, 1.05);
     const D = this.duel;
     if (D) D.fl[army.side] = { col, t: 0, dur: 0.4, k: 2.5, tint: 0.15 };
   }
@@ -6145,7 +6147,7 @@ export class BattleScene {
       const dx = camera.position.x-c.cx, dz = camera.position.z-c.cz;
       const dist = Math.sqrt(dx*dx + dz*dz + camera.position.y**2);
       // Hysteresis prevents the geometry popping back and forth as the camera tracks the line.
-      c.distant = crowded && px < dist * threshold * (c.distant ? 1.16 : 1);
+      c.distant = (crowded || c.T.big) && px * (c.T.big ? 1.7 : 1) < dist * threshold * (c.distant ? 1.16 : 1);
       c.mesh.update(c.units, Engine.time, view, c.distant);
     }
   }
@@ -6161,6 +6163,8 @@ export class BattleScene {
       if (G.act && (G.act.left -= dt) <= 0) G.act = null;
       animateGeneral(G.gm, { gait: true, moving: G.moving, walk: G.walk, atk: G.atk, special: G.special, artClip: G.artClip, dead: G.dead, deadT: G.deadT, fallFwd: G.fallFwd, act: G.act, back: G.back, twist: G.twist, turn: G.turnK, look: G.look, aim: this.mode === 'duel' ? G.aimP : null, hit: this.mode !== 'duel' && G.hitK && G.hitT > 0 ? { k: G.hitK, t: G.hitT, x: G.hitFrom.x, z: G.hitFrom.z } : null, chant: G.chant && !G.dead, cheer: (G.cheer && !G.dead) || (this.mode === 'end' && this.result?.winner === a.side && !G.dead) }, this.poseTime);
       const art = this._move?.live && this._move.a === a ? this._move : null;
+      // Keep standards out of the space between the duel camera and the officer.
+      if (a.genFlag) a.genFlag.visible = !G.dead && this.mode !== 'duel' && !art;
       const swing = (this.mode === 'duel' || art) && !G.dead && G.gm.bladePoints &&
         G.gm.cur.name?.includes('_Attack_') && !REDUCED_MOTION();
       if (swing && !a.blade) a.blade = new BladeTrail(this.scene);
@@ -6396,6 +6400,8 @@ export class BattleScene {
         pad = portrait ? 0.9 : 1.5; dmin = D.mounted ? 10 : 8;
       } else if (F) { pad = portrait ? 0.9 : 1.6; dmin = D.mounted ? 10.5 : 8; }
       else if (hi - lo < 2 * D.R) { const m = (lo + hi) / 2; lo = m - D.R; hi = m + D.R; }
+      const elephant = A.G.gm.beast || Bv.G.gm.beast;
+      if (elephant) { dmin = Math.max(dmin, 4.45 / this._th); pad += .85; }
       const dist = clamp(((hi - lo) / 2 + pad) / (this._th * this._asp) * 1.05, dmin, portrait ? 44 : 30);
       // A low tracking arc through the approach, then ease back to the two-shot.
       const progress = D.phase === 'show' && !REDUCED_MOTION() ? clamp((D.t + 0.4) / (D.plan.end + 0.4), 0, 1) : 0;
@@ -6405,7 +6411,7 @@ export class BattleScene {
       const cx = (lo + hi) / 2;
       px = cx + Math.sin(orb) * dist; py = 2.4 + dist * 0.17 - arc * (D.mounted ? 0.95 : 0.72); pz = D.mz + Math.cos(orb) * dist;
       // on a landscape phone the fighters stand a little higher in the frame, clear of the banner under their feet
-      tx = cx; ty = portrait ? 2.1 : D.mounted ? 2.2 : 1.7; tz = D.mz;
+      tx = cx; ty = elephant ? 3.08 : portrait ? 2.1 : D.mounted ? 2.2 : 1.7; tz = D.mz;
       // during an exchange it keeps up with riders galloping through to the far end
       k = F ? 7 : D.phase === 'show' ? 5 : 3;
     } else {

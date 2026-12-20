@@ -6,6 +6,7 @@
 //   instance picks its frame through an instanced attribute. Falls back to models.js ArmyMesh
 //   when the library is not loaded.
 import * as THREE from 'three';
+import { bakeElephant, STRIDE } from './elephant.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SU from 'three/addons/utils/SkeletonUtils.js';
 import { buildWeapon, mat, metal, cloth, box, cyl, sph, cone, dome, xf, tube } from './models.js';
@@ -315,7 +316,11 @@ function addHeadProps(head, gen, fac, modelKey) {
 function weaponFor(kind, colors) {
   // KayKit meshes where they suit, procedural Chinese polearms otherwise.
   const kk = { sword: 'sword_A', spear: null, bow: 'bow_A_withString' }[kind];
-  if (kk && Lib.weapons[kk]) return Lib.weapons[kk].clone();
+  if (kk && Lib.weapons[kk]) {
+    const weapon = Lib.weapons[kk].clone();
+    if (kind === 'bow') weapon.rotation.set(0,-Math.PI/2,.4,'ZYX');
+    return weapon;
+  }
   const w = buildWeapon(kind, colors);
   return w;
 }
@@ -357,11 +362,12 @@ export function saddleColors(coat, fac) {
   const trim = [fac?.color2, '#d8b84a', '#ece4d2', '#1c1714'].find((t) => t && ok(t)) || '#d8b84a';
   return { cloth, trim };
 }
-function saddleGeo(u, clothCol, trimCol) {
+function saddleGeo(u, clothCol, trimCol, crowd=false) {
   const pos = [], col = [], idx = [];
   const c = new THREE.Color();
   // a sheet bent over the barrel: t runs across the back (radians from the top), z along it
   const sheet = (t0, t1, z0, z1, grow, color, nt = 12, nz = 4, bump = null) => {
+    if (crowd) { nt=Math.max(1,Math.ceil(nt*.6)); nz=Math.max(1,Math.ceil(nz*.42)); }
     c.set(color);
     const base = pos.length / 3;
     for (let j = 0; j <= nz; j++) for (let i = 0; i <= nt; i++) {
@@ -526,9 +532,17 @@ export class CharRig {
     this.cur = {};
     this.mounted = !!(opts.mount !== false && L.mount && L.mount !== 'none');
     const k = (opts.scale ?? 1.18) / 1.18;
-    if (this.mounted) {
+    if (this.mounted && L.mount === 'elephant') {
+      this.beast = elephantMesh(fac, 1);
+      this.stampede = elephantCharge;
+      this.beastScale = 1.08 * k;
+      this.beast.mesh.setMatrixAt(0, new THREE.Matrix4().makeScale(this.beastScale,this.beastScale,this.beastScale));
+      this.root.add(this.beast.mesh);
+      this.pace = 0;
+      this.rider.position.y = 3.655*this.beastScale - .79*scale;
+    } else if (this.mounted) {
       const h = SU.clone(Lib.horse.scene);
-      const coat = new THREE.Color(L.mount === 'elephant' ? '#8a8580' : (L.horse || '#6b4423'));
+      const coat = new THREE.Color(L.horse || '#6b4423');
       h.traverse((o) => {
         if (!o.isMesh) return;
         o.castShadow = true;
@@ -558,13 +572,15 @@ export class CharRig {
       sad.castShadow = true;
       this.saddle = sad;
       this.root.add(sad);
+    }
+    if (this.mounted) {
       this.lower = this.mixer.clipAction(rideClip(han));
       this.lower.play();
     }
     if (han) body.scale.setScalar(scale * HAN_SCALE * HAN_HERO); else body.scale.setScalar(scale);
     this.scale = scale;
-    this.height = this.mounted ? 2.75 * this.horseScale + 1.25 * scale : 2.1 * scale;
-    this.mount = this.mounted ? { kind: 'horse' } : null;
+    this.height = this.beast ? 3.655*this.beastScale + 1.18*scale : this.mounted ? 2.75 * this.horseScale + 1.25 * scale : 2.1 * scale;
+    this.mount = this.mounted ? { kind: this.beast ? 'elephant' : 'horse' } : null;
     this.last = null;
     this.lastAtk = -1;
     this.play(this.idleClip());
@@ -581,16 +597,26 @@ export class CharRig {
     const steel = new THREE.MeshStandardMaterial({ color: 0x7d8792, metalness: 0.8, roughness: 0.35 });
     const trim = new THREE.MeshStandardMaterial({ color: new THREE.Color(color), metalness: 0.5, roughness: 0.4, emissive: new THREE.Color(color), emissiveIntensity: 0.25 });
     const gold = new THREE.MeshStandardMaterial({ color: 0xc9a14a, metalness: 0.9, roughness: 0.3 });
-    const face = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.15, 0.05), steel);
-    const rim = new THREE.Mesh(new THREE.BoxGeometry(0.7, 1.23, 0.035), trim);
+    // Hammered octagonal shield with clipped shoulders and a raised boss.
+    const plate = new THREE.Shape();
+    plate.moveTo(0,.59);
+    for (const [x,y] of [[.24,.55],[.31,.39],[.31,-.33],[.2,-.51],[0,-.61],[-.2,-.51],[-.31,-.33],[-.31,.39],[-.24,.55]]) plate.lineTo(x,y);
+    plate.closePath();
+    const plateGeo = new THREE.ExtrudeGeometry(plate,{depth:.044,bevelSegments:1,bevelSize:.012,bevelThickness:.009});
+    const face = new THREE.Mesh(plateGeo,steel);
+    const rim = new THREE.Mesh(plateGeo,trim);
+    rim.scale.set(1.12,1.07,1);
     rim.position.z = -0.02;
-    const band = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.08, 0.06), trim);
+    const band = new THREE.Mesh(new THREE.BoxGeometry(0.61, 0.045, 0.061), trim);
     band.position.set(0, 0.32, 0.01);
     const band2 = band.clone(); band2.position.y = -0.32;
     const boss = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), gold);
     boss.rotation.x = Math.PI / 2;
-    boss.position.z = 0.03;
-    g.add(face, rim, band, band2, boss);
+    boss.position.z = 0.051;
+    const crest = new THREE.Mesh(new THREE.BoxGeometry(.263,.263,.061),trim);
+    crest.rotation.z = Math.PI/4;
+    g.add(face, rim, band, band2, crest, boss);
+    if (this.beast) g.scale.setScalar(.78);
     g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
     g.position.set(0, -0.12, 0.08);
     handL.add(g);
@@ -716,7 +742,7 @@ export class CharRig {
     const m = st.moving || 0;
     if (st.dead) {
       this.play(st.fallFwd ? 'Death_B' : 'Death_A', { once: true, fade: 0.1 }); // Death_A falls backward, Death_B pitches forward
-      if (this.mounted) this.playHorse('Death');
+      if (this.hmixer) this.playHorse('Death');
     } else if ((st.special ?? -1) >= 0) {
       const name = clipSet(this.han)[st.artClip] ? st.artClip : this.specialClip();
       this.play(name, { once: true, dur: 1, fade: 0.09, restart: st.special < this.lastSpecial });
@@ -746,7 +772,7 @@ export class CharRig {
     }
     this.lastSpecial = st.special ?? -1;
     this.lastAtk = st.atk ?? -1;
-    if (this.mounted && !st.dead) {
+    if (this.hmixer && !st.dead) {
       const gal = m > 0.5 && !st.back, step = !gal && m > 0.06;
       let ts = st.back ? -1 : gal ? 0.8 + m * 0.4 : 1;
       // with st.gait the hooves keep pace with the ground too (a charge runs the gallop near twice its own speed)
@@ -801,12 +827,27 @@ export class CharRig {
         b.quaternion.multiply(_twQ.setFromAxisAngle(_hitAxL.copy(_hitAx).applyQuaternion(_hitQ), ang * f));
       }
     }
+    if (this.beast) {
+      const speed = st.gait ? this.spd ?? 0 : m*4.6;
+      this.pace += (st.back ? -1 : 1)*dt*speed / (STRIDE*this.beastScale);
+      const atk = st.special >= 0 ? st.special : st.atk;
+      const track = this.beast, bk = bakeElephant();
+      elephantPose(track, st, atk, this.pace, t, 0, 0, m > .06 || speed > .48);
+      track.aVat.needsUpdate = true;
+      saddlePoint(bk, track.aVat, 0, this.rider.position).multiplyScalar(this.beastScale);
+      this.rider.position.y -= .79*this.scale;
+      if (st.dead) {
+        const drop = Math.min(1,(st.deadT || 0)*1.36);
+        this.rider.position.x += 1.38*drop;
+        this.rider.position.y *= 1-drop;
+      }
+    }
     if (this.hmixer) {
       this.hmixer.update(dt);
       // keep the rider in the saddle as the horse's back moves
       this.horse.updateMatrixWorld(true);
       const sp = this.hBones.Torso2 || this.hBones.Torso;
-      const v = sp.getWorldPosition(new THREE.Vector3());
+      const v = sp.getWorldPosition(_gaitP);
       this.root.worldToLocal(v);
       const dropT = st.dead ? Math.min(1, (st.deadT || 0) * 2) : 0;
       this.rider.position.set(v.x, (v.y + 0.12 - (this.han ? 0.42 : 0.48) * this.scale) * (1 - dropT), v.z + (this.han ? 0.12 : 0.4) * this.scale);
@@ -829,9 +870,11 @@ const _hitAx = new THREE.Vector3(), _hitAxL = new THREE.Vector3(), _hitQ = new T
 const TROOP_SPEC = {
   spear: { model: 'Ninja', right: 'spear_B', clips: { idle: 'Melee_2H_Idle', walk: 'Walking_A', run: 'Running_A', attack: 'Melee_2H_Attack_Stab', hit: 'Hit_A', death: 'Death_A', cheer: 'Cheering' } },
   sword: { model: 'Ninja', right: 'sword_A', left: 'shield_A', clips: { idle: 'Idle_A', walk: 'Walking_A', run: 'Running_A', attack: 'Melee_1H_Attack_Chop', hit: 'Hit_A', death: 'Death_A', cheer: 'Cheering', ready: 'Melee_Blocking' } },
-  archer: { model: 'Ninja', left: 'bow_A_withString', clips: { idle: 'Ranged_Bow_Idle', walk: 'Walking_A', run: 'Running_A', attack: 'Ranged_Bow_Release', hit: 'Hit_A', death: 'Death_B', cheer: 'Cheering' } },
+  archer: { model: 'Ninja', left: 'bow_A_withString', clips: { idle: 'Ranged_Bow_Aiming_Idle', walk: 'Walking_A', run: 'Running_A', attack: 'Ranged_Bow_Release', hit: 'Hit_A', death: 'Death_B', cheer: 'Cheering' } },
   shield: { model: 'Knight', right: 'spear_B', left: 'shield_D', clips: { idle: 'Melee_Blocking', walk: 'Walking_A', run: 'Running_A', attack: 'Melee_1H_Attack_Stab', hit: 'Melee_Block_Hit', death: 'Death_A', cheer: 'Cheering' } },
-  cavalry: { model: 'Ninja', right: 'spear_A', mounted: true, clips: { idle: 'Idle_A', walk: 'Idle_A', run: 'Idle_A', attack: 'Melee_2H_Attack_Stab', hit: 'Hit_A', death: 'Death_A', cheer: 'Cheering', ready: 'Melee_2H_Idle' } },
+  taoist: { model: 'Mage', clips: { idle: 'Melee_2H_Idle', walk: 'Walking_A', run: 'Running_A', attack: 'Ranged_Magic_Shoot', hit: 'Hit_A', death: 'Death_B', cheer: 'Ranged_Magic_Raise' } },
+  beast: { model: 'Barbarian', right: 'spear_A', mounted: true, clips: { idle: 'Melee_2H_Idle', attack: 'Melee_2H_Attack_Stab', hit: 'Hit_A', death: 'Death_A', cheer: 'Cheering' } },
+  cavalry: { model: 'Ninja', right: 'spear_A', mounted: true, clips: { idle: 'Melee_2H_Idle', attack: 'Melee_2H_Attack_Stab', hit: 'Hit_A', death: 'Death_A', cheer: 'Cheering' } },
 };
 const FRAMES = { idle: 14, walk: 16, run: 12, attack: 16, hit: 8, death: 20, cheer: 14, ready: 14 };
 const ONCE = new Set(['attack', 'hit', 'death']);
@@ -848,13 +891,14 @@ function collectSkinned(root) {
 // A second, shorter index list for ranks seen at a distance. Vertices still address the
 // original animation textures by gl_VertexID. Keep joints and materials separate, and
 // retain the full outline of slender equipment that would vanish in a coarse grid.
-function distantBody(P, colors, bones, weights, idx, end) {
+function distantBody(P, colors, bones, weights, idx, end, horse) {
+  const density = horse ? 4.2 : 10;
   const cells = new Map(), remap = new Uint32Array(P.length / 3), kept = [];
   for (let v = 0; v < remap.length; v++) {
     const j = v * 3, k = v * 4;
     let joint = k;
     for (let i = 1; i < 4; i++) if (weights[k+i] > weights[joint]) joint = k+i;
-    const cell = [Math.round(P[j]*13), Math.round(P[j+1]*13), Math.round(P[j+2]*13),
+    const cell = [Math.round(P[j]*density), Math.round(P[j+1]*density), Math.round(P[j+2]*density),
       bones[joint], colors[j], colors[j+1], colors[j+2]].join('/');
     if (!cells.has(cell)) cells.set(cell,v);
     remap[v] = cells.get(cell);
@@ -863,11 +907,11 @@ function distantBody(P, colors, bones, weights, idx, end) {
     const a = remap[idx[j]], b = remap[idx[j+1]], c = remap[idx[j+2]];
     if (a !== b && a !== c && c !== b) kept.push(a,b,c);
   }
-  for (let j = end; j < idx.length; j++) kept.push(idx[j]);
+  if (!horse) for (let j = end; j < idx.length; j++) kept.push(idx[j]);
   return kept;
 }
 
-function bake(scene, attachments, slots, colorFn, crowd = false) {
+function bake(scene, attachments, slots, colorFn, crowd = false, seatBone = null) {
   scene.updateMatrixWorld(true);
   const meshes = collectSkinned(scene);
   const skel = meshes[0].skeleton;
@@ -904,6 +948,7 @@ function bake(scene, attachments, slots, colorFn, crowd = false) {
   }
   // rigid attachments become vertices skinned 100% to their bone
   const iSplit = IDX.length; // indices from here on belong to attachments (the crowd saddle draws them apart)
+  const bow = [];
   for (const at of attachments) {
     const bone = bones.find((b) => b.name === at.bone);
     if (!bone) continue;
@@ -918,6 +963,7 @@ function bake(scene, attachments, slots, colorFn, crowd = false) {
       const pos = g.attributes.position, nor = g.attributes.normal, uv = g.attributes.uv;
       const mc = at.matColor ? o.material.color : null;
       const vc = at.vertexColors ? g.attributes.color : null;
+      if (o.userData.bowPart) bow.push({start:V, pos, M, arrow:o.userData.bowPart==='arrow'});
       for (let i = 0; i < pos.count; i++) {
         v.fromBufferAttribute(pos, i).applyMatrix4(M);
         n.fromBufferAttribute(nor, i).applyMatrix3(NM).normalize();
@@ -938,6 +984,7 @@ function bake(scene, attachments, slots, colorFn, crowd = false) {
   let totalFrames = 0;
   for (const [slot] of Object.entries(slots)) { table[slot] = { row: totalFrames, frames: FRAMES[slot], loop: !ONCE.has(slot) }; totalFrames += FRAMES[slot]; }
   const W = 2048;
+  const seats = seatBone ? new Float32Array(totalFrames * 3) : null;
   const texels = V * totalFrames;
   const H = Math.ceil(texels / W);
   const posData = new Uint16Array(W * H * 4);
@@ -950,7 +997,8 @@ function bake(scene, attachments, slots, colorFn, crowd = false) {
     mixer.stopAllAction();
     const actions = (Array.isArray(def) ? def : [def]).map((c) => mixer.clipAction(c));
     actions.forEach((a) => { a.reset(); a.play(); });
-    const dur = Math.max(...actions.map((a) => a.getClip().duration));
+    // The longer, looping chair pose must not restart the rider's thrust twice.
+    const dur = actions[0].getClip().duration;
     table[slot].dur = dur;
     const T = table[slot];
     T.dur = dur;
@@ -958,9 +1006,23 @@ function bake(scene, attachments, slots, colorFn, crowd = false) {
       const time = T.loop ? (f / T.frames) * dur : (f / (T.frames - 1)) * dur * 0.999;
       mixer.setTime(time);
       scene.updateMatrixWorld(true);
+      if (seats) tmp.setFromMatrixPosition(seatBone.matrixWorld).toArray(seats, (T.row + f)*3);
       for (let b = 0; b < bones.length; b++) {
         BM[b].multiplyMatrices(bones[b].matrixWorld, skel.boneInverses[b]);
         BN[b].getNormalMatrix(BM[b]);
+      }
+      // Animate the drawn arrow offline. The projectile takes its place
+      // as the release starts. Both the shaft and the slack disappear.
+      const drawn = slot === 'idle' || (slot === 'attack' && !f);
+      for (const part of bow) {
+        for (let j=0; j<part.pos.count; j++) {
+          tmp.fromBufferAttribute(part.pos,j);
+          if (part.arrow) {
+            if (drawn) tmp.z -= .625;
+            else tmp.set(0,0,0);
+          } else if (drawn && Math.abs(tmp.y)<.001) tmp.z = -.625;
+          tmp.applyMatrix4(part.M).toArray(P,(part.start+j)*3);
+        }
       }
       const rowBase = (T.row + f) * V;
       for (let i = 0; i < V; i++) {
@@ -996,8 +1058,8 @@ function bake(scene, attachments, slots, colorFn, crowd = false) {
   geo.setAttribute('color', new THREE.Float32BufferAttribute(COL, 3));
   geo.setAttribute('fmask', new THREE.Float32BufferAttribute(FM, 1));
   geo.setIndex(IDX);
-  const distant = crowd ? distantBody(P, COL, SI, SW, IDX, iSplit) : null;
-  return { geo, V, W, posTex: mk(posData), norTex: mk(norData), table, iSplit, distant };
+  const distant = crowd || seatBone ? distantBody(P, COL, SI, SW, IDX, iSplit, !!seatBone) : null;
+  return { geo, V, W, posTex: mk(posData), norTex: mk(norData), table, iSplit, distant, seats };
 }
 
 // Shield for the Han crowd: a lacquered faction-coloured board with a boss.
@@ -1005,19 +1067,29 @@ function hanShield(big) {
   const g = new THREE.Group();
   const face = new THREE.Mesh(xf(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 12), [0, 0, 0], [Math.PI / 2, 0, 0], big ? [0.85, 1, 1.45] : [0.8, 1, 0.8]), mat('#ffffff'));
   face.userData.fmask = 0.9;
-  const rim = new THREE.Mesh(xf(new THREE.TorusGeometry(0.3, 0.025, 4, 14), [0, 0, 0.0], [0, 0, 0], big ? [0.85, 1.45, 1] : [0.8, 0.8, 1]), mat('#3b2616'));
-  const boss = new THREE.Mesh(xf(new THREE.SphereGeometry(0.07, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), [0, 0, 0.02], [Math.PI / 2, 0, 0]), mat('#c9a14a'));
+  const rim = new THREE.Mesh(xf(new THREE.TorusGeometry(0.3, 0.023, 4, 12), [0, 0, 0.0], [0, 0, 0], big ? [0.85, 1.45, 1] : [0.8, 0.8, 1]), mat(big?'#d6a456':'#744721'));
+  const boss = new THREE.Mesh(xf(new THREE.SphereGeometry(0.079, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2), [0, 0, 0.02], [Math.PI / 2, 0, 0]), mat('#c9a14a'));
+  // Brass studs and a raised spine distinguish heavy shields in silhouette.
   g.add(face, rim, boss);
+  const gilt = mat('#edbb61');
+  if (big) g.add(new THREE.Mesh(box(.036,.84,.024,[0,0,.024]), gilt));
+  for (const side of [-1,1]) g.add(new THREE.Mesh(box(.066,.066,.021,[side*.154,0,.022],[0,0,Math.PI/4]), gilt));
   g.position.set(0, 0, 0.06);
   return g;
 }
-const HAN_TROOP_WEAPON = { spear: 'spear', sword: 'sword', archer: 'bow', shield: 'spear', cavalry: 'spear' };
+const HAN_TROOP_WEAPON = { spear: 'spear', sword: 'sword', archer: 'bow', shield: 'spear', cavalry: 'spear', beast: 'spear', taoist: 'staff' };
 function bakeHanTroop(type) {
   const spec = TROOP_SPEC[type];
   const r = buildHan(Lib.chars.Ninja.scene, { ...TROOP_KIT[type], faction: true, detail: 'crowd' });
   const att = [];
-  const w = buildWeapon(HAN_TROOP_WEAPON[type], {});
+  const w = buildWeapon(HAN_TROOP_WEAPON[type], { crowd: true });
   w.scale.setScalar(HAN_WEAPON);
+  // On the Han skeleton the aiming hand's local Z is vertical, and the
+  // drawing hand sits behind the grip toward local +X, +Y.
+  if (type === 'archer') {
+    w.rotation.set(Math.PI/2,0,.41-Math.PI/2,'ZXY');
+    w.scale.setScalar(.99);
+  }
   att.push({ object: w, bone: type === 'archer' ? 'handslotl' : 'handslotr', matColor: true });
   if (type === 'shield' || type === 'sword') {
     const sh = hanShield(type === 'shield');
@@ -1049,6 +1121,7 @@ function bakeTroop(type) {
     const w = Lib.weapons[wname];
     if (w) att.push({ object: w.clone(), bone });
   };
+  if (type === 'taoist') att.push({ object: buildWeapon('staff', { crowd:true }), bone:'handslotr', matColor:true });
   if (spec.right) attach(spec.right, 'handslotr');
   if (spec.left) attach(spec.left, 'handslotl');
   const slots = {};
@@ -1067,7 +1140,7 @@ function bakeHorse() {
   if (bakeCache.has('_horse')) return bakeCache.get('_horse');
   const scene = SU.clone(Lib.horse.scene);
   const find = (n) => Lib.horse.animations.find((a) => a.name === n);
-  const slots = { idle: find('Idle'), walk: find('Walk'), run: find('Gallop'), attack: find('Gallop'), hit: find('Idle_HitReact_Left') || find('Idle'), death: find('Death'), cheer: find('Idle') };
+  const slots = { idle: find('Idle'), walk: find('Walk'), run: find('Gallop'), death: find('Death') };
   // The crowd horse carries the officers' saddle, skinned to the back so it rides the gallop. It is baked in
   // marker colours (cloth pure red, trim pure green) that each army swaps for its own; VatArmy draws it as a
   // second mesh over the same vertices, so the per-horse coat tint never darkens the cloth.
@@ -1079,11 +1152,11 @@ function bakeHorse() {
   const bj = bi >= 0 ? bi : skel ? skel.bones.findIndex((b) => b.name === 'Torso') : -1;
   if (bj >= 0) {
     const bindPos = new THREE.Vector3().setFromMatrixPosition(skel.boneInverses[bj].clone().invert());
-    const sad = new THREE.Mesh(saddleGeo(1 / 0.529, SADDLE_CLOTH_KEY, SADDLE_TRIM_KEY));
+    const sad = new THREE.Mesh(saddleGeo(1 / 0.529, SADDLE_CLOTH_KEY, SADDLE_TRIM_KEY, true));
     attachments.push({ bone: skel.bones[bj].name, object: sad, vertexColors: true,
       local: skel.boneInverses[bj].clone().multiply(new THREE.Matrix4().makeTranslation(bindPos.x, bindPos.y - 0.04, bindPos.z)) });
   }
-  const res = bake(scene, attachments, slots, (m) => m.material.color);
+  const res = bake(scene, attachments, slots, (m) => m.material.color, false, skel?.bones[bj]);
   bakeCache.set('_horse', res);
   return res;
 }
@@ -1140,6 +1213,95 @@ function instMesh(bk, material, depth, n, color = null) {
   return { mesh: m, aVat };
 }
 
+// Meng Huo's spectres follow the existing hit wave. One translucent draw
+// for all three animals, with the same animation as the living herd.
+function elephantCharge(fx,x,z,ux,uz,len,lanes,color) {
+  const bk=bakeElephant();
+  const {material,depth}=vatMaterial(bk,new THREE.MeshBasicMaterial({
+    color, vertexColors:true, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending
+  }));
+  material.color.multiplyScalar(2.15);
+  const {mesh,aVat}=instMesh(bk,material,depth,3);
+  mesh.castShadow=false;
+  mesh.geometry.setDrawRange(bk.geo.index.count,bk.distant.length);
+  mesh.geometry.addEventListener('dispose',()=>{mesh.dispose(); depth.dispose();});
+  mesh.position.set(x,0,z);
+  mesh.rotation.y=Math.atan2(ux,uz);
+  const mat=new THREE.Matrix4();
+  fx.spawn(mesh,len*.065/1.7+.15,(k,o,dt,t)=>{
+    material.opacity=Math.min(1,k*10,(1-k)*6)*.87;
+    for(let i=0;i<3;i++) {
+      const flank=i-1, size=flank ? 1 : 1.18;
+      mat.makeScale(size,size,size);
+      mat.setPosition(flank*lanes*1.32,0,3+t*1.7/.065-Math.abs(flank)*(3.9+flank*1.35));
+      mesh.setMatrixAt(i,mat);
+      sample(bk,'walk',t*1.9+i*.31,aVat,i,i,t);
+    }
+    mesh.instanceMatrix.needsUpdate=aVat.needsUpdate=true;
+  });
+}
+
+function elephantMesh(fac, n) {
+  const bk = bakeElephant();
+  const {material, depth} = vatMaterial(bk, new THREE.MeshStandardMaterial({vertexColors:true, roughness:.81}));
+  return instMesh(bk, material, depth, n, factionColors(bk.geo, fac.color));
+}
+
+// Use the same two texture fetches for a short pose blend at a change of
+// action. Track the original soldier, never the compacted visibility slot.
+function sample(bk, slot, lt, out, i, source, time) {
+  const T = bk.table[slot] || bk.table.idle;
+  let f, a, b;
+  if (T.loop) {
+    f = (((lt % 1) + 1) % 1) * T.frames;
+    a = Math.floor(f);
+    b = (a + 1) % T.frames;
+  } else {
+    f = Math.min(1, Math.max(0, lt)) * (T.frames - 1);
+    a = Math.floor(f);
+    b = Math.min(T.frames - 1, a + 1);
+  }
+  out.array[i * 3] = (T.row + a) * bk.V;
+  out.array[i * 3 + 1] = (T.row + b) * bk.V;
+  out.array[i * 3 + 2] = f - Math.floor(f);
+
+  const history = out.transitions ||= [];
+  const offset = i*3, frames = out.array;
+  const current = frames[offset + (frames[offset+2] >= .5 ? 1 : 0)];
+  const state = history[source];
+  if (!state) {
+    history[source] = { clip:T, frame:current, last:time, start:-Infinity };
+    return;
+  }
+  if (time < state.last || time-state.last > .18) state.start = -Infinity;
+  else if (state.clip !== T) {
+    state.from = state.frame;
+    state.start = time;
+  }
+  state.last = time;
+  state.clip = T;
+  const k = (time-state.start) / (slot === 'attack' ? .076 : .104);
+  if (k < 1) {
+    frames[offset] = state.from;
+    frames[offset+1] = current;
+    frames[offset+2] = k*k*(3-2*k);
+  }
+  if (k >= .5) state.frame = current;
+}
+
+function elephantPose(track, u, atk, pace, time, i, source, moving = u.moving > .06) {
+  const slot = u.dead ? 'death' : atk >= 0 ? 'attack' : moving ? 'walk' : 'idle';
+  const phase = u.dead ? u.deadT || 0 : atk >= 0 ? atk : slot === 'walk' ? pace : time*.27+source*.173;
+  sample(bakeElephant(), slot, phase, track.aVat, i, source, time);
+}
+
+// Keep pelvis and saddle on the same interpolated track, including changes
+// of gait, turns and launches. No per-rider bone traversal or trig needed.
+function saddlePoint(bk, attr, i, p) {
+  const data=attr.array, s=bk.seats, a=data[3*i]/bk.V*3, b=data[3*i+1]/bk.V*3, w=data[3*i+2];
+  return p.set(s[a]+w*(s[b]-s[a]), s[a+1]+w*(s[b+1]-s[a+1]), s[a+2]+w*(s[b+2]-s[a+2]));
+}
+
 export class VatArmy {
   constructor(scene, type, n, fac) {
     this.scene = scene;
@@ -1169,7 +1331,12 @@ export class VatArmy {
     const cyc = (slot, g, k) => (bk.table[slot]?.dur ? 1 / (2.6 * g * this.scale * bk.table[slot].dur) : k);
     this.stride = { run: cyc('run', GAIT.run, 0.2), walk: cyc('walk', GAIT.walk, 0.24) };
     this.mounted = TROOP_SPEC[type].mounted;
-    if (this.mounted) {
+    if (type === 'beast') {
+      this.beast = elephantMesh(fac,n);
+      this.hbk = bakeElephant();
+      scene.add(this.beast.mesh);
+      this.meshes.push(this.beast.mesh);
+    } else if (this.mounted) {
       const hb = bakeHorse();
       this.hbk = hb;
       const hm = vatMaterial(hb, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }));
@@ -1184,7 +1351,8 @@ export class VatArmy {
       if (hb.iSplit < hb.geo.index.count) {
         // the saddle: same vertices and animation as the horse, its own colours, sharing the horse's matrices
         const all = hb.geo.index.array;
-        horse.mesh.geometry.setIndex(Array.from(all.subarray(0, hb.iSplit)));
+        horse.mesh.geometry.setIndex([...all.subarray(0, hb.iSplit), ...(hb.distant || [])]);
+        horse.mesh.geometry.setDrawRange(0, hb.iSplit);
         const sg = new THREE.BufferGeometry();
         for (const k of ['position', 'normal', 'uv']) sg.setAttribute(k, hb.geo.attributes[k]);
         sg.setAttribute('aVat', horse.aVat);
@@ -1209,6 +1377,8 @@ export class VatArmy {
         this.meshes.push(sm);
       }
       this.hscale = bk.han ? 0.47 : 0.55;
+      this.stride.gallop = 1/(1.6 * GAIT.gallop * this.hscale * hb.table.run.dur);
+      this.stride.hwalk = 1/(1.6 * GAIT.hwalk * this.hscale * hb.table.walk.dur);
     }
     this.m = new THREE.Matrix4();
     this.q = new THREE.Quaternion();
@@ -1217,28 +1387,15 @@ export class VatArmy {
     this.s = new THREE.Vector3();
   }
 
-  frame(bk, slot, lt, out, i) {
-    const T = bk.table[slot] || bk.table.idle;
-    let f, a, b;
-    if (T.loop) {
-      f = (((lt % 1) + 1) % 1) * T.frames;
-      a = Math.floor(f);
-      b = (a + 1) % T.frames;
-    } else {
-      f = Math.min(1, Math.max(0, lt)) * (T.frames - 1);
-      a = Math.floor(f);
-      b = Math.min(T.frames - 1, a + 1);
-    }
-    out.array[i * 3] = (T.row + a) * bk.V;
-    out.array[i * 3 + 1] = (T.row + b) * bk.V;
-    out.array[i * 3 + 2] = f - Math.floor(f);
-  }
-
   update(units, time = performance.now() / 1000, frustum, distant = false) {
     const { m, q, e, p, s, bk } = this;
     if (bk.distant) {
       const full = bk.geo.index.count;
       this.body.mesh.geometry.setDrawRange(distant ? full : 0,distant ? bk.distant.length : full);
+    }
+    if (this.hbk?.distant) {
+      const full = this.hbk.iSplit ?? this.hbk.geo.index.count;
+      (this.horse || this.beast).mesh.geometry.setDrawRange(distant ? full : 0, distant ? this.hbk.distant.length : full);
     }
     // Compact visible soldiers into the active prefix. Zero-scale instances still cost
     // a full vertex shader and four animation samples per vertex, even for the fallen.
@@ -1266,8 +1423,9 @@ export class VatArmy {
       else if (u.cheer) { slot = 'cheer'; lt = time * 0.7 + phase; }
       // a man on foot takes one stride cycle for every stride length of ground (u.walk counts 2.6 a metre), so his
       // planted foot stays put; the old rates ran the legs half again too fast in the run and too slow in the walk
-      else if ((u.moving || 0) > 0.55) { slot = 'run'; lt = (u.walk || 0) * (this.mounted ? 0.16 : this.stride.run); }
-      else if ((u.moving || 0) > 0.08) { slot = 'walk'; lt = (u.walk || 0) * (this.mounted ? 0.24 : this.stride.walk); }
+      else if (this.mounted) { slot = 'idle'; lt = time * .44 + phase; }
+      else if ((u.moving || 0) > 0.55) { slot = 'run'; lt = (u.walk || 0) * this.stride.run; }
+      else if ((u.moving || 0) > 0.08) { slot = 'walk'; lt = (u.walk || 0) * this.stride.walk; }
       // men waiting behind the ring round an officer stand with weapons up (spearmen and shieldmen already do)
       else if (u.wait && this.bk.table.ready) { slot = 'ready'; lt = time * 0.45 + phase; }
       else { slot = 'idle'; lt = time * 0.45 + phase; }
@@ -1275,23 +1433,37 @@ export class VatArmy {
       // airborne troops tumble (spinA/spinB set by launches); a plain knock-up just tilts back
       e.set(u.air ? (u.spinV ? u.spinA : u.dead ? 0 : -0.6) : 0, u.yaw, u.air && u.spinV ? (u.spinB || 0) * u.spinA * 0.3 : 0, 'YXZ');
       q.setFromEuler(e);
+      const y = (u.y || 0) - sink;
       if (this.mounted) {
-        const hslot = u.dead ? 'death' : (u.moving || 0) > 0.5 ? 'run' : (u.moving || 0) > 0.06 ? 'walk' : 'idle';
-        const hlt = u.dead ? Math.min(1, u.deadT * 1.2) : hslot === 'idle' ? time * 0.3 + phase : (u.walk || 0) * (hslot === 'run' ? 0.25 : 0.18);
-        this.frame(this.hbk, hslot, hlt, this.horse.aVat, i);
-        p.set(u.x, (u.y || 0) - sink, u.z);
-        s.setScalar(this.hscale);
-        m.compose(p, q, s);
-        this.horse.mesh.setMatrixAt(i, m);
-        const gallop = hslot === 'run' ? Math.abs(Math.sin(hlt * Math.PI * 2)) * 0.12 : 0;
-        const drop = u.dead ? Math.min(1, u.deadT * 2.2) : 0;
-        const seatY = (2.75 * this.hscale + 0.12 - (this.bk.han ? 0.42 : 0.48) * this.scale + gallop) * (1 - drop);
-        const fwd = (this.bk.han ? 0.12 : 0.4) * this.scale;
-        p.set(u.x + Math.sin(u.yaw) * fwd, (u.y || 0) + seatY - sink, u.z + Math.cos(u.yaw) * fwd);
-      } else {
-        p.set(u.x, (u.y || 0) - sink, u.z);
-      }
-      this.frame(this.bk, slot, lt, this.body.aVat, i);
+        const track = this.horse || this.beast;
+        if (this.beast) {
+          elephantPose(track, u, u.atk, (u.walk || 0)/(.9*STRIDE), time, i, source);
+        } else {
+          const gait = u.dead ? 'death' : u.moving > .5 ? 'run' : u.moving > .06 ? 'walk' : 'idle';
+          const pos = u.dead ? u.deadT*1.2 : gait === 'idle' ? time*.3 + phase :
+            (u.walk || 0) * (gait === 'run' ? this.stride.gallop : this.stride.hwalk);
+          sample(this.hbk, gait, pos, track.aVat, i, source, time);
+        }
+        p.set(u.x, y, u.z);
+        s.setScalar(this.hscale || 1);
+        track.mesh.setMatrixAt(i, m.compose(p,q,s));
+        if (this.hbk.seats) saddlePoint(this.hbk,track.aVat,i,p);
+        else p.set(0,2.75,0);
+        if (this.beast) p.y -= .79*this.scale;
+        else {
+          p.multiplyScalar(this.hscale);
+          p.y += .12 - (bk.han ? .42 : .48)*this.scale;
+          p.z += (bk.han ? .12 : .4)*this.scale;
+        }
+        if (u.dead) {
+          const drop = Math.min(1, u.deadT*(this.beast ? 1.36 : 2.2));
+          p.x += (source%2 ? -1 : 1)*drop*(this.beast ? 1.31 : .53);
+          p.y *= 1-drop;
+        }
+        p.applyQuaternion(q);
+        p.x += u.x; p.y += y; p.z += u.z;
+      } else p.set(u.x,y,u.z);
+      sample(bk,slot,lt,this.body.aVat,i,source,time);
       s.setScalar(this.scale);
       m.compose(p, q, s);
       this.body.mesh.setMatrixAt(i, m);
@@ -1301,7 +1473,7 @@ export class VatArmy {
     }
     for (const m of this.meshes) m.count = visible;
     if (!visible) return;
-    for (const x of [this.body, this.horse]) {
+    for (const x of [this.body, this.horse || this.beast]) {
       if (!x) continue;
       x.mesh.instanceMatrix.needsUpdate = true;
       x.aVat.needsUpdate = true;
@@ -1313,6 +1485,7 @@ export class VatArmy {
     for (const mm of this.meshes) {
       this.scene.remove(mm);
       mm.geometry.dispose();
+      mm.customDepthMaterial?.dispose();
       mm.material.dispose();
       mm.dispose(); // the per-man matrix and colour buffers belong to the mesh, not to its geometry
     }
@@ -1322,4 +1495,5 @@ export class VatArmy {
 export function prebakeTroops(types) {
   for (const t of types) if (VAT_TYPES.has(t)) bakeTroop(t);
   if (types.includes('cavalry')) bakeHorse();
+  if (types.includes('beast')) bakeElephant();
 }

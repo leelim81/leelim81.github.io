@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { paintings, cast, loadPainting } from './paintings.js';
+import { courtArt } from './factionart.js';
 import { finishAttire } from './regalia.js';
 import { buildGeneral, animateGeneral, genAwake } from './models.js';
 import { FACTIONS } from './data.js';
@@ -53,10 +54,11 @@ function paintedPortrait(cell, awake, gen, fac, id) {
   g.imageSmoothingQuality = 'high';
   if (cell[0].src.includes('/dialogue/')) {
     const seed = [...gen.id].reduce((v,ch) => (v*31 + ch.charCodeAt(0)) >>> 0, 29);
-    inkBackground(g, fac, seed);
+    if (awake) g.drawImage(courtArt(fac).back,0,0);
+    else inkBackground(g, fac, seed);
     const rnd = mulberry32(seed);
     // Backlit gold flecks are stable between card sizes and levels.
-    for (let i = 0; i < 105; i++) {
+    for (let i = 0; i < (awake ? 36 : 105); i++) {
       const x = rnd()*W, y = rnd()*H, l = 1 + rnd()**4 * 24;
       g.strokeStyle = rgba('#ffce7d', .18 + rnd()*.6);
       g.lineWidth = .5 + rnd()*1.9;
@@ -80,13 +82,7 @@ function paintedPortrait(cell, awake, gen, fac, id) {
   const shade = g.createRadialGradient(W*.54,H*.38,H*.2,W*.54,H*.4,H*.72);
   shade.addColorStop(0,'transparent'); shade.addColorStop(1,'#08050991');
   g.fillStyle = shade; g.fillRect(0,0,W,H);
-  if (awake) {
-    const [metal, dark] = metalOf(gen);
-    const edge = g.createLinearGradient(0,0,W,H);
-    [metal, '#fff5dc', dark, metal, dark].forEach((t,i) => edge.addColorStop(i/4,t));
-    g.strokeStyle = edge; g.lineWidth = 4; g.strokeRect(2,2,W-4,H-4);
-    g.lineWidth = 1; g.strokeRect(7,7,W-14,H-14);
-  }
+  if (awake) g.drawImage(courtArt(fac).frame,0,0);
   return c.toDataURL('image/jpeg',.93);
 }
 
@@ -174,10 +170,10 @@ function inkBackground(g, fac, seed) {
 
 // awakeOverride: paint him as he was before (false) or as he will be (true), whatever his level says
 export function portrait(gen, facOverride, awakeOverride) {
-  const fac = facOverride || facOf(gen);
   const awake = awakeOverride ?? genAwake(gen);
+  const fac = facOverride || facOf(gen,awake);
   const id = gen.id === 'xiahoudun' && gen.look?.eyepatch ? 'dun_patch' : gen.id;
-  const useCast = (paintings.has(id) && cutouts.has(id)) || !likeness.has(id);
+  const useCast = ((awake || paintings.has(id)) && cutouts.has(id)) || !likeness.has(id);
   const cell = useCast ? cutouts.get(id) : likeness.get(id);
   const k = (cell ? (useCast ? 'cut:' : 'ink:') : 'rig:') + id + '|' + fac.id + (awake ? '|awake' : '');
   if (cache.has(k)) return cache.get(k);
@@ -192,7 +188,8 @@ export function portrait(gen, facOverride, awakeOverride) {
   out.height = H;
   const g = out.getContext('2d');
   const seed = [...gen.id].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) >>> 0;
-  inkBackground(g, fac, seed);
+  if (awake) g.drawImage(courtArt(fac).back,0,0);
+  else inkBackground(g, fac, seed);
   // big brush glyph
   g.save();
   g.font = `${Math.round(200 * K)}px ${BRUSH}`;
@@ -278,12 +275,7 @@ export function portrait(gen, facOverride, awakeOverride) {
   bt.addColorStop(1, 'rgba(0,0,0,0.6)');
   g.fillStyle = bt;
   g.fillRect(0, 0, W, H);
-  if (awake) {
-    // a gilt edge
-    g.strokeStyle = 'rgba(255,214,110,0.9)';
-    g.lineWidth = Math.max(3, 5 * K);
-    g.strokeRect(g.lineWidth / 2, g.lineWidth / 2, W - g.lineWidth, H - g.lineWidth);
-  }
+  if (awake) g.drawImage(courtArt(fac).frame,0,0);
   const url = out.toDataURL('image/jpeg', 0.86);
   cache.set(k, url);
   return url;

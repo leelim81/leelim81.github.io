@@ -328,6 +328,14 @@ export function buildHan(template, o = {}) {
     add(ell(V3(0, by, beltFront + 0.05), 0.06, 0.055, 0.025, 10, 6), trim, 'hips');
     for (const sx of [-1, 1]) add(boxg(V3(sx * 0.07, by - 0.17, beltFront + 0.086), 0.045, 0.3, 0.012, [0.12, 0, sx * 0.08]), C(o.sash || '#e8d8a8'), (p) => [['hips', 0.6], [sx > 0 ? 'upperlegl' : 'upperlegr', 0.4]]);
   }
+  if (!hero && o.longRobe) {
+    // A priest's crossed stole and embroidered hem, readable in a distant line.
+    for (const side of [-1,1]) {
+      const point=torsoAt(cy);
+      add(boxg(V3(side*.067,cy+.024,point.rz+.02),.052,.283,.018,[0,0,side*-.51]), C('#522c29'),'chest');
+    }
+    add(boxg(V3(0,cy-.084,torsoAt(cy-.084).rz+.026),.058,.058,.017,[0,0,.785]),trim,'chest');
+  }
   // skirt: robe hem flaring to above the knee, then an armoured apron on top (front/back flaps)
   const kneeY = J.lowerlegl.y;
   const skirtW = (p) => {
@@ -342,6 +350,7 @@ export function buildHan(template, o = {}) {
     { y: (hemY + by) / 2, rx: W(0.2), rz: 0.16, cz: 0.0 },
     { y: by - 0.02, rx: bt.rx + 0.02, rz: bt.rz + 0.022, cz: bt.cz },
   ], sides(16)), robe, skirtW, fm(0.92));
+  if (!hero && o.longRobe) add(loft([{y:hemY,rx:W(.221),rz:.196}, {y:hemY+.051,rx:W(.219),rz:.194}],sides(16)), C('#6e3022'),skirtW);
   if (cuirass) {
     // armoured tassets: two lamellar rows over the hips, split front and sides
     for (const [a0, aw] of [[0, 1.2], [Math.PI / 2, 0.9], [-Math.PI / 2, 0.9]]) {
@@ -1373,6 +1382,8 @@ function shadeHex(hex, k) {
 
 // Rank-and-file kit per troop type.
 export const TROOP_KIT = {
+  beast: { helm:'tribal', skin:'#aa6949', armor:'#652f22', trim:'#efb552', plume:'#bd3029' },
+  taoist: { helm:'turban', armorStyle:'robe', longRobe:true, trim:'#f8c65a', beard:'goatee' },
   spear: { helm: 'helm', armor: '#3a3530', helmColor: '#55524e', plume: '#b8221a' },
   sword: { helm: 'cap', armor: '#4a2e1e', armorStyle: 'lamellar' },
   archer: { helm: 'cap', armorStyle: 'robe', quiver: true },

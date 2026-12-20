@@ -430,7 +430,7 @@ function kit(c, o = {}) {
   // straight up, then down where he stands (or at [x, z]) with a shock
   K.hop = (t, { vy = 13, down = 0.42, R = 6.5, w = 1, to = null, cc = col, shake = 1.2 } = {}) => {
     K.at(t, () => {
-      if (to) leapTo({ b, G, ok }, clampX(to[0]), clampZ(to[1]), down + 0.12, 8, () => { hitStop(b, 0.12); slam(b, G.x, G.z, cc, R * S, shake); K.hit(G.x, G.z, R, { w, power: 1.3, fade: 14, core: R * 0.65, graze: 0.5 }); });
+      if (to) leapTo({ b, G, ok }, clampX(to[0]), clampZ(to[1]), down + 0.12, G.gm?.beast ? .13 : 8, () => { hitStop(b, 0.12); slam(b, G.x, G.z, cc, R * S, shake); K.hit(G.x, G.z, R, { w, power: 1.3, fade: 14, core: R * 0.65, graze: 0.5 }); });
       else leap(G, vy);
       Audio.sfx('whoosh', { rate: 0.8 });
     });
@@ -553,9 +553,10 @@ function kit(c, o = {}) {
   });
   // phantom riders charging through
   K.stampede = (t, { L = 0, lanes = 3, w = 1, cc = col, r = 3 } = {}) => K.at(t, () => {
-    Audio.sfx('gallop'); Audio.sfx('quake', { vol: 0.7 });
+    if (!G.gm?.stampede) Audio.sfx('gallop');
+    Audio.sfx('quake', { vol: G.gm?.stampede ? 1 : .7 });
     const len = L || Math.min(40, K.d + 9), n = Math.ceil(len / 1.7), sx = G.x, sz = G.z;
-    herd(b.fx,sx,sz,ux,uz,len,lanes,cc);
+    (G.gm?.stampede || herd)(b.fx,sx,sz,ux,uz,len,lanes,cc);
     for (let i = 0; i < n; i++) ev(i * 0.065, () => {
       const fx = sx + ux * (3 + i * 1.7), fz = sz + uz * (3 + i * 1.7);
       for (let k = -lanes; k <= lanes; k++) {
