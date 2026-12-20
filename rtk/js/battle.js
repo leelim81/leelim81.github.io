@@ -19,7 +19,7 @@ import { artOf, artName } from './arts.js';
 import { SUPERS, hitStop, launch, aimSpecial, specialAim, selfMove, strikeSpot, shockDome, crescentWave, dragonSpirit, roarRing, FIELD_X as FX_X, FIELD_Z as FX_Z } from './supers.js';
 import { form, formMult, slots, defaultForm, scoutAccuracy } from './formations.js';
 import { line as banterLine, duelStyle } from './banter.js';
-import { MOVE, BASIC, COUNTER, SPIRIT_MAX, SPIRIT_GAIN, outcome as duelOutcome, WEATHER, WEATHER_PIERCE, comboMult, comboHits, splitHits, signatureOf, swingClip, HIT_CLIPS, pickVariant, duelAI as duelPick, EFFECTS as SIG_EFFECTS, RIDE_TECH, SIG_RIDE, rideString, techClip, weaponFam } from './duel.js';
+import { MOVE, BASIC, COUNTER, SPIRIT_MAX, SPIRIT_GAIN, outcome as duelOutcome, WEATHER, WEATHER_PIERCE, comboMult, comboHits, splitHits, signatureOf, swingClip, HIT_CLIPS, pickVariant, duelAI as duelPick, handHTML, RPS_LINE, EFFECTS as SIG_EFFECTS, RIDE_TECH, SIG_RIDE, rideString, techClip, weaponFam } from './duel.js';
 import { auraColor } from './hanchar.js';
 import { portrait } from './portraits.js';
 const _aimV = new THREE.Vector3();
@@ -1096,10 +1096,11 @@ export class BattleScene {
       <div class="bh-duel hidden">
         <div class="dl-q">Choose your move</div>
         <div class="dl-read"></div>
+        <div class="dl-rps">${RPS_LINE}</div>
         <div class="dl-btns">
-          <button data-m="strike"><span class="zh">斬</span>Strike<small>beats Break</small><kbd>1</kbd></button>
-          <button data-m="guard"><span class="zh">守</span>Guard<small>beats Strike</small><kbd>2</kbd></button>
-          <button data-m="break"><span class="zh">崩</span>Break<small>beats Guard</small><kbd>3</kbd></button>
+          <button data-m="strike" aria-label="Strike, scissors: beats Break"><span class="zh">斬${handHTML('strike')}</span>Strike<small>beats ${handHTML('break')} Break</small><kbd>1</kbd></button>
+          <button data-m="guard" aria-label="Guard, stone: beats Strike"><span class="zh">守${handHTML('guard')}</span>Guard<small>beats ${handHTML('strike')} Strike</small><kbd>2</kbd></button>
+          <button data-m="break" aria-label="Break, paper: beats Guard"><span class="zh">崩${handHTML('break')}</span>Break<small>beats ${handHTML('guard')} Guard</small><kbd>3</kbd></button>
           <button data-m="sig" class="sig" disabled><span class="zh"></span><b></b><small></small><kbd>4</kbd></button>
         </div>
         <div class="dl-tag"></div>
@@ -5088,7 +5089,7 @@ export class BattleScene {
     zh.textContent = sg.zh;
     zh.className = 'zh n' + Math.min(5, [...sg.zh].length);
     b.querySelector('b').textContent = ready ? sg.en : 'Signature';
-    b.querySelector('small').textContent = ready ? 'beats Strike, Break' : `Spirit ${Math.min(SPIRIT_MAX, A.spirit || 0)} of ${SPIRIT_MAX}`;
+    b.querySelector('small').innerHTML = ready ? `beats ${handHTML('strike')} Strike, ${handHTML('break')} Break` : `Spirit ${Math.min(SPIRIT_MAX, A.spirit || 0)} of ${SPIRIT_MAX}`;
     b.title = `${sg.en}: ${sg.line}`;
   }
 
@@ -5126,7 +5127,7 @@ export class BattleScene {
     const edge = Math.abs(lead) > 0.18 ? ` · <em>${esc((lead > 0 ? A : Bv).gen.name)} has the upper hand</em>` : '';
     const n = esc(Bv.gen.name);
     const foeSig = (Bv.spirit || 0) >= SPIRIT_MAX ? ` · <em>${n}'s spirit is full: ${esc(signatureOf(Bv.gen).en)} (Guard blunts it)</em>` : '';
-    box.querySelector('.dl-read').innerHTML = A.ai ? '' : `<div class="tell"><b>${D.tell === 'sig' ? esc(signatureOf(Bv.gen).zh) : MOVE[D.tell].zh}</b><span>${MOVE[D.tell].tell(n)}</span></div>
+    box.querySelector('.dl-read').innerHTML = A.ai ? '' : `<div class="tell"><b>${D.tell === 'sig' ? esc(signatureOf(Bv.gen).zh) : `${MOVE[D.tell].zh}${handHTML(D.tell)}`}</b><span>${MOVE[D.tell].tell(n)}</span></div>
       <div class="rp">${D.insight[0] ? '<em>Insight: you read them for certain</em>' : `<b>${Math.round(D.tellP * 100)}%</b> sure`}</div>
       <div class="sty"><b>${st.zh}</b> ${st.name}: ${st.note}${last ? ` · last: ${last}` : ''}${D.streak.n > 1 ? ` · <em>${esc(this.armies[D.streak.side].gen.name)} on a ${D.streak.n}-win combo</em>` : ''}${edge}${foeSig}</div>`;
     this.renderTag();
@@ -5149,11 +5150,11 @@ export class BattleScene {
     if (!R) return;
     const arm = this.armies, mv = [pc, ec], w = O.w;
     const li = this.duelLeft(), ri = 1 - li;
-    const zh = (i) => (mv[i] === 'sig' ? esc(signatureOf(arm[i].gen).zh) : MOVE[mv[i]].zh);
+    const zh = (i) => (mv[i] === 'sig' ? esc(signatureOf(arm[i].gen).zh) : `${MOVE[mv[i]].zh}${handHTML(mv[i])}`);
     const n = (i) => (mv[i] === 'sig' ? [...signatureOf(arm[i].gen).zh].length : 1);
     const side = (i) => `<div class="rv ${w < 0 ? 'even' : w === i ? 'win' : 'lose'}${mv[i] === 'sig' ? ' sig' : ''}" style="--fc:${arm[i].fac.color2 || '#fff'}"><span class="who">${esc(arm[i].gen.name)}</span><b class="n${n(i)}">${zh(i)}</b><i>${MOVE[mv[i]].en}</i></div>`;
     const top = w >= 0 ? arm[w] : null;
-    const why = O.kind === 'weathered' ? 'Guard holds some back' : O.kind === 'sig' ? `${MOVE.sig.en} beats ${MOVE[mv[1 - w]].en}` : w >= 0 ? `${MOVE[mv[w]].en} beats ${MOVE[mv[1 - w]].en}` : '';
+    const why = O.kind === 'weathered' ? 'Guard holds some back' : O.kind === 'sig' ? `${MOVE.sig.en} beats ${handHTML(mv[1 - w])} ${MOVE[mv[1 - w]].en}` : w >= 0 ? `${handHTML(mv[w])} ${MOVE[mv[w]].en} beats ${handHTML(mv[1 - w])} ${MOVE[mv[1 - w]].en}` : '';
     const mid = w < 0 ? `<div class="rv-mid"><b>=</b><small>${O.kind === 'sigClash' ? 'SPIRIT AGAINST SPIRIT' : 'EVEN'}</small></div>`
       : `<div class="rv-mid ${w === li ? 'ltr' : 'rtl'}"><span class="ds-arrow"><i></i><i></i><i></i></span><small>${why}</small></div>`;
     const res = O.kind === 'sig' || O.kind === 'weathered' ? `${esc(top.gen.name)} unleashes ${esc(signatureOf(top.gen).en)}!`

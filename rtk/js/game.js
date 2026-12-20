@@ -271,6 +271,16 @@ class Game {
     for (let i = 0; i < s.lords.length; i++) { this.sit(i); fn(i); }
     this.sit(home);
   }
+  /**
+   * Has a game of Warlords been decided by a fall? With computer lords at the table (`s.rivals`, maybe none): when
+   * one lord is left standing, or every player has fallen. A game saved before there were computer lords at the
+   * table: when one player is left, or (a player alone) when that one falls.
+   */
+  lordsDone() {
+    const s = this.s, up = this.seatsAlive().length;
+    if (!s.rivals) return up <= (s.lords.length > 1 ? 1 : 0);
+    return up === 0 || up + s.rivals.filter((R) => !R.fell).length <= 1;
+  }
   /** The seats whose houses still stand. */
   seatsAlive() { const s = this.s; return (s.lords || []).map((L, i) => i).filter((i) => !s.lords[i].fell); }
   /** Begin a game of Warlords from a new game of `facs[0]`: every other lord's ledger starts as the first's did. */
@@ -1064,13 +1074,19 @@ class Game {
         // Warlords: a fallen lord is out, and the game ends when one is left standing (alone from the start: when
         // that one falls). js/lords.js names the winner.
         if (s.lords) {
-          const L = s.lords.find((x) => x.fac === f);
+          // (a lord the computer plays at the table, `s.rivals`, falls the same way; `out` counts every fall so far)
+          const L = s.lords.find((x) => x.fac === f), R = s.rivals?.find((x) => x.fac === f);
+          const fallen = () => [...s.lords, ...(s.rivals || [])].filter((x) => x.fell).length;
           if (L && !L.fell) {
             L.fell = s.week;
-            L.out = s.lords.filter((x) => x.fell).length;
+            L.out = fallen();
             this.emit('lordfall', s.lords.indexOf(L));
-            if (!s.over && this.seatsAlive().length <= (s.lords.length > 1 ? 1 : 0)) { s.over = 'lords'; this.emit('over', 'lords'); }
+          } else if (R && !R.fell) {
+            R.fell = s.week;
+            R.out = fallen();
+            this.emit('rivalfall', s.rivals.indexOf(R));
           }
+          if ((L || R) && !s.over && this.lordsDone()) { s.over = 'lords'; this.emit('over', 'lords'); }
         }
         else if (f === s.player && !s.over) { s.over = 'defeat'; this.emit('over', 'defeat'); }
       }
@@ -1078,7 +1094,7 @@ class Game {
     if (C.scenario) this.checkObjectives();
     else if (s.lords) {
       // (with others at the table, one lord holding every town has already seen them fall; alone, this is the end)
-      if (!s.over && s.lords.length === 1 && Object.values(s.cities).every((c) => c.owner === s.lords[0].fac)) { s.over = 'lords'; this.emit('over', 'lords'); }
+      if (!s.over && !s.rivals && s.lords.length === 1 && Object.values(s.cities).every((c) => c.owner === s.lords[0].fac)) { s.over = 'lords'; this.emit('over', 'lords'); }
     }
     else if (!s.over && Object.values(s.cities).every((c) => c.owner === s.player)) {
       s.over = 'victory';

@@ -405,6 +405,18 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
 .dl-btns button small { font-family: var(--ui); font-size: calc(13px * var(--k)); color: var(--muted); text-transform: none; letter-spacing: .02em; }
 .dl-btns button:active { transform: scale(.94); background: linear-gradient(180deg, #c3332a, #701410); }
 .bh-duel.watch .dl-btns { display: none; }
+/* the duel's moves as scissors, paper, stone (js/duel.js MOVE.hand): the sign beside the character, everywhere a move
+   is shown, and the whole circle in one line over the buttons */
+.hand { display: inline-block; margin-left: .08em; font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; font-style: normal; font-weight: 400; font-size: .62em; line-height: 1; vertical-align: .14em; letter-spacing: 0; text-shadow: none; }
+.dl-btns button .zh { display: inline-flex; align-items: center; }
+.dl-btns button small .hand, .dl-rps .hand { font-size: 1.15em; vertical-align: -.08em; margin: 0 .1em 0 0; }
+.dl-btns button:not(.sig) small { color: #ffd98a; font-weight: 600; white-space: nowrap; font-size: calc(12px * var(--k)); letter-spacing: 0; }
+@media (max-width: 480px) { .dl-btns button:not(.sig) small { font-size: calc(11px * var(--k)); } }
+.rv b { white-space: nowrap; }
+.rv b .hand { display: inline-block; font-size: .5em; vertical-align: .3em; letter-spacing: 0; font-weight: 400; color: inherit; }
+.rv-mid small .hand { font-size: 1.35em; vertical-align: -.12em; }
+.dl-rps { font-size: calc(13px * var(--k)); line-height: 1.3; letter-spacing: .02em; color: var(--paper); text-align: center; text-shadow: 0 calc(1px * var(--k)) calc(3px * var(--k)) #000, 0 0 calc(6px * var(--k)) #000; max-width: 92vw; }
+.bh-duel.watch .dl-rps { display: none; }
 /* Fighting spirit (氣): four pips under each officer's health bar, shown only in a duel. Full, they glow. */
 .dl-sp { display: flex; align-items: center; gap: calc(4px * var(--k)); height: calc(14px * var(--k)); }
 .bhud:not(.dueling) .dl-sp { display: none; }
