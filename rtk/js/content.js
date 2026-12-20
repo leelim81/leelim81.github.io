@@ -12,6 +12,7 @@ export const C = {
   START_YEAR: 190,
   relations: {},
   scenario: null,
+  region: null, // a game of Warlords on part of the map: { lon: [w, e], lat: [s, n] } (js/lords.js lordsMap)
 };
 
 const BASE_GEN = Object.fromEntries(FULL.GENERALS.map((g) => [g.id, g]));
@@ -37,6 +38,34 @@ export function useConquest() {
   replace(C.relations, {});
   C.START_YEAR = FULL.START_YEAR;
   C.scenario = null;
+  C.region = null;
+}
+
+/**
+ * Warlords on part of the Conquest map (js/lords.js lordsMap): `m` is { cities, region, lords }. Only those towns,
+ * the roads between them, and the officers stationed in them are in play. A ruler not at the table keeps the towns
+ * of his that are on the map as a minor warlord does, defending more than he attacks; if his seat is off the map
+ * he moves into the first of his towns that is on it.
+ */
+export function useWarlordsMap(m) {
+  useConquest();
+  const keep = new Set(m.cities);
+  replace(C.CITIES, FULL.CITIES.filter((c) => keep.has(c.id)));
+  replace(C.ROADS, FULL.ROADS.filter(([a, b]) => keep.has(a) && keep.has(b)));
+  const owners = new Set(C.CITIES.map((c) => c.owner).filter(Boolean));
+  const facs = {};
+  for (const [id, F] of Object.entries(FULL.FACTIONS)) {
+    if (!owners.has(id)) continue;
+    facs[id] = m.lords.includes(id) || !F.major ? F : { ...F, major: false, aggression: Math.min(F.aggression ?? 0.4, 0.2) };
+  }
+  replace(C.FACTIONS, facs);
+  const home = (f) => C.CITIES.find((c) => c.owner === f)?.id;
+  replace(C.GENERALS, FULL.GENERALS.flatMap((g) => {
+    if (keep.has(g.city)) return [g];
+    const F = facs[g.faction];
+    return F && F.ruler === g.id && home(g.faction) ? [{ ...g, city: home(g.faction) }] : [];
+  }));
+  C.region = m.region;
 }
 
 // Officers in a scenario may reference a base record from data.js by id (or `base`) and
@@ -61,6 +90,7 @@ export function useScenario(sc) {
   replace(C.relations, rel);
   C.START_YEAR = sc.year;
   C.scenario = sc;
+  C.region = null;
 }
 
 useConquest();

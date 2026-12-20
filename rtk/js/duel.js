@@ -5,15 +5,24 @@ import { officerTechnique } from './performance.js';
 // js/battle.js plays all of this out on the field; tools/duel-check.mjs checks it.
 
 // ---------- moves ----------
+// `hand` is the move's sign in scissors, paper, stone, the game everyone already knows, laid on the same circle:
+// Strike (scissors) cuts Break (paper), Break (paper) wraps Guard (stone), Guard (stone) blunts Strike (scissors).
 export const MOVE = {
-  strike: { zh: '斬', en: 'STRIKE', tell: (n) => `${n} coils for a quick slash. Looks like a Strike` },
-  guard: { zh: '守', en: 'GUARD', tell: (n) => `${n} sinks into a low, careful stance. Looks like a Guard` },
-  break: { zh: '崩', en: 'BREAK', tell: (n) => `${n} raises the weapon high for a heavy blow. Looks like a Break` },
+  strike: { zh: '斬', en: 'STRIKE', hand: '✌️', sign: 'scissors', tell: (n) => `${n} coils for a quick slash. Looks like a Strike` },
+  guard: { zh: '守', en: 'GUARD', hand: '✊', sign: 'stone', tell: (n) => `${n} sinks into a low, careful stance. Looks like a Guard` },
+  break: { zh: '崩', en: 'BREAK', hand: '✋', sign: 'paper', tell: (n) => `${n} raises the weapon high for a heavy blow. Looks like a Break` },
   sig: { zh: '氣', en: 'SIGNATURE', tell: (n) => `${n} gathers every ounce of spirit. Looks like a Signature move` },
 };
 export const BASIC = ['strike', 'guard', 'break'];
 // the move that beats each move
 export const COUNTER = { strike: 'guard', guard: 'break', break: 'strike' };
+// the move each move beats
+export const BEATS = { strike: 'break', guard: 'strike', break: 'guard' };
+const title = (m) => MOVE[m].en[0] + MOVE[m].en.slice(1).toLowerCase();
+/** A move's sign beside its character, for HTML: `<i class="hand">✌️</i>`, hidden from screen readers. */
+export const handHTML = (m) => (MOVE[m]?.hand ? `<i class="hand" aria-hidden="true">${MOVE[m].hand}</i>` : '');
+/** The whole circle in words: "✌️ Strike beats ✋ Break · ✋ Break beats ✊ Guard · ✊ Guard beats ✌️ Strike". */
+export const RPS_LINE = ['strike', 'break', 'guard'].map((m) => `${MOVE[m].hand} ${title(m)} beats ${MOVE[BEATS[m]].hand} ${title(BEATS[m])}`).join(' · ');
 
 // ---------- fighting spirit ----------
 // Spirit builds through the duel; at SPIRIT_MAX the officer can spend it all on his signature move. Taking a
