@@ -140,10 +140,14 @@ export function versusState() {
   return { paused: false, turn: false, count: 0, until: 0, shown: 0, ask: [0, 0], armed: 0, els: null, K: null, dl: false };
 }
 
+/** What the player on side `s` is called: "Player 1" on the left and "Player 2" on the right, unless the battle
+ *  names them (Warlords, js/lords.js: Player 3 against Player 4 fight under their own names). */
+export const vsWho = (bs, s) => bs.cfg?.names?.[s] || `Player ${s + 1}`;
+
 /** The pads, the pause buttons and the cards, as HUD markup. */
 export function versusMarkup(bs, K) {
   const pad = (a) => {
-    const s = a.side, keys = VS_KEYS[s], who = `Player ${s + 1}`;
+    const s = a.side, keys = VS_KEYS[s], who = vsWho(bs, s);
     return `<div class="vs-pad p${s + 1}" style="--fc:${a.fac.color};--fc2:${a.fac.color2 || '#fff'}">
         ${K.ORDERS.map((o, i) => `<button class="vord" data-o="${o.id}" aria-label="${who}: ${o.name}"><span class="zh">${o.zh}</span><span class="en">${o.name}</span><em></em><kbd>${keyName(keys.ord[i])}</kbd></button>`).join('')}
         <button class="vs-musou" disabled aria-label="${who}: Musou"><span class="zh">無雙</span><span class="lbl">MUSOU</span><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/></svg><kbd>${keyName(keys.musou)}</kbd></button>
@@ -274,14 +278,14 @@ export function pause(bs, why = '') {
   const keys = keysOn();
   const legend = keys
     ? `<table class="vs-legend">
-        <tr><th></th><th style="color:${bs.armies[0].fac.color2}">Player 1</th><th style="color:${bs.armies[1].fac.color2}">Player 2</th></tr>
+        <tr><th></th><th style="color:${bs.armies[0].fac.color2}">${vsWho(bs, 0)}</th><th style="color:${bs.armies[1].fac.color2}">${vsWho(bs, 1)}</th></tr>
         ${V.K.ORDERS.map((o, i) => `<tr><td>${o.zh} ${o.name}</td><td><kbd>${keyName(VS_KEYS[0].ord[i])}</kbd></td><td><kbd>${keyName(VS_KEYS[1].ord[i])}</kbd></td></tr>`).join('')}
         <tr><td>無雙 Musou</td><td><kbd>${keyName(VS_KEYS[0].musou)}</kbd></td><td><kbd>${keyName(VS_KEYS[1].musou)}</kbd></td></tr>
         <tr><td>一騎討 Duel</td><td><kbd>${keyName(VS_KEYS[0].duel)}</kbd></td><td><kbd>${keyName(VS_KEYS[1].duel)}</kbd></td></tr>
         ${bs.armies.some((a) => a.tag) ? `<tr><td>Call in an officer</td><td>${VS_KEYS[0].team.map((k) => `<kbd>${keyName(k)}</kbd>`).join(' ')}</td><td>${VS_KEYS[1].team.map((k) => `<kbd>${keyName(k)}</kbd>`).join(' ')}</td></tr>` : ''}
         <tr><td>Pause</td><td colspan="2"><kbd>Esc</kbd></td></tr>
       </table>
-      <p class="vs-tip">Player 2 can also use the number pad: <kbd>1</kbd> to <kbd>5</kbd> for the orders and its <kbd>Enter</kbd> for Musou.</p>`
+      <p class="vs-tip">${vsWho(bs, 1)} can also use the number pad: <kbd>1</kbd> to <kbd>5</kbd> for the orders and its <kbd>Enter</kbd> for Musou.</p>`
     : `<p class="vs-tip">Each player has a pad in their own corner: five orders and 無雙 Musou. Under each portrait: pause, 一騎討 Duel${bs.armies.some((a) => a.tag) ? ', and the team (press an officer to call him in)' : ''}. To pause, both players press their pause buttons.</p>`;
   V.card.innerHTML = `<div class="panel modal">
       <h2><span class="zh">暫停</span>Paused</h2>
@@ -438,13 +442,14 @@ export function updateVersus(bs) {
       E._dareBar.style.transform = `scaleX(${clamp(left / bs.dare.ms, 0, 1).toFixed(3)})`;
     }
     // one player has asked to pause: their button stays lit, the other's calls for an answer
-    const mine = V.ask[s] > now, theirs = V.ask[1 - s] > now;
-    const st = mine ? 'asked' : theirs ? 'wanted' : '';
+    // (a battle that names its players, Warlords: each pad says whose it is while the fight opens)
+    const mine = V.ask[s] > now, theirs = V.ask[1 - s] > now, named = !!bs.cfg.names && (bs.mode !== 'fight' || now < (V.nameUntil ||= now + 9000));
+    const st = mine ? 'asked' : theirs ? 'wanted' : named ? 'named' : '';
     if (v.ask !== st) {
       v.ask = st;
       E.pause.classList.toggle('asked', mine);
       E.pause.classList.toggle('wanted', !mine && theirs);
-      E.hint.textContent = mine ? `Waiting for Player ${2 - s}` : theirs ? 'Press to pause' : '';
+      E.hint.textContent = mine ? `Waiting for ${vsWho(bs, 1 - s)}` : theirs ? 'Press to pause' : named ? `${vsWho(bs, s)}'s pad` : '';
     }
   });
   // the duel's clock, between the two pads
@@ -517,7 +522,7 @@ export function vsTeam(bs) {
   const V = bs.vs;
   if (!V?.els) return;
   bs.armies.forEach((a, s) => {
-    const who = `Player ${s + 1}`;
+    const who = vsWho(bs, s);
     V.els[s].duel.setAttribute('aria-label', `${who}: challenge to a duel with ${a.gen.name}`);
   });
 }
