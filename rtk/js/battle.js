@@ -175,6 +175,7 @@ const DUEL_SCORN = [
 const DARE_CD = 30; // seconds before the same officer may call for single combat again
 const VS_DARE_MS = 7000; // Versus: how long a challenge waits for the other player's answer (then it counts as refused)
 const VS_DUEL_T = 5; // Versus: seconds both players have to choose a duel move
+const VS_DUEL_IDLE = 3; // Versus: a duel in which both hold back this many times running is called off
 export const SWAP_CD = 15; // Versus teams: seconds before a side may call in another officer again
 // Versus on flooded ground (cfg.mire): everything wades, and horses most of all
 export const MIRE = { foot: 0.88, mount: 0.7 };
@@ -1155,10 +1156,11 @@ export class BattleScene {
       timer: h.querySelector('.bh-timer'), ko: h.querySelector('.bh-ko b'), ko2: h.querySelector('.bh-ko .k2'), musou: h.querySelector('.bh-musou'),
       msgs: h.querySelector('.bh-msgs'), stamp: h.querySelector('.bh-stamp'), duel: h.querySelector('.bh-duel'),
     };
+    this._lblM = null; // (the sizes of the names and badges are read afresh)
     this.labels = this.armies.map((a) => {
       const l = el('div', 'glabel', `<div class="gn">${this.cfg.duelOnly ? '' : classBadge(a.gen)}<span>${esc(a.gen.name)}</span></div><i><b></b></i>`);
       l.style.setProperty('--fc', a.fac.color);
-      h.appendChild(l);
+      h.prepend(l); // (part of the field: under every bar, button and card of the HUD, never over one)
       return l;
     });
     // speech bubbles: generals call out on their own throughout the battle
@@ -1173,7 +1175,7 @@ export class BattleScene {
     for (const a of this.armies) if (a.corps.length > 1 || this.armies[1 - a.side].corps.length > 1) for (const c of a.corps) {
       const l = el('div', `clabel s${a.side}`, `<b>${c.T.zh[0]}</b><span></span><em></em>`);
       l.style.setProperty('--fc', a.fac.color);
-      h.appendChild(l);
+      h.prepend(l);
       this.clabels.push({ c, el: l, n: l.querySelector('span'), o: l.querySelector('em'), v: {} });
     }
     this._banterAt = 0;
@@ -1206,6 +1208,7 @@ export class BattleScene {
 
   showBubble(side, txt, now) {
     const b = this.bubbles[side];
+    b.style.maxWidth = ''; // (a line shown beside the duel card may have been made narrower)
     b.textContent = txt;
     b.classList.toggle('shout', /!/.test(txt) && txt.length < 34);
     b.classList.remove('show');
@@ -1973,38 +1976,76 @@ export class BattleScene {
     // labels
     const v = new THREE.Vector3();
     const w = window.innerWidth, h = window.innerHeight;
-    this.armies.forEach((a, i) => {
-      const l = this.labels[i];
-      const lv = l._v || (l._v = { bar: l.querySelector('b') });
-      if (a.G.dead || this.mode === 'musou' || this.mode === 'duel') { if (lv.op !== 0) { lv.op = 0; l.style.opacity = 0; } return; }
-      v.set(a.G.x, a.G.gm.height * 1.2 + 1.2, a.G.z).project(this.camera);
-      const lop = v.z < 1 ? 1 : 0;
-      if (lv.op !== lop) { lv.op = lop; l.style.opacity = lop; }
-      l.style.transform = `translate(${((v.x * 0.5 + 0.5) * w).toFixed(1)}px, ${((-v.y * 0.5 + 0.5) * h).toFixed(1)}px) translate(-50%,-100%)`;
-      const lhp = clamp(a.G.hp / a.G.maxhp, 0, 1).toFixed(3);
-      if (lv.hp !== lhp) { lv.hp = lhp; lv.bar.style.transform = `scaleX(${lhp})`; }
-    });
+    const wh = w + 'x' + h;
+    const barY = this.hudTop(); // (the foot of the bars at the top)
+    // the sizes of the names and badges: read in one go, now and then, and never between this frame's writes
+    const tms = performance.now();
+    if (!this._lblM || this._lblM.wh !== wh || tms - this._lblM.t > 2000) {
+      this._lblM = { wh, t: tms };
+      for (const l of this.labels) { const lv = l._v || (l._v = { bar: l.querySelector('b') }); lv.w = l.offsetWidth || 90; lv.h = l.offsetHeight || 30; }
+      for (const L of this.clabels || []) { L.v.w = L.el.offsetWidth || 44; L.v.h = L.el.offsetHeight || 46; }
+    }
     const hideC = this.mode === 'musou' || this.mode === 'duel' || this.mode === 'end' || this.mode === 'intro' && this.introT < 1.2;
-    const topY = this.hudTop() + 46; // a label must not sit on the bars at the top
+    const topY = barY + 46; // a label must not sit on the bars at the top
+    const badges = []; // (the badges on show: an officer's name keeps off them)
     for (const L of this.clabels || []) {
       const c = L.c;
       if (hideC || c.alive <= 0) { if (L.v.op !== 0) { L.v.op = 0; L.el.style.opacity = 0; } continue; }
       v.set(c.cx + c.dir * Math.min(5, c.hd * 0.6), c.T.id === 'beast' ? 6 : c.T.mount ? 4.2 : 3.4, c.cz).project(this.camera);
-      const ly = (-v.y * 0.5 + 0.5) * h;
+      const lx = (v.x * 0.5 + 0.5) * w, ly = (-v.y * 0.5 + 0.5) * h;
       const op = v.z < 1 && ly > topY ? 1 : 0;
       if (L.v.op !== op) { L.v.op = op; L.el.style.opacity = op; }
-      L.el.style.transform = `translate(${((v.x * 0.5 + 0.5) * w).toFixed(1)}px, ${ly.toFixed(1)}px) translate(-50%,-100%)`;
+      if (op) badges.push({ L, x: lx, y: ly, w: L.v.w || 44, h: L.v.h || 46 });
+      else L.el.style.transform = `translate(${lx.toFixed(1)}px, ${ly.toFixed(1)}px) translate(-50%,-100%)`;
       const men = this.menOf(c), ot = c.rout > 0 ? 'Rout' : this.dark ? '' : orderLabel(c); // (at night an army's badge keeps its order to itself)
       if (L.v.men !== men) { L.v.men = men; L.n.textContent = men; }
       if (L.v.ot !== ot) { L.v.ot = ot; L.o.textContent = ot; L.el.classList.toggle('rout', c.rout > 0); }
       const sel = c.side === 0 && this.sel === c;
       if (L.v.sel !== sel) { L.v.sel = sel; L.el.classList.toggle('sel', sel); }
     }
+    // the officers' names: off while a move, a duel or the end banner has the screen, and never on the top bars
+    const at = this.armies.map((a, i) => {
+      const l = this.labels[i], lv = l._v || (l._v = { bar: l.querySelector('b'), w: 90, h: 30 });
+      if (a.G.dead || this.mode === 'musou' || this.mode === 'duel' || this.mode === 'end') { if (lv.op !== 0) { lv.op = 0; l.style.opacity = 0; } return null; }
+      v.set(a.G.x, a.G.gm.height * 1.2 + 1.2, a.G.z).project(this.camera);
+      const lhp = clamp(a.G.hp / a.G.maxhp, 0, 1).toFixed(3);
+      if (lv.hp !== lhp) { lv.hp = lhp; lv.bar.style.transform = `scaleX(${lhp})`; }
+      return { l, lv, x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h, z: v.z };
+    });
+    // armies in one melee: a badge that would lie on another (the nearer one keeps its place) moves up clear of it
+    badges.sort((a, b) => b.y - a.y);
+    badges.forEach((B, i) => {
+      for (let n = 0; n < 3; n++) {
+        const O = badges.find((o, k) => k < i && Math.abs(o.x - B.x) < (o.w + B.w) / 2 - 3 && B.y - B.h < o.y && B.y > o.y - o.h);
+        if (!O) break;
+        B.y = O.y - O.h - 2;
+      }
+      B.L.el.style.transform = `translate(${B.x.toFixed(1)}px, ${B.y.toFixed(1)}px) translate(-50%,-100%)`;
+    });
+    // a name that would lie on a badge moves up clear of it (a badge above that one, and it moves up again)
+    for (const p of at) {
+      if (!p) continue;
+      for (let n = 0; n < 4; n++) {
+        const B = badges.find((r) => Math.abs(r.x - p.x) < (r.w + p.lv.w) / 2 && p.y - p.lv.h < r.y && p.y > r.y - r.h);
+        if (!B) break;
+        p.y = B.y - B.h - 2;
+      }
+    }
+    // two officers face to face: the name higher on the screen moves up clear of the other
+    if (at[0] && at[1] && Math.abs(at[0].x - at[1].x) < (at[0].lv.w + at[1].lv.w) / 2 + 4) {
+      const [hi, lo] = at[0].y <= at[1].y ? at : [at[1], at[0]];
+      if (lo.y - hi.y < lo.lv.h + 2) hi.y = lo.y - lo.lv.h - 2;
+    }
+    for (const p of at) {
+      if (!p) continue;
+      const lop = p.z < 1 && p.y - p.lv.h > barY - 20 ? 1 : 0;
+      if (p.lv.op !== lop) { p.lv.op = lop; p.l.style.opacity = lop; }
+      p.l.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%,-100%)`;
+    }
     const now = performance.now() / 1000;
     // Measured only while somebody is speaking, and then a few times a second: reading a size in the middle of
     // the frame's style writes makes the browser lay the whole page out again, every frame both officers talk.
     let msgBottom = null;
-    const wh = w + 'x' + h;
     this.armies.forEach((a, i) => {
       const b = this.bubbles?.[i];
       if (!b) return;
@@ -2018,8 +2059,20 @@ export class BattleScene {
       if (b._wh !== wh || !b._w) { b._w = b.offsetWidth; b._h = b.offsetHeight; b._wh = wh; } // set by showBubble with each new line
       const bw = b._w || 120, bh = b._h || 30;
       const rx = (v.x * 0.5 + 0.5) * w;
-      const x = clamp(rx, bw / 2 + 6, w - bw / 2 - 6);
       const y = Math.max((-v.y * 0.5 + 0.5) * h - (this.mode === 'duel' ? 4 : 24), msgBottom + 8 + bh);
+      // Versus: the buttons down each side (pause, Duel, the team) are a player's own, and a bubble keeps clear of them
+      const S = this.versus ? this.vsSides() : null, keep = S && y > S.top - 4 && y - bh < S.bottom + 4;
+      let x = clamp(rx, bw / 2 + 6 + (keep ? S.l : 0), Math.max(bw / 2 + 6 + (keep ? S.l : 0), w - bw / 2 - 6 - (keep ? S.r : 0)));
+      // (and of the card that asks both players for their move: the bubble stands beside it, on its officer's side)
+      const Q = S?.q;
+      if (Q && this.mode === 'duel' && y > Q[1] - 4 && y - bh < Q[3] + 4 && x + bw / 2 > Q[0] - 6 && x - bw / 2 < Q[2] + 6) {
+        // (between the card and that player's side buttons there may be less room than the line is wide: the bubble
+        // is then made narrower, and takes another line, so that it lies on neither)
+        const left = rx < (Q[0] + Q[2]) / 2;
+        const lo = left ? 6 + (keep ? S.l : 0) : Q[2] + 8, hi = left ? Q[0] - 8 : w - 6 - (keep ? S.r : 0), room = hi - lo;
+        if (bw > room && room > 110) { b.style.maxWidth = `${Math.floor(room)}px`; b._w = 0; }
+        x = left ? Math.max(lo + Math.min(bw, room) / 2, hi - bw / 2) : Math.min(hi - Math.min(bw, room) / 2, lo + bw / 2);
+      }
       b.style.setProperty('--tail', `${clamp(rx - x + bw / 2, 14, bw - 14)}px`);
       b.style.transform = `translate(${x}px, ${y}px) translate(-50%,-100%)`;
       b.style.opacity = v.z < 1 ? '' : 0;
@@ -2280,6 +2333,23 @@ export class BattleScene {
   }
 
   // Bottom edge of the bars at the top of the screen (measured now and then, not every frame).
+  // Versus: how far the buttons down each side reach in from the edge, and between which heights (read now and then).
+  vsSides() {
+    const t = performance.now(), wh = window.innerWidth + 'x' + window.innerHeight;
+    if (!this._vsS || t - this._vsS.t > 800 || this._vsS.wh !== wh) {
+      const S = this._vsS = { t, wh, l: 0, r: 0, top: Infinity, bottom: -Infinity };
+      for (const n of this.hud?.querySelectorAll('.vs-pause, .vs-duel, .vs-team') || []) {
+        const r = n.getBoundingClientRect();
+        if (!r.width || !r.height) continue;
+        if (r.left < window.innerWidth / 2) S.l = Math.max(S.l, r.right); else S.r = Math.max(S.r, window.innerWidth - r.left);
+        S.top = Math.min(S.top, r.top); S.bottom = Math.max(S.bottom, r.bottom);
+      }
+      const q = this.hud?.querySelector('.vs-dlq:not(.hidden)')?.getBoundingClientRect();
+      S.q = q?.width ? [q.left, q.top, q.right, q.bottom] : null;
+    }
+    return this._vsS;
+  }
+
   hudTop() {
     const t = performance.now();
     if (!this._ht || t - this._ht.t > 800) this._ht = { t, y: this.hud?.querySelector('.bh-top')?.getBoundingClientRect().bottom || 0 };
@@ -4914,6 +4984,13 @@ export class BattleScene {
     }
     if (D.phase === 'show' && D.t > D.plan.end) {
       if (A.G.dead || Bv.G.dead) return;
+      // Versus: two players who never choose (or who only guard) would stand there for good, with the battle's
+      // clock stopped. After three such rounds the duel is called off and the battle goes on.
+      if (this.versus && D.idle >= VS_DUEL_IDLE) {
+        this.leaveDuel();
+        this.msg('Neither gives an opening. The duel is called off.');
+        return;
+      }
       if (D.plan.swap) D.side = D.side.map((s) => -s);
       if (D.plan.mxNext !== null) D.mx = D.plan.mxNext;
       D.plan = null;
@@ -4930,8 +5007,9 @@ export class BattleScene {
       this.duelBeginChoose();
     }
     // The top bars follow the champions: after riders change ends, the left bar is still the fighter on the left.
+    // (Not in Versus: each player's bar stays on their own side of the device, above their own pad.)
     if (D.phase !== 'show') {
-      const sw = this.duelLeft() === 1;
+      const sw = !this.versus && this.duelLeft() === 1;
       if (sw !== D.hudSwap) {
         D.hudSwap = sw;
         this.hud.classList.toggle('dl-swap', sw);
@@ -5108,6 +5186,7 @@ export class BattleScene {
     if (pc === 'sig' && (A.spirit || 0) < SPIRIT_MAX) pc = 'strike';
     if (ec === 'sig' && (Bv.spirit || 0) < SPIRIT_MAX) ec = 'strike';
     D.hist.push({ a: pc, b: ec });
+    D.idle = pc === 'guard' && ec === 'guard' ? (D.idle || 0) + 1 : 0; // (rounds running in which nobody struck)
     const O = duelOutcome(pc, ec), wSide = O.w;
     this.duelReveal(pc, ec, O);
     // consecutive wins build a combo: longer strings that hit harder

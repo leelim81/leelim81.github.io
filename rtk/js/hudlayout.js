@@ -600,9 +600,13 @@ export function applyVersusHUD(h, opts = {}) {
     // a challenge is answered on the challenged player's own side, above their pad
     const dare = h.querySelector(`.vs-dare.p${p.side + 1}`);
     if (dare) {
-      const dw = Math.min(lay.W / 2 - 16, Math.max(p.box.w, 300)), dh = Math.min(150, p.box.y - lay.top - 12);
+      const room = p.box.y - lay.top - 12, dw = Math.min(lay.W / 2 - 16, Math.max(p.box.w, 300)), dh = Math.min(150, room);
       put(dare, { x: p.side === 0 ? p.box.x : p.box.x + p.box.w - dw, y: p.box.y - dh - 8, w: dw, h: dh });
       dare.classList.toggle('tight', dh < 132);
+      // the card stands on the pad and grows upward with its words: beside a narrow pad (an open foldable, where
+      // the orders are in two rows) the lines wrap, and a fixed height cut the last of them
+      const ds = dare.style;
+      ds.height = 'auto'; ds.minHeight = px(dh); ds.maxHeight = px(Math.min(room, 200)); ds.top = 'auto'; ds.bottom = px(lay.H - (p.box.y - 8));
     }
   }
   // where each side's row under the portrait ends (the words "Flanked" and "Routed" stand beside it)

@@ -6,7 +6,7 @@ import { game, GEN, CITY, fac } from './game.js';
 import { C, resolveOfficer } from './content.js';
 import { SCENARIOS } from '../content/index.js';
 import { portrait } from './portraits.js';
-import { el, esc, sleep } from './util.js';
+import { el, esc, sleep, sealHTML } from './util.js';
 import { profile, annalsOf, deedsOf, forgetPath } from './profile.js';
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
@@ -323,7 +323,7 @@ export function annalsScreen(app, paths, back) {
   }).join('');
   const pathRows = paths.map((p) => {
     const list = annalsOf(p.id);
-    return `<div class="an-path"><div class="ph"><span class="seal" style="--fc:${p.color}">${p.zh}</span>${esc(p.name)}
+    return `<div class="an-path"><div class="ph">${sealHTML(p.zh, p.color)}${esc(p.name)}
       ${list.length ? `<button class="btn ghost forget" data-p="${p.id}">Forget this path</button>` : ''}</div>
       ${list.length ? `<ol class="an-scroll">${list.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : '<p class="muted">Nothing written yet. Play a chapter of this path and its choices will be recorded here.</p>'}</div>`;
   }).join('');

@@ -172,6 +172,25 @@ export function rgba(hex, a) {
   return `rgba(${r},${g},${b},${a})`;
 }
 
+// Whether a colour is light enough that white ink on it cannot be read (the Yellow Turbans' yellow).
+export function isLight(hex) {
+  const [r, g, b] = hexToRgb(hex).map((c) => { const v = c / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.5;
+}
+// What a faction's seal takes besides `seal`: two characters (黃巾, 南蠻) need a wider seal (w2), and a light
+// colour takes dark ink (lt). css/style.css.
+export const sealCls = (zh, color) => `${[...String(zh || '')].length > 1 ? ' w2' : ''}${color && isLight(color) ? ' lt' : ''}`;
+// A faction's seal: its character on its colour.
+export const sealHTML = (zh, color, cls = '') => `<span class="seal${cls ? ` ${cls}` : ''}${sealCls(zh, color)}" style="--fc:${color}">${esc(zh)}</span>`;
+// The same for a seal already on the page (its faction has changed).
+export function setSeal(node, zh, color) {
+  if (!node) return;
+  node.style.setProperty('--fc', color);
+  node.textContent = zh;
+  node.classList.toggle('w2', [...String(zh || '')].length > 1);
+  node.classList.toggle('lt', !!color && isLight(color));
+}
+
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export function el(tag, cls, html) {
