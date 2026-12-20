@@ -570,13 +570,13 @@ export class App {
   }
 
   // Warlords (js/lords.js): a new game on the whole map, each of one to four players a lord. Normal difficulty, no tutorial.
-  startLords(facs, weeks) {
+  startLords(facs, weeks, clock = 0) {
     warmDialogue();
     useConquest();
     indexContent();
     game.newGame(facs[0]);
     game.seatLords(facs);
-    game.s.lordsCfg = { weeks };
+    game.s.lordsCfg = { weeks, clock };
     game.s.difficulty = 'normal';
     applyDifficulty('normal');
     this.snap = null; this.snapT = 0;
