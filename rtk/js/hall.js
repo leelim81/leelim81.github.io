@@ -5,7 +5,7 @@
 import * as FULL from './data.js';
 import { SCENARIOS } from '../content/index.js';
 import { resolveOfficer } from './content.js';
-import { el, esc, clamp } from './util.js';
+import { el, esc, clamp, sealHTML } from './util.js';
 import { portrait, NEUTRAL } from './portraits.js';
 import { artName } from './arts.js';
 import { awakeTitle, awakeLine } from './awaken.js';
@@ -67,7 +67,7 @@ function detail(app, g) {
       <div class="por" style="background-image:url(${portrait(g, f, false)})"></div>
       <div>
         <div class="stats">${bar('WAR', g.war)}${bar('LEAD', g.lead)}${bar('INT', g.int)}</div>
-        <p class="hall-line">${classBadge(g)} ${esc(C.name)} · <span class="seal sm" style="--fc:${f.color}">${esc(f.zh || '野')}</span> ${esc(f.name || 'Free')} · ${g.troops.map((t) => `<span class="zh">${TROOPS[t].zh}</span> ${TROOPS[t].name}`).join(', ')}</p>
+        <p class="hall-line">${classBadge(g)} ${esc(C.name)} · ${sealHTML(f.zh || '野', f.color, 'sm')} ${esc(f.name || 'Free')} · ${g.troops.map((t) => `<span class="zh">${TROOPS[t].zh}</span> ${TROOPS[t].name}`).join(', ')}</p>
         <p class="hall-line">Art: <b class="zh hall-art-zh">${esc(artName(g, false).zh)}</b> <span class="hall-art">${esc(artName(g, false).name)}</span></p>
         <p class="court-nature" title="${esc(N.note)}"><b class="zh">${N.zh}</b> ${esc(N.name)}<small>${esc(N.note)}</small></p>
       </div>
