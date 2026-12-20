@@ -179,6 +179,7 @@ html.keys .bhud .vs-card kbd, html.keys .vsr kbd, html.keys .vsetup kbd {
   pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; transition: transform .08s, filter .2s;
 }
 .vmove .zh { font-size: calc(var(--vs-ow, 58px) * .4); line-height: 1; color: #ffd9a0; }
+.vmove .zh .hand { font-size: .7em; vertical-align: .1em; }
 .vmove .en { font-size: var(--en-ord, calc(13px * var(--k))); font-weight: 600; line-height: 1.15; white-space: nowrap; color: var(--paper); }
 .vs-sig {
   position: absolute; overflow: hidden; padding: 0 calc(4px * var(--k)); border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
@@ -290,6 +291,9 @@ html.keys .vs-dare .vd-btns button kbd { left: auto; right: calc(4px * var(--k))
 .vsu-card.p3 .tag { background: #b07a16; }
 .vsu-card.p4 { box-shadow: 0 0 0 calc(3px * var(--k)) #7a52c9; }
 .vsu-card.p4 .tag { background: #7a52c9; }
+.vsu-card.ai { box-shadow: 0 0 0 calc(3px * var(--k)) #5d6670; } /* (Warlords: a lord the computer plays, js/lords.js CPU_SEAT) */
+.vsu-card.ai .tag { background: #5d6670; }
+.vlo-opt .seg button:disabled { opacity: .35; cursor: default; }
 .vsu-card:disabled { filter: grayscale(.5) brightness(.62); }
 .vsu-card:active { transform: scale(.97); }
 .vsu-card.rnd { background: radial-gradient(ellipse at 50% 38%, #24384a, #0b141d 72%); border-style: dashed; border-color: rgba(214, 176, 90, .5); }
@@ -646,6 +650,7 @@ html.keys .mh-right .ic[data-kc]::before { right: auto; left: calc(-4px * var(--
 .mh-obj.lords .ls b { font-family: var(--disp); font-size: calc(18px * var(--k)); color: var(--paper); }
 .mh-obj.lords .ls.out { opacity: .42; }
 .mh-obj.lords .ls.out b { text-decoration: line-through; }
+.mh-obj.lords .ls.cpu i { color: var(--muted); }
 .mh-obj.lords.many .t { gap: calc(3px * var(--k)); flex-wrap: wrap; } /* (an upright phone: two rows of two) */
 .mh-obj.lords.many .ls { gap: calc(3px * var(--k)); padding: calc(1px * var(--k)) calc(3px * var(--k)); border-color: color-mix(in srgb, var(--fc) 70%, transparent); }
 

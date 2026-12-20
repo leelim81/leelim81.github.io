@@ -23,7 +23,7 @@ import { Audio } from './audio.js';
 import { clamp, esc } from './util.js';
 import { keysOn, keyName } from './keys.js';
 import { portrait } from './portraits.js';
-import { MOVE, SPIRIT_MAX, signatureOf } from './duel.js';
+import { MOVE, SPIRIT_MAX, signatureOf, handHTML, RPS_LINE } from './duel.js';
 
 // The keys mirror each other as the pads do (js/hudlayout.js): each player's Advance is under the little finger of
 // the hand at their own end of the keyboard, and their Musou under the thumb or the edge of that hand. Listed in
@@ -156,7 +156,7 @@ export function versusMarkup(bs, K) {
       <button class="vs-duel p${s + 1}" style="--fc:${a.fac.color};--fc2:${a.fac.color2 || '#fff'}" aria-label="${who}: challenge to a duel"><span class="zh">一騎討</span><span class="en">Duel</span><u></u><kbd>${keyName(keys.duel)}</kbd></button>
       ${a.tag ? `<div class="vs-team p${s + 1}" style="--fc:${a.fac.color};--fc2:${a.fac.color2 || '#fff'}">${a.tag.map((t, i) => `<button class="vs-chip" data-i="${i}" aria-label="${who}: ${esc(t.gen.name)}"><span class="p" style="background-image:url(${portrait(t.gen, a.fac, !!t.gs.awake)})"></span><i><b></b></i><u></u><kbd>${keyName(keys.team[i])}</kbd></button>`).join('')}</div>` : ''}
       <div class="vs-dl p${s + 1}" style="--fc:${a.fac.color};--fc2:${a.fac.color2 || '#fff'}">
-        ${DUEL_MOVES.map((m, i) => `<button class="vmove" data-m="${m}" aria-label="${who}: ${MOVE[m].en}"><span class="zh">${MOVE[m].zh}</span><span class="en">${MOVE[m].en}</span><kbd>${keyName(keys.ord[i])}</kbd></button>`).join('')}
+        ${DUEL_MOVES.map((m, i) => `<button class="vmove" data-m="${m}" aria-label="${who}: ${MOVE[m].en}, ${MOVE[m].sign}"><span class="zh">${MOVE[m].zh}${handHTML(m)}</span><span class="en">${MOVE[m].en}</span><kbd>${keyName(keys.ord[i])}</kbd></button>`).join('')}
         <button class="vs-sig" data-m="sig" disabled aria-label="${who}: signature move"><span class="zh"></span><span class="lbl"></span><kbd>${keyName(keys.musou)}</kbd></button>
         <div class="vs-dl-note"></div>
       </div>
@@ -503,7 +503,7 @@ export function vsDuelPads(bs, on) {
   if (!V.dl) return;
   V.dlBar = V.dlq.querySelector('u');
   V.dlq.querySelector('b').textContent = `Round ${D.round + 1}: both choose`;
-  V.dlq.querySelector('span').textContent = 'Strike beats Break · Break beats Guard · Guard beats Strike';
+  V.dlq.querySelector('span').textContent = RPS_LINE;
   bs.armies.forEach((a, s) => {
     const E = V.els[s], sure = !!D.insight[s], picked = !!D.vsPick[s] && !sure;
     const full = (a.spirit || 0) >= SPIRIT_MAX, sg = signatureOf(a.gen);

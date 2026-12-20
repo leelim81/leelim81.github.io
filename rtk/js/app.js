@@ -4,7 +4,7 @@ import { classBadge, classInfo, CLASSES } from './classes.js';
 import { Audio } from './audio.js';
 import { game, Game, CITY, GEN, ITEM, fac, DAY_SEC, ADJ, difficultyFor, WALL_DEF, DRILL, LORDS_SLOT } from './game.js';
 import { FACTIONS } from './data.js';
-import { C, useScenario, useConquest } from './content.js';
+import { C, useScenario, useConquest, useWarlordsMap } from './content.js';
 import { indexContent } from './game.js';
 import { EventSystem, encounterCtx, battleEndCtx } from './events.js';
 import { Tutorial } from './tutorial.js';
@@ -14,8 +14,9 @@ import { conversation, warmDialogue } from './dialogue.js';
 import { chapterCard, choiceCard, teaserCard, pathEnding, showLantern, nightInvitation, visitLantern, annalsScreen } from './storyui.js';
 import { hallScreen, meetCast, noteAwake } from './hall.js';
 import { versusScreen } from './versusmode.js';
-import { lordsEncounter, lordsHud, lordsDrama, lordsCanPick, resumeLords, lordTag } from './lords.js';
+import { lordsEncounter, lordsHud, lordsDrama, lordsCanPick, resumeLords, lordTag, lordsMap } from './lords.js';
 import { coopChoices } from './coop.js';
+import { RPS_LINE } from './duel.js';
 import { mapKeyCamera } from './appkeys.js';
 const HULAO = REG.wei_01_hulao;
 const PUYANG = REG.wei_02_puyang;
@@ -551,7 +552,9 @@ export class App {
     if (!raw) return;
     let s;
     try { s = JSON.parse(raw); } catch (e) { this.toast('Save could not be loaded.'); return; }
-    if (s.scenario && SCENARIOS[s.scenario]) useScenario(SCENARIOS[s.scenario]); else useConquest();
+    if (s.scenario && SCENARIOS[s.scenario]) useScenario(SCENARIOS[s.scenario]);
+    else if (s.lords && s.lordsCfg?.map) useWarlordsMap(s.lordsCfg.map); // (a game of Warlords on its part of the map)
+    else useConquest();
     indexContent();
     try { game.load(s); } catch (e) { console.error(e); this.toast('Save could not be loaded.'); return; }
     this.snap = null; this.snapT = 0;
@@ -574,14 +577,17 @@ export class App {
     if (game.s.lords) resumeLords(this);
   }
 
-  // Warlords (js/lords.js): a new game on the whole map, each of one to four players a lord. Normal difficulty, no tutorial.
-  startLords(facs, weeks, clock = 0) {
+  // Warlords (js/lords.js): a new game, each of one to four players a lord, and `rivals` the lords the computer plays at
+  // the table; the map is the part of the realm sized for them all (lordsMap). Normal difficulty, no tutorial.
+  startLords(facs, weeks, clock = 0, rivals = []) {
     warmDialogue();
-    useConquest();
+    const map = lordsMap([...facs, ...rivals]);
+    useWarlordsMap(map);
     indexContent();
     game.newGame(facs[0]);
     game.seatLords(facs);
-    game.s.lordsCfg = { weeks, clock };
+    game.s.rivals = rivals.map((fac) => ({ fac }));
+    game.s.lordsCfg = { weeks, clock, map };
     game.s.difficulty = 'normal';
     applyDifficulty('normal');
     this.snap = null; this.snapT = 0;
@@ -590,7 +596,7 @@ export class App {
     this.map.refreshOwners();
     this.map.clearTokens();
     clearPortraits();
-    prewarm(facs.flatMap((f) => game.gensOf(f)).map((id) => GEN[id]));
+    prewarm([...facs, ...rivals].flatMap((f) => game.gensOf(f)).map((id) => GEN[id]));
     this.enterMap();
     resumeLords(this);
   }
@@ -1753,7 +1759,7 @@ export class App {
         <div class="sides">${side(L, ov.tag)}<div class="mid">VS</div>${side(R)}</div>
         ${hunger()}${trapped ? '<p class="hunger bad noway">No road home from here: this army must fight.</p>' : ''}${foeCut ? `<p class="hunger good noway">${esc(R.gen.name)} is cut off from his own towns and must fight.</p>` : ''}
         ${ov.duel ? '' : `<div class="oob">${oob()}</div>`}</div>
-        <div class="vs-r">${ov.duel ? `<p class="duelnote">${ov.tag ? 'Tag duel: switch heroes between rounds.' : 'Strike beats Break · Break beats Guard · Guard beats Strike'}</p>` : `<div class="fmwrap">${formRow()}</div>${edges()}`}
+        <div class="vs-r">${ov.duel ? `<p class="duelnote">${ov.tag ? 'Tag duel: switch heroes between rounds.' : RPS_LINE}</p>` : `<div class="fmwrap">${formRow()}</div>${edges()}`}
         <div class="row" style="justify-content:center">
           ${mayRetreat ? '<button class="btn ghost" data-v="retreat">Retreat</button>' : ''}
           ${ov.duel || e.forced ? '' : '<button class="btn" data-v="auto" title="Resolve the battle automatically">Auto</button>'}
