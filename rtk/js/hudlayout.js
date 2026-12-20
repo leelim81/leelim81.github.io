@@ -383,7 +383,7 @@ export function applyBattleHUD(h, opts) {
       const cb = bound(lay.chips);
       put(corps, cb, g);
       corps.style.display = 'block';
-      corps.querySelectorAll('.cchip').forEach((n, i) => { put(n, lay.chips[i], cb); n.style.position = 'absolute'; n.style.minWidth = '0'; });
+      corps.querySelectorAll('.cchip').forEach((n, i) => { put(n, lay.chips[i], cb); n.style.position = 'absolute'; n.style.minWidth = '0'; n._w = null; });
     }
     const hint = h.querySelector('.ord-hint');
     if (hint && lay.hint) {

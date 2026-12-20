@@ -91,10 +91,10 @@ export function gearBonus(st) {
   return b;
 }
 
-// Two lords (js/lords.js): what of the game belongs to the lord whose turn it is, and waits in their seat while
-// the other plans (Game.sit).
+// Warlords (js/lords.js, one to four players): what of the game belongs to the lord whose turn it is, and waits in
+// their seat while the others plan (Game.sit).
 const SEAT_KEYS = ['gold', 'food', 'orders', 'hungry', 'rep', 'treasury', 'stats', 'domesticWeek', 'odds', 'lantern', 'talkWeek'];
-/** Where a game of two lords is kept: its own slot, so it never writes over a campaign's autosave. */
+/** Where a game of Warlords is kept: its own slot, so it never writes over a campaign's autosave. */
 export const LORDS_SLOT = 'lords';
 
 class Game {
@@ -173,8 +173,8 @@ class Game {
   save(slot = 'auto') {
     if (!this.s) return false;
     if (this.s.lords) {
-      if (this.s.over) return false; // (a finished game of two lords leaves nothing to continue)
-      slot = LORDS_SLOT; // (two lords keep one game, in a slot of its own)
+      if (this.s.over) return false; // (a finished game of Warlords leaves nothing to continue)
+      slot = LORDS_SLOT; // (Warlords keeps one game, in a slot of its own)
     }
     try {
       this.s.savedAt = new Date().toISOString();
@@ -240,18 +240,19 @@ class Game {
   // ---------- queries ----------
   get player() { return this.s.player; }
 
-  // ---------- two lords (js/lords.js): two people, each a lord, on one map ----------
+  // ---------- Warlords (js/lords.js): one to four people, each a lord, on one map ----------
   // `s.lords` holds a seat for each: [{ fac, ...SEAT_KEYS }]. The ledger of the lord whose turn it is lives in `s`
   // itself (gold, food, orders, reputation ...) and `s.player` is their side, so every rule and screen written
-  // for one player serves whoever is seated; the other's ledger waits in their seat. A game with one player has
-  // no seats, and none of this changes it.
+  // for one player serves whoever is seated; the others' ledgers wait in their seats. A campaign has no seats, and
+  // none of this changes it. A seat whose house has fallen keeps its ledger and is marked: `fell` (the week) and
+  // `out` (the order of falling: 1 for the first to go).
   /** Does a person lead side `f`? */
   isHuman(f) { return !!f && (f === this.s.player || !!this.s.lords?.some((L) => L.fac === f)); }
-  /** The seat of side `f` (0 or 1), or -1. */
+  /** The seat of side `f` (0 to 3), or -1. */
   seatOf(f) { return this.s.lords ? this.s.lords.findIndex((L) => L.fac === f) : -1; }
-  /** The ledger of side `f` when a person leads it: `s` for the lord seated now, their seat for the other. */
+  /** The ledger of side `f` when a person leads it: `s` for the lord seated now, their seat for another. */
   ledgerOf(f) { const s = this.s; return f === s.player ? s : s.lords?.find((L) => L.fac === f) || null; }
-  /** Seat lord `i`: their ledger comes into `s`, the other's goes back to its seat. */
+  /** Seat lord `i`: their ledger comes into `s`, the one who was seated goes back to their seat. */
   sit(i) {
     const s = this.s;
     if (!s.lords?.[i] || i === s.seat) return false;
@@ -270,7 +271,9 @@ class Game {
     for (let i = 0; i < s.lords.length; i++) { this.sit(i); fn(i); }
     this.sit(home);
   }
-  /** Begin a game of two lords from a new game of `facs[0]`: the second lord's ledger starts as the first's did. */
+  /** The seats whose houses still stand. */
+  seatsAlive() { const s = this.s; return (s.lords || []).map((L, i) => i).filter((i) => !s.lords[i].fell); }
+  /** Begin a game of Warlords from a new game of `facs[0]`: every other lord's ledger starts as the first's did. */
   seatLords(facs) {
     const s = this.s;
     const fresh = () => ({ gold: START_RES.gold, food: START_RES.food, orders: 3, hungry: 0, rep: { ...REP0 }, treasury: [], stats: { battles: 0, wins: 0, captured: 0 }, domesticWeek: 0, odds: {}, lantern: null, talkWeek: -99 });
@@ -839,7 +842,7 @@ class Game {
     const lines = [];
     const involves = e.attFac === s.player || e.defFac === s.player;
     if (involves) s.stats.battles++;
-    // (two lords: the one seated is counted above, the other here)
+    // (Warlords: the one seated is counted above, another lord here)
     for (const f of [e.attFac, e.defFac]) if (f !== s.player) { const L = this.ledgerOf(f); if (L) L.stats.battles++; }
     ids.forEach((id, i) => {
       const st = s.gens[id];
@@ -1014,7 +1017,7 @@ class Game {
     s.cities[c].owner = f;
     s.cities[c].fort = Math.max(1, s.cities[c].fort - 1);
     if (s.flooded?.[c]) { delete s.flooded[c]; this.emit('flood', c, false); } // the new master mends the dykes
-    const led = this.ledgerOf(f); // (the lord seated now, or the other of two lords: an empty town taken on the march)
+    const led = this.ledgerOf(f); // (the lord seated now, or another lord of Warlords: an empty town taken on the march)
     if (led) {
       const pl = plunder(CITY[c], s.cities[c]);
       led.gold += pl.gold; led.food += pl.food;
@@ -1058,13 +1061,25 @@ class Game {
           st.city = pick(C.CITIES).id;
         }
         this.emit('fall', f);
-        // two lords: the game ends when either falls (js/lords.js names the winner)
-        if (s.lords) { if (this.isHuman(f) && !s.over) { s.over = 'lords'; this.emit('over', 'lords'); } }
+        // Warlords: a fallen lord is out, and the game ends when one is left standing (alone from the start: when
+        // that one falls). js/lords.js names the winner.
+        if (s.lords) {
+          const L = s.lords.find((x) => x.fac === f);
+          if (L && !L.fell) {
+            L.fell = s.week;
+            L.out = s.lords.filter((x) => x.fell).length;
+            this.emit('lordfall', s.lords.indexOf(L));
+            if (!s.over && this.seatsAlive().length <= (s.lords.length > 1 ? 1 : 0)) { s.over = 'lords'; this.emit('over', 'lords'); }
+          }
+        }
         else if (f === s.player && !s.over) { s.over = 'defeat'; this.emit('over', 'defeat'); }
       }
     }
     if (C.scenario) this.checkObjectives();
-    else if (s.lords) { /* (one lord holding every town has already seen the other fall) */ }
+    else if (s.lords) {
+      // (with others at the table, one lord holding every town has already seen them fall; alone, this is the end)
+      if (!s.over && s.lords.length === 1 && Object.values(s.cities).every((c) => c.owner === s.lords[0].fac)) { s.over = 'lords'; this.emit('over', 'lords'); }
+    }
     else if (!s.over && Object.values(s.cities).every((c) => c.owner === s.player)) {
       s.over = 'victory';
       this.emit('over', 'victory');
@@ -1168,7 +1183,7 @@ class Game {
     const s = this.s;
     s.week++;
     if ((s.week - 1 + this.seasonShift()) % 48 === 0) s.year++; // the year turns with the spring
-    // the realm's ledger: taxes and harvest come in, the soldiers eat (two lords: each lord's own, js/lords.js)
+    // the realm's ledger: taxes and harvest come in, the soldiers eat (Warlords: each lord's own, js/lords.js)
     this.supply();
     const led = {}; // by side: { ec, hungry } for each side a person leads
     this.eachSeat(() => {

@@ -173,7 +173,7 @@ export function versusScreen(app, back) {
     <div class="vsu-top">
       <button class="btn ghost back">Back${kbd('Escape')}</button>
       <h1><span class="zh">對戰</span>Versus</h1>
-      <span class="vsu-end"><span class="vsu-score"></span><button class="btn ghost vsu-rnd" data-a="lords" title="Two players share the campaign map, each a lord"><span class="zh">雙雄</span>Two lords${kbd('KeyL')}</button></span>
+      <span class="vsu-end"><span class="vsu-score"></span><button class="btn ghost vsu-rnd" data-a="lords" title="One to four players share the campaign map, each a lord"><span class="zh">群雄</span>Warlords${kbd('KeyL')}</button></span>
     </div>
     <div class="vru-grid scroll">
       <section><h2>Match</h2>${seg('team', [[1, 'One officer each'], [VS_RULES.team, 'Teams of three']], 'Match')}<p data-n="team"></p></section>
@@ -201,7 +201,7 @@ export function versusScreen(app, back) {
     refresh();
   }));
   const next = () => { Audio.sfx('confirm'); draftScreen(app); };
-  // the other game for two: each a lord on the campaign map (js/lords.js)
+  // the other game, for one to four: each a lord on the campaign map (js/lords.js)
   const lords = () => { Audio.sfx('confirm'); lordsScreen(app, () => versusScreen(app, VS.home)); };
   m.querySelector('.back').addEventListener('click', () => leave());
   m.querySelector('.vsu-go').addEventListener('click', next);

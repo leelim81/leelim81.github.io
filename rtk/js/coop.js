@@ -16,6 +16,11 @@ import { keyName } from './keys.js';
 
 /** Player 2's colour: jade, unlike any kingdom's banner. */
 export const COOP_SIDE = { name: 'Player 2', zh: '副', color: '#2f9d6c', color2: '#c4f3dc' };
+/**
+ * What the second commander is called: "Player 2" (tag P2) in a campaign. In Warlords with two or more at the table
+ * the players have names of their own, so the one who helps is the "Ally" (tag 副): `cfg.coop.name`, `cfg.coop.tag`.
+ */
+export const coopWho = (cfg) => ({ name: cfg?.coop?.name || COOP_SIDE.name, tag: cfg?.coop?.tag || 'P2' });
 // The second player's keys are the Versus pad's: Advance under 0 and Fall Back under 6, or the number pad's 1 to 5.
 // Listed in the order of the orders: Advance, Charge, Flank, Hold, Fall Back.
 export const COOP_KEYS = ['Digit0', 'Digit9', 'Digit8', 'Digit7', 'Digit6'];
@@ -28,11 +33,11 @@ export function coopChoices(corps) {
 
 /** The pad, as HUD markup. Its buttons run right to left, as the keys above them do: Advance is the outermost. */
 export function coopMarkup(bs, K) {
-  const c = bs.coop.c, who = COOP_SIDE.name;
+  const c = bs.coop.c, { name: who, tag } = coopWho(bs.cfg);
   const name = c.leader ? esc(c.leader.name) : esc(c.T.name);
   const ord = K.ORDERS.map((o, i) => `<button class="cord" data-o="${o.id}" aria-label="${who}: ${o.name}"><span class="zh">${o.zh}</span><span class="en">${o.name}</span><em></em><kbd>${keyName(COOP_KEYS[i])}</kbd></button>`);
   return `<div class="co-pad" style="--fc:${COOP_SIDE.color};--fc2:${COOP_SIDE.color2}" role="group" aria-label="${who}">
-      <div class="co-cap"><b>P2</b><span class="nm"><i class="zh">${c.T.zh[0]}</i>${name}</span><span class="men"></span><em></em></div>
+      <div class="co-cap"><b${tag === 'P2' ? '' : ' class="zh"'}>${tag}</b><span class="nm"><i class="zh">${c.T.zh[0]}</i>${name}</span><span class="men"></span><em></em></div>
       ${ord.reverse().join('')}
     </div>`;
 }
