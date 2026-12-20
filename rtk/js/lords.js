@@ -1,24 +1,28 @@
-// Two lords 雙雄: two players on one device, each a lord on the whole map of 49 towns.
+// Warlords 群雄: one to four players on one device, each a lord on the whole map of 49 towns. (With two it is the
+// game that was called Two lords; the save slot and the storage keys keep that name.)
 //
 // A week is played in two halves.
-//   the councils   each lord in turn, the other looking away, gives the week's orders on the campaign map as a
+//   the councils   each lord in turn, the others looking away, gives the week's orders on the campaign map as a
 //                  single player would: marches, building, recruiting, the court. The clock stands still. When a
 //                  lord ends the turn, the marches ordered in it are sealed: the armies go back inside their walls
-//                  and the orders are kept (s.lt.sealed), so the second lord sees nothing of them. Who plans
-//                  first changes every week.
-//   the week       both lords' sealed orders go out together and seven days play out, the computer's lords
+//                  and the orders are kept (s.lt.sealed), so the lords who plan later see nothing of them. Who
+//                  plans first moves on by one every week.
+//   the week       every lord's sealed orders go out together and seven days play out, the computer's lords
 //                  moving as they always do. Nobody gives orders while it runs.
-// A battle against a computer lord is the campaign's own battle, fought by the lord it concerns (the device is
-// handed over first). When the two lords' armies meet, each makes a plan in secret (who leads, which formation, or
-// to step back) and the battle is a Versus battle (js/versus.js) with the campaign's armies, Player 1 on the left.
-// Its result is the campaign's: men lost stay lost, the beaten officer flees or is taken, the town changes hands.
+// Every battle has two sides, however many are at the table. A battle against a computer lord is the campaign's
+// own battle, fought by the lord it concerns (the device is handed over first). When two players' armies meet, each
+// makes a plan in secret (who leads, which formation, or to step back) and the battle is a Versus battle
+// (js/versus.js) with the campaign's armies, the lower seat on the left pad. Its result is the campaign's: men lost
+// stay lost, the beaten officer flees or is taken, the town changes hands. Armies of three lords that come to one
+// town in the same week fight one after the other, in the order they arrive.
 //
-// The game ends when a lord's last town falls, or after the weeks agreed at the start, when the lord with more
-// towns wins (then officers, then men).
+// A lord whose last town falls is out. The game ends when one lord is left standing (a player alone: when that
+// one falls, or holds every town), or after the weeks agreed at the start, when the lord with the most towns wins
+// (then officers, then men). A player alone is measured against the strongest of the computer's lords.
 //
-// The engine side is in js/game.js (seats: Game.sit, isHuman, ledgerOf, seatLords): the ledger of the lord whose
-// turn it is lives in the game state and `s.player` is their side, so every campaign screen serves whoever is
-// seated. The game is kept in a slot of its own (LORDS_SLOT) and never touches a campaign save.
+// The engine side is in js/game.js (seats: Game.sit, isHuman, ledgerOf, seatLords, seatsAlive): the ledger of the
+// lord whose turn it is lives in the game state and `s.player` is their side, so every campaign screen serves
+// whoever is seated. The game is kept in a slot of its own (LORDS_SLOT) and never touches a campaign save.
 import { Engine } from './engine.js';
 import { Audio } from './audio.js';
 import { C } from './content.js';
@@ -31,21 +35,28 @@ import { FORMATIONS, FORM_IDS, FORM_FX, historyDepth } from './formations.js';
 import { VS_SIDES } from './versus.js';
 import { keysOn, keyName, screenKeys } from './keys.js';
 
-/** How long a game may be: a number of weeks, or 0 for "until a lord falls". */
-export const LORD_WEEKS = [12, 24, 0];
+/** How long a game may be: a number of weeks, or 0 for no limit (until one lord is left). */
+export const LORD_WEEKS = [8, 12, 24, 0];
+/** How many may play. */
+export const LORD_MAX = 4;
+/** The four seats' colours: the Versus pads' azure and crimson, then amber and violet. */
+export const LORD_SEATS = [VS_SIDES[0], VS_SIDES[1], { color: '#b07a16', color2: '#ffe3a8' }, { color: '#7a52c9', color2: '#e4d6ff' }];
 const STORE = 'rtk.lords';
 // what the session holds: the app, who has the device, whether a council is open, and the setup screen's picks
-const LD = { app: null, wired: false, holder: -1, council: false, ending: false, picks: [null, null], weeks: LORD_WEEKS[0], home: null };
+const LD = { app: null, wired: false, holder: -1, council: false, ending: false, n: 2, picks: [null, null, null, null], weeks: 12, home: null };
 /** For tests. */
 export const lordsSession = LD;
 
-const seatStyle = (i) => `--fc:${VS_SIDES[i].color};--fc2:${VS_SIDES[i].color2}`;
+const seatStyle = (i) => `--fc:${LORD_SEATS[i].color};--fc2:${LORD_SEATS[i].color2}`;
 const kbd = (code) => (keysOn() ? ` <kbd>${keyName(code)}</kbd>` : '');
 const lordOf = (f) => GEN[C.FACTIONS[f]?.ruler];
 const seals = (f) => sealHTML(fac(f).zh, fac(f).color);
 const who = (i) => `Player ${i + 1}`;
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 const menOf = (f) => game.gensOf(f).reduce((n, id) => n + Math.round(game.st(id).troops), 0);
+// who must not see what the player in seat `i` is about to do: nobody (alone), the other player, or the whole table
+// (`foe`: the one seat it matters most to, when there are just two of them at the table)
+const lookAway = (i, foe = 1 - i) => { const n = game.s.lords.length; return n < 2 ? '' : n === 2 ? `${who(foe)}, look away.` : 'Everyone else, look away.'; };
 
 /** "Player 1" for a side a person leads, or ''. */
 export function lordTag(f) {
@@ -87,7 +98,25 @@ function wire(app) {
     LD.app.hold = true;
     LD.app.queue(() => council(LD.app));
   });
+  // a lord's last town has fallen: with others still standing the game goes on, and the table is told
+  game.on('lordfall', (i) => {
+    const s = game.s, L = s.lords[i], g = lordOf(L.fac);
+    for (const X of s.lords) if (X !== L && !X.fell) note(X, `${g.name}'s house has fallen: ${who(i)} is out of the game.`);
+    LD.app.queue(() => fallCard(LD.app, i));
+  });
   game.on('over', (k) => { if (k === 'lords') LD.app.queue(() => lordsEnd(LD.app)); });
+}
+// Said to the whole table, unless that fall has ended the game (the result card says it then).
+function fallCard(app, i) {
+  const s = game.s;
+  if (!s?.lords?.[i] || s.over) return null;
+  const L = s.lords[i], g = lordOf(L.fac), left = game.seatsAlive().length;
+  LD.holder = -1;
+  app.updateHud(true); // (the fallen lord's chip is struck out behind the card)
+  return app.ask(`${seals(L.fac)}${who(i)} is out`,
+    `<p><b>${esc(g.name)}</b>'s last town has fallen in week ${s.week}. ${plural(left, 'lord')} of the table still ${left === 1 ? 'stands' : 'stand'}, and the game goes on.</p>
+     <p class="lc-pass">${who(i)} gives no more orders, and may still join another lord's battle against the computer as a second commander.</p>`,
+    [{ label: 'Continue', v: 1, cls: 'primary' }]);
 }
 /** A desertion or a betrayal in a lord's court is told to that lord, when their council opens. */
 export function lordsDrama(d) {
@@ -109,12 +138,25 @@ function show(app, node, keys) {
   screenKeys(node, keys || {});
   return node;
 }
-/** What is saved of a game of two lords, for the Continue button: { week, facs } or null. */
+/** What is saved of a game of Warlords, for the Continue button: { week, facs } or null. */
 export function lordsSave() {
   try {
     const s = JSON.parse(Game.readSave(LORDS_SLOT) || 'null');
     return s?.lords && !s.over ? { week: s.week, facs: s.lords.map((L) => L.fac) } : null;
   } catch (e) { return null; }
+}
+
+/** The words under the setup screen's Begin: how a game of `n` players and `weeks` weeks ends. */
+export function lordsRules(n, weeks) {
+  if (n === 1) return weeks
+    ? `After ${weeks} weeks the player wins by holding more towns than any other lord. The game is lost if the last town falls.`
+    : 'The game is won when every town is taken, and lost when the last town falls.';
+  if (n === 2) return weeks
+    ? `After ${weeks} weeks the lord with more towns wins. A lord whose last town falls loses at once.`
+    : 'The game ends when one lord\'s last town falls.';
+  return weeks
+    ? `After ${weeks} weeks the lord with the most towns wins. A lord whose last town falls is out, and the last one standing wins at once.`
+    : 'A lord whose last town falls is out. The last one standing wins.';
 }
 
 /** The setup screen. `back` returns to where it was opened from. */
@@ -125,31 +167,41 @@ export function lordsScreen(app, back) {
     const o = JSON.parse(localStorage.getItem(STORE) || 'null');
     if (o) {
       if (LORD_WEEKS.includes(o.weeks)) LD.weeks = o.weeks;
-      if (Array.isArray(o.picks) && o.picks.length === 2 && o.picks[0] !== o.picks[1] && o.picks.every((f) => f === null || FULL.FACTIONS[f]?.major)) LD.picks = [...o.picks];
+      // (a device that remembers a game of two lords from before there were four seats: two picks, no count)
+      const got = Array.isArray(o.picks) ? o.picks.slice(0, LORD_MAX).map((f) => (FULL.FACTIONS[f]?.major ? f : null)) : [];
+      if (got.every((f, i) => f === null || got.indexOf(f) === i)) LD.picks = [...got, null, null, null, null].slice(0, LORD_MAX);
+      LD.n = Number.isInteger(o.n) && o.n >= 1 && o.n <= LORD_MAX ? o.n : 2;
     }
   } catch (e) { /* private mode */ }
   const saved = lordsSave();
+  const slotHTML = (i) => `<div class="vsu-slot" data-s="${i}" style="${seatStyle(i)}"></div>`;
   const m = el('div', 'vsetup vdraft vlords', `
     <div class="vsu-top">
       <button class="btn ghost back">Back${kbd('Escape')}</button>
-      <h1><span class="zh">雙雄</span>Two lords</h1>
+      <h1><span class="zh">群雄</span>Warlords</h1>
       ${saved ? `<button class="btn ghost vsu-rnd" data-a="cont">Continue: week ${saved.week}</button>` : '<span></span>'}
     </div>
     <div class="vsu-body">
-      <div class="vsu-slot p1" data-s="0" style="${seatStyle(0)}"></div>
+      <div class="vlo-col p1">${slotHTML(0)}${slotHTML(2)}</div>
       <div class="vsu-mid">
-        <p class="vlo-how">Each player takes a lord. Every week you give your orders in secret, one after the other, then the week plays out. When your armies meet, you fight it out.</p>
+        <p class="vlo-how"></p>
         <div class="vsu-grid scroll"></div>
-        <div class="vlo-len"><b>Length</b><div class="seg">${LORD_WEEKS.map((w) => `<button data-w="${w}">${w ? `${w} weeks` : 'Until one falls'}</button>`).join('')}</div></div>
+        <div class="vlo-len">
+          <span class="vlo-opt"><b>Players</b><div class="seg" role="group" aria-label="Players">${[1, 2, 3, 4].map((k) => `<button data-n="${k}" aria-label="${plural(k, 'player')}">${k}</button>`).join('')}</div></span>
+          <span class="vlo-opt"><b>Weeks</b><div class="seg" role="group" aria-label="Length">${LORD_WEEKS.map((w) => `<button data-w="${w}" aria-label="${w ? `${w} weeks` : 'No limit'}">${w || 'No limit'}</button>`).join('')}</div></span>
+        </div>
         <div class="vsu-foot"><span class="vsu-rules"></span><button class="btn primary vsu-go" disabled><span class="zh">戰</span> Begin${kbd('Enter')}</button></div>
       </div>
-      <div class="vsu-slot p2" data-s="1" style="${seatStyle(1)}"></div>
+      <div class="vlo-col p2">${slotHTML(1)}${slotHTML(3)}<div class="vsu-slot cpu" data-cpu></div></div>
     </div>`);
   const grid = m.querySelector('.vsu-grid'), go = m.querySelector('.vsu-go');
-  const turn = () => (LD.picks[0] === null ? 0 : LD.picks[1] === null ? 1 : -1);
-  const keep = () => { try { localStorage.setItem(STORE, JSON.stringify({ picks: LD.picks, weeks: LD.weeks })); } catch (e) { /* private mode */ } };
+  const picks = () => LD.picks.slice(0, LD.n);
+  const turn = () => picks().indexOf(null); // whose pick it is, or -1 when every seat has a lord
+  const keep = () => { try { localStorage.setItem(STORE, JSON.stringify({ n: LD.n, picks: LD.picks, weeks: LD.weeks })); } catch (e) { /* private mode */ } };
   const slot = (i) => {
     const box = m.querySelector(`.vsu-slot[data-s="${i}"]`), f = LD.picks[i], t = turn();
+    box.hidden = i >= LD.n;
+    if (box.hidden) return;
     box.classList.toggle('turn', t === i);
     box.classList.toggle('empty', !f);
     if (!f) { box.innerHTML = `<div class="vsu-pick"><b>${who(i)}</b><span class="q zh">？</span><em>${t === i ? 'Choose a lord' : 'Waiting'}</em></div>`; return; }
@@ -166,20 +218,29 @@ export function lordsScreen(app, back) {
     box.querySelector('button').addEventListener('click', () => { LD.picks[i] = null; keep(); Audio.sfx('select'); refresh(); });
   };
   const refresh = () => {
-    slot(0); slot(1);
-    const t = turn();
+    const n = LD.n, rest = majors().length - n;
+    // a lord taken by a seat that is no longer at the table is free again
+    for (let i = 0; i < LORD_MAX; i++) slot(i);
+    // the odd seat's place is the computer's: who leads everyone else
+    const cpu = m.querySelector('[data-cpu]');
+    cpu.hidden = n % 2 === 0;
+    cpu.innerHTML = `<div class="vsu-pick"><b>Computer</b><span class="q zh">他</span><em>Leads the other ${rest} lords</em></div>`;
+    m.querySelector('.vlo-col.p1').classList.toggle('duo', n >= 3);
+    m.querySelector('.vlo-col.p2').classList.toggle('duo', n >= 3);
+    m.querySelector('.vlo-how').textContent = n === 1
+      ? 'One player, one lord. Every week the player gives orders, then the week plays out against the computer\'s seven lords.'
+      : `Each player takes a lord. Every week each gives orders in secret, one after the other, then the week plays out. When two players' armies meet, they fight it out.`;
+    const t = turn(), held = picks();
     grid.querySelectorAll('.vsu-card').forEach((c) => {
-      const s = LD.picks.indexOf(c.dataset.f);
-      c.classList.toggle('p1', s === 0);
-      c.classList.toggle('p2', s === 1);
-      c.disabled = s >= 0 || t < 0;
-      c.querySelector('.tag').textContent = s >= 0 ? `P${s + 1}` : '';
+      const seat = held.indexOf(c.dataset.f);
+      for (let i = 0; i < LORD_MAX; i++) c.classList.toggle(`p${i + 1}`, seat === i);
+      c.disabled = seat >= 0 || t < 0;
+      c.querySelector('.tag').textContent = seat >= 0 ? `P${seat + 1}` : '';
     });
-    m.querySelectorAll('[data-w]').forEach((b) => b.classList.toggle('on', +b.dataset.w === LD.weeks));
+    m.querySelectorAll('[data-n]').forEach((b) => { const on = +b.dataset.n === n; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    m.querySelectorAll('[data-w]').forEach((b) => { const on = +b.dataset.w === LD.weeks; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     go.disabled = t >= 0;
-    m.querySelector('.vsu-rules').textContent = LD.weeks
-      ? `After ${LD.weeks} weeks the lord with more towns wins. A lord whose last town falls loses at once.`
-      : 'The game ends when one lord\'s last town falls.';
+    m.querySelector('.vsu-rules').textContent = lordsRules(n, LD.weeks);
   };
   grid.innerHTML = majors().map((F) => {
     const g = baseGen(F.ruler);
@@ -187,37 +248,43 @@ export function lordsScreen(app, back) {
   }).join('');
   grid.querySelectorAll('.vsu-card').forEach((c) => c.addEventListener('click', () => {
     const t = turn();
-    if (t < 0 || LD.picks.includes(c.dataset.f)) return;
+    if (t < 0 || picks().includes(c.dataset.f)) return;
+    // (the lord may still be held by a seat that has left the table: that seat gives it up)
+    LD.picks = LD.picks.map((f) => (f === c.dataset.f ? null : f));
     LD.picks[t] = c.dataset.f;
     keep();
     Audio.sfx('confirm');
     refresh();
   }));
+  m.querySelectorAll('[data-n]').forEach((b) => b.addEventListener('click', () => { LD.n = +b.dataset.n; keep(); Audio.sfx('click'); refresh(); }));
   m.querySelectorAll('[data-w]').forEach((b) => b.addEventListener('click', () => { LD.weeks = +b.dataset.w; keep(); Audio.sfx('click'); refresh(); }));
   const leave = () => { Audio.sfx('cancel'); LD.home?.(); };
   const start = async () => {
     if (turn() >= 0) return;
     // (a game already saved is written over only when the players say so)
-    if (saved && !(await app.ask('Start a new game?', `<p>The game of two lords already saved (week ${saved.week}) will be replaced.</p>`, [{ label: 'Back', v: false, cls: 'ghost' }, { label: 'New game', v: true, cls: 'primary' }]))) return;
+    if (saved && !(await app.ask('Start a new game?', `<p>The game of Warlords already saved (week ${saved.week}, ${plural(saved.facs.length, 'player')}) will be replaced.</p>`, [{ label: 'Back', v: false, cls: 'ghost' }, { label: 'New game', v: true, cls: 'primary' }]))) return;
     Audio.sfx('confirm');
     screenKeys(null);
-    app.startLords([...LD.picks], LD.weeks);
+    app.startLords(picks(), LD.weeks);
   };
   m.querySelector('.back').addEventListener('click', leave);
   m.querySelector('[data-a=cont]')?.addEventListener('click', () => { Audio.sfx('confirm'); screenKeys(null); app.loadSlot(LORDS_SLOT); });
   go.addEventListener('click', start);
-  show(app, m, { Enter: start, NumpadEnter: start, Escape: leave });
+  const count = (k) => () => { if (k !== LD.n) { LD.n = k; keep(); Audio.sfx('click'); refresh(); } };
+  show(app, m, { Enter: start, NumpadEnter: start, Escape: leave, Digit1: count(1), Digit2: count(2), Digit3: count(3), Digit4: count(4) });
   refresh();
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// 2. the week: two councils, then seven days
-function newRound() {
-  const s = game.s, first = (s.week - 1) % 2; // who plans first changes every week
-  s.lt = { phase: 'plan', order: [first, 1 - first], k: 0, base: null, sealed: [[], []] };
+// 2. the week: a council for each lord still standing, then seven days
+/** Draw up the week's round: who plans, in which order. (Exported for tests.) */
+export function newRound() {
+  // who plans first moves on by one every week (two at the table: they take turns)
+  const s = game.s, up = game.seatsAlive(), k = up.length ? (s.week - 1) % up.length : 0;
+  s.lt = { phase: 'plan', order: [...up.slice(k), ...up.slice(0, k)], k: 0, base: null, sealed: s.lords.map(() => []) };
 }
 
-/** The map is on screen for a game of two lords, new or loaded: take up the week where it stands. */
+/** The map is on screen for a game of Warlords, new or loaded: take up the week where it stands. */
 export function resumeLords(app) {
   wire(app);
   const s = game.s;
@@ -236,6 +303,9 @@ export function resumeLords(app) {
 async function council(app) {
   const s = game.s, lt = s.lt;
   if (!s.lords || s.over || !lt || lt.phase !== 'plan') return;
+  // (a lord who fell after the order was drawn up gives no orders)
+  while (lt.k < lt.order.length && s.lords[lt.order[lt.k]].fell) lt.k++;
+  if (lt.k >= lt.order.length) { play(app); return; }
   const seat = lt.order[lt.k], L = s.lords[seat];
   LD.council = false;
   app.closeSheet();
@@ -259,9 +329,9 @@ async function council(app) {
 
 function coverCard(app, seat) {
   const s = game.s, L = s.lords[seat], F = C.FACTIONS[L.fac], g = GEN[F.ruler], d = game.date(), cfg = s.lordsCfg || {};
-  const news = (L.news || []).slice(-6);
+  const news = (L.news || []).slice(-6), n = s.lords.length, away = lookAway(seat);
   const body = news.length ? `<ul class="lc-news">${news.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`
-    : '<p class="lc-news">March, build, recruit, and hold court as you see fit. When both lords have ended their turn, the week plays out.</p>';
+    : `<p class="lc-news">March, build, recruit, and hold court as you see fit. When ${n === 1 ? 'the turn is ended' : n === 2 ? 'both lords have ended their turn' : 'every lord has ended their turn'}, the week plays out.</p>`;
   return new Promise((res) => {
     const m = app.modal(`<div class="lc" style="${seatStyle(seat)}">
         <div class="lc-por" style="background-image:url(${portrait(g, F)})"></div>
@@ -270,7 +340,7 @@ function coverCard(app, seat) {
           <h2><span class="zh">${esc(g.zh || '')}</span>${esc(g.name)}</h2>
           <p class="lc-when">Week ${s.week}${cfg.weeks ? ` of ${cfg.weeks}` : ''} · ${d.season} ${d.year}</p>
           ${body}
-          <p class="lc-pass"><b>${who(1 - seat)}, look away.</b> What is ordered now stays sealed until the week begins.</p>
+          ${away ? `<p class="lc-pass"><b>${away}</b> What is ordered now stays sealed until the week begins.</p>` : ''}
           <div class="row"><button class="btn primary"><span class="zh">議</span>Open my council</button></div>
         </div>
       </div>`, 'lcover');
@@ -312,10 +382,10 @@ async function endTurnNow(app, s, lt) {
   if (!LD.council || game.s !== s || s.lt !== lt || lt.phase !== 'plan') return;
   const seat = lt.order[lt.k];
   const n = fresh(seat).filter((a) => a.i === 0 && a.t === 0).length;
-  const last = lt.k + 1 >= lt.order.length;
+  const next = lt.order.slice(lt.k + 1).find((i) => !s.lords[i].fell), last = next === undefined, seats = s.lords.length;
   const ok = await app.ask(`End ${who(seat)}'s turn?`,
     `<p>${n ? `${plural(n, 'officer')} will march when the week begins.` : 'No army is ordered to march this week.'}${s.orders > 0 ? ` ${plural(s.orders, 'order')} of the court ${s.orders === 1 ? 'is' : 'are'} unspent and will keep.` : ''}</p>
-     <p>${last ? 'Both lords have then given their orders, and the week plays out.' : `Then pass the device to ${who(lt.order[lt.k + 1])}.`}</p>`,
+     <p>${seats === 1 ? 'The week then plays out.' : last ? `${seats === 2 ? 'Both lords have' : 'Every lord has'} then given their orders, and the week plays out.` : `Then pass the device to ${who(next)}.`}</p>`,
     [{ label: 'Back', v: false, cls: 'ghost' }, { label: 'End turn', v: true, cls: 'primary' }]);
   if (!ok) return;
   LD.council = false;
@@ -328,14 +398,14 @@ async function endTurnNow(app, s, lt) {
   else play(app);
 }
 
-// Both lords have planned: the sealed orders go out together and the clock runs to the end of the week.
+// Every lord has planned: the sealed orders go out together and the clock runs to the end of the week.
 function play(app, resumed = false) {
   const s = game.s, lt = s.lt;
   LD.council = false;
   if (!resumed) {
     lt.phase = 'play';
-    for (const seat of lt.order) for (const [g, dest] of lt.sealed[seat]) game.march(g, dest);
-    lt.sealed = [[], []];
+    for (const seat of lt.order) for (const [g, dest] of lt.sealed[seat] || []) game.march(g, dest);
+    lt.sealed = s.lords.map(() => []);
     Audio.sfx('march');
     app.toast(`<b>Week ${s.week}</b>: the armies march.`);
   }
@@ -349,7 +419,7 @@ function play(app, resumed = false) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// the map HUD of a game of two lords: the score in the objective's place, and End turn where the clock's buttons were
+// the map HUD of a game of Warlords: the score in the objective's place, and End turn where the clock's buttons were
 function dress(app) {
   const h = app.hud;
   if (!h) return;
@@ -372,10 +442,13 @@ export function lordsHud(app) {
   const ob = h.querySelector('.mh-obj'), cfg = s.lordsCfg || {};
   ob.style.display = '';
   ob.classList.add('lords');
-  ob.querySelector('.objective-label').textContent = 'Two lords';
+  const n = s.lords.length;
+  ob.classList.toggle('many', n > 2);
+  ob.querySelector('.objective-label').textContent = 'Warlords';
   const planning = s.lt?.phase === 'plan' && LD.council; // (the chip of the lord whose council is open is lit)
-  ob.querySelector('.t').innerHTML = s.lords.map((L, i) => `<span class="ls${planning && i === s.seat ? ' on' : ''}" style="${seatStyle(i)}"><i>P${i + 1}</i>${seals(L.fac)}<b>${game.citiesOf(L.fac).length}</b></span>`).join('<u>:</u>');
-  ob.querySelector('.wk').textContent = cfg.weeks ? `Week ${Math.min(s.week, cfg.weeks)} of ${cfg.weeks} · most towns wins` : `Week ${s.week} · until one lord falls`;
+  ob.querySelector('.t').innerHTML = s.lords.map((L, i) => `<span class="ls${planning && i === s.seat ? ' on' : ''}${L.fell ? ' out' : ''}" style="${seatStyle(i)}" title="${who(i)}: ${esc(lordOf(L.fac).name)}${L.fell ? ', fallen' : ''}"><i>P${i + 1}</i>${seals(L.fac)}<b>${game.citiesOf(L.fac).length}</b></span>`).join(n === 2 ? '<u>:</u>' : '');
+  ob.querySelector('.wk').textContent = cfg.weeks ? `Week ${Math.min(s.week, cfg.weeks)} of ${cfg.weeks} · most towns wins`
+    : `Week ${s.week} · ${n === 1 ? 'until the realm is one' : n === 2 ? 'until one lord falls' : 'until one lord stands'}`;
   // (the whole line is written here each time: this is called both as the HUD refreshes and as the phase changes)
   // (no longer than the campaign's own line, or End turn is pushed off a narrow screen; the towns are in the score)
   const sub = h.querySelector('.mh-fac .sub');
@@ -412,7 +485,8 @@ function handCard(app, seat, what) {
   return app.ask(`${seals(L.fac)}${who(seat)}: ${esc(g.name)}`, `<p>${what}</p><p class="lc-pass">This battle is ${who(seat)}'s. Pass the device.</p>`, [{ label: 'To the field', v: 1, cls: 'primary' }]);
 }
 
-// Lord against lord. Each plans in secret: the attacker first, then the defender, who sees who comes.
+// Lord against lord: two players' armies, whoever else is at the table. Each plans in secret: the attacker first,
+// then the defender, who sees who comes.
 async function lordsBattle(app, e) {
   const s = game.s;
   app.closeSheet();
@@ -440,7 +514,7 @@ async function lordsBattle(app, e) {
   e.formA = forms[0]; e.formD = forms[1];
   game.recordForm(e.att, forms[0]); game.recordForm(e.def, forms[1]);
   for (const [id, f] of [[e.att, forms[0]], [e.def, forms[1]]]) if (game.st(id)) game.st(id).form = f;
-  const order = game.seatOf(e.attFac) === 0 ? [0, 1] : [1, 0]; // battle side → attacker (0) or defender (1)
+  const order = lordsOrder(e); // battle side → attacker (0) or defender (1)
   const r = await fight(app, e, order);
   const result = lordsResult(r, order) || game.autoResolve(e); // called off from the pause card: settled on the field
   game.pending = null;
@@ -463,6 +537,9 @@ async function lordsBattle(app, e) {
   app.updateHud(true);
 }
 
+/** Who takes which pad: the lower seat has the left one (Player 1 against anyone; Player 3 against Player 4). */
+export const lordsOrder = (e) => (game.seatOf(e.attFac) < game.seatOf(e.defFac) ? [0, 1] : [1, 0]);
+
 /**
  * A Versus battle's report as the campaign reads one: sides in the order attacker, defender. `order[i]` says which
  * of the two the battle's side i was (0 attacker, 1 defender). Null for a battle that was called off.
@@ -480,7 +557,7 @@ async function planCard(app, e, k) {
   const title = e.kind === 'siege' ? `${k === 0 ? 'Siege of' : 'Defence of'} ${esc(where?.name || '')}` : `Field battle${where ? ` near ${esc(where.name)}` : ''}`;
   if (LD.holder !== seat) {
     LD.holder = seat;
-    await app.ask(`${seals(f)}${who(seat)}: your plan`, `<p><b>${title}.</b> ${k === 0 ? `${esc(lordOf(e.attFac).name)}'s army has come up against ${esc(lordOf(e.defFac).name)}'s.` : `${esc(lordOf(e.attFac).name)}'s army is upon you.`}</p><p class="lc-pass"><b>${who(1 - seat)}, look away.</b></p>`, [{ label: 'Show my plan', v: 1, cls: 'primary' }]);
+    await app.ask(`${seals(f)}${who(seat)}: your plan`, `<p><b>${title}.</b> ${k === 0 ? `${esc(lordOf(e.attFac).name)}'s army has come up against ${esc(lordOf(e.defFac).name)}'s.` : `${esc(lordOf(e.attFac).name)}'s army is upon you.`}</p><p class="lc-pass"><b>${lookAway(seat, game.seatOf(k === 0 ? e.defFac : e.attFac))}</b></p>`, [{ label: 'Show my plan', v: 1, cls: 'primary' }]);
   }
   game.sit(seat);
   app.reseat();
@@ -547,7 +624,7 @@ async function planCard(app, e, k) {
   });
 }
 
-// The battle itself: a Versus battle with the campaign's armies, Player 1 on the left whoever attacks.
+// The battle itself: a Versus battle with the campaign's armies, the lower seat on the left whoever attacks.
 export function lordsBattleConfig(app, e, order) {
   const pair = game.battleSides(e), ids = [e.att, e.def], forms = [e.formA, e.formD];
   const side = (k) => {
@@ -556,8 +633,10 @@ export function lordsBattleConfig(app, e, order) {
   };
   const field = app.fieldOf(e);
   const holder = order.indexOf(1); // the battle side that holds the walls
+  const seats = [game.seatOf(e.attFac), game.seatOf(e.defFac)];
   return {
     versus: true, walls: true,
+    names: order.map((k) => who(seats[k])), // (the pads say whose they are: Player 3 and Player 4 fight as themselves)
     sides: order.map(side),
     time: field.time, weather: field.weather, place: field.place, flood: field.flood,
     siege: e.kind === 'siege' ? { side: holder, fac: pair[1].fac, kind: CITY[e.city]?.kind, fort: game.s.cities[e.city]?.fort || 0, wallDef: WALL_DEF } : null,
@@ -616,52 +695,107 @@ function resultCard(app, res) {
 
 // ---------------------------------------------------------------------------------------------------------------
 // 4. the end
-/** Who has won a game that is over: { winner: 0 | 1 | -1, how, score: [{ towns, officers, men, alive }, ...] }. */
+const MEASURES = ['towns', 'officers', 'men'];
+// the first measure on which two counts differ, and by how much `a` leads (null: dead even)
+const lead = (a, b) => { for (const k of MEASURES) if (a[k] !== b[k]) return { k, d: a[k] - b[k] }; return null; };
+/**
+ * Who has won a game that is over:
+ *   { winner, how, score: [{ towns, officers, men, alive, out }, ...], rank: [seat, ...], rival }
+ * `winner` is a seat, or -1. `rank` lists the seats from first to last: the standing by towns, officers, men, then
+ * the fallen, the last to fall first. `how` is 'fall' (one lord left standing), 'both' (none left), 'even', or the
+ * measure that decided it. A player alone is measured against `rival`, the strongest other lord on the map
+ * ({ fac, towns, officers, men }): 'towns' and the like when ahead, 'behind' (`by`: on which measure) when not,
+ * 'alone' with no rival left, 'fallen' when the last town fell.
+ */
 export function lordsVerdict() {
-  const s = game.s;
-  const score = s.lords.map((L) => ({ towns: game.citiesOf(L.fac).length, officers: game.gensOf(L.fac).length, men: menOf(L.fac), alive: !!s.facs[L.fac]?.alive && game.citiesOf(L.fac).length > 0 }));
-  const [a, b] = score;
-  let winner = -1, how = 'even';
-  if (a.alive !== b.alive) { winner = a.alive ? 0 : 1; how = 'fall'; }
-  else if (!a.alive) how = 'both';
-  else for (const k of ['towns', 'officers', 'men']) if (a[k] !== b[k]) { winner = a[k] > b[k] ? 0 : 1; how = k; break; }
-  return { winner, how, score };
+  const s = game.s, n = s.lords.length;
+  const count = (f) => ({ towns: game.citiesOf(f).length, officers: game.gensOf(f).length, men: menOf(f) });
+  const score = s.lords.map((L) => { const c = count(L.fac); return { ...c, alive: !L.fell && !!s.facs[L.fac]?.alive && c.towns > 0, out: L.out || 0 }; });
+  const rank = score.map((x, i) => i).sort((a, b) => (score[b].alive - score[a].alive)
+    || (score[a].alive ? (lead(score[b], score[a])?.d || 0) : score[b].out - score[a].out) || a - b);
+  const up = rank.filter((i) => score[i].alive);
+  let winner = -1, how = 'even', rival = null, by = null;
+  if (n === 1) {
+    if (!up.length) how = 'fallen';
+    else {
+      rival = Object.keys(s.facs).filter((f) => f !== s.lords[0].fac && s.facs[f].alive).map((f) => ({ fac: f, ...count(f) })).filter((x) => x.towns > 0)
+        .sort((a, b) => lead(b, a)?.d || 0)[0] || null;
+      const d = rival ? lead(score[0], rival) : null;
+      if (!rival) { winner = 0; how = 'alone'; } else if (d && d.d > 0) { winner = 0; how = d.k; } else if (d) { how = 'behind'; by = d.k; }
+    }
+  } else if (!up.length) how = 'both';
+  else if (up.length === 1) { winner = up[0]; how = 'fall'; }
+  else { const d = lead(score[up[0]], score[up[1]]); if (d) { winner = up[0]; how = d.k; } }
+  return { winner, how, score, rank, rival, by };
+}
+
+const PLACES = ['1st', '2nd', '3rd', '4th'];
+/** The line under the result card's heading: why the game ended as it did. */
+export function lordsHow(V) {
+  const s = game.s, cfg = s.lordsCfg || {}, n = s.lords.length, w = V.winner;
+  const name = (i) => esc(lordOf(s.lords[i].fac).name), after = `After ${plural(cfg.weeks || Math.max(1, s.week - 1), 'week')}`;
+  const told = (a, b, k, A, B) => (k === 'towns' ? `${A} holds ${plural(a.towns, 'town')} to ${B}'s ${b.towns}`
+    : k === 'officers' ? `${A} holds as many towns as ${B}, and more officers: ${a.officers} to ${b.officers}`
+      : `${A} holds as many towns and officers as ${B}, and more men: ${a.men} to ${b.men}`);
+  if (n === 1) {
+    const R = V.rival, rn = R ? esc(lordOf(R.fac)?.name || fac(R.fac).name) : '';
+    return V.how === 'fallen' ? `${name(0)}'s last town has fallen.`
+      : V.how === 'alone' ? `No other lord holds a town. The realm is ${name(0)}'s.`
+        : V.how === 'even' ? `${after} ${name(0)} and ${rn} stand dead even.`
+          : V.how === 'behind' ? `${after} ${told(R, V.score[0], V.by, rn, name(0))}.`
+            : `${after} ${told(V.score[0], R, V.how, name(0), rn)}, the strongest of the other lords.`;
+  }
+  const second = V.rank[1];
+  return V.how === 'fall' ? (n === 2 ? `${name(1 - w)}'s last town has fallen.` : `${name(w)} is the last lord standing.`)
+    : V.how === 'both' ? `${n === 2 ? 'Both houses have' : 'Every house has'} fallen. The realm belongs to another.`
+      : V.how === 'even' ? `${after} the ${n === 2 ? 'two' : 'leading'} lords stand dead even.`
+        : `${after} ${told(V.score[w], V.score[second], V.how, name(w), name(second))}.`;
 }
 
 async function lordsEnd(app) {
-  const s = game.s, V = lordsVerdict(), w = V.winner, cfg = s.lordsCfg || {};
+  const s = game.s, V = lordsVerdict(), w = V.winner, n = s.lords.length;
   app.hold = true;
   app.paused = true;
   app.closeSheet();
   Game.deleteSave(LORDS_SLOT);
   Audio.music('victory', 'title');
-  const name = (i) => esc(lordOf(s.lords[i].fac).name);
-  const how = V.how === 'fall' ? `${name(1 - w)}'s last town has fallen.`
-    : V.how === 'both' ? 'Both houses have fallen. The realm belongs to another.'
-      : V.how === 'even' ? `After ${plural(cfg.weeks, 'week')} the two lords stand dead even.`
-        : `After ${plural(cfg.weeks, 'week')} ${name(w)} holds ${V.how === 'towns' ? `${plural(V.score[w].towns, 'town')} to ${V.score[1 - w].towns}` : V.how === 'officers' ? `as many towns, and more officers: ${V.score[w].officers} to ${V.score[1 - w].officers}` : `as many towns and officers, and more men: ${V.score[w].men} to ${V.score[1 - w].men}`}.`;
-  const card = (i) => {
-    const L = s.lords[i], F = C.FACTIONS[L.fac], g = GEN[F.ruler], sc = V.score[i], st = i === s.seat ? s.stats : L.stats;
-    return `<div class="vsr-side${i === w ? ' won' : ''}" style="${seatStyle(i)}">
-        <b class="who">${who(i)}</b>
+  const side = (cls, style, whoIs, F, sc, lines, place) => {
+    const g = GEN[F.ruler];
+    return `<div class="vsr-side${cls}" style="${style}">
+        <b class="who">${place ? `<i>${place}</i>` : ''}${whoIs}</b>
         <span class="por" style="background-image:url(${portrait(g, F)})"></span>
-        <span class="nm"><i class="zh">${esc(g.zh || '')}</i>${esc(g.name)}</span>
-        <span class="ln">${sc.alive ? `${plural(sc.officers, 'officer')} · ${plural(sc.men, 'man', 'men')}` : 'The house has fallen'}</span>
-        <span class="ln">${plural(st?.battles || 0, 'battle')}, ${st?.wins || 0} won</span>
+        <span class="nm"><i class="zh">${esc(g?.zh || '')}</i>${esc(g?.name || F.name)}</span>
+        ${lines.map((t) => `<span class="ln">${t}</span>`).join('')}
         <span class="tally">${sc.towns}</span>
       </div>`;
   };
-  const m = el('div', 'vsr lend', `
+  const card = (i, place) => {
+    const L = s.lords[i], sc = V.score[i], st = i === s.seat ? s.stats : L.stats;
+    return side(i === w ? ' won' : '', seatStyle(i), who(i), C.FACTIONS[L.fac], sc,
+      [sc.alive ? `${plural(sc.officers, 'officer')} · ${plural(sc.men, 'man', 'men')}` : `Fell in week ${L.fell || s.week}`, `${plural(st?.battles || 0, 'battle')}, ${st?.wins || 0} won`], place);
+  };
+  // a player alone stands beside the strongest of the computer's lords
+  const rivalCard = () => (V.rival ? side(w < 0 && V.how === 'behind' ? ' won' : '', `--fc:${fac(V.rival.fac).color};--fc2:#e8e2d2`, 'Computer', C.FACTIONS[V.rival.fac], V.rival,
+    [`${plural(V.rival.officers, 'officer')} · ${plural(V.rival.men, 'man', 'men')}`, 'The strongest of the other lords']) : '');
+  const cards = n === 1 ? `${card(0)}${V.rival ? `<span class="vsr-vs">VS</span>${rivalCard()}` : ''}`
+    : n === 2 ? `${card(0)}<span class="vsr-vs">VS</span>${card(1)}`
+      : V.rank.map((i, k) => card(i, PLACES[k])).join('');
+  const head = w >= 0 ? `<h1 style="color:${LORD_SEATS[w].color2}"><span class="zh">勝</span>${n === 1 ? 'Victory' : `${who(w)} wins`}</h1>`
+    : n === 1 && V.how !== 'even' ? '<h1><span class="zh">敗</span>Defeat</h1>' : '<h1><span class="zh">平手</span>No victor</h1>';
+  const m = el('div', `vsr lend n${n}${n === 1 && !V.rival ? ' solo' : ''}`, `
     <div class="vsr-in">
-      ${w < 0 ? '<h1><span class="zh">平手</span>No victor</h1>' : `<h1 style="color:${VS_SIDES[w].color2}"><span class="zh">勝</span>${who(w)} wins</h1>`}
-      <p class="vsr-how">${how}</p>
-      <p class="vsr-series">Two lords · ${plural(Math.max(1, s.week - 1), 'week')} · towns held</p>
-      <div class="vsr-sides">${card(0)}<span class="vsr-vs">VS</span>${card(1)}</div>
+      ${head}
+      <p class="vsr-how">${lordsHow(V)}</p>
+      <p class="vsr-series">Warlords · ${plural(n, 'player')} · ${plural(Math.max(1, s.week - 1), 'week')} · towns held</p>
+      <div class="vsr-sides">${cards}</div>
       <div class="row">
         <button class="btn ghost" data-a="title">Title</button>
         <button class="btn primary" data-a="again">New game${kbd('Enter')}</button>
       </div>
     </div>`);
+  // the week's news is done with: no note stays over the verdict, and none waits to come up after it
+  app.toasts?.replaceChildren();
+  app.toastQ = [];
   // behind the title's cover, as the Versus result is: the map idles there
   app.map.clearTokens();
   app.map.select(null);

@@ -185,7 +185,7 @@ export class App {
     game.on('city', (c, old, nw) => {
       map.refreshOwners();
       map.captureFx(c);
-      // (two lords, js/lords.js: nobody is "you" while the week plays out, so the lord is named)
+      // (Warlords, js/lords.js: nobody is "you" while the week plays out, so the lord is named)
       if (game.s.lords) { if (game.isHuman(nw) || game.isHuman(old)) { Audio.sfx('capture'); this.toast(`<b>${esc(CITY[c].name)}</b> falls to ${esc(fac(nw).name)}${lordTag(nw) ? ` (${lordTag(nw)})` : ''}.`); } }
       else if (nw === game.s.player) { Audio.sfx('capture'); this.toast(`<b>${esc(CITY[c].name)}</b> is now yours!`); }
       else if (old === game.s.player) { Audio.sfx('defeat'); this.toast(`<b>${esc(CITY[c].name)}</b> has fallen to ${esc(fac(nw).name)}!`); }
@@ -205,7 +205,7 @@ export class App {
       Audio.sfx('gong');
     });
     game.on('army', () => this.map.updateRoutes());
-    // (two lords: a lord's court news waits for that lord's council, and a battle goes to the lord it concerns)
+    // (Warlords: a lord's court news waits for that lord's council, and a battle goes to the lord it concerns)
     game.on('drama', (d) => { if (game.s.lords) lordsDrama(d); else this.queue(() => this.drama(d)); });
     game.on('encounter', (e) => this.queue(() => (game.s?.lords ? lordsEncounter(this, e) : this.handleEncounter(e))));
     game.on('week', () => {
@@ -234,7 +234,7 @@ export class App {
       else if (ec.net < 0 && game.s.food + ec.net * 2 < 0) this.toast(`<b style="color:#ffc46a">Food is running low</b>: about ${Math.max(1, Math.ceil(game.s.food / -ec.net))} week${game.s.food / -ec.net > 1 ? 's' : ''} left. Armies on the march eat twice as much.`, 5000);
       this.updateHud(true);
     });
-    game.on('over', (k) => { if (k !== 'lords') this.queue(() => this.ending(k)); }); // (two lords end on a card of their own)
+    game.on('over', (k) => { if (k !== 'lords') this.queue(() => this.ending(k)); }); // (Warlords ends on a card of its own)
     game.on('lantern', () => showLantern(this));
     game.on('court', (kind, id) => {
       const t = this.events.trigger('court', { att: id, def: id, fate: kind });
@@ -310,7 +310,7 @@ export class App {
       if (now - (this.snapT || 0) > 1000) { this.snapT = now; try { this.snap = JSON.stringify(game.s); } catch (e) { this.snap = null; } }
     }
     this.flushNotes();
-    // (`hold`: two lords are giving their orders, and the clock waits for both, js/lords.js)
+    // (`hold`: the lords of Warlords are giving their orders, and the clock waits for all of them, js/lords.js)
     game.paused = this.paused || this.running || this.mode !== 'map' || this.modalDepth > 0 || !!this.marching || !!this.hold;
     game.speed = this.speed;
     if (this.mode === 'map' && !game.paused && game.s && !game.pending && !game.s.over) {
@@ -569,7 +569,7 @@ export class App {
     if (game.s.lords) resumeLords(this);
   }
 
-  // Two lords (js/lords.js): a new game on the whole map, each player a lord. Normal difficulty, no tutorial.
+  // Warlords (js/lords.js): a new game on the whole map, each of one to four players a lord. Normal difficulty, no tutorial.
   startLords(facs, weeks) {
     warmDialogue();
     useConquest();
@@ -789,7 +789,7 @@ export class App {
 
   // ---------- picking ----------
   onPick(o) {
-    if (this.mode !== 'map' || this.running || !lordsCanPick()) return; // (two lords: only the lord whose council is open)
+    if (this.mode !== 'map' || this.running || !lordsCanPick()) return; // (Warlords: only the lord whose council is open)
     if (!o) { this.closeSheet(); return; }
     Audio.sfx('select');
     if (this.marching && o.kind === 'city') return this.chooseDest(o.id);
@@ -1071,7 +1071,7 @@ export class App {
   }
 
   roster() {
-    if (!lordsCanPick()) return; // (two lords: a lord's officers are that lord's business, in their own council)
+    if (!lordsCanPick()) return; // (Warlords: a lord's officers are that lord's business, in their own council)
     const p = game.s.player;
     const gens = game.gensOf(p).sort((a, b) => game.st(b).lv - game.st(a).lv);
     const caps = game.captivesOf(p);
@@ -1095,7 +1095,7 @@ export class App {
   // ---------- domestic phase ----------
   domestic(initialCity) {
     return new Promise((res) => {
-      if (game.s.over || !lordsCanPick()) return res(); // (two lords: nothing is ordered while the week plays out)
+      if (game.s.over || !lordsCanPick()) return res(); // (Warlords: nothing is ordered while the week plays out)
       this.closeSheet();
       this.tutorial.signal('affairs');
       const p = game.s.player, s = game.s;
@@ -1669,6 +1669,8 @@ export class App {
     const foeCorps = ov.duel ? [] : manned(game.battleCorps(foeId, e));
     // the army a second player commands (its key), or null: remembered while the page is open
     let p2 = null;
+    // (Warlords with others at the table: they have names of their own, so the one who helps is an ally)
+    const ally = (game.s.lords?.length || 0) > 1 ? { name: 'Ally', tag: '副' } : null, addP2 = ally ? 'Add an ally' : 'Add Player 2';
     if (this.coopOn && !ov.duel) { const opts = coopChoices(myCorps); p2 = (opts.find((c) => String(c.key) === String(this.coopKey)) || opts[0])?.key ?? null; }
     // The enemy's numbers are the men who take the field: difficulty scales them (fieldMen), and the panel must
     // say what the battle's own bars will say a moment later. (It showed the campaign count: on Easy the panel
@@ -1679,7 +1681,7 @@ export class App {
       const T = TROOPS[c.type], ln = LINES[c.line];
       const stats = `${T.name}: Speed ${T.speed} · Atk ${T.atk} · Def ${T.def}${T.ranged ? ` · Range ${T.range}` : ''}`;
       const two = mine && p2 !== null && String(c.key) === String(p2);
-      return `<div class="ob${two ? ' p2' : ''}"><span class="zh">${T.zh[0]}</span><b>${shown(c, mine)}</b><span class="obn" title="${stats}">${T.name}${c.gen ? ` <small>${esc(c.gen.name)}</small>` : ''}${two ? '<i class="p2t">P2</i>' : ''}</span>${mine ? `<button class="obl" data-line="${c.key}" title="Where this army forms up">${ln.zh} ${ln.name}</button>` : `<span class="obl ro">${ln.zh} ${ln.name}</span>`}</div>`;
+      return `<div class="ob${two ? ' p2' : ''}"><span class="zh">${T.zh[0]}</span><b>${shown(c, mine)}</b><span class="obn" title="${stats}">${T.name}${c.gen ? ` <small>${esc(c.gen.name)}</small>` : ''}${two ? `<i class="p2t">${ally ? ally.tag : 'P2'}</i>` : ''}</span>${mine ? `<button class="obl" data-line="${c.key}" title="Where this army forms up">${ln.zh} ${ln.name}</button>` : `<span class="obl ro">${ln.zh} ${ln.name}</span>`}</div>`;
     };
     const oob = () => {
       const alt = game.altType(myId), st = game.st(myId);
@@ -1688,7 +1690,7 @@ export class App {
       // a friend may command any army but the commander's first (js/coop.js); the choice lasts the session
       const opts = coopChoices(myCorps);
       if (p2 !== null && !opts.some((c) => String(c.key) === String(p2))) p2 = this.coopOn && opts.length ? opts[0].key : null;
-      const two = opts.length ? `<button class="obp${p2 !== null ? ' on' : ''}" data-p2 title="A second player commands one army from a pad of their own">${p2 !== null ? 'Player 2 commands' : 'Add Player 2'}</button>` : '';
+      const two = opts.length ? `<button class="obp${p2 !== null ? ' on' : ''}" data-p2 title="A second player commands one army from a pad of their own">${p2 !== null ? `${ally ? 'Ally' : 'Player 2'} commands` : addP2}</button>` : '';
       return `<div class="ob-side">${myCorps.map((c) => obRow(c, true)).join('')}${split}${two}</div><div class="ob-side foe">${foeCorps.map((c) => obRow(c, false)).join('')}</div>`;
     };
     // formations: the enemy commits first; a clever officer can read it
@@ -1729,7 +1731,7 @@ export class App {
         <p><b>Formations</b>: Arrowhead beats Square, Square beats Crane Wing, Crane Wing beats Arrowhead. Fish Scale is neutral.</p>
         <p><b>Lines</b>: tap 前 Front, 中 Middle or 後 Rear to place each army. A line never passes the one ahead, so shields in front screen bowmen behind.</p>
         <p><b>Scouts</b>: right ${Math.round(acc * 100)}% of the time. ${recall}</p>
-        <p><b>Two players</b>: with two armies or more, Add Player 2 hands one to a friend, who commands it from a pad of their own. Tap again for the next army, or to take it back.</p></div>`;
+        <p><b>Two players</b>: with two armies or more, ${addP2} hands one to a friend, who commands it from a pad of their own. Tap again for the next army, or to take it back.</p></div>`;
     };
     const hunger = () => (ov.duel ? '' : [[L, 'Your men are starving.'], [R, e.kind === 'siege' && R.gen.id === e.def ? `${esc(where.name)} is cut off: its garrison starts weaker.` : 'Their men are starving.']].filter(([sd]) => game.starving(sd.gen.id, e)).map(([sd, t]) => `<p class="hunger ${sd === L ? 'bad' : 'good'}"><b class="zh">飢</b> ${t}</p>`).join(''));
     // Stepping back from a fight: only when there is a road home (game.canWithdraw). A battle the story started is
@@ -1893,7 +1895,7 @@ export class App {
       siege: siegeSide !== null ? { side: siegeSide, fac: siegeSide === 1 ? R.fac : L.fac, kind: CITY[e.city]?.kind, fort: game.s.cities[e.city]?.fort || 0, wallDef: WALL_DEF } : null,
       allowRetreat: !ov.duel && !ov.endure, // there is no withdrawing from inside a burning city
       multiplayer: false, // the campaign is single player: Manual pauses the battle (a multiplayer battle would not pause)
-      coop: p2 !== null && !ov.duel ? { key: p2 } : null, // a friend commands this army of the player's (js/coop.js)
+      coop: p2 !== null && !ov.duel ? { key: p2, ...((game.s.lords?.length || 0) > 1 ? { name: 'Ally', tag: '副' } : {}) } : null, // a friend commands this army of the player's (js/coop.js)
       // chapter 1 fights with the orders alone; Manual comes in chapter 2, taught the first time it is there
       manual: (C.scenario?.chapter ?? 2) >= 2,
       manualTeach: (C.scenario?.chapter ?? 2) >= 2 && !manualTaught(),

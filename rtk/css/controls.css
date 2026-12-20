@@ -286,6 +286,10 @@ html.keys .vs-dare .vd-btns button kbd { left: auto; right: calc(4px * var(--k))
 .vsu-card.p1 .tag { background: #2f6fd6; }
 .vsu-card.p2 { box-shadow: 0 0 0 calc(3px * var(--k)) #c8362b; }
 .vsu-card.p2 .tag { background: #c8362b; }
+.vsu-card.p3 { box-shadow: 0 0 0 calc(3px * var(--k)) #b07a16; } /* (Warlords: the third and fourth seats, js/lords.js LORD_SEATS) */
+.vsu-card.p3 .tag { background: #b07a16; }
+.vsu-card.p4 { box-shadow: 0 0 0 calc(3px * var(--k)) #7a52c9; }
+.vsu-card.p4 .tag { background: #7a52c9; }
 .vsu-card:disabled { filter: grayscale(.5) brightness(.62); }
 .vsu-card:active { transform: scale(.97); }
 .vsu-card.rnd { background: radial-gradient(ellipse at 50% 38%, #24384a, #0b141d 72%); border-style: dashed; border-color: rgba(214, 176, 90, .5); }
@@ -301,8 +305,8 @@ html.keys .vs-dare .vd-btns button kbd { left: auto; right: calc(4px * var(--k))
    officers across the top, the roster below */
 @media (max-aspect-ratio: 5/4) {
   .vsu-body { grid-template-columns: 1fr 1fr; grid-template-rows: calc(236px * var(--k)) minmax(0, 1fr); }
-  .vsu-slot.p1 { grid-column: 1; grid-row: 1; }
-  .vsu-slot.p2 { grid-column: 2; grid-row: 1; }
+  .vsu-slot.p1, .vlo-col.p1 { grid-column: 1; grid-row: 1; }
+  .vsu-slot.p2, .vlo-col.p2 { grid-column: 2; grid-row: 1; }
   .vsu-mid { grid-column: 1 / 3; grid-row: 2; }
 }
 /* the same, on a wide one: the portrait beside the words, not above them */
@@ -375,7 +379,7 @@ div.vsu-pick { cursor: default; }
 /* a team's seat: three officers, one under the other */
 .vsu-pick.team { gap: calc(4px * var(--k)); padding: calc(6px * var(--k)); }
 .vsu-mem {
-  flex: 1 1 0; min-height: calc(44px * var(--k)); width: 100%; box-sizing: border-box; display: grid; grid-template-columns: calc(44px * var(--k)) minmax(0, 1fr) auto; grid-template-rows: 1fr auto auto 1fr;
+  flex: 1 1 0; min-height: calc(44px * var(--k)); width: 100%; box-sizing: border-box; display: grid; grid-template-columns: calc(44px * var(--k)) minmax(0, 1fr) auto; grid-template-rows: 1fr min-content min-content 1fr;
   column-gap: calc(8px * var(--k)); align-items: center; padding: calc(3px * var(--k)) calc(6px * var(--k)) calc(3px * var(--k)) calc(3px * var(--k));
   border: 1px solid rgba(255, 255, 255, .16); border-radius: 3px; background: rgba(0, 0, 0, .28); color: var(--paper); text-align: left; overflow: hidden;
 }
@@ -538,7 +542,7 @@ button.vsu-mem:active { transform: scale(.98); }
 .cchip.p2 { border-color: #2f9d6c; background: linear-gradient(180deg, rgba(18, 60, 42, .95), rgba(8, 26, 18, .95)); cursor: default; }
 .cchip.p2 .zh { color: #c4f3dc; }
 .cchip.p2 u i { background: #5fd3a0; }
-.cchip.p2::before { content: 'P2'; position: absolute; right: 0; top: 0; padding: 0 calc(3px * var(--k)); font-size: calc(9px * var(--k)); font-weight: 700; line-height: 1.25; color: #06110c; background: #5fd3a0; border-radius: 0 0 0 calc(3px * var(--k)); }
+.cchip.p2::before { content: attr(data-tag); position: absolute; right: 0; top: 0; padding: 0 calc(3px * var(--k)); font-size: calc(9px * var(--k)); font-weight: 700; line-height: 1.25; color: #06110c; background: #5fd3a0; border-radius: 0 0 0 calc(3px * var(--k)); }
 html.keys .cord kbd { left: 1px; top: 1px; min-width: calc(12px * var(--k)); padding: 0 calc(2px * var(--k)); font-size: calc(9px * var(--k)); line-height: 1.3; }
 @media (hover: hover) { .cord:not(:disabled):hover { filter: brightness(1.22); } }
 @media (prefers-reduced-motion: reduce) { .cord.queued, .cord.hit { animation: none; } }
@@ -565,7 +569,7 @@ html.keys .mh-ctl .ic[data-kc]::before { right: auto; left: 50%; top: auto; bott
 html.keys .mh-right .ic[data-kc]::before { right: auto; left: calc(-4px * var(--k)); }
 
 
-/* ---- Two lords 雙雄 (js/lords.js): two players on the campaign map, each a lord ---- */
+/* ---- Warlords 群雄 (js/lords.js): two players on the campaign map, each a lord ---- */
 /* the way in, on the Versus screen */
 .vsu-end { justify-self: end; display: flex; align-items: center; gap: calc(10px * var(--k)); min-width: 0; }
 .vsu-end .btn .zh { margin-right: calc(6px * var(--k)); color: var(--gold2); }
@@ -578,7 +582,32 @@ html.keys .mh-right .ic[data-kc]::before { right: auto; left: calc(-4px * var(--
 .vlo-card .seal { position: absolute; top: calc(4px * var(--k)); left: calc(4px * var(--k)); width: calc(24px * var(--k)); height: calc(24px * var(--k)); font-size: calc(16px * var(--k)); }
 .vlo-card .seal.w2 { font-size: calc(12px * var(--k)); padding-inline: calc(2px * var(--k)); } /* (the P1 or P2 tag sits beside it on a narrow card) */
 .vlo-len { flex: none; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: calc(6px * var(--k)) calc(10px * var(--k)); }
-.vlo-len > b { font-family: var(--disp); font-size: calc(12px * var(--k)); letter-spacing: .14em; text-transform: uppercase; color: var(--gold2); }
+.vlo-opt { display: inline-flex; align-items: center; gap: calc(8px * var(--k)); }
+.vlo-opt > b { font-family: var(--disp); font-size: calc(12px * var(--k)); letter-spacing: .14em; text-transform: uppercase; color: var(--gold2); }
+.vlo-opt .seg button { min-width: calc(40px * var(--k)); }
+/* the seats: the first and third on one side, the second and fourth on the other; with three or four at the table
+   each side holds two, and a seat shows its lord beside the words, not above them */
+.vlo-col { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: calc(8px * var(--k)); }
+.vlo-col > .vsu-slot { flex: 1 1 0; }
+.vsu-slot.cpu { --fc: #5d6670; --fc2: #c9d1d8; }
+.vsu-slot.cpu .q { flex: 1 1 0; display: flex; align-items: center; font-size: calc(54px * var(--k)); color: var(--fc2); opacity: .4; }
+.vsu-slot.cpu em { text-transform: none; letter-spacing: .02em; line-height: 1.3; }
+.vlo-col.duo .vsu-slot:not(.empty):not(.cpu) .vsu-pick { display: grid; grid-template-columns: 42% minmax(0, 1fr); grid-template-rows: auto 1fr auto auto auto 1fr; column-gap: calc(8px * var(--k)); row-gap: calc(2px * var(--k)); padding: calc(6px * var(--k)); justify-items: start; text-align: left; }
+.vlo-col.duo .vsu-slot:not(.empty):not(.cpu) .vsu-pick > b { grid-column: 1 / 3; justify-self: center; }
+.vlo-col.duo .vsu-slot:not(.empty):not(.cpu) .vsu-pick .por { grid-column: 1; grid-row: 2 / span 5; height: 100%; min-height: 0; }
+.vlo-col.duo .vsu-slot:not(.empty):not(.cpu) .vsu-pick .nm { grid-column: 2; grid-row: 3; font-size: calc(13px * var(--k)); }
+.vlo-col.duo .vsu-slot:not(.empty):not(.cpu) .vsu-pick .nm i { display: block; margin: 0; }
+.vlo-col.duo .vsu-slot:not(.empty):not(.cpu) .vsu-pick .ln { grid-column: 2; grid-row: 4; }
+.vlo-col.duo .vsu-slot:not(.empty):not(.cpu) .vsu-pick .ln.st { display: none; }
+.vlo-col.duo .vsu-slot:not(.empty):not(.cpu) .vsu-pick em { grid-column: 2; grid-row: 5; font-size: calc(11px * var(--k)); letter-spacing: .04em; }
+.vlo-col.duo .vsu-slot .q { font-size: calc(40px * var(--k)); }
+/* a phone on its side: the players and the weeks on one line, so the eight lords keep their height */
+@media (orientation: landscape) and (max-height: 480px) {
+  .vlo-len { flex-wrap: nowrap; align-items: flex-end; gap: calc(12px * var(--k)); }
+  .vlo-opt { flex-direction: column; align-items: center; gap: calc(1px * var(--k)); }
+  .vlo-opt > b { font-size: calc(11px * var(--k)); line-height: 1.1; }
+  .vlo-opt .seg button { padding-inline: calc(8px * var(--k)); }
+}
 .vlo-len .seg button { min-height: calc(40px * var(--k)); white-space: nowrap; }
 .vlords .vsu-rnd:not(:disabled) { border-color: var(--gold2); color: var(--paper); }
 
@@ -599,6 +628,10 @@ html.keys .mh-right .ic[data-kc]::before { right: auto; left: calc(-4px * var(--
 .mh-obj.lords .ls i { font-style: normal; font-family: var(--disp); font-size: calc(12px * var(--k)); letter-spacing: .06em; color: var(--fc2); }
 .mh-obj.lords .ls .seal { width: calc(22px * var(--k)); height: calc(22px * var(--k)); font-size: calc(15px * var(--k)); margin: 0; }
 .mh-obj.lords .ls b { font-family: var(--disp); font-size: calc(18px * var(--k)); color: var(--paper); }
+.mh-obj.lords .ls.out { opacity: .42; }
+.mh-obj.lords .ls.out b { text-decoration: line-through; }
+.mh-obj.lords.many .t { gap: calc(3px * var(--k)); flex-wrap: wrap; } /* (an upright phone: two rows of two) */
+.mh-obj.lords.many .ls { gap: calc(3px * var(--k)); padding: calc(1px * var(--k)) calc(3px * var(--k)); border-color: color-mix(in srgb, var(--fc) 70%, transparent); }
 
 /* the card that hands the device over, and opens a lord's council */
 .modal-wrap:has(.lcover) { background: rgba(3, 9, 15, .9); }
@@ -638,4 +671,23 @@ p.lc-news { padding: 0; }
 
 /* the end of the game */
 .vsr.lend .vsr-side .tally::after { content: ' towns'; font-family: var(--ui); font-weight: 400; font-size: calc(12px * var(--k)); letter-spacing: .04em; color: var(--muted); }
+/* (three or four at the table: the lords stand in the order they finished, first to last) */
+.vsr.lend .who i { font-style: normal; margin-right: calc(8px * var(--k)); color: var(--gold2); }
+.vsr.lend.solo .vsr-sides { grid-template-columns: minmax(0, calc(360px * var(--k))); justify-content: center; }
+@media (min-width: 521px) {
+  .vsr.lend.n3 .vsr-in, .vsr.lend.n4 .vsr-in { width: min(960px * var(--k), 100%); }
+  .vsr.lend.n3 .vsr-sides { grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch; }
+  .vsr.lend.n4 .vsr-sides { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: stretch; }
+  .vsr.lend.n3 .vsr-side, .vsr.lend.n4 .vsr-side { column-gap: calc(8px * var(--k)); padding: calc(6px * var(--k)) calc(8px * var(--k)); }
+  .vsr.lend.n4 .vsr-side .por { width: calc(56px * var(--k)); height: calc(70px * var(--k)); }
+  .vsr.lend.n4 .vsr-side .nm { font-size: calc(13px * var(--k)); }
+  .vsr.lend.n4 .vsr-side .nm i { font-size: calc(17px * var(--k)); }
+  /* (the place and the seat share a line with the count of towns: room for two figures) */
+  .vsr.lend.n4 .vsr-side .who { font-size: calc(12px * var(--k)); letter-spacing: .05em; }
+  .vsr.lend.n4 .vsr-side .who i { margin-right: calc(5px * var(--k)); }
+  .vsr.lend.n4 .vsr-side .tally { font-size: calc(24px * var(--k)); right: calc(8px * var(--k)); }
+}
+@media (min-width: 521px) and (max-aspect-ratio: 5/4) {
+  .vsr.lend.n3 .vsr-sides, .vsr.lend.n4 .vsr-sides { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 html.keys .mh-ctl .ic.endturn[data-kc]::before { left: 50%; }
