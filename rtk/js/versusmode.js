@@ -12,6 +12,9 @@
 //   battle  js/battle.js, with cfg.versus;
 //   result  who took the round and how, the series so far, and (the loser's right) the next field.
 //
+// Quick versus 速戰 is the first Versus brought back: one officer each, then straight to one round on the open
+// field, with no rules screen and no plans. It keeps a level and picks of its own, and leaves the match's as they were.
+//
 // Nothing here reads or writes a campaign: no save, no profile, no Hall of Heroes. The rules and the last picks
 // are remembered on this device as a convenience; the score lasts until the page is closed.
 import { Engine } from './engine.js';
@@ -44,7 +47,24 @@ const VS = {
   series: null,
   home: null,
   loaded: false,
+  quick: null, // while a quick match is on: the full match's rules and picks, put by
+  qsaved: { picks: [[], []], lv: VS_RULES.levels[0] }, // a quick match's picks and level, while the full match is on
 };
+// what a quick match is: everything but the level and the officers
+const QUICK = { team: 1, bestOf: 1, plans: false, field: 'open', holder: 1, extra: -1 };
+function quickOn() {
+  if (VS.quick) return;
+  VS.quick = { rules: VS.rules, picks: VS.picks, gaps: VS.gaps };
+  VS.rules = { ...VS.rules, ...QUICK, lv: VS.qsaved.lv };
+  VS.picks = VS.qsaved.picks.map((t) => [...t]);
+  trim();
+}
+function quickOff() {
+  if (!VS.quick) return;
+  VS.qsaved = { picks: VS.picks.map((t) => [...t]), lv: VS.rules.lv };
+  ({ rules: VS.rules, picks: VS.picks, gaps: VS.gaps } = VS.quick);
+  VS.quick = null;
+}
 const gen = (id) => allOfficers().byId.get(id) || null;
 const facOf = (g) => allOfficers().facs[g.faction] || NEUTRAL;
 const awake = () => VS.rules.lv >= 20;
@@ -117,10 +137,15 @@ function load() {
     if (typeof R.plans === 'boolean') r.plans = R.plans;
     if (Array.isArray(s.picks) && s.picks.length === 2 && s.picks.every(Array.isArray)) VS.picks = s.picks.map((t) => t.filter((id) => typeof id === 'string'));
     trim();
+    const Q = s.quick || {};
+    if (Array.isArray(Q.picks) && Q.picks.length === 2 && Q.picks.every(Array.isArray)) VS.qsaved.picks = Q.picks.map((t) => t.filter((id) => typeof id === 'string' && gen(id)).slice(0, 1));
+    if (VS_RULES.levels.includes(Q.lv)) VS.qsaved.lv = Q.lv;
   } catch (e) { /* private mode, or nothing saved */ }
 }
 function save() {
-  try { localStorage.setItem(STORE, JSON.stringify({ rules: VS.rules, picks: VS.picks })); } catch (e) { /* private mode */ }
+  // (the match's rules and picks, and the quick match's own, whichever is on)
+  const full = VS.quick || VS, quick = VS.quick ? { picks: VS.picks, lv: VS.rules.lv } : VS.qsaved;
+  try { localStorage.setItem(STORE, JSON.stringify({ rules: full.rules, picks: full.picks, quick })); } catch (e) { /* private mode */ }
 }
 
 /** For tests: what the mode holds, whose pick it is, what they can pay, and a series begun without its screens. */
@@ -144,6 +169,7 @@ function show(app, node, keys) {
 }
 function leave() {
   VS.series = null;
+  quickOff();
   Audio.sfx('cancel');
   VS.home?.();
 }
@@ -165,6 +191,7 @@ const RULE_VAL = { team: Number, lv: Number, field: String, holder: Number, best
 /** The first screen: the rules of the match. `back` returns to the title. */
 export function versusScreen(app, back) {
   load();
+  quickOff();
   VS.home = back;
   VS.series = null;
   const r = VS.rules;
@@ -173,7 +200,7 @@ export function versusScreen(app, back) {
     <div class="vsu-top">
       <button class="btn ghost back">Back${kbd('Escape')}</button>
       <h1><span class="zh">對戰</span>Versus</h1>
-      <span class="vsu-end"><span class="vsu-score"></span><button class="btn ghost vsu-rnd" data-a="lords" title="One to four players share the campaign map, each a lord"><span class="zh">群雄</span>Warlords${kbd('KeyL')}</button></span>
+      <span class="vsu-end"><span class="vsu-score"></span><button class="btn ghost vsu-rnd" data-a="quick" title="One officer each, straight to one round"><span class="zh">速戰</span>Quick versus${kbd('KeyQ')}</button><button class="btn ghost vsu-rnd" data-a="lords" title="One to four players share the campaign map, each a lord"><span class="zh">群雄</span>Warlords${kbd('KeyL')}</button></span>
     </div>
     <div class="vru-grid scroll">
       <section><h2>Match</h2>${seg('team', [[1, 'One officer each'], [VS_RULES.team, 'Teams of three']], 'Match')}<p data-n="team"></p></section>
@@ -205,9 +232,20 @@ export function versusScreen(app, back) {
   const lords = () => { Audio.sfx('confirm'); lordsScreen(app, () => versusScreen(app, VS.home)); };
   m.querySelector('.back').addEventListener('click', () => leave());
   m.querySelector('.vsu-go').addEventListener('click', next);
+  const quick = () => { Audio.sfx('confirm'); quickVersus(app, VS.home); };
   m.querySelector('[data-a=lords]').addEventListener('click', lords);
-  show(app, m, { Enter: next, NumpadEnter: next, Escape: () => leave(), KeyL: lords });
+  m.querySelector('[data-a=quick]').addEventListener('click', quick);
+  show(app, m, { Enter: next, NumpadEnter: next, Escape: () => leave(), KeyL: lords, KeyQ: quick });
   refresh();
+}
+
+/** Quick versus: one officer each, then one round on the open field. `back` is where Leave goes (the title). */
+export function quickVersus(app, back) {
+  load();
+  VS.home = back;
+  VS.series = null;
+  quickOn();
+  draftScreen(app);
 }
 
 // ---- 2. the draft ----
@@ -235,11 +273,12 @@ function draftScreen(app) {
   const { list } = allOfficers(), r = VS.rules, N = r.team;
   trim();
   let filter = 'all';
-  const m = el('div', `vsetup vdraft${N > 1 ? ' teams' : ''}`, `
+  const Q = !!VS.quick;
+  const m = el('div', `vsetup vdraft${N > 1 ? ' teams' : ''}${Q ? ' vquick' : ''}`, `
     <div class="vsu-top">
-      <button class="btn ghost back">Rules${kbd('Escape')}</button>
-      <h1><span class="zh">選將</span>${N > 1 ? 'Draft' : 'Officers'}</h1>
-      <button class="btn ghost vsu-rnd">${N > 1 ? 'Random teams' : 'Random'}</button>
+      <button class="btn ghost back">${Q ? 'Back' : 'Rules'}${kbd('Escape')}</button>
+      <h1>${Q ? '<span class="zh">速戰</span>Quick versus' : `<span class="zh">選將</span>${N > 1 ? 'Draft' : 'Officers'}`}</h1>
+      <span class="vsu-end">${Q ? `<span class="seg vsu-lv" role="group" aria-label="Level">${VS_RULES.levels.map((lv) => `<button data-lv="${lv}">Lv ${lv}${lv >= 20 ? ' <span class="zh">覺</span>' : ''}</button>`).join('')}</span>` : ''}<button class="btn ghost vsu-rnd">${N > 1 ? 'Random teams' : 'Random'}</button></span>
     </div>
     <div class="vsu-body">
       <div class="vsu-slot p1" data-s="0" style="${sideStyle(0)}"></div>
@@ -351,6 +390,7 @@ function draftScreen(app) {
       if (ev[0] || ev[1]) note = `${esc((ev[0] ? a : b).name)} costs less and is given ${ev[0] || ev[1]} more men.`;
     }
     m.querySelector('.vsu-rules').innerHTML = `${note} · Lv ${r.lv} · ${r.bestOf === 1 ? 'one round' : `best of ${r.bestOf}`}`;
+    m.querySelectorAll('[data-lv]').forEach((b) => { const on = +b.dataset.lv === r.lv; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     m.querySelector('.vsu-score').innerHTML = scoreHTML();
   }
   const back = () => { io?.disconnect(); Audio.sfx('cancel'); versusScreen(app, VS.home); };
@@ -363,6 +403,7 @@ function draftScreen(app) {
   m.querySelectorAll('[data-k]').forEach((b) => b.addEventListener('click', () => { filter = b.dataset.k; Audio.sfx('click'); fill(); refresh(); }));
   m.querySelector('.back').addEventListener('click', back);
   m.querySelector('.vsu-rnd').addEventListener('click', () => { randomTeams(); save(); Audio.sfx('confirm'); refresh(); });
+  m.querySelectorAll('[data-lv]').forEach((b) => b.addEventListener('click', () => { r.lv = +b.dataset.lv; save(); Audio.sfx(r.lv >= 20 ? 'levelUp' : 'click'); refresh(); }));
   go.addEventListener('click', start);
   show(app, m, { Enter: start, NumpadEnter: start, Escape: back });
   fill();
