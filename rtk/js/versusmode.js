@@ -1,6 +1,10 @@
 // Versus 對戰: two players on one device, outside the campaign.
 //
-// A match runs through these screens, each seating the players as the battle does (Player 1 on the left in azure,
+// Versus opens on a choice of two games, side by side, each with a picture of how it plays (versusModes):
+//   Warlords 群雄 (js/lords.js), two to four lords sharing a map, and Quick battle 速戰, one officer each and one
+//   round. The Quick battle card also leads to a custom match, the full set of rules below.
+//
+// A custom match runs through these screens, each seating the players as the battle does (Player 1 on the left in azure,
 // Player 2 on the right in crimson):
 //   rules   one officer each or teams of three, the level, the first field, the length of the series, secret plans
 //           or none, and a handicap;
@@ -29,7 +33,8 @@ import { FORMATIONS, FORM_IDS, FORM_FX, defaultForm, historyDepth } from './form
 import { ORDERS } from './battle.js';
 import { VS_SIDES, VS_RULES, VS_FIELDS, VS_FIELD_IDS, versusMatch, officerCost, evenMen } from './versus.js';
 import { keysOn, keyName, screenKeys } from './keys.js';
-import { lordsScreen } from './lords.js';
+import { lordsScreen, lordsMap, LORD_SEATS } from './lords.js';
+import * as FULL from './data.js';
 
 const KINGDOMS = [['all', '', 'All'], ['wei', '魏', 'Wei'], ['shu', '蜀', 'Shu'], ['wu', '吳', 'Wu'], ['other', '群', 'Others']];
 const kingdomOf = (g) => (g.faction === 'wei' || g.faction === 'shu' || g.faction === 'wu' ? g.faction : 'other');
@@ -46,6 +51,7 @@ const VS = {
   score: [0, 0],
   series: null,
   home: null,
+  mode: null, // the game last chosen on the choice of games ('lords' or 'quick'), lit first next time
   loaded: false,
   quick: null, // while a quick match is on: the full match's rules and picks, put by
   qsaved: { picks: [[], []], lv: VS_RULES.levels[0] }, // a quick match's picks and level, while the full match is on
@@ -175,6 +181,110 @@ function leave() {
 }
 const scoreHTML = () => (VS.score[0] + VS.score[1] ? `<b style="color:${VS_SIDES[0].color2}">${VS.score[0]}</b> : <b style="color:${VS_SIDES[1].color2}">${VS.score[1]}</b>` : '');
 
+// ---- 0. the choice of games ----
+// The Warlords picture: the map of 49 towns in ink, the towns of four lords in their seat colours, the rest of the
+// map they would share lit, and what lies outside dimmed (as the game shrouds it).
+const MODE_LORDS = ['wei', 'shu', 'wu', 'yuan'];
+function lordsPicture() {
+  const W = 200, H = 150, lon0 = 101.3, lon1 = 121.1, lat0 = 20.6, lat1 = 40.4;
+  const k = Math.min(W / ((lon1 - lon0) * 0.86), H / (lat1 - lat0)), ox = (W - (lon1 - lon0) * 0.86 * k) / 2;
+  const at = (c) => [ox + (c.lon - lon0) * 0.86 * k, (lat1 - c.lat) * k];
+  const CT = Object.fromEntries(FULL.CITIES.map((c) => [c.id, c]));
+  let keep;
+  try { keep = new Set(lordsMap(MODE_LORDS).cities); } catch (e) { keep = new Set(FULL.CITIES.map((c) => c.id)); }
+  const seat = (c) => MODE_LORDS.indexOf(c.owner);
+  const roads = FULL.ROADS.map(([a, b]) => {
+    const [x1, y1] = at(CT[a]), [x2, y2] = at(CT[b]), lit = keep.has(a) && keep.has(b);
+    return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" class="${lit ? 'rd' : 'rd off'}"/>`;
+  }).join('');
+  const towns = FULL.CITIES.map((c) => {
+    const [x, y] = at(c), s = keep.has(c.id) ? seat(c) : -1, cap = s >= 0 && FULL.FACTIONS[c.owner]?.capital === c.id;
+    const fill = s >= 0 ? LORD_SEATS[s].color : keep.has(c.id) ? '#e8d6a6' : '#6d6455';
+    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${cap ? 5.2 : s >= 0 ? 3.6 : keep.has(c.id) ? 2.8 : 2}" fill="${fill}" class="${cap ? 'tw cap' : keep.has(c.id) ? 'tw' : 'tw off'}"${cap ? ` style="--c:${LORD_SEATS[s].color2}"` : ''}/>`;
+  }).join('');
+  // (framed on the lords' towns, with a margin of the dimmed map round them)
+  const pts = [...keep].map((id) => at(CT[id])), xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+  let [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const mx = Math.max(10, (x1 - x0) * 0.16), my = Math.max(8, (y1 - y0) * 0.16);
+  [x0, x1, y0, y1] = [Math.max(0, x0 - mx), Math.min(W, x1 + mx), Math.max(0, y0 - my), Math.min(H, y1 + my)];
+  return `<svg class="vmo-map" viewBox="${x0.toFixed(1)} ${y0.toFixed(1)} ${(x1 - x0).toFixed(1)} ${(y1 - y0).toFixed(1)}" aria-hidden="true" focusable="false">${roads}${towns}</svg>`;
+}
+// The Quick battle picture: the two officers last chosen for a quick match (or Cao Cao and Lu Bu), face to face.
+function quickPicture() {
+  const ids = [0, 1].map((s) => VS.qsaved.picks[s]?.[0] || VS.picks[s]?.[0]);
+  const gs = [gen(ids[0]) || gen('caocao'), gen(ids[1]) || gen('lubu')];
+  if (gs[0] && gs[1] && gs[0].id === gs[1].id) gs[1] = gen(gs[0].id === 'lubu' ? 'caocao' : 'lubu');
+  return `<span class="vmo-duo" aria-hidden="true">${[0, 1].map((s) => (gs[s] ? `<span class="vmo-off p${s + 1}" style="${sideStyle(s)}"><span class="por" style="background-image:url(${portrait(gs[s], VS_SIDES[s], false)})"></span><b>Player ${s + 1}</b></span>` : '')).join('<span class="vmo-vs">對</span>')}</span>`;
+}
+
+/** Versus opens here: Warlords on the left, Quick battle on the right. `back` returns to the title. */
+export function versusModes(app, back) {
+  load();
+  quickOff();
+  VS.series = null;
+  const home = () => versusModes(app, back);
+  VS.home = home;
+  const m = el('div', 'vsetup vmodes', `
+    <div class="vsu-top">
+      <button class="btn ghost back">Back${kbd('Escape')}</button>
+      <h1><span class="zh">對戰</span>Versus</h1>
+      <span class="vsu-end"><span class="vsu-score"></span></span>
+    </div>
+    <div class="vmo-row" role="group" aria-label="Choose a game">
+      <section class="vmo-card" data-m="lords">
+        <div class="vmo-pic lords">${lordsPicture()}<span class="vmo-chip">2-4 lords</span><span class="vmo-cap">Each colour is one lord's towns</span></div>
+        <div class="vmo-txt">
+        <h2><span class="zh">群雄</span>Warlords</h2>
+        <p class="vmo-lead">Share one map and fight for it.</p>
+        <ul>
+          <li>Each player rules a lord's towns</li>
+          <li>Hire officers, grow gold and food</li>
+          <li>March on towns; armies meet in battle</li>
+          <li>The computer can take empty seats</li>
+        </ul>
+        <button class="btn primary vmo-go" data-a="lords"><span class="zh">群</span> Warlords${kbd('KeyL')}</button>
+        </div>
+      </section>
+      <section class="vmo-card" data-m="quick">
+        <div class="vmo-pic quick">${quickPicture()}<span class="vmo-chip">2 players</span></div>
+        <div class="vmo-txt">
+        <h2><span class="zh">速戰</span>Quick battle</h2>
+        <p class="vmo-lead">One officer each, one round.</p>
+        <ul>
+          <li>Each player picks an officer</li>
+          <li>Both armies meet on the open field</li>
+          <li>Rout the other army to win</li>
+        </ul>
+        <button class="btn primary vmo-go" data-a="quick"><span class="zh">戰</span> Quick battle${kbd('KeyQ')}</button>
+        <button class="btn ghost vmo-custom" data-a="custom" title="Teams of three, a series of rounds, secret plans, a handicap"><span class="zh">自訂</span>Custom match${kbd('KeyC')}</button>
+        </div>
+      </section>
+    </div>
+    <p class="vmo-foot">Players share this device. On a battle, Player 1 sits on the left and Player 2 on the right.</p>`);
+  const cards = [...m.querySelectorAll('.vmo-card')];
+  let lit = VS.mode === 'quick' ? 1 : 0;
+  const light = (i) => { lit = i; cards.forEach((c, j) => c.classList.toggle('on', j === i)); };
+  const lords = () => { VS.mode = 'lords'; Audio.sfx('confirm'); lordsScreen(app, home); };
+  const quick = () => { VS.mode = 'quick'; Audio.sfx('confirm'); quickVersus(app, home); };
+  const custom = () => { VS.mode = 'quick'; Audio.sfx('confirm'); versusScreen(app, home); };
+  const go = [lords, quick];
+  const out = () => { VS.home = back; leave(); };
+  cards.forEach((c, i) => {
+    c.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') light(i); });
+    c.addEventListener('click', (e) => { if (!e.target.closest('.vmo-custom')) go[i](); });
+  });
+  m.querySelector('.vmo-custom').addEventListener('click', custom);
+  m.querySelector('.back').addEventListener('click', out);
+  m.querySelector('.vsu-score').innerHTML = scoreHTML();
+  const step = (d) => { light((lit + d + 2) % 2); Audio.sfx('select'); };
+  show(app, m, {
+    ArrowLeft: () => step(-1), ArrowRight: () => step(1), KeyA: () => step(-1), KeyD: () => step(1),
+    Enter: () => go[lit](), NumpadEnter: () => go[lit](), Space: () => go[lit](),
+    KeyL: lords, KeyQ: quick, KeyC: custom, Escape: out,
+  });
+  light(lit);
+}
+
 // ---- 1. the rules ----
 const RULE_NOTES = {
   team: (r) => (r.team === 1
@@ -188,7 +298,7 @@ const RULE_NOTES = {
 };
 const RULE_VAL = { team: Number, lv: Number, field: String, holder: Number, bestOf: Number, plans: (v) => v === '1', extra: Number };
 
-/** The first screen: the rules of the match. `back` returns to the title. */
+/** A custom match's first screen: its rules. `back` (VS.home) is where Back goes: the choice of games. */
 export function versusScreen(app, back) {
   load();
   quickOff();
@@ -199,8 +309,8 @@ export function versusScreen(app, back) {
   const m = el('div', 'vsetup vrules', `
     <div class="vsu-top">
       <button class="btn ghost back">Back${kbd('Escape')}</button>
-      <h1><span class="zh">對戰</span>Versus</h1>
-      <span class="vsu-end"><span class="vsu-score"></span><button class="btn ghost vsu-rnd" data-a="quick" title="One officer each, straight to one round"><span class="zh">速戰</span>Quick versus${kbd('KeyQ')}</button><button class="btn ghost vsu-rnd" data-a="lords" title="One to four players share the campaign map, each a lord"><span class="zh">群雄</span>Warlords${kbd('KeyL')}</button></span>
+      <h1><span class="zh">自訂</span>Custom match</h1>
+      <span class="vsu-end"><span class="vsu-score"></span></span>
     </div>
     <div class="vru-grid scroll">
       <section><h2>Match</h2>${seg('team', [[1, 'One officer each'], [VS_RULES.team, 'Teams of three']], 'Match')}<p data-n="team"></p></section>
@@ -228,18 +338,13 @@ export function versusScreen(app, back) {
     refresh();
   }));
   const next = () => { Audio.sfx('confirm'); draftScreen(app); };
-  // the other game, for one to four: each a lord on the campaign map (js/lords.js)
-  const lords = () => { Audio.sfx('confirm'); lordsScreen(app, () => versusScreen(app, VS.home)); };
   m.querySelector('.back').addEventListener('click', () => leave());
   m.querySelector('.vsu-go').addEventListener('click', next);
-  const quick = () => { Audio.sfx('confirm'); quickVersus(app, VS.home); };
-  m.querySelector('[data-a=lords]').addEventListener('click', lords);
-  m.querySelector('[data-a=quick]').addEventListener('click', quick);
-  show(app, m, { Enter: next, NumpadEnter: next, Escape: () => leave(), KeyL: lords, KeyQ: quick });
+  show(app, m, { Enter: next, NumpadEnter: next, Escape: () => leave() });
   refresh();
 }
 
-/** Quick versus: one officer each, then one round on the open field. `back` is where Leave goes (the title). */
+/** Quick battle: one officer each, then one round on the open field. `back` is where Back and Leave go (the choice of games). */
 export function quickVersus(app, back) {
   load();
   VS.home = back;
@@ -393,7 +498,8 @@ function draftScreen(app) {
     m.querySelectorAll('[data-lv]').forEach((b) => { const on = +b.dataset.lv === r.lv; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     m.querySelector('.vsu-score').innerHTML = scoreHTML();
   }
-  const back = () => { io?.disconnect(); Audio.sfx('cancel'); versusScreen(app, VS.home); };
+  // (a quick match's Back goes to the choice of games; a custom match's to its rules)
+  const back = () => { io?.disconnect(); if (Q) { leave(); return; } Audio.sfx('cancel'); versusScreen(app, VS.home); };
   const start = () => {
     if (turn() >= 0) return;
     io?.disconnect();

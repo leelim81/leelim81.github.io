@@ -13,7 +13,7 @@ import { deedsOf } from './profile.js';
 import { conversation, warmDialogue } from './dialogue.js';
 import { chapterCard, choiceCard, teaserCard, pathEnding, showLantern, nightInvitation, visitLantern, annalsScreen } from './storyui.js';
 import { hallScreen, meetCast, noteAwake } from './hall.js';
-import { versusScreen } from './versusmode.js';
+import { versusModes } from './versusmode.js';
 import { lordsEncounter, lordsHud, lordsDrama, lordsCanPick, resumeLords, lordTag, lordsMap } from './lords.js';
 import { coopChoices } from './coop.js';
 import { RPS_LINE } from './duel.js';
@@ -425,7 +425,7 @@ export class App {
       const a = b.dataset.a;
       if (a === 'new') this.chapterSelect();
       if (a === 'cont') this.loadMenu();
-      if (a === 'versus') versusScreen(this, () => this.title());
+      if (a === 'versus') versusModes(this, () => this.title());
       if (a === 'hall') hallScreen(this, () => this.title());
       if (a === 'set') this.settings();
       if (a === 'credits') this.credits();
