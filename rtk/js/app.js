@@ -14,7 +14,7 @@ import { conversation, warmDialogue } from './dialogue.js';
 import { chapterCard, choiceCard, teaserCard, pathEnding, showLantern, nightInvitation, visitLantern, annalsScreen } from './storyui.js';
 import { hallScreen, meetCast, noteAwake } from './hall.js';
 import { versusModes } from './versusmode.js';
-import { lordsEncounter, lordsHud, lordsDrama, lordsCanPick, resumeLords, lordTag, lordsMap } from './lords.js';
+import { lordsEncounter, lordsHud, lordsDrama, lordsCanPick, resumeLords, lordTag, lordsMap, lordsSaveMenu } from './lords.js';
 import { coopChoices } from './coop.js';
 import { mapKeyCamera } from './appkeys.js';
 const HULAO = REG.wei_01_hulao;
@@ -789,7 +789,7 @@ export class App {
       <div class="row" style="flex-direction:column;align-items:stretch">
         ${lordsCanPick() ? '<button class="btn" data-a="roster">Officers</button>' : ''}
         ${game.s.lantern && lordsCanPick() ? '<button class="btn" data-a="night">Night Talk · Ready</button>' : ''}
-        ${game.s.lords ? '' : '<button class="btn" data-a="save">Save Game</button><button class="btn" data-a="obj">Objectives</button>'}
+        ${game.s.lords ? (game.s.over ? '' : '<button class="btn" data-a="save">Save Game</button>') : '<button class="btn" data-a="save">Save Game</button><button class="btn" data-a="obj">Objectives</button>'}
         <button class="btn" data-a="set">Settings</button>
         <button class="btn" data-a="full">Toggle Fullscreen</button>
         <button class="btn ghost" data-a="quit">Quit to Title</button>
@@ -801,7 +801,7 @@ export class App {
       m.close();
       if (a === 'roster') this.roster();
       if (a === 'night') visitLantern(this);
-      if (a === 'save') this.saveMenu();
+      if (a === 'save') { if (game.s.lords) lordsSaveMenu(this); else this.saveMenu(); }
       if (a === 'set') this.settings();
       if (a === 'obj') this.ask('<span class="zh">目標</span>Objectives', `<p>${esc(game.s.objective || '')}</p>${(C.scenario?.objectives?.lose || []).filter(loseListed).map((o) => `<p style="color:var(--muted);font-size:calc(15px * var(--k))">Defeat if: ${esc(loseLine(o))}</p>`).join('')}`, [{ label: 'Close', v: 1, cls: 'primary' }]);
       if (a === 'full') toggleFullscreen();

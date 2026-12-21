@@ -428,11 +428,14 @@ function draftScreen(app) {
       const row = (i) => {
         const g = gen(view[i]);
         if (!g) return `<div class="vsu-mem none"><span class="q zh">？</span><span class="ln">${i === next && t === s ? 'Choose an officer' : ''}</span></div>`;
-        const T = TROOPS[g.troops?.[0]] || TROOPS.infantry;
-        return `<button class="vsu-mem" data-i="${i}" aria-label="Player ${s + 1}: ${esc(g.name)}, cost ${officerCost(g)}. Press to take him out of the team.">
+        // (the officer's class, by its badge and name, and on a line of its own the men he leads: a Rider may
+        // lead spearmen, and with the two on one line the badge read as the troops')
+        const C = classInfo(g), T = TROOPS[g.troops?.[0]] || TROOPS.infantry;
+        return `<button class="vsu-mem" data-i="${i}" aria-label="Player ${s + 1}: ${esc(g.name)}, ${esc(C.name)}, leads ${T.name}, cost ${officerCost(g)}. Press to take him out of the team.">
           <span class="por${awake() ? ' awake' : ''}" style="background-image:url(${portrait(g, VS_SIDES[s], awake())})"></span>
           <span class="nm"><i class="zh">${esc(g.zh || '')}</i>${esc(g.name)}</span>
-          <span class="ln">${classBadge(g)} <span class="zh">${T.zh}</span> ${T.name}</span>
+          <span class="ln cl">${classBadge(g)} ${esc(C.name)}</span>
+          <span class="ln tr"><span class="zh">${T.zh}</span> ${T.name}</span>
           <span class="cost">${officerCost(g)}</span>
         </button>`;
       };
@@ -599,7 +602,8 @@ function planScreen(app, s, done) {
       return `<button class="vpl-off" data-id="${esc(id)}">
           <span class="por${awake() ? ' awake' : ''}" style="background-image:url(${portrait(g, VS_SIDES[s], awake())})"></span>
           <span class="nm"><i class="zh">${esc(g.zh || '')}</i>${esc(g.name)}</span>
-          <span class="ln">${classBadge(g)} <span class="zh">${(TROOPS[g.troops?.[0]] || TROOPS.infantry).zh}</span> · <span class="nth"></span></span>
+          <span class="ln">${classBadge(g)} ${esc(classInfo(g).name)}</span>
+          <span class="ln"><span class="zh">${(TROOPS[g.troops?.[0]] || TROOPS.infantry).zh}</span> · <span class="nth"></span></span>
         </button>`;
     }).join('');
     box.querySelectorAll('[data-id]').forEach((b) => b.addEventListener('click', () => {

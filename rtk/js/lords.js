@@ -29,7 +29,7 @@ import { Engine } from './engine.js';
 import { Audio } from './audio.js';
 import { C } from './content.js';
 import * as FULL from './data.js';
-import { game, Game, GEN, CITY, fac, LORDS_SLOT, WALL_DEF, DRILL } from './game.js';
+import { game, Game, GEN, CITY, fac, LORDS_SLOT, LORDS_SLOTS, WALL_DEF, DRILL } from './game.js';
 import { el, esc, sealHTML } from './util.js';
 import { portrait } from './portraits.js';
 import { TROOPS } from './troops.js';
@@ -225,6 +225,46 @@ export function lordsSave() {
   } catch (e) { return null; }
 }
 
+/** The games of Warlords saved by hand (the Council menu's Save Game), slot by slot: { slot, n, week, weeks, lords, ai,
+ *  savedAt } for a slot that holds one, or { slot, n } for an empty one. */
+export function lordsSlots() {
+  return LORDS_SLOTS.map((slot, i) => {
+    try {
+      const s = JSON.parse(Game.readSave(slot) || 'null');
+      if (s?.lords) return { slot, n: i + 1, week: s.week, weeks: s.lordsCfg?.weeks || 0, savedAt: s.savedAt || '', lords: s.lords.map((L) => baseGen(FULL.FACTIONS[L.fac]?.ruler)?.name || L.fac), ai: (s.rivals || []).length };
+    } catch (e) { /* a slot that cannot be read is shown empty */ }
+    return { slot, n: i + 1 };
+  });
+}
+// One saved game in a list: the week, who is at the table, and when it was saved.
+const slotLine = (o) => (o.week ? `Week ${o.week}${o.weeks ? ` of ${o.weeks}` : ''} · ${esc(o.lords.join(', '))}${o.ai ? ` and ${plural(o.ai, 'computer lord')}` : ''}${o.savedAt ? ` · ${esc(new Date(o.savedAt).toLocaleString())}` : ''}` : 'Empty');
+
+/** Save Game in a game of Warlords: three slots of its own, apart from the campaign's and from the game kept for
+ *  Continue. A slot keeps the game as it stands now, to be loaded from the Warlords screen whenever the players like. */
+export function lordsSaveMenu(app) {
+  const m = app.modal(`<h2><span class="zh">存</span>Save Game</h2>
+      <p class="lsv-note">The game is also kept as it goes, for <b>Continue</b>. A slot keeps it as it stands now, to load later from the Warlords screen.</p>
+      <div class="citypick">${lordsSlots().map((o) => `<button data-s="${o.slot}"><b>Slot ${o.n}${o.week ? ' · replace' : ''}</b><small>${slotLine(o)}</small></button>`).join('')}</div>
+      <div class="row"><button class="btn ghost">Cancel</button></div>`, '', { dismiss: true });
+  m.querySelectorAll('[data-s]').forEach((b) => b.addEventListener('click', () => {
+    m.close();
+    const n = LORDS_SLOTS.indexOf(b.dataset.s) + 1;
+    app.toast(app.save(b.dataset.s) ? `Saved to slot ${n}.` : 'Could not save.');
+    Audio.sfx('confirm');
+  }));
+  m.querySelector('.row .btn').addEventListener('click', () => m.close());
+}
+
+/** The Warlords screen's Load: the games saved to a slot. `before` runs as one is chosen (the screen lets go of keys). */
+function lordsLoadMenu(app, before) {
+  const full = lordsSlots().filter((o) => o.week);
+  const m = app.modal(`<h2><span class="zh">續</span>Load a saved game</h2>
+      <div class="citypick">${full.map((o) => `<button data-s="${o.slot}"><b>Slot ${o.n}</b><small>${slotLine(o)}</small></button>`).join('')}</div>
+      <div class="row"><button class="btn ghost">Back</button></div>`, '', { dismiss: true });
+  m.querySelectorAll('[data-s]').forEach((b) => b.addEventListener('click', () => { m.close(); Audio.sfx('confirm'); before(); app.loadSlot(b.dataset.s); }));
+  m.querySelector('.row .btn').addEventListener('click', () => m.close());
+}
+
 /** The words under the setup screen's Begin: how a game of `n` lords, `p` of them players, and `weeks` weeks ends. */
 export function lordsRules(n, weeks, p = n) {
   if (n === 1) return weeks
@@ -260,13 +300,13 @@ export function lordsScreen(app, back) {
       LD.p = Number.isInteger(o.p) && o.p >= 1 && o.p <= LD.n ? o.p : Math.min(n, LD.n);
     }
   } catch (e) { /* private mode */ }
-  const saved = lordsSave();
+  const saved = lordsSave(), slots = lordsSlots().some((o) => o.week);
   const slotHTML = (i) => `<div class="vsu-slot" data-s="${i}"></div>`;
   const m = el('div', 'vsetup vdraft vlords', `
     <div class="vsu-top">
       <button class="btn ghost back">Back${kbd('Escape')}</button>
       <h1><span class="zh">群雄</span>Warlords</h1>
-      ${saved ? `<button class="btn ghost vsu-rnd" data-a="cont">Continue: week ${saved.week}</button>` : '<span></span>'}
+      ${saved || slots ? `<span class="vlo-saves">${saved ? `<button class="btn ghost vsu-rnd" data-a="cont">Continue: week ${saved.week}</button>` : ''}${slots ? `<button class="btn ghost vsu-rnd" data-a="load">Load${kbd('KeyL')}</button>` : ''}</span>` : '<span></span>'}
     </div>
     <div class="vsu-body">
       <div class="vlo-col p1">${slotHTML(0)}${slotHTML(2)}</div>
@@ -370,10 +410,12 @@ export function lordsScreen(app, back) {
   };
   m.querySelector('.back').addEventListener('click', leave);
   m.querySelector('[data-a=cont]')?.addEventListener('click', () => { Audio.sfx('confirm'); screenKeys(null); app.loadSlot(LORDS_SLOT); });
+  const load = () => { if (slots) lordsLoadMenu(app, () => screenKeys(null)); };
+  m.querySelector('[data-a=load]')?.addEventListener('click', load);
   go.addEventListener('click', start);
   // (keys: 2 to 4 for the lords, P for one player more, round again to one)
   const count = (k) => () => { if (k !== LD.n) lordsTo(k); };
-  show(app, m, { Enter: start, NumpadEnter: start, Escape: leave, Digit2: count(2), Digit3: count(3), Digit4: count(4), KeyP: () => playersTo(LD.p >= LD.n ? 1 : LD.p + 1) });
+  show(app, m, { Enter: start, NumpadEnter: start, Escape: leave, KeyL: load, Digit2: count(2), Digit3: count(3), Digit4: count(4), KeyP: () => playersTo(LD.p >= LD.n ? 1 : LD.p + 1) });
   refresh();
 }
 
