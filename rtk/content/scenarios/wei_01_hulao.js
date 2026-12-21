@@ -149,7 +149,7 @@ export default {
     { id: 'time', text: 'Pause or speed up time here. Battles start when armies meet.', target: '.mh-ctl', until: 'never', timeout: 6 },
     { id: 'orders', text: 'Tap an order, then tap it again to confirm. <b>Counter</b> names the order that beats the enemy\'s.', target: '.bh-orders', until: 'order', scene: 'battle', on: 'battleStart', timeout: 14 },
     { id: 'musou', text: 'Fury is ready. Tap <b>怒 Fury</b> to unleash your officer\'s special attack.', target: '.bh-musou', until: 'musou', scene: 'battle', on: 'musouReady' },
-    { id: 'duel', text: 'A <b>duel</b>. Each round, pick a move: ✌️ Strike beats ✋ Break, ✋ Break beats ✊ Guard, ✊ Guard beats ✌️ Strike.', target: '.dl-btns', until: 'never', scene: 'battle', on: 'duelStart', timeout: 8 },
+    { id: 'duel', text: 'A <b>duel</b>: scissors, paper, stone. Each round, pick a move.', target: '.dl-btns', until: 'never', scene: 'battle', on: 'duelStart', timeout: 8 },
     { id: 'ledger', text: 'Cities pay gold and food each week, and marching armies eat double. Tap here for the forecast.', target: '.mh-res', until: 'never', on: 'week', timeout: 8 },
     { id: 'affairs', text: 'Between battles, open <b>政 Affairs</b> to set each city\'s work and keep the granaries full.', target: '.aff', until: 'affairs', on: 'afterBattle' },
   ],
