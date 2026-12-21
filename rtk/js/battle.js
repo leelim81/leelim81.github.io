@@ -19,7 +19,7 @@ import { artOf, artName } from './arts.js';
 import { SUPERS, hitStop, launch, aimSpecial, specialAim, selfMove, strikeSpot, shockDome, crescentWave, dragonSpirit, roarRing, FIELD_X as FX_X, FIELD_Z as FX_Z } from './supers.js';
 import { form, formMult, slots, defaultForm, scoutAccuracy } from './formations.js';
 import { line as banterLine, duelStyle } from './banter.js';
-import { MOVE, BASIC, COUNTER, SPIRIT_MAX, SPIRIT_GAIN, outcome as duelOutcome, WEATHER, WEATHER_PIERCE, comboMult, comboHits, splitHits, signatureOf, swingClip, HIT_CLIPS, pickVariant, duelAI as duelPick, handHTML, RPS_LINE, EFFECTS as SIG_EFFECTS, RIDE_TECH, SIG_RIDE, rideString, techClip, weaponFam } from './duel.js';
+import { MOVE, BASIC, COUNTER, SPIRIT_MAX, SPIRIT_GAIN, outcome as duelOutcome, WEATHER, WEATHER_PIERCE, comboMult, comboHits, splitHits, signatureOf, swingClip, HIT_CLIPS, pickVariant, duelAI as duelPick, handHTML, EFFECTS as SIG_EFFECTS, RIDE_TECH, SIG_RIDE, rideString, techClip, weaponFam } from './duel.js';
 import { auraColor } from './hanchar.js';
 import { portrait } from './portraits.js';
 const _aimV = new THREE.Vector3();
@@ -1098,11 +1098,10 @@ export class BattleScene {
       <div class="bh-duel hidden">
         <div class="dl-q">Choose your move</div>
         <div class="dl-read"></div>
-        <div class="dl-rps">${RPS_LINE}</div>
         <div class="dl-btns">
-          <button data-m="strike" aria-label="Strike, scissors: beats Break"><span class="zh">斬${handHTML('strike')}</span>Strike<small>beats ${handHTML('break')} Break</small><kbd>1</kbd></button>
-          <button data-m="guard" aria-label="Guard, stone: beats Strike"><span class="zh">守${handHTML('guard')}</span>Guard<small>beats ${handHTML('strike')} Strike</small><kbd>2</kbd></button>
-          <button data-m="break" aria-label="Break, paper: beats Guard"><span class="zh">崩${handHTML('break')}</span>Break<small>beats ${handHTML('guard')} Guard</small><kbd>3</kbd></button>
+          <button data-m="strike" aria-label="Strike, scissors: beats Break"><span class="zh">斬${handHTML('strike')}</span>Strike<kbd>1</kbd></button>
+          <button data-m="guard" aria-label="Guard, stone: beats Strike"><span class="zh">守${handHTML('guard')}</span>Guard<kbd>2</kbd></button>
+          <button data-m="break" aria-label="Break, paper: beats Guard"><span class="zh">崩${handHTML('break')}</span>Break<kbd>3</kbd></button>
           <button data-m="sig" class="sig" disabled><span class="zh"></span><b></b><small></small><kbd>4</kbd></button>
         </div>
         <div class="dl-tag"></div>

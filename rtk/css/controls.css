@@ -202,7 +202,6 @@ html.keys .bhud .vs-card kbd, html.keys .vsr kbd, html.keys .vsetup kbd {
 }
 .vs-dlq.hidden { display: none; }
 .vs-dlq b { font-family: var(--disp); font-size: calc(16px * var(--k)); letter-spacing: .05em; color: var(--paper); }
-.vs-dlq span { font-size: calc(12.5px * var(--k)); line-height: 1.3; color: #d9cbb0; }
 .vs-dlq i { display: block; width: 100%; height: calc(4px * var(--k)); background: rgba(0, 0, 0, .6); border-radius: 2px; overflow: hidden; }
 .vs-dlq u { display: block; height: 100%; background: var(--gold2); transform-origin: left; }
 /* a challenge: the challenged player's card, above their own pad */

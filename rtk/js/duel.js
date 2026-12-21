@@ -18,11 +18,8 @@ export const BASIC = ['strike', 'guard', 'break'];
 export const COUNTER = { strike: 'guard', guard: 'break', break: 'strike' };
 // the move each move beats
 export const BEATS = { strike: 'break', guard: 'strike', break: 'guard' };
-const title = (m) => MOVE[m].en[0] + MOVE[m].en.slice(1).toLowerCase();
 /** A move's sign beside its character, for HTML: `<i class="hand">✌️</i>`, hidden from screen readers. */
 export const handHTML = (m) => (MOVE[m]?.hand ? `<i class="hand" aria-hidden="true">${MOVE[m].hand}</i>` : '');
-/** The whole circle in words: "✌️ Strike beats ✋ Break · ✋ Break beats ✊ Guard · ✊ Guard beats ✌️ Strike". */
-export const RPS_LINE = ['strike', 'break', 'guard'].map((m) => `${MOVE[m].hand} ${title(m)} beats ${MOVE[BEATS[m]].hand} ${title(BEATS[m])}`).join(' · ');
 
 // ---------- fighting spirit ----------
 // Spirit builds through the duel; at SPIRIT_MAX the officer can spend it all on his signature move. Taking a
