@@ -479,12 +479,17 @@ export function buildWeapon(kind, colors) {
       break;
     }
     case 'fan': {
-      const fs = new THREE.Shape();
-      fs.moveTo(0, 0);
-      fs.absarc(0, 0, 0.55, Math.PI * 0.25, Math.PI * 0.75, false);
-      fs.closePath();
-      add(extrude(fs, 0.01, 0.005), mat('#f4f1ea', { r: 0.9, e: '#ffffff', ei: 0.15 })).position.set(0, 0.05, 0);
-      add(cyl(0.03, 0.03, 0.3, 6, [0, -0.05, 0]), mat('#5c3a1e', { r: 0.6 }));
+      // Feather fan. All nine quills converge at the ferrule above the
+      // grip. Batch the leaves and ribs so the fan stays at two draws.
+      const leaves = [], ribs = [cyl(.027,.021,.26,7,[0,-.042,0]),sph(.043,8,5,[0,.083,0])];
+      for (let i=-4; i<=4; i++) {
+        const a = i*.174, length = .51 - i*i*.0045;
+        const at = r => [Math.sin(a)*r,.075 + Math.cos(a)*r,0];
+        leaves.push(sph(1,7,6,at(length*.58),[0,0,-a],[.055,length*.48,.016]));
+        ribs.push(cyl(.003,.012,length*.85,5,at(length*.425),[0,0,-a],[1,1,2.1]));
+      }
+      add(merge(leaves),mat('#f6ead1',{r:.76}));
+      add(merge(ribs),accent);
       break;
     }
     case 'bow': {
@@ -710,7 +715,7 @@ export function buildGeneral(gen, fac, opts = {}) {
   add(head, box(female ? 0.05 : 0.065, 0.014, 0.012, [0, 0.098, 0.146]), lipM);
   add(head, box(0.1, 0.05, 0.05, [0, 0.07, 0.12]), skinM);
   add(head, sph(0.165, 10, 8, [0, 0.21, -0.035], [0, 0, 0], [1.02, 0.95, 1.0]), hairM).scale.set(1, 1, 1);
-  const beard = L.beard || 'none';
+  const beard = female ? 'none' : L.beard || 'none';
   if (beard === 'long') {
     add(head, xf(new THREE.ConeGeometry(0.11, 0.75, 8), [0, -0.27, 0.09], [Math.PI + 0.15, 0, 0]), hairM);
     add(head, box(0.2, 0.05, 0.05, [0, 0.11, 0.14]), hairM);
@@ -725,7 +730,8 @@ export function buildGeneral(gen, fac, opts = {}) {
   }
   const plumeC = L.plume || '#c8261d';
   const plumeM = mat(plumeC, { r: 0.7 });
-  const helm = L.helm || 'none';
+  // Preserve her silhouette when the skinned asset library is unavailable.
+  const helm = female ? (L.helm === 'tiara' ? 'tiara' : 'topknot') : L.helm || 'none';
   const helmMetal = metal(shade(trim, -0.1));
   switch (helm) {
     case 'crown':
