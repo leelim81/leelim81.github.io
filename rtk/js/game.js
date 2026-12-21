@@ -96,6 +96,10 @@ export function gearBonus(st) {
 const SEAT_KEYS = ['gold', 'food', 'orders', 'hungry', 'rep', 'treasury', 'stats', 'domesticWeek', 'odds', 'lantern', 'talkWeek'];
 /** Where a game of Warlords is kept: its own slot, so it never writes over a campaign's autosave. */
 export const LORDS_SLOT = 'lords';
+/** The slots a game of Warlords may be saved to by hand (the Council menu's Save Game), apart from LORDS_SLOT. */
+export const LORDS_SLOTS = ['lords.1', 'lords.2', 'lords.3'];
+// (Warlords writes to LORDS_SLOT unless one of LORDS_SLOTS is asked for; a campaign never writes to either)
+const lordsSlot = (slot) => (LORDS_SLOTS.includes(slot) ? slot : LORDS_SLOT);
 
 class Game {
   constructor() {
@@ -174,7 +178,7 @@ class Game {
     if (!this.s) return false;
     if (this.s.lords) {
       if (this.s.over) return false; // (a finished game of Warlords leaves nothing to continue)
-      slot = LORDS_SLOT; // (Warlords keeps one game, in a slot of its own)
+      slot = lordsSlot(slot); // (Warlords keeps its games in slots of its own)
     }
     try {
       this.s.savedAt = new Date().toISOString();
@@ -186,7 +190,7 @@ class Game {
   static writeSave(slot, json) {
     try {
       const o = JSON.parse(json);
-      if (o.lords) slot = LORDS_SLOT;
+      if (o.lords) slot = lordsSlot(slot);
       o.savedAt = new Date().toISOString();
       localStorage.setItem(SAVE_PREFIX + slot, JSON.stringify(o));
       return true;
