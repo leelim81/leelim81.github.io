@@ -123,14 +123,14 @@ export function choiceCard(app, a) {
 }
 
 // After the victory text: the teaser on its own card, the clack, then the next chapter's couplet.
-export async function teaserCard(app, sc, next) {
+export async function teaserCard(app, sc, next, opts = {}) {
   const t = sc?.story?.teaser;
   if (!t) return;
   const [q, tail] = t.split(/(?=Listen to the next chapter)/);
   const nc = next?.couplet;
   const n = el('div', 'chcard teaser', `<div class="tz-q">${esc(q.trim())}</div>
     <div class="tz-listen"><span class="zh">且聽下回分解</span>${esc((tail || 'Listen to the next chapter.').trim())}</div>
-    <div class="tz-next">${nc ? `<div class="zh">${esc(nc.zh)}</div><small>${esc(next.title)} · now open in the Chronicle</small>` : '<small>This tale is still being written.</small>'}</div>
+    <div class="tz-next">${nc ? `<div class="zh">${esc(nc.zh)}</div><small>${esc(next.title)} · ${opts.full ? 'in the full game' : 'now open in the Chronicle'}</small>` : '<small>This tale is still being written.</small>'}</div>
     <div class="cc-tap">Tap to continue</div>`);
   app.layer.appendChild(cover(n, 45));
   await sleep(1500);
