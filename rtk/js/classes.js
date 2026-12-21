@@ -61,7 +61,7 @@ export const CLASSES = {
     id: 'mage', zh: '術', name: 'Strategist', color: '#b58cff',
     hp: 0.8, def: 0.8, speed: 0.95,
     aura: { r: 14, zh: '咒', name: 'Hex', desc: 'Enemies inside move slower and strike softer' },
-    tip: 'Cannot fight at all and falls fast, but chants behind the line and his Fury is a great spell over a wide circle. Every blow he takes breaks the chant.',
+    tip: 'Cannot fight at all and falls fast, but chants behind the line and his Musou is a great spell over a wide circle. Every blow he takes breaks the chant.',
     move: { zh: '結界', name: 'Ward', desc: 'throws back anyone who reaches him, then he runs' },
     musou: { zh: '天罰', name: 'Wrath of Heaven', desc: 'lightning falls on a wide circle of the enemy' },
     beats: ['armor'],
