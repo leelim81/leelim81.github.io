@@ -1715,8 +1715,9 @@ export class App {
     // the panel keeps to what a player decides with; the reasons and the rules sit behind the ? button (tips())
     const word = (c) => ({ good: 'Strong', bad: 'Weak', even: 'Even' }[c] || 'Even');
     const chip = (zh, label, c) => `<span class="edge"><b class="zh">${zh}</b>${label} <span class="tag ${c}">${word(c)}</span></span>`;
+    const lesson = ov.duel ? null : this.tutorial.moment('m_formation'); // the formation lesson, the second panel a player sees
     const formRow = () => `<div class="forms">${FORM_IDS.map((id) => { const F = FORMATIONS[id]; return `<button class="fm ${id === myForm ? 'on' : ''}" data-f="${id}" title="${esc(F.desc)}"><span class="zh">${F.zh}</span><span class="fn">${F.name}<small>${FORM_FX[id] || ''}</small></span></button>`; }).join('')}</div>
-      <p class="fmnote">Scouts see <b>${FORMATIONS[seen].zh} ${FORMATIONS[seen].name}</b> <span class="tag ${acc >= 0.7 ? 'good' : acc <= 0.45 ? 'bad' : 'even'}">${Math.round(acc * 100)}% sure</span>${hist.length ? `<small class="fmhist">Before: ${hist.map((f) => FORMATIONS[f].zh).join(' → ')}</small>` : ''}</p>`;
+      <p class="fmnote">Scouts see <b>${FORMATIONS[seen].zh} ${FORMATIONS[seen].name}</b> <span class="tag ${acc >= 0.7 ? 'good' : acc <= 0.45 ? 'bad' : 'even'}">${Math.round(acc * 100)}% sure</span>${hist.length ? `<small class="fmhist">Before: ${hist.map((f) => FORMATIONS[f].zh).join(' → ')}</small>` : ''}</p>${lesson ? `<p class="fmlesson"><b class="zh">教</b>${lesson}</p>` : ''}`;
     const edges = () => {
       if (ov.duel) return '';
       const a = classInfo(L.gen), b = classInfo(R.gen);
@@ -1742,7 +1743,8 @@ export class App {
         <p><b>Formations</b>: Arrowhead beats Square, Square beats Crane Wing, Crane Wing beats Arrowhead. Fish Scale is neutral.</p>
         <p><b>Lines</b>: tap 前 Front, 中 Middle or 後 Rear to place each army. A line never passes the one ahead, so shields in front screen bowmen behind.</p>
         <p><b>Scouts</b>: right ${Math.round(acc * 100)}% of the time. ${recall}</p>
-        <p><b>Two players</b>: with two armies or more, ${addP2} hands one to a friend, who commands it from a pad of their own. Tap again for the next army, or to take it back.</p></div>`;
+        <p><b>Two players</b>: with two armies or more, ${addP2} hands one to a friend, who commands it from a pad of their own. Tap again for the next army, or to take it back.</p>
+        <p class="guide-row"><b>Field guide</b>: every counter on one page. ${GUIDE_LINK}</p></div>`;
     };
     const hunger = () => (ov.duel ? '' : [[L, 'Your men are starving.'], [R, e.kind === 'siege' && R.gen.id === e.def ? `${esc(where.name)} is cut off: its garrison starts weaker.` : 'Their men are starving.']].filter(([sd]) => game.starving(sd.gen.id, e)).map(([sd, t]) => `<p class="hunger ${sd === L ? 'bad' : 'good'}"><b class="zh">飢</b> ${t}</p>`).join(''));
     // Stepping back from a fight: only when there is a road home (game.canWithdraw). A battle the story started is
@@ -1765,7 +1767,7 @@ export class App {
           ${ov.duel || e.forced ? '' : '<button class="btn" data-v="auto" title="Resolve the battle automatically">Auto</button>'}
           <button class="btn primary" data-v="fight"><span class="zh">戰</span>${ov.duel ? 'Duel' : 'Fight'}</button>
         </div></div>`, 'vs');
-      m.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => { Audio.sfx('confirm'); m.close(); res(b.dataset.v); }));
+      m.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => { Audio.sfx('confirm'); m.close(); if (lesson) this.tutorial.learnt('m_formation'); res(b.dataset.v); }));
       const ob = m.querySelector('.oob');
       ob?.addEventListener('click', (ev) => {
         const st = game.st(myId);
@@ -2074,6 +2076,7 @@ export class App {
       <div class="set-row">Music<input class="vol" type="range" min="0" max="1" step="0.05" value="${Audio.musicVolume ?? 0.7}" data-v="music" aria-label="Music volume"></div>
       <div class="set-row">Effects<input class="vol" type="range" min="0" max="1" step="0.05" value="${Audio.sfxVolume ?? 0.8}" data-v="sfx" aria-label="Effects volume"></div>
       <div class="set-row">Sound${seg('m', Audio.muted ? '1' : '0', [['0', 'On'], ['1', 'Off']])}</div>
+      <div class="set-row">Field guide${GUIDE_LINK}</div>
       </div></div>
       <div class="set-foot"><p class="set-note">Some graphics changes need a reload. Less camera shake also softens the flashes of light.</p><button class="btn primary">Done</button></div>`, 'settings', { dismiss: true });
     // one choice of a row: mark it, then do it
@@ -2094,6 +2097,9 @@ export class App {
     m.querySelector('.set-foot .btn').addEventListener('click', () => { Audio.sfx('close'); m.close(); });
   }
 }
+
+// the one-page field guide (docs/field-guide.pdf): how to play, who beats whom, formations, orders and the duel
+const GUIDE_LINK = '<a class="guide-link" href="docs/field-guide.pdf" target="_blank" rel="noopener"><span class="zh">兵法</span>&nbsp;Open PDF</a>';
 
 export function toggleFullscreen() {
   const d = document;
