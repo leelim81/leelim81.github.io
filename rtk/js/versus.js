@@ -23,7 +23,7 @@ import { Audio } from './audio.js';
 import { clamp, esc } from './util.js';
 import { keysOn, keyName } from './keys.js';
 import { portrait } from './portraits.js';
-import { MOVE, SPIRIT_MAX, signatureOf, handHTML, RPS_LINE } from './duel.js';
+import { MOVE, SPIRIT_MAX, signatureOf, handHTML } from './duel.js';
 
 // The keys mirror each other as the pads do (js/hudlayout.js): each player's Advance is under the little finger of
 // the hand at their own end of the keyboard, and their Musou under the thumb or the edge of that hand. Listed in
@@ -163,7 +163,7 @@ export function versusMarkup(bs, K) {
       <div class="vs-dare p${s + 1} hidden" style="--fc:${a.fac.color};--fc2:${a.fac.color2 || '#fff'}" role="dialog" aria-label="${who}: a challenge"></div>`;
   };
   return `${bs.armies.map(pad).join('')}
-    <div class="vs-dlq hidden" aria-live="polite"><b></b><span></span><i><u></u></i></div>
+    <div class="vs-dlq hidden" aria-live="polite"><b></b><i><u></u></i></div>
     <div class="vs-card hidden" role="dialog" aria-modal="true" aria-label="Paused"></div>
     <div class="vs-count hidden" aria-live="assertive"></div>
     <div class="vs-turn-card hidden"><div>${TURN_ICON}<p>Turn the device on its side.</p><small>Versus puts one player at each end of the long edge. If the screen does not turn, switch off the rotation lock.</small><button type="button" class="btn ghost" data-vs="end">Leave the match</button></div></div>`;
@@ -503,7 +503,6 @@ export function vsDuelPads(bs, on) {
   if (!V.dl) return;
   V.dlBar = V.dlq.querySelector('u');
   V.dlq.querySelector('b').textContent = `Round ${D.round + 1}: both choose`;
-  V.dlq.querySelector('span').textContent = RPS_LINE;
   bs.armies.forEach((a, s) => {
     const E = V.els[s], sure = !!D.insight[s], picked = !!D.vsPick[s] && !sure;
     const full = (a.spirit || 0) >= SPIRIT_MAX, sg = signatureOf(a.gen);

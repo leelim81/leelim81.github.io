@@ -16,7 +16,6 @@ import { hallScreen, meetCast, noteAwake } from './hall.js';
 import { versusModes } from './versusmode.js';
 import { lordsEncounter, lordsHud, lordsDrama, lordsCanPick, resumeLords, lordTag, lordsMap } from './lords.js';
 import { coopChoices } from './coop.js';
-import { RPS_LINE } from './duel.js';
 import { mapKeyCamera } from './appkeys.js';
 const HULAO = REG.wei_01_hulao;
 const PUYANG = REG.wei_02_puyang;
@@ -1773,7 +1772,7 @@ export class App {
         <div class="sides">${side(L, ov.tag)}<div class="mid">VS</div>${side(R)}</div>
         ${hunger()}${trapped ? '<p class="hunger bad noway">No road home from here: this army must fight.</p>' : ''}${foeCut ? `<p class="hunger good noway">${esc(R.gen.name)} is cut off from his own towns and must fight.</p>` : ''}
         ${ov.duel ? '' : `<div class="oob">${oob()}</div>`}</div>
-        <div class="vs-r">${ov.duel ? `<p class="duelnote">${ov.tag ? 'Tag duel: switch heroes between rounds.' : RPS_LINE}</p>` : `<div class="fmwrap">${formRow()}</div>${edges()}`}
+        <div class="vs-r">${ov.duel ? (ov.tag ? '<p class="duelnote">Tag duel: switch heroes between rounds.</p>' : '') : `<div class="fmwrap">${formRow()}</div>${edges()}`}
         <div class="row" style="justify-content:center">
           ${mayRetreat ? '<button class="btn ghost" data-v="retreat">Retreat</button>' : ''}
           ${ov.duel || e.forced ? '' : '<button class="btn" data-v="auto" title="Resolve the battle automatically">Auto</button>'}
