@@ -1,4 +1,4 @@
-// RTK Force: static game data (factions, cities, roads, officers, items, story)
+// Three Kingdoms Force: static game data (factions, cities, roads, officers, items, story)
 
 export const START_YEAR = 190;
 

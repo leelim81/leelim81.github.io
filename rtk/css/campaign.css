@@ -29,6 +29,7 @@ button { font-variant-numeric:tabular-nums }
 .front-copy { width:min(38vw,65vh); display:flex; flex-direction:column; align-items:center; position:relative; padding-block:var(--sat) var(--sab) }
 .wordmark { width:100%; filter:drop-shadow(0 4px 12px #0009) }
 .wordmark h1 { font:900 min(5.05vw,8.64vh)/1.04 var(--disp); text-transform:uppercase; color:var(--paper); margin:.14em 0 .16em; white-space:nowrap; letter-spacing:.045em; background:linear-gradient(#fff8e6 23%,#f6dfa9 57%,#c79651); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent }
+.wordmark h1 .w1 { display:block; font-size:.36em; letter-spacing:.22em; margin-bottom:.12em }
 .wordmark .zh { color:var(--gold2); font-size:min(4.25vw,7.25vh); line-height:1; display:flex; gap:.38em; align-items:center; justify-content:center; letter-spacing:.08em }
 .wordmark .zh:before,.wordmark .zh:after { height:1px; width:15%; content:""; background:linear-gradient(90deg,transparent,var(--gold)) }
 .wordmark .zh:after { transform:rotate(180deg) }
