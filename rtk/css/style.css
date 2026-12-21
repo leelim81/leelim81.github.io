@@ -292,6 +292,11 @@ button:disabled { cursor: default; }
 .seg { display: flex; border: 1px solid rgba(214, 176, 90, .4); border-radius: calc(3px * var(--k)); overflow: hidden; }
 .seg button { padding: calc(8px * var(--k)) calc(14px * var(--k)); min-height: calc(42px * var(--k)); font-size: calc(14px * var(--k)); letter-spacing: .06em; }
 .seg button.on { background: rgba(214, 176, 90, .25); color: var(--gold2); }
+.guide-link { display: inline-flex; align-items: center; min-height: calc(42px * var(--k)); padding: calc(8px * var(--k)) calc(14px * var(--k)); border: 1px solid rgba(214, 176, 90, .4); border-radius: calc(3px * var(--k)); color: var(--gold2); font-size: calc(14px * var(--k)); letter-spacing: .06em; text-decoration: none; white-space: nowrap; }
+.guide-link:hover, .guide-link:focus-visible { background: rgba(214, 176, 90, .18); }
+.fmlesson { margin: calc(6px * var(--k)) 0 0; padding: calc(5px * var(--k)) calc(9px * var(--k)); border-radius: calc(3px * var(--k)); background: linear-gradient(90deg, rgba(214, 176, 90, .24), rgba(214, 176, 90, .06)); box-shadow: inset calc(2px * var(--k)) 0 0 var(--gold2); color: #f3e6c4; font-size: calc(13px * var(--k)); line-height: 1.3; animation: rise .4s; }
+.fmlesson .zh { color: var(--gold2); margin-right: calc(6px * var(--k)); }
+.guide-row { display: flex; align-items: center; justify-content: space-between; gap: calc(10px * var(--k)); flex-wrap: wrap; }
 input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
 
 /* ---------- battle HUD ---------- */

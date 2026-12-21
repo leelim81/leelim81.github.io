@@ -508,6 +508,8 @@ export class BattleScene {
     this.slowmo = 0;
     this.speedUp = false;
     this._musouSignalled = false;
+    this._losingSignalled = false;
+    this._spiritSignalled = false;
     this._climax = false;
     Engine.timeScale = 1;
     this.setTime(cfg.time || 'day');
@@ -1521,9 +1523,9 @@ export class BattleScene {
     const done = this.manualPauses() ? ', then tap <b>Done</b> and they march' : '';
     const steps = [
       { text: '<b>New: 行軍 Manual.</b> Lead your armies by hand. Tap <b>Manual</b>' + (this.manualPauses() ? ': the battle waits while you plan.' : '.'), target: '.bhud .bh-manual', until: 'manualOn', show: hold },
-      { text: 'Put a finger on one of your armies and drag the road it will march. A tap on the ground sends the chosen army straight there.', until: 'pathDrawn', back: 'manualOff', drag: () => this.coachDrag(), at: 'low' },
+      { text: 'Drag from one of your armies to draw its road. A tap on the ground sends it straight there.', until: 'pathDrawn', back: 'manualOff', drag: () => this.coachDrag(), at: 'low' },
       { text: `Good. Give each army its road if you like${done}.`, target: '.bhud .bh-manual', until: 'manualOff' },
-      { text: 'They march your road and hold at its end. Use 行軍 Manual when the orders are not enough: to flank, to pull a broken army back, or to take high ground.', until: 'never', timeout: 9 },
+      { text: 'They march your road and hold at its end. Use Manual to flank, or to pull a broken army back.', until: 'never', timeout: 7 },
     ];
     // a player who found the button before the lesson came starts at the drawing
     this.guide(this.drawMode ? steps.slice(1) : steps, (skipped) => { this.coachHold = false; this.onManualTaught?.(skipped); });
@@ -1973,6 +1975,11 @@ export class BattleScene {
       if (ready) { Audio.sfx('ready', { vol: 0.8 }); Engine.flash('#ffd27a', 0.16, 0.004); Engine.haptic(25); }
     }
     if (ready && !this._musouSignalled) { this._musouSignalled = true; this.signal?.('musouReady'); }
+    // a fight going badly (most of your men gone, most of theirs standing): the moment to learn Withdraw
+    if (!this._losingSignalled && this.mode === 'fight' && !this.armies[0].ai) {
+      const [A, B] = this.armies;
+      if (A.start && B.start && A.alive / A.start < 0.4 && B.alive / B.start > 0.7) { this._losingSignalled = true; this.signal?.('losing'); }
+    }
     if (this.cfg.retreatAt && this.mode !== 'end' && this.mode !== 'intro') {
       const a = this.armies[this.cfg.retreatAt.side];
       if (!a.G.dead && a.G.hp / a.G.maxhp <= this.cfg.retreatAt.frac) this.retreatGeneral(a);
@@ -2299,6 +2306,7 @@ export class BattleScene {
         // the enemy remembers how you treat captives (and whether you were fooled)
         this.say(1, this.cfg.repMood || 'start', true);
         this.signal?.('battleStart');
+        if (this.armies[0].corps.length > 1) this.signal?.('battleCorps');
         const [A, B] = this.armies, fm = formMult(A.form, B.form);
         const wrong = B.sd.scouted && B.sd.scouted !== B.form;
         if (A.sd.hungry) this.msg('Your men are hungry: they start with less heart.', 'bad');
@@ -5084,6 +5092,7 @@ export class BattleScene {
     if (!b) return;
     const A = this.armies[0], sg = signatureOf(A.gen), ready = (A.spirit || 0) >= SPIRIT_MAX;
     b.disabled = !ready;
+    if (ready && !this._spiritSignalled) { this._spiritSignalled = true; this.signal?.('spiritReady'); }
     b.classList.toggle('ready', ready);
     const zh = b.querySelector('.zh');
     zh.textContent = sg.zh;
