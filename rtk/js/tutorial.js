@@ -6,16 +6,34 @@ import { C } from './content.js';
 import { el, safeInsets } from './util.js';
 import { uiScale } from './uiscale.js';
 
+// Lessons for moments any chapter can bring, each taught once per player (kept in localStorage, not the save) and
+// only when the moment comes: `nth` waits for that many signals, so a lesson does not crowd a first battle.
+export const MOMENT_STEPS = [
+  // (shown as a line of the battle panel itself, not a bubble: on a phone a bubble there covers Fight)
+  { id: 'm_formation', on: 'prebattle', nth: 2, inline: true,
+    text: 'Pick the formation that beats the one your scouts see. Green chips mean you have the edge.' },
+  { id: 'm_corps', on: 'battleCorps', target: '.bh-corps', until: 'order', scene: 'battle', timeout: 9,
+    text: 'Tap an army\'s badge to give it its own order. <b>全 All</b> orders them together.' },
+  { id: 'm_withdraw', on: 'losing', target: '.bhud .ub.wd', until: 'never', scene: 'battle', timeout: 8,
+    text: 'This fight is going badly. <b>撤退 Withdraw</b> pulls your army out before it is wiped out.' },
+  { id: 'm_spirit', on: 'spiritReady', target: '.dl-btns .sig', until: 'duelSignature', scene: 'battle', timeout: 9,
+    text: 'Spirit 氣 is full. Your officer\'s <b>signature move</b> beats ✌️ Strike and ✋ Break.' },
+];
+const TAUGHT = 'rtk.taught';
+const taught = () => { try { return JSON.parse(localStorage.getItem(TAUGHT) || '{}'); } catch (e) { return {}; } };
+const markTaught = (id) => { try { const t = taught(); t[id] = 1; localStorage.setItem(TAUGHT, JSON.stringify(t)); } catch (e) { /* storage blocked */ } };
+
 export class Tutorial {
   constructor(app) {
     this.app = app;
     this.cur = null;
     this.bubble = null;
     this.timer = null;
+    this.count = {}; // how often each signal has come this session (for a step's `nth`)
   }
-  get steps() { return C.scenario?.tutorial || []; }
+  get steps() { return [...(C.scenario?.tutorial || []), ...MOMENT_STEPS]; }
   enabled() { return !!(game.s && game.s.tutorial && this.app.tutorialOn); }
-  done(id) { return !!game.s?.flags['tut_' + id]; }
+  done(id) { return id.startsWith('m_') ? !!taught()[id] : !!game.s?.flags['tut_' + id]; }
 
   // Begin (or show) a step by id; `extra` may define an ad-hoc step (text/target) from an event.
   start(id, extra = {}) {
@@ -58,16 +76,33 @@ export class Tutorial {
       return;
     }
     if (!this.enabled()) return;
+    const n = this.count[name] = (this.count[name] || 0) + 1;
     if (this.cur && this.cur.until === name) this.complete();
-    // steps opened by a signal
-    for (const s of this.steps) if (s.on === name && !this.done(s.id) && (!this.cur || this.cur.id !== s.id)) { this.start(s.id); break; }
+    // steps opened by a signal; one bubble at a time, so a moment lesson never covers one still being read
+    for (const s of this.steps) {
+      if (s.on !== name || s.inline || this.done(s.id) || n < (s.nth || 1) || this.cur?.id === s.id) continue;
+      if (this.cur && s.id.startsWith('m_')) break;
+      this.start(s.id);
+      break;
+    }
   }
+
+  // A lesson a screen shows in its own layout: its text when it is due (the Tutorial is on, it was never taught, and
+  // its signal has come `nth` times, counting this one), else null. learnt() records it once the screen has shown it.
+  moment(id) {
+    const s = MOMENT_STEPS.find((x) => x.id === id);
+    if (!s || !this.enabled() || this.done(id)) return null;
+    const n = this.count[s.on] = (this.count[s.on] || 0) + 1;
+    return n >= (s.nth || 1) ? s.text : null;
+  }
+  learnt(id) { markTaught(id); }
 
   complete() {
     const st = this.cur;
     if (!st) return;
     if (st.guide) { this.nextGuide(); return; }
-    game.s.flags['tut_' + st.id] = true;
+    if (st.id.startsWith('m_')) markTaught(st.id);
+    else game.s.flags['tut_' + st.id] = true;
     this.hide();
     const i = this.steps.findIndex((s) => s.id === st.id);
     const next = this.steps[i + 1];

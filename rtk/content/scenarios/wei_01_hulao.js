@@ -142,16 +142,16 @@ export default {
   },
 
   tutorial: [
-    { id: 'pan', text: 'Drag to look around the map. Pinch or scroll to zoom.', until: 'pan', delay: 1.0, timeout: 7 },
+    { id: 'pan', text: 'Drag to look around. Pinch or scroll to zoom.', until: 'pan', delay: 1.0, timeout: 7 },
     { id: 'city', text: 'Tap <b>Chenliu</b>, your base, to see your officers.', target: 'city:chenliu', until: 'sheet:chenliu' },
-    { id: 'select', text: 'Tap officers to select them, then press <b>March</b>. Officers who march together fight together: up to three armies take the field (try Cao Ren\'s shields with Xiahou Yuan\'s archers).', target: '.sheet .ocard', until: 'marchmode' },
-    { id: 'dest', text: 'Tap <b>Xingyang</b> to attack it. Enemy cities must be taken one road at a time.', target: 'city:xingyang', until: 'marched' },
-    { id: 'time', text: 'Time now flows. Pause, play or fast-forward here. Battles start when armies meet.', target: '.mh-ctl', until: 'never', timeout: 6 },
-    { id: 'orders', text: 'Tap an order to pause and preview the move. Tap again to confirm. To command just one army, select its badge first.', target: '.bh-orders', until: 'order', scene: 'battle', on: 'battleStart', timeout: 14 },
-    { id: 'musou', text: 'Musou gauge full! Tap <b>Musou 無雙</b> to unleash your officer\'s special attack.', target: '.bh-musou', until: 'musou', scene: 'battle', on: 'musouReady' },
-    { id: 'duel', text: 'When both armies are routed, or you challenge them, officers fight a <b>duel</b>, played like scissors, paper, stone: ✌️ Strike beats ✋ Break, ✋ Break beats ✊ Guard, ✊ Guard beats ✌️ Strike. Every exchange fills your <b>spirit</b> (氣); when it is full, your officer can unleash a signature move of their own.', target: '.dl-btns', until: 'never', scene: 'battle', on: 'duelStart', timeout: 8 },
-    { id: 'ledger', text: 'Cities produce gold and food each week. Marching troops eat twice as much. Tap your resources to review the forecast and trade grain.', target: '.mh-res', until: 'never', on: 'week', timeout: 9 },
-    { id: 'affairs', text: 'Open <b>Affairs 政</b> to check your food supply. Choose a priority or give orders to a city, an officer or the court.', target: '.aff', until: 'affairs', on: 'afterBattle' },
+    { id: 'select', text: 'Tap officers, then <b>March</b>. Officers who march together fight together.', target: '.sheet .ocard', until: 'marchmode' },
+    { id: 'dest', text: 'Tap <b>Xingyang</b> to attack it.', target: 'city:xingyang', until: 'marched' },
+    { id: 'time', text: 'Pause or speed up time here. Battles start when armies meet.', target: '.mh-ctl', until: 'never', timeout: 6 },
+    { id: 'orders', text: 'Tap an order, then tap it again to confirm. <b>Counter</b> names the order that beats the enemy\'s.', target: '.bh-orders', until: 'order', scene: 'battle', on: 'battleStart', timeout: 14 },
+    { id: 'musou', text: 'Musou is ready. Tap <b>無雙 Musou</b> to unleash your officer\'s special attack.', target: '.bh-musou', until: 'musou', scene: 'battle', on: 'musouReady' },
+    { id: 'duel', text: 'A <b>duel</b>. Each round, pick a move: ✌️ Strike beats ✋ Break, ✋ Break beats ✊ Guard, ✊ Guard beats ✌️ Strike.', target: '.dl-btns', until: 'never', scene: 'battle', on: 'duelStart', timeout: 8 },
+    { id: 'ledger', text: 'Cities pay gold and food each week, and marching armies eat double. Tap here for the forecast.', target: '.mh-res', until: 'never', on: 'week', timeout: 8 },
+    { id: 'affairs', text: 'Between battles, open <b>政 Affairs</b> to set each city\'s work and keep the granaries full.', target: '.aff', until: 'affairs', on: 'afterBattle' },
   ],
 
   events: [
@@ -300,7 +300,7 @@ export default {
           ['zhangliao', 'Kill me if you will. The men of Bing do not beg.'],
           ['caocao', 'Kill a man like this? That would be a waste. Keep him well. We will talk again.'],
         ] },
-        { do: 'tutorial', step: 'captives', text: 'Captured officers can be persuaded to join you: open <b>政</b> → <b>Captives</b>.', target: '.aff' },
+        { do: 'tutorial', step: 'captives', text: 'Captives can be persuaded to join you: open <b>政</b> → <b>Captives</b>.', target: '.aff' },
       ],
     },
     // Zhang Liao spared: released or sworn in. Later chapters remember it (STORY_ENGINE §4.4, PROGRESSION §4.3).
