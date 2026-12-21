@@ -2037,6 +2037,6 @@ export function artOf(gen) {
 // rename). The awakened form is the true one: 真.
 export function artName(gen, awake = false) {
   const s = SUPERS[gen.id], sp = gen.special || {};
-  const name = s?.name || sp.name || 'Fury', zh = s?.zh || sp.zh || '怒';
+  const name = s?.name || sp.name || 'Musou', zh = s?.zh || sp.zh || '無雙';
   return awake ? { name: `True ${name}`, zh: `真・${zh}` } : { name, zh };
 }
