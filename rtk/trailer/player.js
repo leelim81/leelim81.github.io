@@ -5,7 +5,7 @@ const full = document.querySelector('.full');
 const notice = document.querySelector('.notice');
 const mobile = movie.src;
 const type = 'video/mp4; codecs="avc1.640029, mp4a.40.2"';
-const chunks = [1577301,4664242,5012594,5123594,5336540,3042934];
+const chunks = [1747411,6210210,6430138,6819183,7027881,3803149];
 const cache = new Map();
 const hd = window.MediaSource?.isTypeSupported(type) && !navigator.connection?.saveData;
 
@@ -88,7 +88,7 @@ full.addEventListener('click',async () => {
     }
     const file = document.createElement('a');
     file.href = URL.createObjectURL(new Blob(bytes,{type:'video/mp4'}));
-    file.download = 'RTK-Force-The-Road-to-Luoyang.mp4';
+    file.download = 'Three-Kingdoms-Force-The-Road-to-Luoyang.mp4';
     document.body.append(file);
     file.click();
     file.remove();

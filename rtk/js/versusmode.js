@@ -35,6 +35,8 @@ import { VS_SIDES, VS_RULES, VS_FIELDS, VS_FIELD_IDS, versusMatch, officerCost, 
 import { keysOn, keyName, screenKeys } from './keys.js';
 import { lordsScreen, lordsMap, LORD_SEATS } from './lords.js';
 import * as FULL from './data.js';
+import { DEMO } from './edition.js';
+import { fullGameCard } from './demo.js';
 
 const KINGDOMS = [['all', '', 'All'], ['wei', '魏', 'Wei'], ['shu', '蜀', 'Shu'], ['wu', '吳', 'Wu'], ['other', '群', 'Others']];
 const kingdomOf = (g) => (g.faction === 'wei' || g.faction === 'shu' || g.faction === 'wu' ? g.faction : 'other');
@@ -231,8 +233,8 @@ export function versusModes(app, back) {
       <span class="vsu-end"><span class="vsu-score"></span></span>
     </div>
     <div class="vmo-row" role="group" aria-label="Choose a game">
-      <section class="vmo-card" data-m="lords">
-        <div class="vmo-pic lords">${lordsPicture()}<span class="vmo-chip">2-4 lords</span><span class="vmo-cap">Each colour is one lord's towns</span></div>
+      <section class="vmo-card${DEMO ? ' full' : ''}" data-m="lords">
+        <div class="vmo-pic lords">${lordsPicture()}<span class="vmo-chip">${DEMO ? 'Full game' : '2-4 lords'}</span><span class="vmo-cap">Each colour is one lord's towns</span></div>
         <div class="vmo-txt">
         <h2><span class="zh">群雄</span>Warlords</h2>
         <p class="vmo-lead">Share one map and fight for it.</p>
@@ -264,7 +266,10 @@ export function versusModes(app, back) {
   const cards = [...m.querySelectorAll('.vmo-card')];
   let lit = VS.mode === 'quick' ? 1 : 0;
   const light = (i) => { lit = i; cards.forEach((c, j) => c.classList.toggle('on', j === i)); };
-  const lords = () => { VS.mode = 'lords'; Audio.sfx('confirm'); lordsScreen(app, home); };
+  const lords = () => {
+    if (DEMO) { fullGameCard(app, 'Warlords is in the full game.'); return; } // (js/edition.js)
+    VS.mode = 'lords'; Audio.sfx('confirm'); lordsScreen(app, home);
+  };
   const quick = () => { VS.mode = 'quick'; Audio.sfx('confirm'); quickVersus(app, home); };
   const custom = () => { VS.mode = 'quick'; Audio.sfx('confirm'); versusScreen(app, home); };
   const go = [lords, quick];
