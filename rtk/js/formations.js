@@ -9,11 +9,11 @@ export const FORMATIONS = {
   wedge: { id: 'wedge', zh: '鋒矢', name: 'Arrowhead', atk: 1.18, def: 0.88, speed: 1.12, musou: 1, flankDef: 1.3, beats: 'square', desc: 'A spearhead that punches through. +Attack, +Speed, −Defence. Weak to attacks from the side and rear.' },
   crane: { id: 'crane', zh: '鶴翼', name: 'Crane Wing', atk: 1.06, def: 1.0, speed: 1.0, musou: 1, flankAtk: 1.35, beats: 'wedge', desc: 'Wide wings that close around a charge. Side and rear attacks hit harder.' },
   square: { id: 'square', zh: '方圓', name: 'Square', atk: 0.9, def: 1.28, speed: 0.86, musou: 1, arrowDef: 0.6, flankDef: 0.35, beats: 'crane', desc: 'A ring of shields facing every way. +Defence, arrows glance off, hard to flank, −Speed.' },
-  scale: { id: 'scale', zh: '魚鱗', name: 'Fish Scale', atk: 1.04, def: 1.04, speed: 1.0, musou: 1.35, beats: null, desc: 'Layered, balanced ranks. Musou gauge fills 35% faster.' },
+  scale: { id: 'scale', zh: '魚鱗', name: 'Fish Scale', atk: 1.04, def: 1.04, speed: 1.0, musou: 1.35, beats: null, desc: 'Layered, balanced ranks. Fury fills 35% faster.' },
 };
 export const FORM_IDS = Object.keys(FORMATIONS);
 // what each formation does, in a few words for its button on the pre-battle panel (the full text is its desc)
-export const FORM_FX = { wedge: '+Atk +Speed', crane: 'Wings flank', square: '+Def, stops arrows', scale: 'Faster musou' };
+export const FORM_FX = { wedge: '+Atk +Speed', crane: 'Wings flank', square: '+Def, stops arrows', scale: 'Faster Fury' };
 export const form = (id) => FORMATIONS[id] || FORMATIONS.scale;
 
 // damage multiplier for an attacker in formation f against defender formation g

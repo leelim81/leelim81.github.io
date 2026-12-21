@@ -36,7 +36,7 @@ const FONT_FACES = ['64px "Ma Shan Zheng"', '900 22px Cinzel', '700 15px Cinzel'
 function loadFonts() {
   const fonts = document.fonts;
   if (!fonts?.load) { fontsIn(); return Promise.resolve(); }
-  const boot = Promise.all(FONT_FACES.map((f) => fonts.load(f, f.includes('Ma Shan') ? '三國天下魏蜀吳虎牢關' : 'RTK FORCE Tap to begin'))).catch(() => {});
+  const boot = Promise.all(FONT_FACES.map((f) => fonts.load(f, f.includes('Ma Shan') ? '三國天下魏蜀吳虎牢關' : 'THREE KINGDOMS FORCE Tap to begin'))).catch(() => {});
   return Promise.race([boot, sleep(3000)]).then(fontsIn);
 }
 // After the boot, fetch the brush-font glyphs for every Chinese character the game can show, in the

@@ -410,7 +410,7 @@ export class App {
     const t = el('div', 'title front', `
       <div class="front-art"></div><div class="glints" aria-hidden="true">${Array.from({length: 22}, (_,i) => `<i style="--x:${(43 + i * 23 % 57)}%;--t:${6 + i%5}s;--d:-${(i*1.71)%9}s"></i>`).join('')}</div>
       <div class="front-copy">
-        <div class="wordmark"><div class="zh">三國天下</div><h1>RTK Force</h1><div class="strap">Chronicle of the Three Kingdoms</div></div>
+        <div class="wordmark"><div class="zh">三國天下</div><h1><span class="w1">Three Kingdoms</span> Force</h1><div class="strap">Chronicle of Wei, Shu and Wu</div></div>
         <nav aria-label="Main menu" class="front-menu${has ? ' six' : ''}">
           ${has ? '<button class="start" data-a="cont"><span class="zh">續</span>Continue</button>' : ''}
           <button class="${has ? '' : 'start'}" data-a="new"><span class="zh">戰</span>Chronicle</button>
@@ -663,7 +663,7 @@ export class App {
     const rows = list.map((c) => `<div class="cr"><b>${esc(c.name)}</b> · ${esc(c.author || '')} · <i>${esc(c.license)}</i>${c.source ? ` · <span class="src">${esc(c.source)}</span>` : ''}${c.attribution ? `<br><small>${esc(c.attribution)}</small>` : ''}</div>`).join('');
     const m = this.modal(`<h2><span class="zh">謝</span>Credits</h2>
       <div class="scroll credits" style="max-height:60vh">
-        <p><b>RTK Force</b> is a fan-made strategy game inspired by Dragon Force, Dynasty Warriors and Romance of the Three Kingdoms II.</p>
+        <p><b>Three Kingdoms Force</b> is an original strategy game. Its people and story come from Luo Guanzhong's 14th-century novel <i>Romance of the Three Kingdoms</i>.</p>
         <p>The title painting, chapter illustrations, portraits and dialogue scenes were created with generative AI. The council theme, <i>Lanterns at Dusk</i>, plays live using synthesised instruments.</p>
         <p>Built with <b>three.js</b> (MIT). Cinzel, Barlow Condensed, Ma Shan Zheng and Noto Serif TC are distributed under the SIL Open Font License.</p>
         ${rows ? `<h3>Third-party assets</h3>${rows}` : ''}
@@ -1060,7 +1060,7 @@ export class App {
             ${bar('HP', st.hp, gs.maxhp)}${bar('TROOPS', st.troops, game.maxTroops(id))}${bar('EXP', st.xp, need)}
           </div>
           <p style="margin:calc(8px * var(--k)) 0 0;font-size:calc(15px * var(--k))">Lv <b>${st.lv}</b> · ${esc(fac(st.faction || st.captor).name)} · Medals ${st.medals || 0}${st.status === 'active' && st.faction === game.s.player ? ` · Loyalty ${Math.round(st.loyalty)}` : ''}${st.drilled ? ' · <b style="color:var(--gold2)">練 Drilled</b>' : ''}</p>
-          <p style="margin:calc(4px * var(--k)) 0;font-size:calc(15px * var(--k))">Musou: <b class="zh" style="font-size:calc(20px * var(--k))">${esc(artName(g, gs.awake).zh)}</b> ${esc(artName(g, gs.awake).name)}${gs.awake ? '' : mine && game.awakeReady(id) ? ` <small class="aw-soon">ready: awakens after his next battle</small>` : st.lv >= AWAKE_LV - 3 && mine ? ` <small class="aw-soon">awakens at Lv ${AWAKE_LV}</small>` : ''}</p>
+          <p style="margin:calc(4px * var(--k)) 0;font-size:calc(15px * var(--k))">Fury: <b class="zh" style="font-size:calc(20px * var(--k))">${esc(artName(g, gs.awake).zh)}</b> ${esc(artName(g, gs.awake).name)}${gs.awake ? '' : mine && game.awakeReady(id) ? ` <small class="aw-soon">ready: awakens after his next battle</small>` : st.lv >= AWAKE_LV - 3 && mine ? ` <small class="aw-soon">awakens at Lv ${AWAKE_LV}</small>` : ''}</p>
           <p class="court-nature" title="${esc(N.note)}"><b class="zh">${N.zh}</b> ${esc(N.name)}<small>${esc(N.note)}${ties.length ? ` Ties: ${ties.join(', ')}.` : ''}${mem.length ? ` <em class="omem">${mem.join(' · ')}.</em>` : ''}</small></p>
           ${items ? `<p style="margin:calc(4px * var(--k)) 0">${items}</p>` : ''}
           <div class="tsel">${g.troops.map((t) => `<button data-t="${t}" class="${st.type === t ? 'on' : ''}" ${mine ? '' : 'disabled'}><span class="zh">${TROOPS[t].zh}</span> ${TROOPS[t].name}</button>`).join('')}</div>

@@ -760,7 +760,7 @@ export default {
       id: 'jing_shield_battle', trigger: 'battle_start', once: false, when: { officer: 'wenpin', player: true, flag: 'relief_sent' },
       actions: [
         { do: 'battle', boss: JING_SHIELD, title: 'The Shield of Jing', titleZh: '荊州之盾',
-          note: '<b>The Shield of Jing.</b> Half beaten, Wen Pin closes his ranks, heals and takes far less harm for a time. Save your Musou for it.' },
+          note: '<b>The Shield of Jing.</b> Half beaten, Wen Pin closes his ranks, heals and takes far less harm for a time. Save your Fury for it.' },
       ],
     },
     {
