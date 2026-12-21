@@ -70,6 +70,8 @@ import { toX, toZ } from './geo.js';
 import { placeFor } from './backdrop.js';
 import { proposals, signed } from './council.js';
 import { roleId, REWARD_GOLD, BANQUET_GOLD, TRADE } from './economy.js';
+import { DESKTOP, DEMO, inDemo, achieve } from './edition.js';
+import { fullGameCard } from './demo.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 // The men of an army that take the field. Difficulty scales every enemy army (Easy 4 in 5, Hard 23 in 20, capped at
@@ -407,17 +409,20 @@ export class App {
     Audio.music('title');
     Audio.ambience('map');
     const has = Game.hasSave();
+    // (six buttons with Continue, a seventh on a PC app: Quit)
+    const rows = 5 + (has ? 1 : 0) + (DESKTOP ? 1 : 0);
     const t = el('div', 'title front', `
       <div class="front-art"></div><div class="glints" aria-hidden="true">${Array.from({length: 22}, (_,i) => `<i style="--x:${(43 + i * 23 % 57)}%;--t:${6 + i%5}s;--d:-${(i*1.71)%9}s"></i>`).join('')}</div>
       <div class="front-copy">
-        <div class="wordmark"><div class="zh">三國天下</div><h1><span class="w1">Three Kingdoms</span> Force</h1><div class="strap">Chronicle of Wei, Shu and Wu</div></div>
-        <nav aria-label="Main menu" class="front-menu${has ? ' six' : ''}">
+        <div class="wordmark"><div class="zh">三國天下</div><h1><span class="w1">Three Kingdoms</span> Force</h1><div class="strap">Chronicle of Wei, Shu and Wu</div>${DEMO ? '<div class="demo-tag">Demo</div>' : ''}</div>
+        <nav aria-label="Main menu" class="front-menu${rows >= 6 ? ' six' : ''}${rows >= 7 ? ' seven' : ''}">
           ${has ? '<button class="start" data-a="cont"><span class="zh">續</span>Continue</button>' : ''}
           <button class="${has ? '' : 'start'}" data-a="new"><span class="zh">戰</span>Chronicle</button>
           <button data-a="versus"><span class="zh">對</span>Versus</button>
           <button data-a="hall"><span class="zh">將</span>Heroes</button>
           <button data-a="set"><span class="zh">設</span>Settings</button>
           <button data-a="credits"><span class="zh">謝</span>Credits</button>
+          ${DESKTOP ? '<button data-a="quit"><span class="zh">退</span>Quit</button>' : ''}
         </nav>
       </div>`);
     t.querySelectorAll('button[data-a]').forEach((b) => b.addEventListener('click', () => {
@@ -429,6 +434,7 @@ export class App {
       if (a === 'hall') hallScreen(this, () => this.title());
       if (a === 'set') this.settings();
       if (a === 'credits') this.credits();
+      if (a === 'quit') globalThis.desktop?.quit();
     }));
     this.layer.appendChild(t);
   }
@@ -454,7 +460,8 @@ export class App {
     // A chapter opens when the one it follows is cleared (PROGRESSION §1.3). ?open in the address opens all, for testing.
     const all = /[?&]open\b/.test(globalThis.location?.search || '');
     const done = progress();
-    const state = (c) => (!c.scenario ? 'locked' : !c.after || all || done[c.after] ? 'open' : 'sealed');
+    // (the demo plays the first chapters; the rest show, marked as the full game's: js/edition.js)
+    const state = (c) => (!c.scenario ? 'locked' : !inDemo(c.scenario.chapter) ? 'full' : !c.after || all || done[c.after] ? 'open' : 'sealed');
     // Only display scenarios that can actually be played. Keep future chapters in the registry.
     const path = ch.find(p => p.chapters.some(c => c.scenario));
     const playable = path.chapters.filter(c => c.scenario);
@@ -466,9 +473,9 @@ export class App {
       <header><button class="back btn ghost">Back</button><h1>Chronicle</h1><button class="btn annals-btn">Annals</button></header>
       <div class="path-title${complete ? ' done' : ''}">${sealHTML(path.zh, path.color)} <span class="pt-name">${esc(path.name)}</span> <small>${playable.filter(c=>done[c.scenario.id]).length} / ${playable.length} cleared</small>${complete ? '<span class="path-done"><span class="zh">完</span>Path complete</span>' : ''}</div>
       <div class="volumes scroll${playable.length > 6 ? ' many' : ''}">${playable.map((c,i) => {
-        const ready = state(c) === 'open';
-        const status = !ready ? 'Clear chapter ' + i : done[c.scenario.id] ? 'Replay' : 'Begin';
-        return `<button class="volume ${ready ? 'open' : 'sealed'} ${next === c ? 'next' : ''}" data-p="${path.id}" data-i="${path.chapters.indexOf(c)}" ${ready ? '' : 'disabled'}>
+        const ready = state(c) === 'open', full = state(c) === 'full';
+        const status = full ? 'Full game' : !ready ? 'Clear chapter ' + i : done[c.scenario.id] ? 'Replay' : 'Begin';
+        return `<button class="volume ${ready ? 'open' : 'sealed'}${full ? ' full' : ''} ${next === c ? 'next' : ''}" data-p="${path.id}" data-i="${path.chapters.indexOf(c)}" ${ready || full ? '' : 'disabled'}>
           ${scenePaint(i)}
           <span class="folio">${String(i+1).padStart(2,'0')} <i></i> ${c.year} AD</span>
           <span class="zh">${esc(c.zh)}</span><b>${esc(c.title)}</b>
@@ -482,6 +489,10 @@ export class App {
       Audio.sfx('chapter');
       const c = ch.find((p) => p.id === b.dataset.p).chapters[+b.dataset.i];
       this.chapterIntro(c.scenario);
+    }));
+    m.querySelectorAll('.volume.full').forEach((b) => b.addEventListener('click', () => {
+      const c = ch.find((p) => p.id === b.dataset.p).chapters[+b.dataset.i];
+      fullGameCard(this, `Chapter ${c.scenario.chapter}, ${c.title}, is in the full game.`);
     }));
   }
 
@@ -552,6 +563,7 @@ export class App {
     if (!raw) return;
     let s;
     try { s = JSON.parse(raw); } catch (e) { this.toast('Save could not be loaded.'); return; }
+    if (DEMO && (s.lords || (s.scenario && !inDemo(SCENARIOS[s.scenario]?.chapter)))) { fullGameCard(this, 'That game is from the full game.'); return; }
     if (s.scenario && SCENARIOS[s.scenario]) useScenario(SCENARIOS[s.scenario]);
     else if (s.lords && s.lordsCfg?.map) useWarlordsMap(s.lordsCfg.map); // (a game of Warlords on its part of the map)
     else useConquest();
@@ -2024,7 +2036,11 @@ export class App {
     const p = game.s.player;
     const sc = C.scenario;
     Game.deleteSave('auto');
-    if (kind === 'victory' && sc) markCleared(sc.id);
+    if (kind === 'victory' && sc) {
+      markCleared(sc.id);
+      achieve(`CHAPTER_${sc.chapter}`); // (Steam achievements on the PC app: js/edition.js)
+      if (sc.finale) achieve('PATH_OF_WEI');
+    }
     // the sting, then the main theme under the ending card for as long as it stays up
     Audio.music(kind === 'victory' ? 'victory' : 'defeat', 'title');
     const st = game.s.stats;
@@ -2053,8 +2069,10 @@ export class App {
       const next = list.slice(k + 1).find((c) => c.scenario)?.scenario || null;
       e.remove();
       // the last chapter of a path has no teaser: the Storyteller reads the whole path back (scenario `finale`)
+      const demoEnd = !!next && !inDemo(next.chapter); // (the demo's last chapter: the next is the full game's)
       if (sc.finale) await pathEnding(this, sc, CHAPTERS.find((x) => x.id === sc.path));
-      else await teaserCard(this, sc, next);
+      else await teaserCard(this, sc, next, { full: demoEnd });
+      if (demoEnd) { this.title(); await fullGameCard(this, 'The demo ends here. Thank you for playing.'); return; }
       this.title();
       this.chapterSelect();
     } else this.title();
@@ -2064,7 +2082,8 @@ export class App {
   settings() {
     const q = Engine.qualityName;
     const seg = (key, cur, opts) => `<div class="seg">${opts.map(([v, label]) => `<button data-${key}="${v}" class="${cur === v ? 'on' : ''}">${label}</button>`).join('')}</div>`;
-    const buzz = typeof navigator !== 'undefined' && 'vibrate' in navigator; // (iPhones have no vibration for web pages)
+    const buzz = !DESKTOP && typeof navigator !== 'undefined' && 'vibrate' in navigator; // (iPhones have no vibration for web pages)
+    const pc = globalThis.desktop; // (the PC app: full screen or a window, also F11 or Alt+Enter)
     const m = this.modal(`<h2><span class="zh">設定</span>Settings</h2>
       <div class="set-grid">
       <div class="set-col">
@@ -2072,6 +2091,7 @@ export class App {
       <div class="set-row">Text size${seg('t', textSize(), [['normal', 'Normal'], ['large', 'Large'], ['larger', 'Larger']])}</div>
       <div class="set-row">Camera shake${seg('s', shakeMode(), [['full', 'Full'], ['less', 'Less'], ['off', 'Off']])}</div>
       ${buzz ? `<div class="set-row">Vibration${seg('h', hapticsOn() ? '1' : '0', [['1', 'On'], ['0', 'Off']])}</div>` : ''}
+      ${pc ? `<div class="set-row">Display${seg('fs', pc.isFullscreen() ? '1' : '0', [['1', 'Full screen'], ['0', 'Window']])}</div>` : ''}
       </div><div class="set-col">
       <div class="set-row">Music<input class="vol" type="range" min="0" max="1" step="0.05" value="${Audio.musicVolume ?? 0.7}" data-v="music" aria-label="Music volume"></div>
       <div class="set-row">Effects<input class="vol" type="range" min="0" max="1" step="0.05" value="${Audio.sfxVolume ?? 0.8}" data-v="sfx" aria-label="Effects volume"></div>
@@ -2089,6 +2109,7 @@ export class App {
     pick1('s', (v) => { setShakeMode(v); Audio.sfx('click'); if (v !== 'off') Engine.addShake?.(0.5); });
     pick1('h', (v) => { setHaptics(v === '1'); Audio.sfx('click'); Engine.haptic(20); });
     pick1('m', (v) => Audio.setMuted(v === '1'));
+    pick1('fs', (v) => { pc?.setFullscreen(v === '1'); Audio.sfx('click'); });
     // the gold fill of a volume slider follows its thumb (--p in .vol, css)
     const fill = (r) => r.style.setProperty('--p', `${Math.round(+r.value * 100)}%`);
     m.querySelectorAll('input.vol').forEach(fill);

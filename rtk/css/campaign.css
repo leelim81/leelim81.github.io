@@ -47,6 +47,7 @@ button { font-variant-numeric:tabular-nums }
 .front-menu button:nth-child(2){animation-delay:.07s}.front-menu button:nth-child(3){animation-delay:.14s}.front-menu button:nth-child(4){animation-delay:.21s}
 .front-menu button:before,.front-menu button:after { position:absolute; content:""; left:0; right:0; height:1px; top:0; background:linear-gradient(90deg,transparent,#f5ce816b 28%,#f5ce816b 60%,transparent) }
 .front-menu button:after { top:auto; bottom:0 }
+.front-menu.seven { margin-top:clamp(10px,3.5vh,60px) } .front-menu.seven button { min-height:clamp(36px,6.1vh,100px) }
 .front-menu button.start { color:#fff7e6; background:linear-gradient(95deg,transparent,#852318 12%,#b43524 50%,#942819d9 80%,transparent) }
 .front-menu button.start:before,.front-menu button.start:after { background:linear-gradient(90deg,transparent,#f3dba3 28%,#da9855 60%,transparent) }
 .front-menu .zh { color:var(--gold2); font-size:1.46em }
@@ -92,6 +93,11 @@ button { font-variant-numeric:tabular-nums }
 .volume b { font:700 clamp(13px,1.18vw,32px)/1.22 var(--disp); min-height:3.75em; margin:.4em 0 }
 .volume small { color:var(--muted); padding-top:.52em; width:100%; border-top:var(--line); font-size:clamp(13px,1.13vw,26px) }
 .volume.sealed .scene-paint {filter:saturate(.57) brightness(.74)}
+/* the demo (js/edition.js): the full game's chapters show, dimmed, under a seal that says so */
+.volume.full .scene-paint {filter:saturate(.45) brightness(.6)}
+.volume.full small {color:var(--gold2);letter-spacing:.06em;text-transform:uppercase}
+.demo-tag { display:inline-block; margin-top:.7em; padding:.15em .9em; border:1px solid var(--gold); color:var(--gold2); font:700 clamp(11px,min(1.1vw,1.9vh),24px) var(--ui); letter-spacing:.3em; text-transform:uppercase }
+.demo-card .demo-lead { color:var(--gold2); font-weight:600 }
 .volume.open { border-color:var(--gold) }.volume.open small{color:var(--gold2);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
 .volume.next small:after,.volume.open small:after{content:"›";float:right}
 .volume.open:hover .scene-paint {scale:1.08}.volume.open:hover {border-color:white}
