@@ -418,7 +418,7 @@ function draftScreen(app) {
           <span class="por${awake() ? ' awake' : ''}" style="background-image:url(${portrait(g, VS_SIDES[s], awake())})"></span>
           <span class="nm"><i class="zh">${esc(g.zh || '')}</i>${esc(g.name)}</span>
           <span class="ln">${classBadge(g)} ${esc(C.name)} · <span class="zh">${T.zh}</span> ${T.name}</span>
-          <span class="ln art"><span class="zh">${esc(art.zh || '怒')}</span> ${esc(art.name)}</span>
+          <span class="ln art"><span class="zh">${esc(art.zh || '無雙')}</span> ${esc(art.name)}</span>
           <span class="ln st">WAR ${Math.round(g.war)} · LEAD ${Math.round(g.lead)} · INT ${Math.round(g.int)} · Cost ${officerCost(g)}</span>
           <em>Press to change</em>
         </button>`;
