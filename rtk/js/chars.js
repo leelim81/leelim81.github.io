@@ -203,8 +203,8 @@ function factionMaterial(srcMat, modelKey, fac, recolorOn = true) {
 // ---------- officer model choice ----------
 export function pickModel(gen) {
   const L = gen.look || {};
-  if (gen.id === 'lubu' || L.helm === 'pheasant') return 'BlackKnight';
   if (L.body === 'female') return L.weapon === 'bow' ? 'Ranger' : 'Rogue';
+  if (gen.id === 'lubu' || L.helm === 'pheasant') return 'BlackKnight';
   if (L.helm === 'scholar' || L.weapon === 'fan' || (L.weapon === 'staff' && gen.int >= 80)) return L.body === 'old' ? 'Druid' : 'Mage';
   if (L.helm === 'hood') return 'Rogue_Hooded';
   if (L.body === 'large' && ['axe', 'club', 'mace', 'spear'].includes(L.weapon)) return 'Barbarian';
@@ -234,6 +234,9 @@ function headInfo(modelKey) {
 // Chinese headgear, beards and details in head-bone space.
 function addHeadProps(head, gen, fac, modelKey) {
   const L = gen.look || {};
+  // The alternate female rigs already have styled hair. Leave it visible
+  // even when an officer has inherited a helmet or pheasant plumes.
+  if (L.body === 'female') return;
   const h = headInfo(modelKey);
   const trimM = metal(L.trim || '#c9a14a');
   const steel = mat('#8b8f96', { r: 0.35, m: 0.75 });
@@ -494,6 +497,8 @@ export class CharRig {
       this.rim = addRim(hanRes.mesh.material, auraColor(gen, fac), opts.aura ? 0.7 : 0);
       this.awake = !!opts.awake;
     } else body = SU.clone(Lib.chars[modelKey].scene);
+    // Red on the alternate female atlases marks hair and eyebrows.
+    const tint = L.body === 'female' ? L.hair || '#281b19' : L.armor || fac?.color;
     const recolorOn = modelKey !== 'BlackKnight';
     const mats = new Map();
     if (!han) body.traverse((o) => {
@@ -502,7 +507,7 @@ export class CharRig {
       o.frustumCulled = false;
       if (HIDE.test(o.name) || OFFICER_HIDE.test(o.name)) o.visible = false;
       if (modelKey === 'Ninja' && /Headband/.test(o.name) && ['bandana', 'turban'].includes(L.helm)) o.visible = true;
-      if (!mats.has(o.material)) mats.set(o.material, factionMaterial(o.material, modelKey, { ...fac, color: L.armor || fac?.color }, recolorOn));
+      if (!mats.has(o.material)) mats.set(o.material, factionMaterial(o.material, modelKey, { ...fac, color: tint }, recolorOn));
       o.material = mats.get(o.material);
     });
     this.body = body;
@@ -783,6 +788,17 @@ export class CharRig {
     // no clip keys keeps whatever it was given and would spin round a little more every frame
     if (this._twB) { for (const [b, q] of this._twB) b.quaternion.copy(q); this._twB = null; }
     this.mixer.update(dt);
+    // A single extra joint for long locks and silk ties. The roots remain
+    // pinned to the head, with increasing follow-through towards the ends.
+    const tail = this.bones.hairTie;
+    if (tail) {
+      const stride = st.dead ? 0 : clamp(m, 0, 1), phase = this.mixer.time;
+      const lift = stride * (.25 + .065 * Math.sin(phase * (this.mounted ? 10 : 13)));
+      const sway = (.035 + .08 * stride) * Math.sin(phase * 3.5) - .08 * clamp(st.twist || 0,-1,1);
+      const ease = 1 - Math.exp(-dt * 9);
+      tail.rotation.x += (lift - tail.rotation.x) * ease;
+      tail.rotation.z += ((st.dead ? 0 : sway) - tail.rotation.z) * ease;
+    }
     // a turn of the upper body (duels: a rider follows the foe past him and thrusts back over his shoulder),
     // spread over spine and chest on top of whatever the clip poses; st.twist is the angle in radians
     // A rider turning hard (st.turn 0..1, the returning-horse spear) also swivels his hips on the saddle and leans out

@@ -148,6 +148,148 @@ function lamellar(y0, y1, rows, rAt, sides, c0, c1) {
 
 const cuirass0 = (o) => o.armorStyle !== 'robe';
 
+// One continuous tapered tube per lock, with no internal cylinder caps.
+function sweep(points, radii, steps = 9, facets = 6) {
+  const curve = new THREE.CatmullRomCurve3(points);
+  const g = new THREE.TubeGeometry(curve, steps, 1, facets, false);
+  const { position: p, normal: n } = g.attributes;
+  for (let j = 0; j <= steps; j++) {
+    const t = j * (radii.length - 1) / steps, k = Math.min(radii.length - 2, Math.floor(t));
+    const d = THREE.MathUtils.lerp(radii[k], radii[k + 1], t - k) - 1;
+    for (let i = j * (facets + 1); i < (j + 1) * (facets + 1); i++) {
+      p.setXYZ(i, p.getX(i) + d*n.getX(i), p.getY(i) + d*n.getY(i), p.getZ(i) + d*n.getZ(i));
+    }
+  }
+  return g;
+}
+
+// Sweep back from a curved hairline. Every hairpiece shares the head
+// transform, including the ear drops and combs. Only trailing lengths sway.
+function officerHair(add, o, hc, hr, hair, trim, neckY) {
+  const style = o.style, stone = new THREE.Color(o.stone || o.sash || '#ad2532');
+  const shine = hair.clone().multiplyScalar(1.56);
+  const silk = new THREE.Color(o.sash || o.robe);
+  const H = (x,y,z) => V3(hc.x+x,hc.y+y,hc.z+z);
+  const lock = (pts, r, c = hair, w = 'head', n = 8) => add(sweep(pts, r, n), c, w);
+  const bead = (p, x, y, z, c, angle = 0) => add(ell(p,x,y,z,6,4,[0,0,angle]),c,'head');
+  const fall = p => {
+    const f = THREE.MathUtils.smoothstep(neckY - p.y, o.tail ? -.19 : -.05, .34);
+    return [['head',1-f],['hairTie',f]];
+  };
+  // A continuous scalloped cap from forehead to nape.
+  const cap = new THREE.SphereGeometry(1,24,9), q = cap.attributes.position;
+  for (let i=0; i<q.count; i++) {
+    const a = (i%25)/24 * 2*Math.PI, f = Math.sin(a);
+    const line = .86 + 1.53 * THREE.MathUtils.smoothstep(1-f,.03,1.25) + .082 * Math.cos(a*6);
+    const b = Math.floor(i/25)/9 * line;
+    const r = Math.sin(b) * (1.1 + .024*Math.cos(a*10));
+    q.setXYZ(i, hc.x - Math.cos(a)*hr.x*r, hc.y + .005 + Math.cos(b)*hr.y*1.1,
+      hc.z - .008 + f*hr.z*r);
+  }
+  cap.computeVertexNormals();
+  add(cap,hair,'head');
+  const court = !cuirass0(o), twin = style === 'twins';
+  for (const d of [-1,1]) {
+    const x = d*hr.x;
+    lock([H(-.008,.09,.065),H(x*.56,.085,.068),H(x*.9,.056,.043),H(x*.98,.012,.023),H(x*.82,-.019,-.053)],
+      [.014,.026,.023,.016,.007], d===1 ? shine : hair);
+    // Loose wisps frame the cheeks without covering the eyes.
+    lock([H(x*.78,.06,.056),H(x*.9,.022,.055),H(x*.85,-.035,.046),
+      H(x*.94,-.078,.054),H(x*.87, court ? -.137 : -.11,.064)],
+      [.011,.01,.005,.003,.0006],shine);
+    const drop = court || style==='phoenix';
+    if (drop || o.awake) {
+      const end = drop ? -.081 : -.046;
+      add(seg(H(d*.105,-.016,.006),H(d*.108,end,.006),.003,.002,5),trim,'head');
+      bead(H(d*.105,-.019,.006),.008,.008,.008,trim);
+      bead(H(d*.108,end,.006),.008,.015,.008,stone);
+    }
+  }
+  if (['scarf','onyx','scarlet','peony'].includes(style)) {
+    const d = style === 'onyx' || style === 'peony' ? 1 : -1;
+    lock([H(-d*.022,.105,.058),H(.012*d,.083,.087),H(.057*d,.062,.079),H(.077*d,.03,.071),
+      H(.066*d,-.016,.085)],[.017,.012,.008,.004,.0006],shine);
+  }
+  if (o.tail) {
+    // High tied tails are built as overlapping masses with separate tips.
+    const l = o.tail;
+    lock([H(0,.077,-.051),H(0,.139,-.103),H(0,.113,-.184),H(.018,.018,-.224),
+      H(-.035,.1-l*.73,-.26),H(.029,.1-l,-.325)], [.033,.047,.06,.05,.027,.002],hair,fall,14);
+    lock([H(.006,.132,-.096),H(.045,.119,-.146),H(.052,-.013,-.195),H(.015,.1-l*.64,-.244),
+      H(.07,.12-l,-.287)], [.018,.026,.024,.019,.001],shine,fall,11);
+    add(seg(H(0,.09,-.06),H(0,.124,-.087),.047,.043,10),trim,'head');
+    bead(H(0,.129,-.043),.022,.023,.022,stone);
+    for (const d of [-1,1]) {
+      const ribbon = style === 'scarlet' || style === 'scarf';
+      lock([H(0,.116,-.09),H(d*.068,.097,-.12),H(d*.096,-.025,-.191),H(d*.068,-.151,-.249),
+        H(d*.122,-.258,-.292)],[.01,.014,.012,.009,.001],ribbon ? silk : shine,fall,11);
+    }
+  } else if (style === 'braid') {
+    // Yueying wears a plait and a carved wood comb.
+    for (let i=0; i<10; i++) {
+      const r = .046-i*.0022;
+      add(ell(H(-.025+(i%2 ? .014 : -.014),-.047-i*.043,-.098-.013*i),r,.052,r,7,5,[.2,0,i%2 ? .65:-.65]),
+        i%2 ? hair : shine,fall);
+    }
+    add(seg(H(-.025,-.435,-.219),H(-.025,-.456,-.224),.034,.029,7),trim,fall);
+    for (let i=-2; i<=2; i++) add(seg(H(-.056+i*.012,.066,-.055),H(-.086+i*.016,.147-i*i*.005,-.05),.005,.008,5),trim,'head');
+  } else {
+    if (!twin) {
+      lock([H(0,.01,-.069),H(0,-.065,-.107),H(.013,-.219,-.164),H(-.024,-.394,-.21),H(-.005,-.528,-.261)],
+        [.083,.082,.069,.043,.004],hair,fall,12);
+      for (const d of [-1,1]) lock([H(.061*d,.029,-.05),H(.066*d,-.089,-.08),H(.077*d,-.24,-.144),
+        H(.05*d,-.342,-.194),H(.068*d,-.46,-.212)],[.025,.033,.026,.02,.001],shine,fall,10);
+    }
+    const high = ['comb','sun','coronet'].includes(style);
+    const h = high ? .125 : .077;
+    for (const d of twin ? [-1,1] : [0]) {
+      const x = d*.094;
+      add(ell(H(x,h,-.061),twin ? .059 : .084, high ? .076 : .06,.074,12,8,[.2,0,-d*.5]),hair,'head');
+      add(ell(H(x,h+.012,-.052),twin ? .05 : .087,.044,.072,10,6,[.25,0,.27]),shine,'head');
+    }
+  }
+  const blossom = (x,y,z,r,color) => {
+    for (let i=0;i<6;i++) {
+      const a = i * Math.PI / 3;
+      bead(H(x+Math.cos(a)*r*.55,y+Math.sin(a)*r*.55,z),r*.56,r*.38,r*.33,color,a);
+    }
+    bead(H(x,y,z+r*.26),r*.39,r*.39,r*.29,trim);
+  };
+  if (twin || style === 'peony' || style === 'orchid') {
+    for (const d of twin ? [-1,1] : [-1]) {
+      blossom(.094*d,.079,.04,twin ? .04 : .035,stone);
+      blossom(.062*d,.111,.032,.018,style==='orchid' ? trim : stone);
+      for (const k of [0,1]) {
+        const x = d*(.122+k*.009), y = -.045+k*.034;
+        add(seg(H(d*.108,.076,.021),H(x,y,.018),.0025,.0016,4),trim,'head');
+        bead(H(x,y,.018),.005,.012,.005,trim);
+      }
+    }
+  }
+  if (['diadem','coronet','comb','sun','phoenix','orchid'].includes(style)) {
+    const band = style === 'diadem', h = band ? .062 : .095;
+    lock([H(-.102,.039,-.024),H(-.08,h-.009,.066),H(0,h,band ? .108:.092),
+      H(.08,h-.009,.066),H(.102,.039,-.024)],band ? [.009,.014,.016,.014,.009] : [.004,.007,.009,.007,.004],trim,'head',14);
+    if (!band) for (let i=-3;i<=3;i++) {
+      const a = i*.32, size = style === 'sun' || style === 'coronet' ? .031 : .018;
+      bead(H(.093*Math.sin(a),h+.016-.021*Math.abs(a),.081*Math.cos(a)),.011,size,.009,trim,-a);
+    }
+    bead(H(0,h,band ? .116:.095),.018,.022,.01,trim);
+    bead(H(0,h,band ? .123:.104),.011,.014,.007,stone);
+  }
+  if (style === 'phoenix') {
+    for (let i=0;i<3;i++) lock([H(-.05,.093,0),H(-.087,.13,.002),H(-.113-i*.021,.218-i*.037,-.048)],
+      [.006,.016,.001],i===1 ? trim : silk,'head',6);
+  }
+  if (o.awake) {
+    // A small pair of jewelled pins, set into the swept hair above the ears.
+    for (const d of [-1,1]) {
+      add(seg(H(.06*d,.073,-.055),H(.132*d,.119,-.058),.005,.003,6),trim,'head');
+      bead(H(.132*d,.119,-.058),.011,.014,.011,new THREE.Color(o.awakeLook.metal[3]));
+    }
+  }
+}
+
 // ---------- the builder ----------
 // opts: { skin, hair, robe, robe2, armor, armor2, trim, trousers, wraps, boots, helm, plume, beard, body,
 //         cape, capeColor, faction (true: robe/trousers are faction-masked), detail: 'crowd'|'hero', quiver, eyes }
@@ -164,9 +306,13 @@ export function buildHan(template, o = {}) {
   // --- proportions ---
   if (B.hips && Math.abs(B.hips.position.y - restHipsY) > 0.05) restHipsY = B.hips.position.y;
   const body = o.body || 'male';
+  const fem = body === 'female';
+  const femaleHero = hero && fem;
   // Fit the skeleton, clothing and face together in bind space. Neither the
   // weapon socket nor the animation's root (and hence reach) is scaled.
-  const fit = hero ? (FIT[o.build] || FIT[body] || FIT.male) : FIT.male;
+  const fit = !hero ? FIT.male
+    : femaleHero ? (cuirass0(o) ? FIT.armoredWoman : FIT.female)
+    : FIT[o.build] || FIT[body] || FIT.male;
   const { hip, shoulder, frame, arm, leg, cheek, mass } = fit;
   const legK = HAN.leg * (body === 'female' ? 0.98 : 1);
   for (const s of ['l', 'r']) {
@@ -204,6 +350,12 @@ export function buildHan(template, o = {}) {
   const fac = !!o.faction;
 
   // --- bones & segments for automatic weights ---
+  if (femaleHero && o.style !== 'twins') {
+    const tie = B.hairTie = new THREE.Bone();
+    tie.name = 'hairTie';
+    tie.position.set(0, o.tail ? .25 : .13, -.09);
+    B.head.add(tie);
+  }
   const bones = [];
   sc.traverse((x) => { if (x.isBone) bones.push(x); });
   const BI = Object.fromEntries(bones.map((b, i) => [b.name, i]));
@@ -279,7 +431,13 @@ export function buildHan(template, o = {}) {
   const hy = J.hips.y, sy = J.spine.y, cy = J.chest.y, ny = J.head.y;
   const W = (x) => x * frame;
   // Profile of the torso (rx, rz, cz) by height.
-  const profile = [
+  const profile = femaleHero ? [
+    [hy-.02, .144, .113, 0], [hy+.066, .151, .118, .006],
+    [sy+.05, .104, .086, .009], [cy-.156, .119, .096, .012],
+    [cy-.034, .151, .126, .026], [cy+.065, .157, .13, .028],
+    [cy+.152, .171, .104, .012], [cy+.205, .156, .09, .003],
+    [ny-.005, .065, .061, 0],
+  ] : [
     [hy - 0.02, W(0.145) + mass * .043, .112 * frame, .018 * mass],
     [hy + .06, W(.14) + mass * .065, .113 * frame + .038 * mass, .036 * mass],
     [sy, W(0.132) + mass * .104, .108 * frame + .072 * mass, .01 + .067 * mass],
@@ -303,13 +461,13 @@ export function buildHan(template, o = {}) {
   // neck
   add(seg(V3(0, ny - 0.04, 0), V3(0, ny + 0.07, 0.005), 0.052 * frame, 0.047 * frame, sides(8)), skin, ['chest', 'head']);
   // crossed collar (jiaoling): white inner layer + robe-coloured outer band, crossing left over right
-  for (const [k, c, f] of [[1.0, robe2, -1], [0.94, robe, 1]]) {
+  if (!femaleHero) for (const [k, c, f] of [[1.0, robe2, -1], [0.94, robe, 1]]) {
     const g = boxg(V3(0.0, cy + 0.15, 0.118 * k * frame + 0.01), 0.045, 0.2, 0.02, [0.25, 0, 0.55]);
     add(g, c, 'chest', f > 0 ? fm(0.8) : -1);
   }
   // lamellar cuirass from waist to upper chest
   const cuirass = cuirass0(o);
-  if (cuirass) {
+  if (cuirass && !femaleHero) {
     const rAt = (y) => { const t = torsoAt(y); return { rx: t.rx + 0.018, rz: t.rz + 0.022, cz: t.cz }; };
     for (const g of lamellar(hy + 0.03, cy + 0.13, hero ? 7 : 5, rAt, sides(16), armor, armor2)) add(g, armor, ['hips', 'spine', 'chest']);
     // chest disc mirror (hu xin jing) for heroes / officers, edge trim for all
@@ -317,13 +475,13 @@ export function buildHan(template, o = {}) {
     add(loft([{ y: cy + 0.125, ...rAt(cy + 0.125) }, { y: cy + 0.15, rx: rAt(cy + 0.15).rx * 0.96, rz: rAt(cy + 0.15).rz * 0.96 }], sides(16)), trim, 'chest');
   }
   // belt + buckle
-  const by = hy + 0.06;
+  const by = femaleHero ? sy + .05 : hy + .06;
   const bt = torsoAt(by);
-  add(loft([{ y: by - 0.035, rx: bt.rx + 0.03, rz: bt.rz + 0.034, cz: bt.cz }, { y: by + 0.035, rx: bt.rx + .031 + .014 * mass, rz: bt.rz + .034 + .019 * mass, cz: bt.cz + .013 * mass }], sides(14)), leather, ['hips', 'spine']);
+  if (!femaleHero) add(loft([{ y: by - 0.035, rx: bt.rx + 0.03, rz: bt.rz + 0.034, cz: bt.cz }, { y: by + 0.035, rx: bt.rx + .031 + .014 * mass, rz: bt.rz + .034 + .019 * mass, cz: bt.cz + .013 * mass }], sides(14)), leather, ['hips', 'spine']);
   const beltFront = bt.rz + bt.cz + .023 * mass;
-  add(boxg(V3(0, by, beltFront + 0.04), 0.07, 0.06, 0.02), trim, 'hips');
+  if (!femaleHero) add(boxg(V3(0, by, beltFront + 0.04), 0.07, 0.06, 0.02), trim, 'hips');
 
-  if (hero) {
+  if (hero && !femaleHero) {
     // beast-face belt plate and two silk sash ribbons hanging in front
     add(ell(V3(0, by, beltFront + 0.05), 0.06, 0.055, 0.025, 10, 6), trim, 'hips');
     for (const sx of [-1, 1]) add(boxg(V3(sx * 0.07, by - 0.17, beltFront + 0.086), 0.045, 0.3, 0.012, [0.12, 0, sx * 0.08]), C(o.sash || '#e8d8a8'), (p) => [['hips', 0.6], [sx > 0 ? 'upperlegl' : 'upperlegr', 0.4]]);
@@ -339,19 +497,101 @@ export function buildHan(template, o = {}) {
   // skirt: robe hem flaring to above the knee, then an armoured apron on top (front/back flaps)
   const kneeY = J.lowerlegl.y;
   const skirtW = (p) => {
-    const t = THREE.MathUtils.clamp((by - p.y) / (by - kneeY), 0, 1);
+    if (femaleHero && p.y > hy + .04) {
+      const s = THREE.MathUtils.smoothstep(p.y,hy+.04,by-.055);
+      return [['hips',1-s],['spine',s]];
+    }
+    const pivot = femaleHero ? hy+.04 : by;
+    const t = THREE.MathUtils.clamp((pivot - p.y) / (pivot - kneeY), 0, 1);
     const sl = THREE.MathUtils.smoothstep(p.x, -0.06, 0.06);
     const weight = t * 0.8;
     return [['hips', 1 - weight], ['upperlegl', weight * sl], ['upperlegr', weight * (1 - sl)]].filter((w) => w[1] > 0.001);
   };
+  if (femaleHero) {
+    const sash = C(o.sash || '#663046'), gem = C(o.awakeLook?.metal[3] || o.stone || o.sash);
+    const thread = o.awake ? trim : trim.clone().lerp(robe2,.28);
+    const wrap = ['hips','spine','chest'];
+    // Wrap the collar around the actual torso. The two edges overlap at
+    // the breastbone and the outer fold continues down to the waist.
+    const collar = (sign, end, breadth, lift, color) => {
+      const pos = [], ix = [];
+      for (let i=0; i<=14; i++) {
+        const t = i/14, y = ny-.006 - t*end, r = torsoAt(y);
+        const drop = ny-y;
+        const mid = sign * (.052 - .203*Math.sin(2.95*drop));
+        const edge = lift * (cuirass ? 1-THREE.MathUtils.smoothstep(drop,.103,.131) : 1);
+        for (const side of [-1,1]) {
+          const x = mid+side*breadth*Math.min(1,.46+drop*5);
+          pos.push(x,y,r.cz + (r.rz+edge)*Math.sqrt(Math.max(.03, 1-(x/(r.rx+edge))**2)));
+        }
+        const b = i*2;
+        if(i) ix.push(b-2,b,b-1,b,b+1,b-1);
+      }
+      const band = new THREE.BufferGeometry();
+      band.setAttribute('position', new THREE.Float32BufferAttribute(pos,3));
+      band.setIndex(ix);
+      add(band,color,wrap);
+    };
+    for (const d of [-1,1]) {
+      const end = d<0 ? .082 : cuirass ? .135 : ny-by-.026;
+      const lift = d<0 ? .009 : .018;
+      collar(d,end,.03,lift,thread);
+      collar(d,end,.023,lift+.005,cuirass ? sash : robe2);
+    }
+    if (cuirass) {
+      // A fitted breastplate and overlapping lames follow the waist.
+      const plate = y => {
+        const r = torsoAt(y);
+        return { y, rx:r.rx+.013, rz:r.rz+.018, cz:r.cz };
+      };
+      for (const g of lamellar(by,cy+.09,6,plate,16,armor,armor2)) add(g,armor,wrap);
+      add(loft([plate(cy+.09),plate(cy+.115)],16),armor2,wrap);
+      add(loft([plate(cy+.115),plate(cy+.128)],16),trim,wrap);
+      for (const d of [-1,1]) {
+        const edge = [.12,.043,-.046,-.123,-.207,-.262].map(dy=>{
+          const r = plate(cy+dy);
+          return V3(d*r.rx*.67,r.y,r.cz + r.rz*.75+.009);
+        });
+        add(sweep(edge,[.007,.005,.004],9,5),thread,wrap);
+      }
+      const z = plate(cy+.045).rz + torsoAt(cy+.045).cz;
+      add(boxg(V3(0,cy+.045,z+.007),.057,.057,.014,[0,0,.785]),trim,'chest');
+      add(ell(V3(0,cy+.045,z+.017),.019,.022,.009,7,4),gem,'chest');
+      if (o.style === 'scarf') {
+        for (const [y,r] of [[ny-.075,.115],[ny-.036,.1],[ny-.004,.083]]) {
+          add(ell(V3(0,y,-.014),r*1.28,.051,r,12,6,[.08,0,-.18]),sash,'chest');
+        }
+      }
+    }
+    // The high silk belt sits on the spine, with an overlapping outer
+    // skirt weighted progressively to the thighs as the rider sits.
+    const waist = (dy,r) => ({y:by+dy, rx:bt.rx+r, rz:bt.rz+r+.008, cz:bt.cz});
+    add(loft([waist(-.056,.033),waist(.053,.033)],16),sash,'spine');
+    for(const dy of [-.055,.042]) add(loft([waist(dy,.036),waist(dy+.012,.036)],16),thread,'spine');
+    add(ell(V3(0,by,beltFront+.042),.044,.045,.018,10,5),trim,'spine');
+    add(ell(V3(0,by,beltFront+.056),.024,.027,.012,8,5),gem,'spine');
+    const hem = kneeY + (cuirass ? .057 : -.175);
+    const section = (t,lift=0) => ({
+      y: by-.032 - t*(by-.032-hem),
+      rx: bt.rx+.023 + .083*Math.sin(1.45*t) + lift + (cuirass ? 0 : .056*t),
+      rz: bt.rz+.029 + .083*Math.sin(1.45*t) + lift, cz: bt.cz*(1-t)
+    });
+    const rows = [1,.94,.89,.77,.57,.31,.14,0];
+    add(loft(rows.map(t=>section(t)),20),robe,skirtW);
+    const facing = (w, l, c) => add(loft(rows.slice(2).map(t=>section(t,l)),4,{arcCenter:0,arc:w}),c,skirtW);
+    facing(.7,.007,thread);
+    facing(.58,.012,cuirass ? armor : sash);
+    if (o.awake) facing(.099,.017,trim);
+    for (const [t,c] of [[1,sash],[.94,thread]]) add(loft([section(t,.005),section(t-.055,.005)],20),c,skirtW);
+  }
   const hemY = kneeY + (o.longRobe ? -0.1 : 0.07);
-  add(loft([
+  if (!femaleHero) add(loft([
     { y: hemY, rx: W(0.215), rz: 0.19, cz: 0.0 },
     { y: (hemY + by) / 2, rx: W(0.2), rz: 0.16, cz: 0.0 },
     { y: by - 0.02, rx: bt.rx + 0.02, rz: bt.rz + 0.022, cz: bt.cz },
   ], sides(16)), robe, skirtW, fm(0.92));
   if (!hero && o.longRobe) add(loft([{y:hemY,rx:W(.221),rz:.196}, {y:hemY+.051,rx:W(.219),rz:.194}],sides(16)), C('#6e3022'),skirtW);
-  if (cuirass) {
+  if (cuirass && !femaleHero) {
     // armoured tassets: two lamellar rows over the hips, split front and sides
     for (const [a0, aw] of [[0, 1.2], [Math.PI / 2, 0.9], [-Math.PI / 2, 0.9]]) {
       for (let r = 0; r < 2; r++) {
@@ -370,20 +610,46 @@ export function buildHan(template, o = {}) {
     add(seg(shIn, el, 0.068 * arm, 0.055 * arm, sides(9)), robe, ['chest', 'upperarm' + s, 'lowerarm' + s], fm(0.95));
     add(ell(el, 0.055 * arm, 0.055 * arm, 0.055 * arm, sides(8), 6), robe, ['upperarm' + s, 'lowerarm' + s], fm(0.95));
     add(seg(el, wr, 0.054 * arm, 0.046 * arm, sides(8)), robe, ['upperarm' + s, 'lowerarm' + s, 'wrist' + s], fm(0.95));
+    const sleeve = femaleHero && !cuirass;
+    if (femaleHero) {
+      add(ell(sh,.078,.075,.078,9,6),robe,['chest','upperarm'+s]);
+      if (sleeve) {
+        const weights = ['lowerarm'+s,'wrist'+s];
+        const point = t => el.clone().lerp(wr,t);
+        add(seg(sh,el,.077,.067,10),robe,['upperarm'+s,'lowerarm'+s]);
+        add(seg(el,point(.76),.069,.112,10),robe,weights);
+        add(seg(point(.76),point(.81),.113,.116,10),trim,weights);
+        add(seg(point(.81),point(.94),.116,.119,10),C(o.sash),weights);
+        add(seg(point(.94),point(.97),.119,.12,10),robe2,weights);
+      }
+    }
     // leather bracer
-    add(seg(el.clone().lerp(wr, 0.35), wr.clone().addScaledVector(out, 0.01), 0.056 * arm, 0.05 * arm, sides(8)), leather, ['lowerarm' + s, 'wrist' + s]);
+    if (!sleeve) add(seg(el.clone().lerp(wr, 0.35), wr.clone().addScaledVector(out, 0.01), 0.056 * arm, 0.05 * arm, sides(8)), leather, ['lowerarm' + s, 'wrist' + s]);
     if (hero) {
       // Bridge wrist to palm, including the gap exposed by a bent sword hand.
-      add(seg(wr, hd, .046 * arm, .04 * arm, 8), leather, ['wrist' + s, 'hand' + s]);
-      for (const t of [.37, .89]) add(seg(el.clone().lerp(wr, t), el.clone().lerp(wr, t + .065),
+      add(seg(wr, hd, .046 * arm, .04 * arm, 8), sleeve ? skin : leather, ['wrist' + s, 'hand' + s]);
+      if (!sleeve) for (const t of [.37, .89]) add(seg(el.clone().lerp(wr, t), el.clone().lerp(wr, t + .065),
         .058 * arm, .056 * arm, 9), trim, ['lowerarm' + s, 'wrist' + s]);
     }
     // fist
     const fist = hero ? J['handslot' + s] : hd.clone().addScaledVector(out, .035);
-    if (hero) add(seg(hd, fist, .041 * leg, .042 * leg, 7), leather, 'hand'+s);
+    if (hero) add(seg(hd, fist, .041 * leg, .042 * leg, 7), sleeve ? skin : leather, 'hand'+s);
     add(ell(fist, .052 * leg, .05 * leg, .046 * leg, sides(8), 6), skin, 'hand' + s);
     // shoulder guard (pi bo): lamellar half shells over the upper arm
-    if (cuirass && !o.awake) {
+    if (cuirass && femaleHero) {
+      // Three overlapping shells with a rolled metal edge. Fit both
+      // surfaces to the arm before skinning so they turn as one piece.
+      for (let i=0; i<3; i++) {
+        const start = sh.clone().addScaledVector(out,.045*i-.017);
+        const end = start.clone().addScaledVector(out,.081);
+        const r = .087 + i*.007;
+        const weights = ['chest','upperarm'+s];
+        add(seg(start,end,r-.008,r,10),i===1 ? armor2 : armor,weights);
+        add(seg(end.clone().addScaledVector(out,-.01),end,r+.002,r+.002,10),
+          i===2 || o.awake ? trim : armor2,weights);
+      }
+      add(ell(sh,.094,.091,.09,9,6),armor2,['chest','upperarm'+s]);
+    } else if (cuirass && !o.awake) {
       const big = hero ? 1.2 * Math.sqrt(arm) : 1;
       for (let r = 0; r < (hero ? 3 : 2); r++) {
         const a = sh.clone().addScaledVector(out, 0.0 + r * 0.06), b = sh.clone().addScaledVector(out, 0.085 + r * 0.06);
@@ -405,7 +671,6 @@ export function buildHan(template, o = {}) {
   // the battle camera. Everything from here to the end of the headgear is scaled about the base of the neck.
   const hc = J.head.clone().add(V3(0, 0.135, 0.012));
   const hr = { x: 0.098, y: 0.118, z: 0.108 };
-  const fem = body === 'female';
   const hs = hero ? 1.14 + mass * .088 : 1;
   xf = hs !== 1 ? { p: J.head.clone(), k: hs } : null;
   // small differences from one officer to the next, fixed by his id
@@ -416,6 +681,10 @@ export function buildHan(template, o = {}) {
   const browK = hero ? vary(0.85, 1.25) : 1, noseK = hero ? vary(0.9, 1.15) : 1, lipW = hero ? vary(0.9, 1.15) : 1;
   const tache = Math.floor(rnd() * 3), scar = hero && o.fierce && rnd() < 0.3, old = body === 'old';
   hr.x *= faceW * cheek;
+  if (femaleHero) {
+    hr.y *= o.style === 'twins' ? .925 : o.style === 'coronet' ? 1.035 : .99;
+    hr.x *= ['twins','phoenix','sun'].includes(o.style) ? 1.07 : 1;
+  }
   // where the front of the skull is at (x, y) from its centre
   const fz = (x, y) => hr.z * Math.sqrt(Math.max(0.05, 1 - (x / hr.x) ** 2 - (y / hr.y) ** 2));
   const F = (x, y, out = 0) => hc.clone().add(V3(x, y, fz(x, y) + out));
@@ -444,7 +713,49 @@ export function buildHan(template, o = {}) {
   }
   const shadeC = skin.clone().multiplyScalar(0.86), eyeC = C('#140e0c'), whiteC = C('#eee8da');
   const browC = old ? hair.clone().lerp(C('#bdb6ac'), 0.5) : hair.clone();
-  if (hero) {
+  if (femaleHero) {
+    // Follow the curvature of the face all the way to the outer eye.
+    // This keeps the iris inside the lids even when viewed in profile.
+    const stern = cuirass0(o) && o.style !== 'sun';
+    const tilt = (stern ? .11 : .01) + eyeTilt*.74;
+    const ey = .009, ex = hr.x*.402;
+    const lash = C('#26141c'), iris = hair.clone().lerp(C('#613627'),.47);
+    const line = (pts, r, col) => add(sweep(pts,r,6,5),col,'head');
+    for (const d of [-1,1]) {
+      const at = (u,v,z) => F(d*(ex+u),ey+v+u*tilt,z);
+      const eye = (x,y,w,h,z,c) => {
+        const g = ell(V3(),w,h,.002,10,5), p = g.attributes.position;
+        for (let i=0; i<p.count; i++) {
+          const f = at(x + p.getX(i), y + p.getY(i), z + p.getZ(i));
+          p.setXYZ(i,f.x,f.y,f.z);
+        }
+        g.computeVertexNormals();
+        add(g,c,'head');
+      };
+      const lift = (stern ? .0095 : .0115) * (o.style === 'twins' ? 1.16 : o.style === 'scarf' ? .87 : 1);
+      eye(0,0,.023,lift,.002,whiteC);
+      eye(-.001,.0005,.0105,lift,.0044,iris);
+      eye(-.001,.001,.0075,lift*.83,.0065,eyeC);
+      add(ell(at(.003*d,.004,.009),.0027,.0026,.0019,5,4),whiteC,'head');
+      line([at(-.024,-.001,.004),at(-.01,lift*.76,.006),at(.006,lift*.91,.006),at(.02,.005,.005),at(.03,.008,.002)],
+        [.001,.0024,.0034,.003,.0003],lash);
+      line([at(.01,-.007,.003),at(.019,-.004,.004),at(.023,.003,.005)],[.0003,.0016,.0025],lash);
+      line([F(d*.012,stern ? .031:.039,.003),F(d*.032,.043,.004),F(d*.051,.048,.004),F(d*.069,.042,.002)],
+        [.002,.0041*browK,.003,.0004],browC);
+    }
+    add(seg(F(0,.003,-.005),F(0,-.031,.01*noseK),.004,.009,7),skin,'head');
+    add(ell(F(0,-.034,.008),.011*noseK,.007,.008,8,5),skin,'head');
+    add(ell(F(0,-.04,.008),.008,.0017,.006,6,4),shadeC,'head');
+    const smile = ['twins','sun','braid'].includes(o.style);
+    const lip = (smile ? .024 : .02)*lipW, corner = smile ? -.057 : stern ? -.067 : -.062;
+    const mouth = (x,y) => {
+      const h = -y/hr.y;
+      return F(x,y,.002+.04*h*h*h);
+    };
+    line([mouth(-lip,corner),mouth(-.007,-.064),mouth(0,-.065),mouth(.007,-.064),mouth(lip,corner)],
+      [.0007,.0031,.0026,.0031,.0007],C('#9b3442'));
+    add(ell(mouth(0,-.069),lip*.72,.004,.003,8,4),C('#cb5054'),'head');
+  } else if (hero) {
     // nose: a bridge that widens to the tip, with a shadow under it
     add(seg(F(0, 0.012, -0.008), F(0, -0.03, 0.016 * noseK), 0.006, 0.012 * noseK, 6, 1, 0.7), skin, 'head');
     add(ell(F(0, -0.033, 0.011 * noseK), 0.016 * noseK, 0.011, 0.012, 8, 6), skin.clone().multiplyScalar(0.97), 'head');
@@ -477,7 +788,8 @@ export function buildHan(template, o = {}) {
     }
   }
   // hair: a cap down to the hairline, a wrap round the back to the nape, and sideburns that frame the face
-  {
+  if (femaleHero) officerHair(add, o, hc, hr, hair, trim, ny);
+  else {
     const shell = (phiS, phiL, thL, n) => {
       const g = new THREE.SphereGeometry(1, sides(n), 7, phiS, phiL, 0, thL);
       g.scale(hr.x * 1.06, hr.y * 1.04, hr.z * 1.06);
@@ -576,7 +888,7 @@ export function buildHan(template, o = {}) {
     add(ell(F(0.037, 0.014, 0.004), 0.027, 0.021, 0.008, 8, 5), C('#0e0c0c'), 'head');
     add(ell(hc.clone().add(V3(0, 0.04, 0)), hr.x * 0.99, 0.005, hr.z * 0.99, 14, 4, [0, 0, -0.3]), C('#0e0c0c'), 'head'); // the strap
   }
-  if (fem) {
+  if (fem && !femaleHero) {
     add(ell(hc.clone().add(V3(0, -0.06, -0.07)), 0.08, 0.16, 0.05, 8, 6), hair, ['head', 'chest']);
   }
 
@@ -605,8 +917,8 @@ export function buildHan(template, o = {}) {
       add(seg(ps[i], ps[i + 1], r0 + (r1 - r0) * (i / n), r0 + (r1 - r0) * ((i + 1) / n), sidesN, 1, flat), c, 'head');
     }
   };
-  switch (helm) {
-    case 'shaved': break;
+  switch (femaleHero ? 'styled' : helm) {
+    case 'styled': case 'shaved': break;
     case 'helm': case 'plume': case 'horned': case 'tiger': { // Han iron helmet (dou mou)
       if (!hero) {
         domeAt(hr.x * 1.2, hr.y * 1.18, hr.z * 1.18, 0.0, iron);
@@ -798,7 +1110,9 @@ export function buildHan(template, o = {}) {
   // ===== awakened 覺醒: what an officer wears once his name is a legend =====
   // o.awakeLook (js/awakelook.js): the metal of his gilt, the mark that rises from his head or back, the dress of
   // his shoulders and the piece on his breast. Every officer has his own; gold is one metal among nine.
-  if (o.awake) {
+  // The women's regalia are integrated into their hairstyles, armour and
+  // embroidered hems. Keep their faces and hair clear of back standards.
+  if (o.awake && !femaleHero) {
     const A = o.awakeLook || { metal: METALS.gold, mark: o.awake, dress: cuirass0(o) ? 'beast' : 'mantle', chest: 'sun' };
     // gold: his metal; gold2: the darker metal; jewel: his glowing stones; lac: his lacquer (FINISH, by colour)
     const gold = C(A.metal[0]), gold2 = C(A.metal[1]), jewel = C(A.metal[3] || A.metal[2]), lac = C(A.metal[4] || '#1a1414'), acc = C(o.awakeColor || o.capeColor || '#c8261d');
@@ -1203,7 +1517,8 @@ export function factionColors(geo, hex) {
 // can change between a duel and a field battle. Physique follows identity.
 const FIT = {
   male:    { hip: 1,    shoulder: 1,    frame: 1,    arm: 1,    leg: 1,    cheek: 1,    mass: 0 },
-  female:  { hip: .94,  shoulder: .86,  frame: .88,  arm: .88,  leg: .91,  cheek: .96,  mass: 0 },
+  female:  { hip: .95,  shoulder: .82,  frame: .86,  arm: .82,  leg: .89,  cheek: .97,  mass: 0 },
+  armoredWoman: { hip: .94,  shoulder: .86,  frame: .88,  arm: .88,  leg: .91,  cheek: .96,  mass: 0 },
   slim:    { hip: .9,   shoulder: .91,  frame: .91,  arm: .9,   leg: .93,  cheek: .95,  mass: 0 },
   large:   { hip: 1.21, shoulder: 1.33, frame: 1.28, arm: 1.38, leg: 1.22, cheek: 1.09, mass: .12 },
   broad:   { hip: 1.11, shoulder: 1.17, frame: 1.15, arm: 1.18, leg: 1.1,  cheek: 1.05, mass: .07 },
@@ -1229,7 +1544,7 @@ fitCast('caoren yuejin lumeng zhangji zhanghe songxian yuanshang yanxing caochun
 fitCast('weixu yangling zhangxun caoren yujin lvchang', { helm: 'helm' });
 fitCast('weixu', { armor: '#433454', robe: '#592960', capeColor: '#52205c' });
 fitCast('xiahouyuan caohong', { helm: 'horned', beard: 'moustache' });
-fitCast('zhangfei zhoutai wenchou zhouyu zhanghe xiahouen lulingqi', { helm: 'topknot' });
+fitCast('zhangfei zhoutai wenchou zhouyu zhanghe xiahouen', { helm: 'topknot' });
 fitCast('xunyu guojia handang ganning zhangliao zangba caimao chendeng lusu', { beard: 'goatee' });
 fitCast('zhangfei wenchou chunyuqiong haomeng', { beard: 'wild' });
 fitCast('zhangxian', { helm: 'cap', wrap: '#ede8d9' });
@@ -1249,6 +1564,26 @@ fitCast('peiyuanshao zhangmancheng zhangbao zhangliang gongdu heyi bocai', { wra
 fitCast('heyi', { beard: 'long' });
 fitCast('gongdu', { beard: 'full' });
 fitCast('zhoucang liaohua', { wrap: '#195039' });
+
+// Portrait details stay with the officer across class, mount and weapon changes.
+fitCast('zhenji xiaoqiao daqiao diaochan caiwenji', {
+  body: 'female', armorStyle: 'robe', longRobe: true, skin: '#edbb9c', hair: '#22171d',
+});
+fitCast('yueying xingcai sunshangxiang lulingqi zhurong lianshi wangyi', {
+  body: 'female', armorStyle: 'lamellar', longRobe: false, hair: '#21171b',
+});
+fitCast('zhenji', { style: 'coronet', robe: '#483477', sash: '#29204f', trim: '#efbf63', stone: '#4679de' });
+fitCast('xiaoqiao', { style: 'twins', robe: '#ea8899', sash: '#b83957', trim: '#ffc572', stone: '#ff6479', hair: '#341a19' });
+fitCast('daqiao', { style: 'peony', robe: '#b3385b', sash: '#771f41', trim: '#efc583', stone: '#fff0cb', hair: '#301e20' });
+fitCast('diaochan', { style: 'orchid', robe: '#713977', sash: '#4b1d4a', trim: '#ebb663', stone: '#da74da' });
+fitCast('caiwenji', { style: 'comb', robe: '#95597b', sash: '#502f51', trim: '#e7e1d9', stone: '#edd0fd' });
+fitCast('yueying', { style: 'braid', hair: '#3c2319', robe: '#33604a', armor: '#6f4834', trim: '#d69c54', stone: '#70c697' });
+fitCast('xingcai', { style: 'diadem', tail: .56, robe: '#326452', armor: '#365849', trim: '#dbe7e4', stone: '#94e6bd' });
+fitCast('sunshangxiang', { style: 'scarlet', tail: .55, robe: '#af2524', armor: '#962d29', hair: '#54251b', trim: '#efae53', sash: '#e62b26' });
+fitCast('lulingqi', { style: 'scarf', tail: .45, robe: '#812128', armor: '#453839', trim: '#cba572', sash: '#a02127', hair: '#28181a' });
+fitCast('zhurong', { style: 'phoenix', tail: .41, robe: '#b53f23', armor: '#83482a', trim: '#f5bc54', stone: '#fa5029', hair: '#321e16' });
+fitCast('lianshi', { style: 'sun', robe: '#c28932', armor: '#976328', trim: '#f6cd73', stone: '#f2992f', sash: '#891f20' });
+fitCast('wangyi', { style: 'onyx', tail: .61, robe: '#433c4d', armor: '#383341', trim: '#bcbcc9', stone: '#aea1dc' });
 
 // Signature looks for famous officers, layered over their `look`. `aura` is the battle aura colour.
 export const SIGNATURE = {
@@ -1300,9 +1635,15 @@ export function heroOptions(gen, fac, awake = false) {
     // a chapter may dress him in another cape for a while (`look.capeColor`: Cao Cao's red robe before Tong Pass)
     ...(L.capeColor ? { capeColor: L.capeColor } : {}),
   };
+  if (base.body === 'female') {
+    base.beard = 'none';
+    base.sash ??= shadeHex(base.robe, -.33);
+    base.wraps = '#443439';
+    base.trousers = shadeHex(base.robe, -.57);
+  }
   if (!awake) return base;
-  // Awakened 覺醒: the same man in the dress of a legend. His colours deepen, every edge takes his metal, a cape
-  // hangs from his shoulders, and he wears his own mark (js/awakelook.js: no two alike, and not all gold).
+  // Awakened 覺醒: deepen the palette and apply the officer’s own metals,
+  // cloak and signature ornaments.
   const aura = auraColor(gen, fac), A = awakeLook(gen), M = METALS[A.metal] || METALS.gold;
   const dress = A.dress; // identical to the officer's painted shoulders, even when his battle class changes
   // (mixed as the eye sees it, so his house colour stays his: green stays green, blue stays blue)
