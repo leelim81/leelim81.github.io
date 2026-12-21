@@ -212,8 +212,8 @@ export async function pathEnding(app, sc, path) {
     ${chapters.map((c) => `<p><span class="zh">${esc(c.zh)}</span> ${esc(c.title)} <small>${c.year} AD</small></p>`).join('')}
     <h3>Those Who Served</h3>
     <div class="pr-cast">${cast.map((g) => `<span><b class="zh">${esc(g.zh || '')}</b>${esc(g.name)}</span>`).join('')}</div>
-    <h3>RTK Force</h3>
-    <p>A fan-made strategy game inspired by Dragon Force, Dynasty Warriors and Romance of the Three Kingdoms II.</p>
+    <h3>Three Kingdoms Force</h3>
+    <p>An original strategy game.</p>
     <p>Story after Luo Guanzhong, and the Records of Chen Shou.</p>
     <p>The title painting, chapter illustrations, portraits and dialogue scenes were created with generative AI.</p>
     <p>Built with three.js. Fonts: Cinzel, Barlow Condensed, Ma Shan Zheng and Noto Serif TC.</p>
