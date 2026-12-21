@@ -1,8 +1,8 @@
 // Versus 對戰: two players on one device, outside the campaign.
 //
 // Versus opens on a choice of two games, side by side, each with a picture of how it plays (versusModes):
-//   Warlords 群雄 (js/lords.js), two to four lords sharing a map, and Quick battle 速戰, one officer each and one
-//   round. The Quick battle card also leads to a custom match, the full set of rules below.
+//   Warlords 群雄 (js/lords.js), two to four lords sharing a map, and Quick battle 速戰, three officers each on
+//   VS_RULES.cap points and one round. The Quick battle card also leads to a custom match, the full set of rules below.
 //
 // A custom match runs through these screens, each seating the players as the battle does (Player 1 on the left in azure,
 // Player 2 on the right in crimson):
@@ -16,8 +16,9 @@
 //   battle  js/battle.js, with cfg.versus;
 //   result  who took the round and how, the series so far, and (the loser's right) the next field.
 //
-// Quick versus 速戰 is the first Versus brought back: one officer each, then straight to one round on the open
-// field, with no rules screen and no plans. It keeps a level and picks of its own, and leaves the match's as they were.
+// Quick versus 速戰 is the first Versus brought back: a draft of three officers each on the same points as a custom
+// match's teams (VS_RULES.cap), then straight to one round on the open field, with no rules screen and no plans (each
+// team rides out in the order it was drafted). It keeps a level and picks of its own, and leaves the match's as they were.
 //
 // Nothing here reads or writes a campaign: no save, no profile, no Hall of Heroes. The rules and the last picks
 // are remembered on this device as a convenience; the score lasts until the page is closed.
@@ -58,8 +59,8 @@ const VS = {
   quick: null, // while a quick match is on: the full match's rules and picks, put by
   qsaved: { picks: [[], []], lv: VS_RULES.levels[0] }, // a quick match's picks and level, while the full match is on
 };
-// what a quick match is: everything but the level and the officers
-const QUICK = { team: 1, bestOf: 1, plans: false, field: 'open', holder: 1, extra: -1 };
+// what a quick match is: everything but the level and the officers (teams of three, on the draft's points)
+const QUICK = { team: VS_RULES.team, bestOf: 1, plans: false, field: 'open', holder: 1, extra: -1 };
 function quickOn() {
   if (VS.quick) return;
   VS.quick = { rules: VS.rules, picks: VS.picks, gaps: VS.gaps };
@@ -251,14 +252,14 @@ export function versusModes(app, back) {
         <div class="vmo-pic quick">${quickPicture()}<span class="vmo-chip">2 players</span></div>
         <div class="vmo-txt">
         <h2><span class="zh">速戰</span>Quick battle</h2>
-        <p class="vmo-lead">One officer each, one round.</p>
+        <p class="vmo-lead">Three officers each, one round.</p>
         <ul>
-          <li>Each player picks an officer</li>
-          <li>Both armies meet on the open field</li>
-          <li>Rout the other army to win</li>
+          <li>Pick three officers with ${VS_RULES.cap} points</li>
+          <li>When one falls, the next rides in</li>
+          <li>Defeat all three to win</li>
         </ul>
         <button class="btn primary vmo-go" data-a="quick"><span class="zh">戰</span> Quick battle${kbd('KeyQ')}</button>
-        <button class="btn ghost vmo-custom" data-a="custom" title="Teams of three, a series of rounds, secret plans, a handicap"><span class="zh">自訂</span>Custom match${kbd('KeyC')}</button>
+        <button class="btn ghost vmo-custom" data-a="custom" title="One officer each or teams of three, a series of rounds, secret plans, a handicap"><span class="zh">自訂</span>Custom match${kbd('KeyC')}</button>
         </div>
       </section>
     </div>
@@ -349,7 +350,7 @@ export function versusScreen(app, back) {
   refresh();
 }
 
-/** Quick battle: one officer each, then one round on the open field. `back` is where Back and Leave go (the choice of games). */
+/** Quick battle: three officers each on VS_RULES.cap points, then one round on the open field. `back` is where Back and Leave go (the choice of games). */
 export function quickVersus(app, back) {
   load();
   VS.home = back;
