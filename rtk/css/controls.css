@@ -732,6 +732,8 @@ html.keys .mh-ctl .ic.endturn[data-kc]::before { left: 50%; }
 }
 .vmo-card.on { border-color: var(--gold2); box-shadow: 0 0 0 calc(2px * var(--k)) var(--gold2), 0 0 calc(22px * var(--k)) #e8b75a55; }
 .vmo-card:active { transform: scale(.985); }
+/* the demo: Warlords shows, marked as the full game's (js/edition.js) */
+.vmo-card.full .vmo-pic { filter: saturate(.5) brightness(.7); }
 .vmo-pic {
   position: relative; flex: 1 1 auto; min-height: calc(110px * var(--k)); border-radius: calc(4px * var(--k)); overflow: hidden;
   background: url('../assets/art/campaigns.webp') 0% 0% / 300% 200% no-repeat; box-shadow: inset 0 0 0 1px #00000080;
