@@ -1,5 +1,5 @@
 /*
- * RTK Force: procedural audio engine.
+ * Three Kingdoms Force: procedural audio engine.
  * Recorded tracks and one-shots share the mixer with the procedural score and instruments.
  */
 

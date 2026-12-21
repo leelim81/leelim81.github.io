@@ -1076,7 +1076,7 @@ export class BattleScene {
         ${side(this.armies[1], 'right')}
       </div>
       <div class="bh-orders">${this.armies[0].corps.length > 1 ? `<div class="bh-corps"><button class="cchip all" data-c="all"><b class="zh">全</b><span>All</span></button>${this.armies[0].corps.map((c, i) => `<button class="cchip${this.coop?.c === c ? ' p2' : ''}" data-c="${i}" data-tag="${coopWho(this.cfg).tag}" title="${this.coop?.c === c ? `${coopWho(this.cfg).name} commands this army` : `${LINES[c.line].name} line: ${c.T.name}`}"><b class="zh">${c.T.zh[0]}</b><span>${c.real}</span><em></em><u><i></i></u></button>`).join('')}</div>` : ''}<div class="ord-hint"></div>${ORDERS.map((o, i) => `<button class="ord" data-o="${o.id}"><span class="zh">${o.zh}</span><span class="en">${o.name}</span><em></em><kbd>${i + 1}</kbd></button>`).join('')}</div>
-      <button class="bh-musou" disabled><span class="zh">無雙</span><span class="lbl">MUSOU</span><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/></svg><kbd>Space</kbd></button>
+      <button class="bh-musou" disabled><span class="zh">怒</span><span class="lbl">FURY</span><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/></svg><kbd>Space</kbd></button>
       <button class="bh-manual" aria-pressed="false" aria-label="Manual: lead your armies by hand"><span class="zh">行軍</span><span class="en">Manual</span><kbd>M</kbd></button>
       <div class="bh-util">
         ${this.cfg.allowRetreat !== false ? '<button class="ub wd"><span class="zh">撤退</span><span class="en">Withdraw</span><kbd>Esc</kbd></button>' : ''}
@@ -1859,7 +1859,7 @@ export class BattleScene {
     artOf(army.gen);
     const sp = artName(army.gen, awake);
     c.innerHTML = `<div class="ci-band"></div><div class="ci-por"></div>
-      <div class="ci-txt"><div class="zh">${esc(sp.zh || '無雙')}</div><div class="en">${esc(sp.name)}</div><div class="who">${esc(army.gen.name)}</div></div>`;
+      <div class="ci-txt"><div class="zh">${esc(sp.zh || '怒')}</div><div class="en">${esc(sp.name)}</div><div class="who">${esc(army.gen.name)}</div></div>`;
     this.hud.appendChild(c);
     battleBust(army.gen, c.querySelector('.ci-por'), c.classList.contains('l'), !!army.gs?.awake);
     setTimeout(() => c.classList.add('out'), 1100);

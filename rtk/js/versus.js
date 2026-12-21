@@ -150,7 +150,7 @@ export function versusMarkup(bs, K) {
     const s = a.side, keys = VS_KEYS[s], who = vsWho(bs, s);
     return `<div class="vs-pad p${s + 1}" style="--fc:${a.fac.color};--fc2:${a.fac.color2 || '#fff'}">
         ${K.ORDERS.map((o, i) => `<button class="vord" data-o="${o.id}" aria-label="${who}: ${o.name}"><span class="zh">${o.zh}</span><span class="en">${o.name}</span><em></em><kbd>${keyName(keys.ord[i])}</kbd></button>`).join('')}
-        <button class="vs-musou" disabled aria-label="${who}: Musou"><span class="zh">無雙</span><span class="lbl">MUSOU</span><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/></svg><kbd>${keyName(keys.musou)}</kbd></button>
+        <button class="vs-musou" disabled aria-label="${who}: Fury"><span class="zh">怒</span><span class="lbl">FURY</span><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/></svg><kbd>${keyName(keys.musou)}</kbd></button>
       </div>
       <button class="vs-pause p${s + 1}" style="--fc:${a.fac.color}" aria-label="${who}: pause"><i></i><span></span><kbd>Esc</kbd></button>
       <button class="vs-duel p${s + 1}" style="--fc:${a.fac.color};--fc2:${a.fac.color2 || '#fff'}" aria-label="${who}: challenge to a duel"><span class="zh">一騎討</span><span class="en">Duel</span><u></u><kbd>${keyName(keys.duel)}</kbd></button>
@@ -280,13 +280,13 @@ export function pause(bs, why = '') {
     ? `<table class="vs-legend">
         <tr><th></th><th style="color:${bs.armies[0].fac.color2}">${vsWho(bs, 0)}</th><th style="color:${bs.armies[1].fac.color2}">${vsWho(bs, 1)}</th></tr>
         ${V.K.ORDERS.map((o, i) => `<tr><td>${o.zh} ${o.name}</td><td><kbd>${keyName(VS_KEYS[0].ord[i])}</kbd></td><td><kbd>${keyName(VS_KEYS[1].ord[i])}</kbd></td></tr>`).join('')}
-        <tr><td>無雙 Musou</td><td><kbd>${keyName(VS_KEYS[0].musou)}</kbd></td><td><kbd>${keyName(VS_KEYS[1].musou)}</kbd></td></tr>
+        <tr><td>怒 Fury</td><td><kbd>${keyName(VS_KEYS[0].musou)}</kbd></td><td><kbd>${keyName(VS_KEYS[1].musou)}</kbd></td></tr>
         <tr><td>一騎討 Duel</td><td><kbd>${keyName(VS_KEYS[0].duel)}</kbd></td><td><kbd>${keyName(VS_KEYS[1].duel)}</kbd></td></tr>
         ${bs.armies.some((a) => a.tag) ? `<tr><td>Call in an officer</td><td>${VS_KEYS[0].team.map((k) => `<kbd>${keyName(k)}</kbd>`).join(' ')}</td><td>${VS_KEYS[1].team.map((k) => `<kbd>${keyName(k)}</kbd>`).join(' ')}</td></tr>` : ''}
         <tr><td>Pause</td><td colspan="2"><kbd>Esc</kbd></td></tr>
       </table>
-      <p class="vs-tip">${vsWho(bs, 1)} can also use the number pad: <kbd>1</kbd> to <kbd>5</kbd> for the orders and its <kbd>Enter</kbd> for Musou.</p>`
-    : `<p class="vs-tip">Each player has a pad in their own corner: five orders and 無雙 Musou. Under each portrait: pause, 一騎討 Duel${bs.armies.some((a) => a.tag) ? ', and the team (press an officer to call him in)' : ''}. To pause, both players press their pause buttons.</p>`;
+      <p class="vs-tip">${vsWho(bs, 1)} can also use the number pad: <kbd>1</kbd> to <kbd>5</kbd> for the orders and its <kbd>Enter</kbd> for Fury.</p>`
+    : `<p class="vs-tip">Each player has a pad in their own corner: five orders and 怒 Fury. Under each portrait: pause, 一騎討 Duel${bs.armies.some((a) => a.tag) ? ', and the team (press an officer to call him in)' : ''}. To pause, both players press their pause buttons.</p>`;
   V.card.innerHTML = `<div class="panel modal">
       <h2><span class="zh">暫停</span>Paused</h2>
       ${why === 'away' ? '<p>The battle stopped while the game was out of sight.</p>' : ''}
