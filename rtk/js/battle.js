@@ -16,6 +16,8 @@ import { Audio } from './audio.js';
 import { HeroAura, AuraRing, ClassKit } from './aura.js';
 import { CLASSES, classEdge, FRAGILE, classBadge, battleLook } from './classes.js';
 import { artOf, artName } from './arts.js';
+import { musouDrama, clearDrama, MUSOU_OPEN, BAND_IN, chestY } from './musoudrama.js';
+import { Naval, waterTroops, shipOf, ROW_GAP, navalPlace } from './naval.js';
 import { SUPERS, hitStop, launch, aimSpecial, specialAim, selfMove, strikeSpot, shockDome, crescentWave, dragonSpirit, roarRing, FIELD_X as FX_X, FIELD_Z as FX_Z } from './supers.js';
 import { form, formMult, slots, defaultForm, scoutAccuracy } from './formations.js';
 import { line as banterLine, duelStyle } from './banter.js';
@@ -162,6 +164,8 @@ const MUSOU_RATE = 0.5, MUSOU_KILL = 0.35; // how fast the gauge fills with time
 const CHARGE_SHOCK = 0.9; // extra damage of a mounted blow struck at full momentum (a quarter of it against braced fronts)
 const SHIELD_OPEN = 1.8; // arrows that reach a shield army from the side or rear undo its cover
 const TROOP_DMG = 0.42; // soldiers wear each other down slowly enough for manoeuvres to matter
+const BOARD_ATK = 0.78; // a boarder's blows on the defenders' own deck (js/naval.js)
+const TOWER_SHOT = 1.2; // archers and Taoists on their own tower ship (js/naval.js) shoot down from its storeys
 const ENDURE_GEN = 0.25; // share of the damage an escaping officer takes (smoke and dark: see dealDamage); cfg.endure.gen overrides it
 const ROUT_AT = 0.58, ROUT_T = 6.5; // morale below which the ranks break, and how long they run
 const DUEL_SCORN = [
@@ -429,6 +433,7 @@ export class BattleScene {
     }
     tufts.receiveShadow = true;
     s.add(tufts);
+    this._tufts = tufts;
     // distant mountains
     const mg = new THREE.ConeGeometry(1, 1, 7, 1);
     const mm = new THREE.InstancedMesh(mg, mat('#5d6a6e', { r: 1, flat: true }), 40);
@@ -536,6 +541,10 @@ export class BattleScene {
     this.contactSound = false;
     this.battleDust = 0; this._blows = 0; this._heatT = 0;
     // a host too big for the field is scaled down evenly on both sides; the result is scaled back up
+    // a battle on the water (js/naval.js): ships under every army, horsemen on foot. Not for a duel alone or a siege.
+    this.naval?.dispose();
+    this.naval = null;
+    this.navalCfg = cfg.naval && !cfg.duelOnly && !cfg.siege ? (cfg.naval === true ? {} : cfg.naval) : null;
     const fielded = (sd) => corpsSpec(sd).reduce((n, c) => n + Math.min(c.troops, corpsCap(c)), 0);
     this.manScale = Math.min(1, FIELD_CAP / Math.max(1, ...cfg.sides.map(fielded)));
     this.armies = cfg.sides.map((sd, side) => this.makeArmy(sd, side));
@@ -544,6 +553,16 @@ export class BattleScene {
     this.armies[1].enemy = this.armies[0];
     for (const a of this.armies) { this.measureSide(a); for (const c of a.corps) this.measure(c); }
     for (const a of this.armies) { this.measureSide(a); for (const c of a.corps) c.foe = this.pickFoe(c); }
+    if (this.navalCfg) {
+      this.naval = new Naval(this, this.navalCfg);
+      this.naval.launch(this.armies);
+      // the north off its land: weaker blows; a river-born side keeps its strength
+      for (const a of this.armies) { a.sick = this.navalCfg.sick?.[a.side] || 0; if (a.sick) a.power *= 1 - a.sick; }
+      this.drowned = 0;
+    }
+    // on the water there is no ground: no grass, no worn earth (the river covers the field)
+    this.ground.visible = this._tufts.visible = !this.naval;
+    if (this.field.layer) this.field.layer.visible = !this.naval;
     this.sel = null; // which of the player's armies the order buttons speak to (null = all of them)
     // drawn paths (js/pathdraw.js): draw mode, the stroke under the finger, and every band on the ground
     for (const m of this.pathMarks || []) m.dispose();
@@ -571,8 +590,8 @@ export class BattleScene {
       if (c) this.coop = { c };
     }
     this.buildSiege(cfg.siege);
-    this.setPlace(cfg.siege ? null : cfg.place);
-    this.setFlood(!!cfg.flood);
+    this.setPlace(cfg.siege ? null : this.naval ? navalPlace(cfg.place, this.navalCfg) : cfg.place);
+    this.setFlood(!!cfg.flood && !this.naval);
     this.buildHUD();
     this.dare = null; this.plan = null;
     this._chips = null;
@@ -581,7 +600,7 @@ export class BattleScene {
     this.camera.position.set(this.camState.x, 5, 14);
     this.introT = 0;
     Audio.music(cfg.music || (cfg.siege ? 'siege' : 'battle'));
-    Audio.ambience('battle', this.weather.kind);
+    Audio.ambience('battle', this.weather.kind, { water: !!this.naval });
     Audio.ambienceLevel(0);
     Engine.grade.uniforms.uContrast.value = 1.045;
     Engine.grade.uniforms.uSat.value = 1.02;
@@ -752,14 +771,16 @@ export class BattleScene {
   // One army of a side: a block of one troop type with its own orders, morale and banners.
   makeCorps(army, cs, i) {
     const { side, dir, sd } = army;
-    const T = TROOPS[cs.type] || TROOPS.spear;
+    const T0 = TROOPS[cs.type] || TROOPS.spear;
+    const afloat = this.navalCfg && this.navalCfg.dyke !== side; // (a side on the bank keeps its horses)
+    const T = afloat ? waterTroops(T0) : T0; // on the water horsemen fight on foot (js/naval.js)
     const lgs = cs.gen ? genStats(cs.gen, cs.state) : army.gs; // a lieutenant's men fight by his leadership
     const real = Math.max(0, Math.min(cs.troops, corpsCap(cs)));
     const count = real > 0 ? Math.max(1, Math.round(real * this.manScale)) : 0;
     const formId = cs.form || sd.form || defaultForm(T.id);
     const c = {
       army, side, dir, i, key: cs.key ?? i, own: !cs.gen, leader: cs.gen || null, real,
-      type: T.id, T, line: cs.line ?? defaultLine(T.id), form: formId, F: form(formId),
+      type: T.id, homeType: T0.id, ship: afloat ? shipOf(T0.id) : null, T, line: cs.line ?? defaultLine(T0.id), form: formId, F: form(formId),
       order: 'advance', orderCd: 0, retreatT: 0, retreatCd: 0, queued: null,
       units: [], alive: count, start: count,
       morale: (sd.ai && this.cfg.dread ? 1 - Math.min(0.12, this.cfg.dread / 400) : 1) - (sd.hungry ? HUNGER_MORALE : 0), rout: 0, shockT: 0, press: 0, hits: [0, 0, 0],
@@ -812,22 +833,25 @@ export class BattleScene {
   deploy(army) {
     const { dir } = army;
     const rows = [...new Set(army.corps.map((c) => c.line))].sort((p, q) => p - q);
-    let back = DEPLOY_X;
+    // (on the water the enemy's boats may start closer in: Guan Yu's all round the dyke)
+    let back = DEPLOY_X - (this.navalCfg?.closeIn && army.side === 1 ? this.navalCfg.closeIn : 0);
     for (const line of rows) {
       const row = army.corps.filter((c) => c.line === line);
       const depth = Math.max(...row.map((c) => c.depth));
-      const total = row.reduce((w, c) => w + c.width, 0) + (row.length - 1) * 5;
+      const ships = this.navalCfg && this.navalCfg.dyke !== army.side; // (a side on the dyke stands on earth)
+      const lane = ships ? 8.5 : 5; // ships are wider than the ranks on them
+      const total = row.reduce((w, c) => w + c.width, 0) + (row.length - 1) * lane;
       let z = -total / 2;
       for (const c of row) {
         c.row = rows.indexOf(line);
         // slots run from 4 m ahead of the anchor to `depth`: the front rank of every line stands on the same mark
         c.anchorX = dir * -(back + depth);
         c.anchorZ = c.laneZ = clamp(z + c.width / 2, -FX_Z + 6, FX_Z - 6);
-        z += c.width + 5;
+        z += c.width + lane;
         for (const u of c.units) { u.x = c.anchorX + dir * u.slotX; u.z = c.anchorZ + u.slotZ; }
         c.cx = c.kx = c.anchorX + dir * c.slotMid; c.cz = c.kz = c.anchorZ;
       }
-      back += depth - 4 + 6;
+      back += depth - 4 + 6 + (ships ? ROW_GAP : 0);
     }
   }
 
@@ -956,6 +980,13 @@ export class BattleScene {
     this.air = null;
     Engine.grade.uniforms.uContrast.value = 1;
     Engine.grade.uniforms.uSat.value = 1.04;
+    this.drama?.stop();
+    this.drama = null;
+    clearDrama();
+    this.naval?.dispose();
+    this.naval = null;
+    if (this.ground) this.ground.visible = true;
+    if (this._tufts) this._tufts.visible = true;
     Audio.focusScore(false);
     this.setPlace(null);
     this.fx.clear();
@@ -1192,7 +1223,7 @@ export class BattleScene {
     if (!a || !this.bubbles || a.G.dead) return;
     const now = performance.now() / 1000;
     if (!force && now - (a._sayT || -9) < 3.2) return;
-    const txt = banterLine(a.gen, ctx, a.enemy?.gen);
+    const txt = banterLine(a.gen, ctx, a.enemy?.gen, !!this.naval);
     if (!txt) return;
     a._sayT = now;
     this._banterAt = Math.max(this._banterAt || 0, now + 2.5);
@@ -1723,7 +1754,9 @@ export class BattleScene {
     c.order = o;
     if (changed && !quiet) c.orderCd = ORDER_CD;
     // with another army to hold the front, the whole of this one goes round; alone, it sends its wings
-    c.fullFlank = o === 'flank' && a.corps.some((x) => x !== c && x.alive >= 8 && !(x.rout > 0) && x.order !== 'retreat' && x.order !== 'flank');
+    c.navSide = null;
+    c.fullFlank = !this.naval && o === 'flank' && a.corps.some((x) => x !== c && x.alive >= 8 && !(x.rout > 0) && x.order !== 'retreat' && x.order !== 'flank');
+    c.navFlank = null;
     if (c.cx !== undefined && c.alive > 0) {
       // the ranks re-form on a new mark: where they stand, or (falling back) well behind it
       const back = o === 'retreat' ? 26 : 0;
@@ -1732,7 +1765,7 @@ export class BattleScene {
     }
     const e = a.enemy;
     const fs = e && Math.abs(c.cz - e.cz) > 4 ? Math.sign(c.cz - e.cz) : c.i % 2 ? -1 : 1;
-    for (const u of c.units) { u.retarget = 0; u.fl = o === 'flank' && (u.wing || c.fullFlank) ? 1 : 0; u.fs = c.fullFlank ? fs : u.wing; }
+    for (const u of c.units) { u.retarget = 0; u.fl = o === 'flank' && !this.naval && (u.wing || c.fullFlank) ? 1 : 0; u.fs = c.fullFlank ? fs : u.wing; }
     if (o === 'flank') c._flankedMsg = false;
   }
 
@@ -1842,6 +1875,63 @@ export class BattleScene {
     while (this.hudEls.msgs.children.length > 2) this.hudEls.msgs.firstChild.remove();
   }
 
+  // ---- what happens on the water (js/naval.js calls these) ----
+  // who an army is, in a line of news: "Your" for the player's own, the officer's name otherwise
+  whose(side) { return side === 0 && !this.versus && !this.armies[0].ai ? 'Your' : `${esc(this.armies[side].gen.name)}'s`; }
+  newsCls(side, bad = true) { return (side === 0) === bad ? 'bad' : 'good'; }
+  // two enemy ships touch: the men can cross (the first time, the battle's cry)
+  onBoard(A, B) {
+    if (this.mode !== 'fight') return;
+    if (!this._boarded) {
+      this._boarded = true;
+      if (A.dyke || B.dyke) this.stamp('登堤', 'UP THE BANK!'); else this.stamp('接舷', 'BOARD!');
+      Audio.sfx('charge', { vol: 0.55 });
+      this.say(A.side, 'board', true);
+    } else if (this.time - (this._boardSay ?? -99) > 14) { this._boardSay = this.time; this.say(Math.random() < 0.5 ? A.side : B.side, 'board'); }
+  }
+  // a ship driven into another at speed
+  onRam(by, hit, k) {
+    if (this.mode !== 'fight') return;
+    if (this.time - (this._ramMsg ?? -99) < 6) return;
+    this._ramMsg = this.time;
+    if (k > 0.6 && !this._rammed) { this._rammed = true; this.stamp('衝角', 'RAMMED!'); }
+    this.say(by.side, 'ram', true);
+    setTimeout(() => this.armies && this.say(hit.side, 'rammed'), 1400);
+    const kind = by.kind?.name?.toLowerCase() || 'ships';
+    this.msg(`${this.whose(by.side)} <b>${by.kind?.zh || ''} ${kind}</b> ram ${hit.side === 0 && !this.versus && !this.armies[0].ai ? 'your' : `${esc(this.armies[hit.side].gen.name)}'s`} line: men go over the side!`, this.newsCls(hit.side));
+  }
+  // the fire ships are cut loose and the wind takes them in
+  onFireships(from) {
+    if (this.mode !== 'fight' || this._fireLoosed) return;
+    this._fireLoosed = true;
+    this.stamp('火船', 'FIRE SHIPS!', 'fire');
+    Audio.sfx('horn', { vol: 0.6 });
+    this.say(from, 'fireships', true);
+    this.msg(`Fire ships on the wind, straight for ${this.whose(1 - from).replace('Your', 'your')} fleet!`, this.newsCls(1 - from));
+  }
+  // the first fire ship is set alight close in (its crew drop into the boats behind)
+  onFireLit(f) {
+    if (this.mode !== 'fight') return;
+    Engine.addShake(0.2);
+    this.msg('The fire ships are alight! Their crews drop into the boats behind.', this.newsCls(1 - (this.naval?.cfg.fireFrom ?? 1)));
+  }
+  // a ship catches fire
+  onIgnite(d) {
+    if (this.mode !== 'fight' && this.mode !== 'intro') return;
+    if (d.side < 0 || this.time - (this._fireMsg ?? -99) < 5) return;
+    this._fireMsg = this.time;
+    const c = d.c;
+    const what = d.dyke ? 'stand on the bank' : c ? `<b>${c.ship?.zh || ''} ${c.ship?.name?.toLowerCase() || 'ships'}</b>` : 'ships';
+    this.msg(d.dyke ? 'Fire on the dyke!' : `${this.whose(d.side)} ${what} are burning!`, this.newsCls(d.side));
+    setTimeout(() => this.armies && this.say(d.side, 'burning', true), 900);
+  }
+  // the fire crosses along the chains (the price of a steady deck)
+  onChainFire(d, o) {
+    if (this._chainMsg) return;
+    this._chainMsg = true;
+    this.msg(`The fire runs along the chains: ${this.whose(d.side).replace('Your', 'your')} ships cannot break apart!`, this.newsCls(d.side));
+  }
+
   stamp(zh, en, cls = '') {
     this._quietUntil = performance.now() / 1000 + 1.9;
     const s = this.hudEls.stamp;
@@ -1851,18 +1941,42 @@ export class BattleScene {
     this._stampT = setTimeout(() => { s.className = 'bh-stamp'; }, 2200);
   }
 
+  // The Musou banner (.mu): it arrives BAND_IN after the press, each character of the move's name slams down in
+  // turn, and at the release it is cut away (css/techniques.css). It keeps to the real clock, as the opening does.
   cutIn(army) {
     const awake = !!army.gs?.awake;
-    const c = el('div', 'cutin ' + (army.side === 0 ? 'l' : 'r') + (awake ? ' awake' : ''));
+    const c = el('div', 'cutin mu ' + (army.side === 0 ? 'l' : 'r') + (awake ? ' awake' : ''));
     c.style.setProperty('--fc', army.fac.color);
+    c.style.setProperty('--mu-in', `${BAND_IN}s`);
     artOf(army.gen);
     const sp = artName(army.gen, awake);
+    const chars = [...(sp.zh || '無雙')].map((ch, i) => `<span style="--i:${i}">${esc(ch)}</span>`).join('');
     c.innerHTML = `<div class="ci-band"></div><div class="ci-por"></div>
-      <div class="ci-txt"><div class="zh">${esc(sp.zh || '無雙')}</div><div class="en">${esc(sp.name)}</div><div class="who">${esc(army.gen.name)}</div></div>`;
+      <div class="ci-txt"><div class="zh">${chars}</div><div class="en">${esc(sp.name)}</div><div class="who">${esc(army.gen.name)}</div></div>`;
     this.hud.appendChild(c);
     battleBust(army.gen, c.querySelector('.ci-por'), c.classList.contains('l'), !!army.gs?.awake);
-    setTimeout(() => c.classList.add('out'), 1100);
-    setTimeout(() => c.remove(), 1600);
+    this.realEvents.push({ t: MUSOU_OPEN - 0.05, fn: () => c.classList.add('out') });
+    this.realEvents.push({ t: MUSOU_OPEN + 0.35, fn: () => c.remove() });
+    return c;
+  }
+
+  // The slash that cuts the banner away at the release, and after the move the count of the men who fell in it.
+  musouSlash(army) {
+    const s = el('div', 'mu-slash ' + (army.side === 0 ? 'l' : 'r'));
+    s.style.setProperty('--fc', army.fac.color);
+    this.hud.appendChild(s);
+    this.realEvents.push({ t: 0.5, fn: () => s.remove() });
+    return s;
+  }
+  musouTally(army, n) {
+    if (!this.hud || !(n > 0)) return;
+    const t = el('div', 'mu-tally ' + (army.side === 0 ? 'l' : 'r'));
+    t.style.setProperty('--fc', army.fac.color);
+    t.innerHTML = `<b>${n}</b><span class="zh">人斬</span><span class="en">${n === 1 ? 'man felled' : 'men felled'}</span>`;
+    this.hud.appendChild(t);
+    this.realEvents.push({ t: 1.9, fn: () => t.classList.add('out') });
+    this.realEvents.push({ t: 2.4, fn: () => t.remove() });
+    return t;
   }
 
   updateHUD() {
@@ -1981,7 +2095,9 @@ export class BattleScene {
     }
     if (this.cfg.retreatAt && this.mode !== 'end' && this.mode !== 'intro') {
       const a = this.armies[this.cfg.retreatAt.side];
-      if (!a.G.dead && a.G.hp / a.G.maxhp <= this.cfg.retreatAt.frac) this.retreatGeneral(a);
+      // (men: a raid also goes home when it has lost that share of its men: Gan Ning's boats at Red Cliffs)
+      const R = this.cfg.retreatAt, men = R.men && a.start > 0 && a.alive / a.start <= R.men;
+      if (!a.G.dead && (a.G.hp / a.G.maxhp <= R.frac || men)) this.retreatGeneral(a);
     }
     const dash = Math.round(289 * (1 - this.armies[0].musou / 100));
     if (hv.dash !== dash) { hv.dash = dash; (e.musouRing || (e.musouRing = e.musou.querySelector('circle'))).style.strokeDashoffset = `${dash}`; }
@@ -2214,6 +2330,7 @@ export class BattleScene {
       if (ev.t <= 0) { this.realEvents.splice(i, 1); ev.fn(); }
     }
     if (!this.armies) return;
+    this.drama?.update(rawDt);
     if (this.mode === 'intro') this.updateIntro(rawDt);
     this.updateBanter();
     if (this.mode === 'fight' || this.mode === 'musou' || this.mode === 'end' || this.mode === 'intro') {
@@ -2295,6 +2412,17 @@ export class BattleScene {
       // what this battle asks of the player, said once the lines are moving: an escape's own words, or the story's note
       const note = this.cfg.endure ? this.cfg.endure.msg || `<b>Break out.</b> Hold on until the clock runs out and the column is free.` : this.cfg.note;
       if (note) setTimeout(() => this.armies && this.mode === 'fight' && this.msg(note), 2300);
+      // on the water: how fighting from ships works, said once a battle (the story's note goes first)
+      if (this.naval) {
+        const N = this.navalCfg, own = !this.versus && !this.armies[0].ai;
+        const tips = ['<b>水戰 On the water.</b> Men fight only where ships touch: <b>Charge</b> to board, <b>Flank</b> to sail round and come alongside.'];
+        const sick = this.armies.find((a) => a.sick);
+        if (sick) setTimeout(() => this.armies && this.say(sick.side, 'seasick'), 9000);
+        if (sick) tips.push(`${this.whose(sick.side)} northerners are seasick on the river: they strike ${Math.round(sick.sick * 100)}% weaker.`);
+        if (N.chained !== undefined && N.chained !== null && N.chained !== false) tips.push(`${this.whose(N.chained)} ships are chained: a steady deck, a slow fleet, and one fire for all.`);
+        else if (N.home !== undefined && own && N.home === 1) tips.push('Their river ships are quicker than yours.');
+        tips.forEach((t, i) => setTimeout(() => this.armies && this.mode === 'fight' && this.msg(t), (note ? 5600 : 2300) + i * 3300));
+      }
       Audio.sfx('gong');
       Audio.sfx('charge', { vol: 0.6 });
       if (this.cfg.duelOnly) this.startDuel();
@@ -2350,6 +2478,7 @@ export class BattleScene {
       c.inFight = n; c.onGen = on;
     }
     if (dt <= 0) return;
+    this.naval?.update(dt);
     for (const a of this.armies) for (const c of a.corps) c.foe = this.pickFoe(c);
     for (const a of this.armies) this.auraScan(a);
     for (const a of this.armies) {
@@ -2366,6 +2495,7 @@ export class BattleScene {
       }
       this.updateGeneral(a, dt);
     }
+    this.naval?.keep(dt);
   }
 
   // Bottom edge of the bars at the top of the screen (measured now and then, not every frame).
@@ -2427,7 +2557,10 @@ export class BattleScene {
       }
     }
     if (c.path && !c.rout) { if (this.mode === 'fight') this.followPath(c, dt); }
-    else if (c.wingsOut && !c.rout) {
+    else if (this.naval && !c.rout && this.mode === 'fight' && (c.order === 'flank' || c.order === 'charge')) {
+      // on the water a Flank sails the whole squadron round to come alongside, and a Charge closes to board
+      if (c.order === 'flank') this.naval.flankSail(c, dt); else this.march(c, dt);
+    } else if (c.wingsOut && !c.rout) {
       // the centre closes to a stand-off in front of the enemy and fixes them there until the wings are round
       const want = f.cx - c.dir * (f.hd + 12 + c.depth);
       const gap = (want - c.anchorX) * c.dir;
@@ -2451,18 +2584,33 @@ export class BattleScene {
   // bowshot; nobody passes the friendly line ahead of them. Men break ranks only for a foe who comes close.
   march(c, dt) {
     const f = c.foe, d = c.dir;
-    if (c.engaged > Math.max(2, c.alive * 0.2)) {
+    // (on the water men who cannot reach the foe across it are not yet fighting: the ships go on until they touch)
+    if (c.engaged > Math.max(2, c.alive * 0.2) && (!this.naval || this.naval.inContact(c))) {
       // in the fight: the mark stays under the men, so afterwards they re-form where they stand
       const k = Math.min(1, dt * 1.5);
       c.anchorX += (c.cx - d * c.slotMid - c.anchorX) * k;
       c.anchorZ += (c.cz - c.anchorZ) * k;
       return;
     }
-    const spd = c.T.speed * 0.92 * c.F.speed * Math.max(0.5, c.morale) * (this.mire ? (c.T.mount ? this.mire.mount : this.mire.foot) : 1);
+    const spd = c.T.speed * 0.92 * c.F.speed * Math.max(0.5, c.morale) * (this.mire ? (c.T.mount ? this.mire.mount : this.mire.foot) : 1) * (this.naval ? this.naval.paceK(c) : 1);
     const stand = c.T.ranged ? c.T.range * 0.7 : -2;
     let want = (f.cx - d * (f.hd + stand)) * d - c.depth;
     const ahead = this.lineAhead(c);
-    if (ahead) want = Math.min(want, ahead.anchorX * d + 1 - c.depth);
+    let tzBeside = null;
+    if (ahead && this.naval && c.deck && ahead.deck && !c.deck.fixed && this.naval.inContact(ahead)) {
+      // on the water, once the ships ahead are locked with the enemy the line behind comes up beside them to board
+      // too (men cannot spill round a ship as they do round a block on land): out to one side, then forward
+      const gap = ahead.deck.hw + c.deck.hw + 1.5;
+      if (c.navSide == null) {
+        const taken = c.army.corps.filter((o) => o !== c && o.navSide != null && o.lineAheadOf === ahead).map((o) => o.navSide);
+        const fits = (s) => Math.abs(ahead.anchorZ + s * gap) < FX_Z - 4;
+        const pref = c.anchorZ >= ahead.anchorZ ? 1 : -1;
+        c.navSide = [pref, -pref].find((s) => fits(s) && !taken.includes(s)) ?? [pref, -pref].find(fits) ?? pref;
+        c.lineAheadOf = ahead;
+      }
+      tzBeside = clamp(ahead.anchorZ + c.navSide * gap, -FX_Z + 4, FX_Z - 4);
+      if (Math.abs(c.anchorZ - tzBeside) > 2.5) want = Math.min(want, ahead.anchorX * d + 1 - c.depth - 9.5 - (ahead.ship?.stern || 0));
+    } else if (ahead) want = Math.min(want, ahead.anchorX * d + 1 - c.depth - (this.naval ? 9.5 + (ahead.ship?.stern || 0) : 0)); // (on the water the line behind keeps its bow off the stern ahead)
     const p = c.anchorX * d;
     if (want > p) c.anchorX = clamp(d * (p + Math.min(want - p, spd * dt)), -FX_X + 2, FX_X - 2);
     else if ((c.cx - f.cx) * d > f.hd + c.hd + 2) {
@@ -2473,7 +2621,7 @@ export class BattleScene {
     }
     // two armies abreast going for the same foe keep their places side by side
     const share = c.army.corps.some((o) => o !== c && o.alive > 0 && o.row === c.row && o.foe === f);
-    const tz = clamp(f.cz + (share ? c.laneZ * 0.6 : 0), -FX_Z + 8, FX_Z - 8);
+    const tz = tzBeside ?? clamp(f.cz + (share ? c.laneZ * 0.6 : 0), -FX_Z + 8, FX_Z - 8);
     c.anchorZ += clamp(tz - c.anchorZ, -2.5 * dt, 2.5 * dt);
   }
 
@@ -3169,6 +3317,7 @@ export class BattleScene {
       u.vx = u.vz = 0;
       u.spinV = 0;
       u.spinA = 0;
+      if (this.naval?.landed(u)) return; // into the river
       this.fx.dust(u.x, u.z, 2);
       this.field.churn(u.x, u.z, 1.1);
       if (u.dead) this.field.blood(u.x, u.z);
@@ -3182,7 +3331,8 @@ export class BattleScene {
       u.cdT = T.cd * 0.8; // ready again in time for the next volley
       this._blows += 0.3;
       const sp = T.magic ? 16 : 34;
-      const tx = t.x + (t.vx || 0) * (d / sp) + rand(-0.8, 0.8), tz = t.z + (t.vz || 0) * (d / sp) + rand(-0.8, 0.8);
+      // (lead him by his own pace, and on the water by his ship's too)
+      const tx = t.x + ((t.vx || 0) + (t.deck?.vx || 0)) * (d / sp) + rand(-0.8, 0.8), tz = t.z + ((t.vz || 0) + (t.deck?.vz || 0)) * (d / sp) + rand(-0.8, 0.8);
       this.proj.fire({
         kind: T.magic ? 'orb' : 'arrow', side: c.side, src: u, target: t,
         x0: u.x, y0: 1.6, z0: u.z, x1: tx, y1: t.isGen ? 1.6 : 1.0, z1: tz,
@@ -3284,6 +3434,9 @@ export class BattleScene {
     m *= orderMult(ac.order, dc.order) / (ang && od > 1 ? 1 : od);
     const shot = !src.isGen && src.range > 5;
     if (shot && dc.F.arrowDef) m *= dc.F.arrowDef;
+    if (shot && ac.ship?.id === 'louchuan' && src.deck === ac.deck) m *= TOWER_SHOT; // loosing down from a tower ship's storeys
+    // a man fighting on the enemy's deck has the rail behind him and the whole crew in front: boarding is hard work
+    else if (!shot && src.deck && src.deck.side >= 0 && src.deck.side !== src.side && t.deck === src.deck) m *= BOARD_ATK;
     if (shot && ang && dc.type === 'shield' && !ac.T.magic) m *= SHIELD_OPEN; // arrows from the side find the gap behind the shields
     if (!src.isGen) m *= ac.drill * TROOP_DMG * this.auraBlow(src, t);
     if (ang) {
@@ -3325,7 +3478,7 @@ export class BattleScene {
     if (Math.random() < 0.3) Audio.sfx(u.idx % 4 === 0 ? 'die' : 'lamellar', this.ear(u.x, u.z, .52));
     this.fx.blood(u.x, 1.2, u.z);
     if (!u.air) this.field.blood(u.x, u.z);
-    this.field.drop(u.type, u.x, u.z, army.fac.color);
+    if (!this.naval) this.field.drop(u.type, u.x, u.z, army.fac.color); // (on the water the arms go with the ship or the river)
     if (c.alive === 0 && this.mode === 'fight') {
       const last = army.alive === 0;
       this.msg(`${esc(army.gen.name)}'s ${c.T.name.toLowerCase()} have been ${last ? 'routed' : 'wiped out'}!`, army.side === 0 ? 'bad' : 'good');
@@ -3877,7 +4030,7 @@ export class BattleScene {
       if (archer && (G.shotN = (G.shotN || 0) + 1) % PIERCE_EVERY === 0) { this.piercingShot(G, a, t); return; }
       for (let i = 0; i < 3; i++) {
         // three shafts are one blow: against another officer they add up to what a blade would do (vsGen)
-        this.proj.fire({ kind: 'arrow', side: a.side, src: G, target: t, x0: G.x, y0: 2.4, z0: G.z, x1: t.x + (t.vx || 0) * d / 30 + rand(-1, 1), y1: 1.2, z1: t.z + (t.vz || 0) * d / 30 + rand(-1, 1), t: -i * 0.08, dur: Math.max(0.4, d / 30), arc: 1 + d * 0.1, power: pw, vsGen: gs.vsGen * GEN_VS_GEN / 3 });
+        this.proj.fire({ kind: 'arrow', side: a.side, src: G, target: t, x0: G.x, y0: 2.4, z0: G.z, x1: t.x + ((t.vx || 0) + (t.deck?.vx || 0)) * d / 30 + rand(-1, 1), y1: 1.2, z1: t.z + ((t.vz || 0) + (t.deck?.vz || 0)) * d / 30 + rand(-1, 1), t: -i * 0.08, dur: Math.max(0.4, d / 30), arc: 1 + d * 0.1, power: pw, vsGen: gs.vsGen * GEN_VS_GEN / 3 });
       }
       Audio.sfx('arrow', this.ear(G.x, G.z, 0.8));
       return;
@@ -4025,7 +4178,10 @@ export class BattleScene {
       if (Math.random() < 0.3) Audio.sfx('arrowhit', { vol: 0.5 });
     } else if (Math.random() < 0.2) this.fx.dust(p.x1, p.z1, 1, undefined, 0.5);
     // arrows that found no one stand in the earth; some of those that did, glance off and do the same
-    if (p.kind === 'arrow' && (!t || Math.random() < 0.22)) this.field.arrow(p.x1, p.z1, p.x1 - p.x0, p.z1 - p.z0);
+    if (p.kind === 'arrow' && (!t || Math.random() < 0.22)) {
+      if (!this.naval) this.field.arrow(p.x1, p.z1, p.x1 - p.x0, p.z1 - p.z0);
+      else if (!this.naval.walkable(p.x1, p.z1)) this.naval.splash(p.x1, p.z1, 0.3, 3);
+    }
     void e;
   }
 
@@ -4128,6 +4284,8 @@ export class BattleScene {
     this.climax();
     this.cutIn(a);
     this.fx.ring(G.x, G.z, 1, 7, hue, 0.36, 0.2, 2.6);
+    this.drama?.stop();
+    this.drama = musouDrama(this, a, hue, artOf(a.gen)?.zh1 || '無');
     // One record per move. Every delayed step of it asks ok() first, so nothing more happens once the caster
     // is down, the battle is decided or a duel has begun; end() puts the officer and the scene back however
     // the move stops (cut = it was interrupted: he drops where he is, and the camera lets go).
@@ -4142,20 +4300,24 @@ export class BattleScene {
         G.lock = false;
         G.cheer = false;
         if (this.musouActive === a) this.musouActive = null;
+        if (this.drama?.a === a && !this.drama.released) this.drama.stop();
         if (!cut) return;
         G.vx = G.vz = 0;
         if ((G.y || 0) > 0 && !G.air) { G.air = true; G.vy = Math.min(G.vy || 0, 0); }
         this.superCam = null;
       },
     };
-    this.realEvents.push({ t: 1.05, fn: () => {
+    this.realEvents.push({ t: MUSOU_OPEN, fn: () => {
       if (!this.armies || !mv.live) return;
       // (had the battle been decided during the cut-in, the slow motion and the bars would be finish()'s by now)
       if (this.mode === 'musou') { this.mode = 'fight'; Engine.timeScale = 1; Engine.grade.uniforms.uLetterbox.value = 0; }
       if (!mv.ok()) { mv.end(true); return; }
+      if (this.drama?.a === a) this.drama.release();
+      this.musouSlash(a);
+      const ko0 = this.kos[a.side];
       const dur = this.executeSpecial(a, mv) || 2.2;
       mv.endAt = this.time + dur;
-      this.events.push({ t: dur, fn: () => { if (mv.ok()) this.musouTide(a); mv.end(); } });
+      this.events.push({ t: dur, fn: () => { const ok = mv.ok(); if (ok) this.musouTide(a); mv.end(); if (ok) this.musouTally(a, this.kos[a.side] - ko0); } });
     } });
     // keep watch every frame (in real time: battle events stand still during a duel) for the move being cut short
     const watch = () => { if (!mv.live) return; if (mv.ok()) this.realEvents.push({ t: 0, fn: watch }); else mv.end(true); };
@@ -4692,6 +4854,8 @@ export class BattleScene {
       focus: null, arcs: [null, null], fl: [null, null], hudSwap: false, mem: {}, insight: [false, false], ward: [false, false], sigUsed: 0 };
     this.armies.forEach((a) => { a.spirit = 0; });
     this.renderSpirit();
+    // on the water the champions meet on planks laid between the ships, and the men watch from their decks
+    if (this.naval) this.naval.duelFloor(mx, mz, this.duel.R);
     // Clear the ground: the fallen sink away, and the surviving troops fall back into two crescents of
     // onlookers on the far side of the field (the camera watches from the near side), facing the champions.
     const clear = mounted ? 17 : 14;
@@ -4706,8 +4870,12 @@ export class BattleScene {
         const n = Math.min(perRow, live.length - row * perRow);
         const phi = 0.14 + ((col + 0.5 + (row % 2) * 0.5) / (n + 0.5)) * 1.12; // angle away from the far axis, toward this army's side
         const r = clear + (herd ? 8 : 1.5) + row * (herd ? 5.3 : a.T.mount ? 2.6 : 1.8) + rand(-0.3, 0.3);
-        u.x = mx + sgn * Math.sin(phi) * r;
-        u.z = mz - Math.cos(phi) * r;
+        if (!this.naval || Math.hypot(u.x - mx, u.z - mz) < clear) {
+          u.x = mx + sgn * Math.sin(phi) * r;
+          u.z = mz - Math.cos(phi) * r;
+          // (on the water a crescent would stand on the river: those men step back along their own decks)
+          if (this.naval) this.naval.standAway(u, mx, mz, clear, a.side);
+        }
         u.yaw = Math.atan2(mx - u.x, mz - u.z);
         u.y = 0; u.air = false; u.vy = 0; u.spinV = 0;
         u.target = null;
@@ -6115,7 +6283,7 @@ export class BattleScene {
           const left = (c) => this.menOf(c);
           return {
             troops: a.corps.filter((c) => c.own).reduce((n, c) => n + left(c), 0), hp: Math.max(0, Math.round(a.G.hp)), dead: a.G.dead, musou: Math.round(a.musou), kos: this.kos[a.side],
-            corps: a.corps.map((c) => ({ key: c.key, type: c.type, gen: c.leader?.id || null, troops: left(c), start: c.real })),
+            corps: a.corps.map((c) => ({ key: c.key, type: c.homeType || c.type, gen: c.leader?.id || null, troops: left(c), start: c.real })),
             // every man of the side, and (a team) each officer: who stood at the end, and with how much health
             men: a.corps.reduce((n, c) => n + left(c), 0), lead: a.gen.id,
             team: a.tag ? a.tag.map((t, i) => ({ id: t.gen.id, hp: Math.max(0, Math.round(i === a.tagIdx ? a.G.hp : t.hp)), maxhp: t.gs.maxhp, out: !!t.out || (i === a.tagIdx && a.G.dead) })) : null,
@@ -6163,6 +6331,7 @@ export class BattleScene {
 
   updateVisuals(dt) {
     const t = Engine.time;
+    this.naval?.draw(dt);
     // Duel tracks, hit stops and animation mixers must share one clock.
     this.poseTime += dt;
     for (const a of this.armies) {
@@ -6390,12 +6559,21 @@ export class BattleScene {
       tx = lerp(A.G.x + 10, r.tx, e); ty = lerp(2.5, r.ty, e); tz = lerp(0, r.tz, e);
       k = 3;
     } else if (this.mode === 'musou' && this.musouActive && (this.musouActive.side === 0 || A.ai || this.versus)) {
-      // the close-up belongs to the musou you call yourself; the enemy's is announced by its banner alone
-      const G = this.musouActive.G;
-      const side = this.musouActive.dir;
-      px = G.x - side * 4; py = 3.2; pz = G.z + 8;
-      tx = G.x + side * 1; ty = 2.2; tz = G.z;
-      k = 6;
+      // The close-up belongs to the musou you call yourself; the enemy's is announced by its banner alone.
+      // It snaps in low in front of him, looking up, and swings slowly round him as the power gathers. When the
+      // banner arrives across the lower part of the screen, the frame tilts so that he stands above it.
+      const G = this.musouActive.G, side = this.musouActive.dir || 1;
+      const t = this.drama?.a === this.musouActive ? this.drama.t : MUSOU_OPEN;
+      const e = 1 - Math.pow(1 - clamp(t / MUSOU_OPEN, 0, 1), 2);
+      const big = G.gm.beast ? 4 : G.gm.mounted ? 1.4 : 0;
+      const ang = 1.0 + 0.55 * e, dist = (portrait ? 10 : 8) - 1.8 * e + big;
+      const hy = chestY(G);
+      px = G.x + side * Math.cos(ang) * dist; pz = G.z + Math.sin(ang) * dist; py = Math.max(1.1, hy * 0.5 + 0.35 + big * 0.2);
+      // clear of the banner: on a wide screen it runs low, so aim below him and he rises into the top of the frame;
+      // on an upright one it runs high, so he sinks into the lower half
+      const lift = clamp((t - BAND_IN + 0.1) / 0.3, 0, 1) * dist * this._th * (portrait ? -0.3 : 0.36);
+      tx = G.x + side * 0.4; ty = hy + 0.2 - lift; tz = G.z;
+      k = t < 0.22 ? 14 : 5;
     } else if (this.mode === 'duel' && this.duel) {
       // Side-on. Between exchanges the frame holds both champions at their marks. When a blow lands it closes
       // on the pair and leans toward whoever was struck, leaving room on that side for them to be driven
