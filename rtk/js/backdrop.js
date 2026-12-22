@@ -7,7 +7,7 @@ import * as THREE from 'three';
 const rand = (a, b) => a + Math.random() * (b - a);
 
 // many coloured solids gathered into one geometry
-class Mass {
+export class Mass {
   constructor() { this.pos = []; this.nor = []; this.col = []; this.idx = []; this.n = 0; this.m4 = new THREE.Matrix4(); this.n3 = new THREE.Matrix3(); this.v = new THREE.Vector3(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(); this.s = new THREE.Vector3(); }
   // geo is consumed; placed at (x, y, z), turned by ry (and rx, rz), scaled by (sx, sy, sz); col is [r, g, b]
   add(geo, x, y, z, col, { ry = 0, rx = 0, rz = 0, sx = 1, sy = 1, sz = 1 } = {}) {
@@ -40,7 +40,7 @@ class Mass {
     return m;
   }
 }
-const tint = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
+export const tint = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
 
 const STONE = [0.47, 0.44, 0.4], EARTH = [0.5, 0.41, 0.3], THATCH = [0.56, 0.46, 0.25], TILE = [0.2, 0.2, 0.22], CLOTH = [0.8, 0.75, 0.62], WOOD = [0.38, 0.27, 0.17];
 
@@ -228,13 +228,70 @@ const BUILD = {
     return [{ x0: -600, x1: 600, z0: zc - w / 2 - 9, z1: zc + w / 2 + 10, keep: 0 }];
   },
   fleetfire(M, hz, G, own) { return BUILD.fleet(M, hz, G, own, true); },
+  // Battles on the water (js/naval.js) are fought on the river itself: what shows is the far bank. Under the red
+  // cliffs, the south bank of the Yangzi: sandstone walls dropping into the water, trees along the top, and a
+  // fleet moored at either end. The fields' trees are all taken away (the river covers them).
+  redcliffs(M, hz, G, own, burning = false) {
+    const W = -1.1, zc = -hz - 46, RED = [0.58, 0.27, 0.17], RED2 = [0.46, 0.2, 0.13], PINE = [0.16, 0.25, 0.15];
+    for (let i = 0; i < 46; i++) {
+      const x = -300 + i * 13 + rand(-4, 4), h = rand(14, 30) * (Math.abs(x) < 120 ? 1 : 0.8);
+      M.rock(x, W + h * 0.42, zc - rand(0, 10), tint(i % 3 ? RED : RED2, rand(0.82, 1.1)), { sx: rand(7, 11), sy: h, sz: rand(6, 10), ry: rand(0, 6), rx: rand(-0.08, 0.08) });
+      if (Math.random() < 0.8) M.cone(rand(2, 3.6), rand(5, 9), 6, x + rand(-3, 3), W + h * 0.85, zc - rand(2, 10), tint(PINE, rand(0.8, 1.2)));
+      if (Math.random() < 0.45) M.rock(x + rand(-6, 6), W + 0.3, zc + rand(3, 9), tint(RED2, rand(0.55, 0.8)), { sx: rand(2, 7), sy: rand(1, 3.5), sz: rand(2, 5), ry: rand(0, 6) }); // fallen sandstone at the foot
+    }
+    // a second, higher ridge behind, fading into the haze
+    for (let i = 0; i < 22; i++) M.rock(-320 + i * 30 + rand(-8, 8), W + 14, zc - 60 - rand(0, 30), tint([0.4, 0.33, 0.3], rand(0.85, 1.05)), { sx: rand(22, 34), sy: rand(30, 52), sz: rand(18, 26), ry: rand(0, 6) });
+    const HULL = burning ? [0.18, 0.13, 0.1] : [0.34, 0.23, 0.15], SAIL = [0.82, 0.76, 0.6];
+    const flames = [];
+    for (const end of [-1, 1]) for (let i = 0; i < 9; i++) {
+      const x = end * (150 + i * 24 + rand(-4, 4)), z = zc + 18 + rand(-4, 6), L = rand(16, 22), B = L * 0.3;
+      M.box(L, 2.4, B, x, W - 1, z, tint(HULL, rand(0.9, 1.1)));
+      M.box(L * 0.26, 3, B * 0.9, x - L * 0.36, W + 1.4, z, tint(HULL, 1.15));
+      M.box(0.4, 13, 0.4, x, W + 1.4, z, tint(HULL, 0.8));
+      if (!burning) M.box(0.2, 7, L * 0.32, x + 0.4, W + 5, z, tint(SAIL, rand(0.9, 1.05)), { ry: Math.PI / 2 });
+      else flames.push([x, W + rand(2, 7), z, rand(1.4, 2.4)], [x - L * 0.36, W + 4.5, z, rand(1.6, 2.6)]);
+    }
+    if (burning) {
+      for (let i = 0; i < 18; i++) flames.push([rand(-260, 260), W + 0.6, zc + 22 + rand(-6, 10), rand(0.8, 1.6)]);
+      const fg = new THREE.IcosahedronGeometry(1, 0), fm = new THREE.MeshBasicMaterial({ color: new THREE.Color(3.6, 1.2, 0.25), toneMapped: false });
+      const fires = new THREE.InstancedMesh(fg, fm, flames.length);
+      const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), v = new THREE.Vector3();
+      flames.forEach(([x, y, z, r], i) => fires.setMatrixAt(i, m4.compose(v.set(x, y, z), q, sc.set(r, r * 1.8, r))));
+      G.add(fires); own.push(fg, fm);
+    }
+    return [{ x0: -1e4, x1: 1e4, z0: -1e4, z1: 1e4, keep: 0 }];
+  },
+  redcliffsfire(M, hz, G, own) { return BUILD.redcliffs(M, hz, G, own, true); },
+  // The plain at Fan under the Han river in flood: hilltops standing out of it like islands, the crowns of drowned
+  // trees, the roofs of a drowned village, and far off the walls of Fan with the water at their foot.
+  floodplain(M, hz) {
+    const W = -1.1, zc = -hz - 40, HILL = [0.36, 0.4, 0.26], MUD = [0.45, 0.4, 0.3], TREE = [0.2, 0.3, 0.16];
+    for (let i = 0; i < 14; i++) {
+      const x = -280 + i * 42 + rand(-12, 12), r = rand(14, 26);
+      M.rock(x, W - 2, zc - rand(10, 60), tint(HILL, rand(0.85, 1.1)), { sx: r, sy: rand(6, 14), sz: r * 0.8, ry: rand(0, 6) });
+      M.rock(x + rand(-8, 8), W - 0.2, zc - rand(0, 50) + 12, tint(MUD, rand(0.85, 1.05)), { sx: rand(4, 8), sy: 1, sz: rand(3, 6), ry: rand(0, 6) });
+    }
+    for (let i = 0; i < 40; i++) M.cone(rand(1.6, 3), rand(3, 6), 6, rand(-260, 260), W - 0.4, zc + rand(-10, 30), tint(TREE, rand(0.8, 1.2)));
+    for (let i = 0; i < 10; i++) {
+      const x = rand(-180, 180), z = zc + rand(8, 26);
+      M.box(6, 0.8, 4.5, x, W - 0.3, z, tint(STONE, 0.8));
+      M.cone(4.6, 1.8, 4, x, W + 0.4, z, tint(TILE, rand(0.9, 1.2)), { ry: Math.PI / 4, sz: 0.75 });
+    }
+    // the walls of Fan, far off, the river at their foot
+    const zw = zc - 70;
+    M.box(240, 12, 7, 0, W - 1, zw, tint(STONE, 0.95));
+    for (let i = 0; i < 14; i++) M.box(4, 2.2, 7.4, -117 + i * 18, W + 11, zw, tint(STONE, 1.05));
+    M.box(20, 9, 12, 0, W + 11, zw + 1, tint([0.45, 0.16, 0.1], 1));
+    M.cone(15, 5, 4, 0, W + 20, zw + 1, TILE, { ry: Math.PI / 4, sz: 0.55 });
+    return [{ x0: -1e4, x1: 1e4, z0: -1e4, z1: 1e4, keep: 0 }];
+  },
 };
 
 export const PLACES = Object.keys(BUILD);
 // which backdrop a place of this role gives a battle fought near it
 export const PLACE_OF = { gate: 'pass', ford: 'river', camp: 'camp', granary: 'granary', farm: 'fields', village: 'fields', metro: 'metro', city: 'walls', market: 'walls', barracks: 'walls', port: 'fleet' };
 // of the two ends of a road, the one whose country is the more distinctive names the ground
-const RANK = ['fleet', 'pass', 'river', 'camp', 'granary', 'fields', 'metro', 'walls'];
+const RANK = ['fleet', 'pass', 'river', 'camp', 'granary', 'fields', 'metro', 'walls']; // (redcliffs and floodplain are for battles on the water alone)
 export function placeFor(...roles) {
   const got = roles.map((r) => PLACE_OF[r]).filter(Boolean);
   got.sort((a, b) => RANK.indexOf(a) - RANK.indexOf(b));

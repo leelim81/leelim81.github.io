@@ -126,6 +126,22 @@ const TIMES_BY_SEASON = { Spring: ['day', 'dawn', 'day'], Summer: ['day', 'day',
 
 const bonusTxt = (it) => (it.bonus < 1 ? `+${Math.round(it.bonus * 100)}% ${it.stat.toUpperCase()}` : `+${it.bonus} ${it.stat.toUpperCase()}`);
 
+
+// A story battle on the water (js/naval.js), as the scenario gives it: sides by role ('player', 'foe'), and what
+// the story has decided so far: `chainedIf` names the flag under which the player's fleet is chained, and
+// `sickUnless` the flag that cures the northern men's seasickness.
+function navalOf(n) {
+  if (!n) return null;
+  const S = (v) => (v === 'player' ? 0 : v === 'foe' ? 1 : v);
+  const flags = game.s.flags || {};
+  return {
+    fire: !!n.fire, fireFrom: S(n.fireFrom ?? 'foe'), fireships: n.fireships, wind: n.wind,
+    chained: n.chainedIf ? (flags[n.chainedIf] ? 0 : undefined) : S(n.chained),
+    sick: n.sick && !(n.sickUnless && flags[n.sickUnless]) ? { 0: n.sick } : undefined,
+    home: S(n.home), dyke: S(n.dyke), closeIn: n.closeIn,
+  };
+}
+
 export class App {
   constructor({ ui, map, battle }) {
     this.ui = ui;
@@ -1874,6 +1890,7 @@ export class App {
 
   // How the field of a campaign battle looks: the hour, the weather, the backdrop, and water on the ground.
   // The season shows: storms bring rain (snow in winter), spring petals, autumn leaves, embers over a burning city.
+  // (see navalOf below for a story battle on the water)
   fieldOf(e, ov = {}) {
     const season = game.date().season;
     const time = ov.time || pick(TIMES_BY_SEASON[season] || ['day']);
@@ -1928,8 +1945,9 @@ export class App {
       boss: ov.boss ? { side: 1, ...ov.boss } : null, // a second wind for the enemy officer (battle.js bossWatch)
       hero: ov.hero ? { side: 0, ...ov.hero } : null, // the same for the player's own officer
       flood, // ankle-deep water on the field
+      naval: navalOf(ov.naval), // a battle on the water (js/naval.js)
       hunt: ov.hunt ? { side: 1 } : null, // a story battle where the whole enemy hunts your officer (as Lu Bu's men hunt Cao Cao through burning Puyang)
-      retreatAt: ov.retreatAt ? { side: 1, frac: ov.retreatAt } : null,
+      retreatAt: ov.retreatAt ? { side: 1, frac: ov.retreatAt, men: ov.retreatMen } : null, // (retreatMen: also when his men are down to that share)
       title: ov.titleZh ? { zh: ov.titleZh, en: ov.title } : null,
       note: ov.note, // one line said as the fighting starts (a pop-up note would sit on the battle plan)
       music: ov.music,

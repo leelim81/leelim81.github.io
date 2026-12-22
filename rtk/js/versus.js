@@ -69,6 +69,7 @@ export const VS_FIELDS = {
   night: { id: 'night', zh: '夜戰', name: 'Night', note: 'Neither player is shown what the other has ordered. Watch the field.' },
   flood: { id: 'flood', zh: '水淹', name: 'Flood', note: 'Everyone wades: foot soldiers are slower, and horses much slower.' },
   gate: { id: 'gate', zh: '關門', name: 'Walled gate', note: 'One player holds the gate: their men take 8% less harm, and a dead-even clock is theirs.' },
+  river: { id: 'river', zh: '江上', name: 'River', note: 'Every army sails on its own ships, and men fight only where the hulls touch. Horsemen fight on foot.' },
 };
 export const VS_FIELD_IDS = Object.keys(VS_FIELDS);
 /**
@@ -123,6 +124,7 @@ export function versusMatch(o) {
   const cfg = { versus: true, sides: o.teams.map(side), time: VS_RULES.time, manual: false, allowRetreat: false, field: F.id };
   if (F.id === 'night') { cfg.time = 'night'; cfg.dark = true; }
   if (F.id === 'flood') { cfg.time = 'storm'; cfg.flood = true; cfg.mire = true; }
+  if (F.id === 'river') { cfg.time = 'dawn'; cfg.naval = {}; } // (js/naval.js: ships under every army)
   if (F.id === 'gate') { const h = o.holder === 0 ? 0 : 1; cfg.siege = { side: h, fac: VS_SIDES[h], kind: 'gate', fort: 2, wallDef: 0.04 }; }
   return cfg;
 }
