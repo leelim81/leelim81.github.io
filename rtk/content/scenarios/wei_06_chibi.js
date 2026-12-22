@@ -457,6 +457,8 @@ export default {
           ['narrator', 'Before dawn, a hundred light boats come over the river with bells at their sterns. Gan Ning stands in the first one.'],
           ['ganning', 'Hear the bells? Gan Xingba is here. Wake up, men of the north. Your boats are on fire.'],
           ['caimao', 'Every ship, cast off! Archers to the rails!'],
+          ['caimao', 'On the river, my lord, men fight only where the hulls touch. Close with them and lash on, or their boats will dance round us.'],
+          ['caocao', 'Then we close with them. Tell the horsemen they fight on foot today.'],
         ] },
         { do: 'flag', set: 'clash_fight' },
         CLASH_FIGHT,
@@ -466,7 +468,9 @@ export default {
     {
       id: 'clash_battle', trigger: 'battle_start', once: false, when: { att: 'ganning', def: 'caimao', flag: 'clash_fight' },
       actions: [{ do: 'battle', time: 'dawn', place: 'fleet', retreatAt: 0.6, fate: 'fled', title: 'First Clash at Red Cliffs', titleZh: '赤壁初戰',
-        note: '<b>The first clash.</b> Gan Ning\'s raiders are among the moorings. Hurt him, and they go back over the river.' }],
+        naval: { home: 'foe', sick: 0.12, sickUnless: 'chained' }, // Gan Ning's light boats; the north's men are sick on the water
+        retreatMen: 0.4, // a raid: when it has lost most of its men, it goes home
+        note: '<b>The first clash.</b> Gan Ning\'s raiders are among the moorings. Hurt him, or cut down most of his raiders, and they go back over the river.' }],
     },
     {
       id: 'clash_won', trigger: 'battle_end', when: { att: 'ganning', def: 'caimao', flag: 'clash_fight', winnerSide: 'player' },
@@ -708,11 +712,13 @@ export default {
     {
       id: 'fire_battle', trigger: 'battle_start', once: false, when: { att: 'huanggai', def: 'caocao', flag: 'fire_fight', choice: { ruse: 0 } },
       actions: [{ do: 'battle', endure: 75, hunt: true, hero: NOT_DONE, time: 'night', weather: 'embers', place: 'fleetfire', loseFate: 'fled', title: 'Fire on the River', titleZh: '火燒赤壁', music: 'duel',
+        naval: { fire: true, fireships: 8, home: 'foe', chainedIf: 'chained', sick: 0.12, sickUnless: 'chained' }, // Huang Gai's twenty boats, on the east wind
         held: { gen: 0.4, zh: '脫出', en: 'OFF THE DECKS', zh1: '脫', done: 'Safe ashore', line: 'Cao Cao is off the burning decks and ashore at Wulin.', log: 'Cao Cao got off the burning fleet at Red Cliffs.', msg: '<b>Get off the decks.</b> The fleet is burning and Wu is coming aboard. Last until the clock runs out.' } }],
     },
     {
       id: 'fire_battle_r', trigger: 'battle_start', once: false, when: { att: 'huanggai', def: 'caocao', flag: 'fire_fight', choice: { ruse: 1 } },
       actions: [{ do: 'battle', endure: 80, hunt: true, hero: NOT_DONE, foePower: 1.1, time: 'night', weather: 'embers', place: 'fleetfire', loseFate: 'fled', title: 'Fire on the River', titleZh: '火燒赤壁', music: 'duel',
+        naval: { fire: true, fireships: 3, home: 'foe', chainedIf: 'chained', sick: 0.12, sickUnless: 'chained' }, // the moorings turned the fire boats away: fewer get through
         held: { gen: 0.4, zh: '脫出', en: 'OFF THE DECKS', zh1: '脫', done: 'Safe ashore', line: 'Cao Cao is off the burning decks and ashore at Wulin.', log: 'Cao Cao got off the burning fleet at Red Cliffs.', msg: '<b>Get off the decks.</b> The fire is lighter, but all of Wu has come aboard to fight for it. Last until the clock runs out.' } }],
     },
     {
@@ -726,9 +732,25 @@ export default {
           ['zhangliao', 'My lord, the river is lost, and the camp with it. The road west through Huarong is the only way to Jiangling.'],
           ['caocao', 'Then we go west. Whoever can walk, walk. Whoever can ride, keep close to me.'],
         ] },
+
         { do: 'objective', text: 'Bring Cao Cao home to Jiangling by the road through Wulin West, Gourd Gorge and Huarong. The river road has burned.' },
         { do: 'toast', text: 'The road home is open, and the river road is gone. <b>Wulin burns:</b> every week there costs men, and Zhou Yu will cross in four weeks.' },
       ],
+    },
+    // what the chains did on the night of the fire (said after fire_out, in the same round)
+    {
+      id: 'fire_out_chained', trigger: 'battle_end', when: { att: 'huanggai', def: 'caocao', flag: 'fire_fight', choice: { chains: 0 } },
+      actions: [{ do: 'dialogue', place: 'wulin', lines: [
+        ['chengyu', 'The chains, my lord. When the first ship burned, the next could not pull away from it, nor the one after.'],
+        ['caocao', 'Pang Tong gave me a steady deck, Zhongde, and Zhou Yu lit it. I will remember both of them.'],
+      ] }],
+    },
+    {
+      id: 'fire_out_loose', trigger: 'battle_end', when: { att: 'huanggai', def: 'caocao', flag: 'fire_fight', choice: { chains: 1 } },
+      actions: [{ do: 'dialogue', place: 'wulin', lines: [
+        ['chengyu', 'The free ships scattered when the fire came, my lord. Half the fleet is ash. The other half is on the north bank, and so are the men in it.'],
+        ['caocao', 'Then you were right about the chains, and I was right to listen. Write that down somewhere, Zhongde. It will not happen often.'],
+      ] }],
     },
     // Four weeks after the fire Zhou Yu brings the fleet over: whoever is still at Wulin has to fight him there.
     {

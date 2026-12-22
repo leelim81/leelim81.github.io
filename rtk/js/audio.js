@@ -23,7 +23,7 @@ let N = null;     // node graph
 let BUF = null;   // shared noise buffers
 let SFXD = null;  // sfx destination {dry, wet}
 let timer = null;
-let pendingMusic, pendingThen, pendingAmb, pendingWeather;
+let pendingMusic, pendingThen, pendingAmb, pendingWeather, pendingOpts;
 let warned = 0;
 function warn(e) { if (warned++ < 5) try { console.warn('[audio]', e); } catch (_) {} }
 
@@ -796,8 +796,11 @@ const SFX = {
     vox(t, o.dest, { f0: (170 + rnd() * 60) * o.rate, dur: 0.45 + rnd() * 0.2, vowel: pick(['u', 'o', 'a']), vol: 0.45 * o.vol, rise: 1.05, fall: 0.55, pan: o.pan, wet: 0.2 });
     SFX.hit(t, { ...o, vol: o.vol * 0.5 });
   },
+  // A Musou: a riser for o.len seconds, then gong, drum and cymbal. The battle sends the two halves apart
+  // (o.part 'rise' at the press, 'hit' at the release), so a move cut short never lands its hit.
   musou(t, o) {
-    const T = 0.95, sum = gain(1);
+    const T = clamp(num(o.len, 0.95), 0.4, 2), sum = gain(1);
+    if (o.part === 'hit') { musouHit(t, o); duckMusic(t, 0.35, 1.2); return; }
     const lp = filt('lowpass', 350, 7);
     lp.frequency.setValueAtTime(350, t); lp.frequency.exponentialRampToValueAtTime(7000, t + T);
     const amp = env(t, 0.32 * o.vol, T * 0.9, T + 0.25);
@@ -812,11 +815,33 @@ const SFX = {
     ng.gain.setValueAtTime(0.0001, t); ng.gain.exponentialRampToValueAtTime(0.18 * o.vol, t + T); ng.gain.linearRampToValueAtTime(0, t + T + 0.02);
     n.connect(hp); hp.connect(ng); ng.connect(sum);
     route(sum, o.dest, 0.3, o.pan);
-    const h = t + T;
-    gong(h, o.dest, { freq: 92 * o.rate, dur: 4.5, vol: 0.55 * o.vol, bend: -0.04, pan: o.pan });
-    drum(h, o.dest, { freq: 52, decay: 1.1, vol: 0.75 * o.vol, skin: 0.6, wet: 0.35 }); // under full scale, so the limiter does not crush the hit
-    cymbal(h, o.dest, { vol: 0.3 * o.vol, dur: 2.2, pan: o.pan });
+    if (o.part !== 'rise') musouHit(t + T, o);
     duckMusic(t, 0.35, T + 1.2);
+  },
+  // A man or a beam into the river: the slap of the water, then the spray falling back.
+  splash(t, o) {
+    const D = 0.75 / o.rate, sum = gain(1);
+    const n = noise(t, BUF.white, t + D); const lp = filt('lowpass', 4200 * o.rate, 0.6);
+    lp.frequency.setValueAtTime(4200 * o.rate, t); lp.frequency.exponentialRampToValueAtTime(420, t + D);
+    const g = env(t, 0.36 * o.vol, 0.006, D); n.connect(lp); lp.connect(g); g.connect(sum);
+    const b = noise(t + 0.05, BUF.crackle, t + D); const bp = filt('bandpass', 1700 * o.rate, 1.4); const bg = env(t + 0.05, 0.22 * o.vol, 0.05, D * 0.9);
+    b.connect(bp); bp.connect(bg); bg.connect(sum);
+    route(sum, o.dest, 0.3, o.pan);
+    drum(t, o.dest, { freq: 64 * o.rate, decay: 0.22, vol: 0.32 * o.vol, skin: 0.9, bright: 900, knock: 0.15, pan: o.pan });
+  },
+  // A prow driven into a hull: timbers split, and the whole ship groans.
+  crash(t, o) {
+    drum(t, o.dest, { freq: 52 * o.rate, decay: 0.7, vol: 0.85 * o.vol, skin: 0.8, bright: 1300, knock: 0.6, pan: o.pan });
+    for (let i = 0; i < 5; i++) block(t + 0.02 + i * 0.035 + Math.random() * 0.02, o.dest, { freq: (500 + Math.random() * 700) * o.rate, vol: 0.28 * o.vol, pan: o.pan });
+    SFX.creak(t + 0.12, { ...o, vol: o.vol * 0.8 });
+  },
+  // Timbers rubbing as two ships grind together, or a deck loaded with men.
+  creak(t, o) {
+    const D = 0.9, sum = gain(1);
+    const s = osc('sawtooth', 95 * o.rate, t); s.frequency.setValueAtTime(95 * o.rate, t); s.frequency.linearRampToValueAtTime(140 * o.rate, t + D * 0.6); s.frequency.linearRampToValueAtTime(110 * o.rate, t + D);
+    const bp = filt('bandpass', 620 * o.rate, 6); const g = env(t, 0.12 * o.vol, 0.18, D);
+    s.connect(bp); bp.connect(g); g.connect(sum); s.start(t); s.stop(t + D + 0.05);
+    route(sum, o.dest, 0.35, o.pan);
   },
   fire(t, o) {
     const D = 1.6, sum = gain(1);
@@ -1226,7 +1251,7 @@ const LIMIT_MS = {
   charge: 710, cheer: 630, horse: 490, gallop: 290, cry: 550, die: 375, lamellar: 110,
   drum: 82, horn: 720, gong: 880, fire: 215, thunder: 215, roar: 420, boom: 152,
   quake: 210, wind: 310, heaven: 390, dragon: 450, whoosh: 60, blade: 110,
-  wood: 48, clink: 55, click: 41, select: 42, confirm: 95, cancel: 80, page: 62,
+  wood: 48, clink: 55, splash: 70, crash: 400, creak: 900, click: 41, select: 42, confirm: 95, cancel: 80, page: 62,
   paper: 92, stamp: 87, open: 80, close: 80, march: 520, alert: 640,
 };
 const BACKGROUND = new Set(['hit', 'clash', 'slash', 'arrow', 'arrowhit', 'step', 'glance', 'die', 'lamellar', 'cry', 'horse']);
@@ -1250,7 +1275,7 @@ const admit = scheduler();
 // deep drums and wide effects. Keep the melodic signals audible over the score.
 const MIX = {
   chapter: .94, edict: 1.15, muster: .91, march: .8, charge: .85, cheer: .85, drill: .83,
-  boom: .56, musou: .52, thunder: .81, fire: .82, quake: .82, wind: .83, whoosh: .8,
+  boom: .56, musou: .52, splash: .8, crash: .78, creak: .7, thunder: .81, fire: .82, quake: .82, wind: .83, whoosh: .8,
   gong: .81, horn: .88, drum: .82, roar: .86, dragon: .91, heaven: .87, sting: .87,
   duelHit: .93, duelBreak: .91, dPierce: .72, dChop: .82, dThrust: .89, dButt: .88,
   dSweep: .94, hammer: .84, stamp: .88, woodblock: .85, paper: .75, clink: .81,
@@ -1303,6 +1328,12 @@ function cue(name, t, o, dest, trim) {
   if (!LAYERED.has(name) && playSample(name, po, t)) return;
   if (A === ctx) play(name, t, po);
   else SFX[name]?.(t, po);
+}
+
+function musouHit(h, o) {
+  gong(h, o.dest, { freq: 92 * o.rate, dur: 4.5, vol: 0.55 * o.vol, bend: -0.04, pan: o.pan });
+  drum(h, o.dest, { freq: 52, decay: 1.1, vol: 0.75 * o.vol, skin: 0.6, wet: 0.35 }); // under full scale, so the limiter does not crush the hit
+  cymbal(h, o.dest, { vol: 0.3 * o.vol, dur: 2.2, pan: o.pan });
 }
 
 function sfx(name, opts) {
@@ -1991,12 +2022,13 @@ function music(name, then) {
 
 // ---------------------------------------------------------------- ambience
 let amb = null;
-function ambience(name, weather) {
+function ambience(name, weather, opts = {}) {
   name = name || null;
   weather = weather === 'rain' || weather === 'snow' ? weather : null;
+  const amb0 = { water: !!opts.water };
   if (name && name !== 'battle' && name !== 'map') return;
-  if (!ctx || !N) { pendingAmb = name; pendingWeather = weather; return; }
-  if ((amb ? amb.name : null) === name && (amb ? amb.weather : null) === weather) return;
+  if (!ctx || !N) { pendingAmb = name; pendingWeather = weather; pendingOpts = opts; return; }
+  if ((amb ? amb.name : null) === name && (amb ? amb.weather : null) === weather && !!amb?.water === amb0.water) return;
   A = ctx;
   const t = ctx.currentTime;
   if (amb) {
@@ -2006,7 +2038,7 @@ function ambience(name, weather) {
   }
   if (!name) return;
   const g = gain(0); g.connect(N.sfxBus); g.gain.setTargetAtTime(1, t, 0.7);
-  const a = { name, weather, g, srcs: [], next: t + 0.4 };
+  const a = { name, weather, water: amb0.water, g, srcs: [], next: t + 0.4 };
   const loop = (buf, f, q, type, v) => { const s = noise(t, buf); const fl = filt(type, f, q); const lg = gain(v); s.connect(fl); fl.connect(lg); lg.connect(g); a.srcs.push(s); return { fl, lg }; };
   const lfo = (target, rate, depth) => { const o = osc('sine', rate, t); const d = gain(depth); o.connect(d); d.connect(target); o.start(t); a.srcs.push(o); };
   if (name === 'battle') {
@@ -2016,6 +2048,10 @@ function ambience(name, weather) {
     const wind = loop(BUF.pink, 380, 0.8, 'lowpass', 0.07); lfo(wind.fl.frequency, 0.05, 160);
     const dist = filt('lowpass', 2200, 0.5); dist.connect(g);
     a.dest = { dry: dist, wet: N.sfxWet };
+    if (amb0.water) { // the river against the hulls: a slow lap and wash under everything else
+      const lap = loop(BUF.brown, 260, 0.8, 'lowpass', 0.2); lfo(lap.lg.gain, 0.23, 0.12); lfo(lap.fl.frequency, 0.11, 90);
+      const wash = loop(BUF.pink, 1400, 0.6, 'bandpass', 0.03); lfo(wash.lg.gain, 0.17, 0.022);
+    }
     if (weather === 'rain') { // steady hiss of rain on armour and mud, with a low rumble under it
       const hiss = loop(BUF.white, 3600, 0.4, 'highpass', 0.035); lfo(hiss.lg.gain, 0.17, 0.012);
       loop(BUF.pink, 900, 0.5, 'bandpass', 0.09);
@@ -2123,7 +2159,7 @@ function init() {
   prerender();
   loadSamples();
   if (pendingMusic !== undefined) { const m = pendingMusic; pendingMusic = undefined; music(m, pendingThen); }
-  if (pendingAmb !== undefined) { const m = pendingAmb; pendingAmb = undefined; ambience(m, pendingWeather); }
+  if (pendingAmb !== undefined) { const m = pendingAmb; pendingAmb = undefined; ambience(m, pendingWeather, pendingOpts); }
 }
 
 // Offline render of a list of sound events [{name, t, o}] (seconds) to an AudioBuffer: used by tools

@@ -509,6 +509,8 @@ export default {
           ['narrator', 'On a spur of the dyke Pang De is still fighting, in armour, with a bow. Two of his officers come to say that it is time to yield.'],
           ['pangde', 'Dong Heng. Dong Chao. I had that coffin made so that nobody would need to ask me this.'],
           ['narrator', 'He cuts them both down where they stand. The men on the dyke stop looking at the boats, and string their bows.'],
+          ['guanyu', 'Pang Lingming. The river has come over to my side. Put down your bow, and come down to the boats.'],
+          ['pangde', 'Come up the bank and take it from me, Guan Yunchang. I have stood in worse water than this.'],
         ] },
         { do: 'flag', set: 'dyke_fight' },
         DYKE_FIGHT,
@@ -518,6 +520,8 @@ export default {
     {
       id: 'dyke_battle', trigger: 'battle_start', once: false, when: { att: 'guanyu', def: 'pangde', flag: 'dyke_fight' },
       actions: [{ do: 'battle', endure: 80, hunt: true, hero: COFFIN, flood: true, time: 'dawn', weather: 'rain', place: 'river', loseFate: 'fled', title: 'The Dyke', titleZh: '堤上死戰', music: 'duel',
+        naval: { dyke: 'player', home: 'foe', closeIn: 18 }, // Pang De on the last spur of the dyke; Guan Yu's boats already close
+        foePower: 1.15, // (the bank is a strong place to stand: Guan Yu's boatmen are the river's own)
         held: { gen: 0.45, zh: '死戰', en: 'TO THE LAST ARROW', zh1: '戰', done: 'The dyke held till noon', line: 'Pang De held the dyke from dawn until past noon.', log: 'Pang De held the dyke at Zengkou from dawn until past noon.', msg: '<b>Hold the dyke.</b> The water is rising and Guan Yu\'s boats are all round. Last until the clock runs out.' } }],
     },
     // held to the last arrow: Guan Yu's boats pay for the morning

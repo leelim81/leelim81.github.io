@@ -41,14 +41,43 @@ const GradeShader = {
     uDesat: { value: 0 },
     uAspect: { value: 1 },
     uTint: { value: new THREE.Color(1, 1, 1) },
+    // The opening of a Musou (js/musoudrama.js). All 0 outside one, and then the shader does none of this work.
+    uCenter: { value: new THREE.Vector2(0.5, 0.5) }, // the caster on the screen (0..1)
+    uInk: { value: 0 }, // the world drains to ink, lit only in the caster's colour
+    uInkTint: { value: new THREE.Color(1, 0.8, 0.4) },
+    uRush: { value: 0 }, // a zoom blur toward the caster
+    uLines: { value: 0 }, // speed lines converging on the caster
+    uShock: { value: 0 }, // the radius of the release's shockwave (in screen heights)
+    uShockA: { value: 0 }, // and how hard it bends the picture
+    uChroma: { value: 0 }, // colours split apart round the caster
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
   fragmentShader: `
     uniform sampler2D tDiffuse; uniform float uTime, uVignette, uLetterbox, uFlash, uSat, uDesat, uAspect, uContrast; uniform vec3 uFlashColor, uTint;
+    uniform vec2 uCenter; uniform float uInk, uRush, uLines, uShock, uShockA, uChroma; uniform vec3 uInkTint;
     varying vec2 vUv;
     float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
     void main(){
-      vec3 c = texture2D(tDiffuse, vUv).rgb;
+      vec2 uv = vUv;
+      vec2 dc = (vUv - uCenter) * vec2(uAspect, 1.0);
+      float dl = length(dc);
+      vec3 c;
+      if (uShockA + uRush + uChroma > 0.0) {
+        // the shockwave: a ring that pushes the picture outward as it passes
+        if (uShockA > 0.0) {
+          float ring = exp(-pow((dl - uShock) / 0.07, 2.0));
+          uv += (dc / max(dl, 1e-4)) / vec2(uAspect, 1.0) * ring * uShockA;
+        }
+        vec2 tc = uv - uCenter;
+        vec2 o = tc * uChroma;
+        c = vec3(texture2D(tDiffuse, uv + o).r, texture2D(tDiffuse, uv).g, texture2D(tDiffuse, uv - o).b);
+        // the rush: the picture streams in toward the caster
+        if (uRush > 0.0) {
+          vec3 acc = c;
+          for (int i = 1; i <= 6; i++) acc += texture2D(tDiffuse, uv - tc * (uRush * 0.022 * float(i))).rgb;
+          c = acc / 7.0;
+        }
+      } else c = texture2D(tDiffuse, uv).rgb;
       float l = dot(c, vec3(0.299,0.587,0.114));
       c = mix(vec3(l), c, uSat) * uTint;
       c = max(vec3(0.0), (c - 0.5) * uContrast + 0.5);
@@ -59,6 +88,23 @@ const GradeShader = {
       float v = 1.0 - smoothstep(0.24, 1.04, length(d));
       c *= mix(1.0 - uVignette, 1.0, v);
       c += (hash(vUv * 731.0 + uTime) - 0.5) * 0.011;
+      if (uInk > 0.0) {
+        // ink: the world goes to dark wash; only what glows keeps its light, in the caster's colour
+        // (a spotlight: round the caster the world keeps its colour)
+        float li = dot(c, vec3(0.299,0.587,0.114));
+        vec3 ink = vec3(0.022, 0.026, 0.036) + uInkTint * smoothstep(0.42, 1.0, li) * 1.05 + vec3(li * 0.08);
+        c = mix(c, ink, uInk * smoothstep(0.08, 0.34, dl));
+        c *= 1.0 - uInk * 0.6 * smoothstep(0.25, 1.0, length(d));
+      }
+      if (uLines > 0.0) {
+        // speed lines: thin streaks drawn in toward the caster, redrawn twenty-four times a second
+        float ang = (atan(dc.y, dc.x) / 6.28318 + 0.5) * 360.0;
+        float seg = floor(ang), f = abs(fract(ang) - 0.5) * 2.0;
+        float r = hash(vec2(seg, floor(uTime * 24.0)));
+        float w = 0.12 + 0.3 * hash(vec2(seg, 7.0));
+        float ln = step(0.8, r) * (1.0 - smoothstep(w, w + 0.12, f)) * smoothstep(0.2, 0.75, dl);
+        c = mix(c, vec3(1.0, 0.98, 0.94), ln * uLines * 0.6);
+      }
       c = mix(c, uFlashColor, uFlash);
       float lb = uLetterbox * 0.12;
       if (vUv.y < lb || vUv.y > 1.0 - lb) c = vec3(0.0);

@@ -60,6 +60,75 @@
   .cutin, .cutin.out, .cutin .ci-band, .cutin .ci-txt, .cutin .ci-por { animation: none; }
 }
 
+/* The Musou banner (.mu, js/battle.js cutIn): it arrives a beat after the world drains to ink (--mu-in), low on the
+   screen so the officer stands above it, its band streaming toward him, each character of the move's name slammed
+   down in turn. At the release it is slashed away and a bright cut runs across the whole screen (.mu-slash). */
+.cutin.mu { --art: min(31vw, 46vh, 380px); top: 70%; }
+.cutin.mu .ci-band {
+  top: 17%; bottom: 6%;
+  background: linear-gradient(var(--edge), #04070cf7 0%, color-mix(in srgb, var(--fc) 58%, #0a0e16) 28%, #070a11f2 52%, #070a11d0 74%, transparent 97%);
+  border-block: 2px solid color-mix(in srgb, var(--fc) 30%, #f3cf86);
+  box-shadow: 0 0 26px color-mix(in srgb, var(--fc) 60%, transparent);
+  animation: mu-band .3s var(--mu-in, .42s) cubic-bezier(.2, .9, .25, 1) both;
+  overflow: hidden;
+}
+.cutin.mu .ci-band::before {
+  content: ""; position: absolute; inset: 0;
+  background: repeating-linear-gradient(90deg, transparent 0 38px, #ffffff1c 38px 40px, transparent 40px 96px, #ffffff10 96px 97px, transparent 97px 150px);
+  animation: mu-stream .42s linear infinite;
+}
+.cutin.mu.r .ci-band::before { animation-direction: reverse; }
+.cutin.mu .ci-por { animation: mu-por .34s var(--mu-in, .42s) cubic-bezier(.2, .85, .2, 1) both; }
+.cutin.mu .ci-txt { top: 58%; animation: name-slide .28s calc(var(--mu-in, .42s) + .06s) ease-out both; }
+.cutin.mu .ci-txt .zh span { display: inline-block; animation: mu-char .3s calc(var(--mu-in, .42s) + .12s + var(--i, 0) * .07s) cubic-bezier(.2, 1.5, .4, 1) both; }
+.cutin.mu .ci-txt .zh { color: #fff0c4; text-shadow: 0 0 14px color-mix(in srgb, var(--fc) 80%, #ffb040), 0 2px 5px #000; }
+.cutin.mu .ci-txt .en { animation: mu-en .4s calc(var(--mu-in, .42s) + .2s) ease-out both; }
+.cutin.mu.out { animation: mu-cut .24s ease-in both; }
+.cutin.mu.r.out { --cut: 18%; }
+@keyframes mu-band { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.cutin.mu.r .ci-band { animation-name: mu-band-r; }
+@keyframes mu-band-r { from { clip-path: inset(0 0 0 100%); } to { clip-path: inset(0 0 0 0); } }
+@keyframes mu-stream { from { background-position: 0 0; } to { background-position: 150px 0; } }
+@keyframes mu-por { from { opacity: 0; transform: translateX(var(--drift)) scale(1.12); filter: brightness(3); } 60% { filter: brightness(1.4); } }
+@keyframes mu-char { from { opacity: 0; transform: scale(2.6); filter: blur(5px); } 55% { opacity: 1; filter: none; } }
+@keyframes mu-en { from { opacity: 0; letter-spacing: .5em; } }
+@keyframes mu-cut { 40% { opacity: 1; filter: brightness(2.2); } to { opacity: 0; transform: translateY(-50%) translateX(var(--cut, -18%)) skewX(-14deg); filter: brightness(2.6); } }
+.mu-slash { position: absolute; inset: 0; pointer-events: none; z-index: 13; overflow: hidden; }
+.mu-slash::before {
+  content: ""; position: absolute; left: -10%; right: -10%; top: 50%; height: 6px;
+  background: linear-gradient(90deg, transparent, #fff 18%, #fff 82%, transparent);
+  box-shadow: 0 0 18px #fff, 0 0 46px var(--fc);
+  transform: rotate(-9deg) scaleX(0); transform-origin: 0 50%;
+  animation: mu-slash .42s cubic-bezier(.15, .8, .2, 1) both;
+}
+.mu-slash.r::before { transform-origin: 100% 50%; transform: rotate(9deg) scaleX(0); animation-name: mu-slash-r; }
+@keyframes mu-slash { 45% { transform: rotate(-9deg) scaleX(1); height: 6px; opacity: 1; } to { transform: rotate(-9deg) scaleX(1); height: 0; opacity: 0; } }
+@keyframes mu-slash-r { 45% { transform: rotate(9deg) scaleX(1); height: 6px; opacity: 1; } to { transform: rotate(9deg) scaleX(1); height: 0; opacity: 0; } }
+/* After the move: how many fell in it. */
+.mu-tally {
+  position: absolute; top: 21%; z-index: 12; pointer-events: none;
+  display: grid; grid-template-columns: auto auto; align-items: end; column-gap: .18em;
+  font-family: var(--disp); color: #fff3d2; text-shadow: 0 2px 6px #000, 0 0 18px color-mix(in srgb, var(--fc) 70%, transparent);
+  animation: mu-tally .34s cubic-bezier(.2, 1.5, .4, 1) both;
+}
+.mu-tally.l { left: 9%; }
+.mu-tally.r { right: 9%; }
+.mu-tally b { grid-row: span 2; font-size: clamp(34px, min(7vw, 10vh), 76px); line-height: .9; font-weight: 900; font-variant-numeric: tabular-nums; }
+.mu-tally .zh { font-family: 'Ma Shan Zheng', 'Noto Serif TC', serif; font-size: clamp(18px, min(3.4vw, 5vh), 38px); line-height: 1; color: #ffd98c; }
+.mu-tally .en { font-size: clamp(10px, min(1.7vw, 2.4vh), 17px); letter-spacing: .18em; text-transform: uppercase; opacity: .9; }
+.mu-tally.out { animation: ink-close .45s ease-in both; }
+@keyframes mu-tally { from { opacity: 0; transform: scale(1.9) rotate(-4deg); } }
+@media (max-height: 500px) { .mu-tally { top: 31%; } }
+/* An upright screen has its controls down the lower half: the banner goes high, and the officer stands below it. */
+@media (max-aspect-ratio: 6/5) {
+  .cutin.mu { --art: 47vw; top: 30%; }
+  .mu-tally { top: 22%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cutin.mu .ci-band, .cutin.mu .ci-band::before, .cutin.mu .ci-por, .cutin.mu .ci-txt, .cutin.mu .ci-txt .zh span, .cutin.mu .ci-txt .en, .cutin.mu.out, .mu-tally { animation: none; }
+  .mu-slash { display: none; }
+}
+
 /* Keep the retreat confirmation away from the battle controls on the right. */
 .withdraw-prompt[open] {
   position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0;
