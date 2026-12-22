@@ -112,6 +112,33 @@ const POOL = {
     wise: ['Even.', 'Interesting…', 'Hm. Matched.'],
     steady: ['Well matched!', 'Hold!', 'Again!'],
   },
+  // on the water (js/naval.js)
+  board: {
+    fierce: ['Grapples! Over the side and at them!', 'Their deck is ours! Jump!', 'Ha! Now they cannot run!'],
+    wise: ['Lash the hulls together. Now it is a field like any other.', 'Planks across! Board in good order!'],
+    steady: ['Grapples away! Board them!', 'Planks down! Across, men!', 'Hold the rail, then over!'],
+  },
+  ram: {
+    fierce: ['Ram them! Break their hulls!', 'Into them, full speed!'],
+    wise: ['Strike them broadside. Their men will go into the river.', 'Now, while they turn: ram!'],
+    steady: ['Brace for the blow! Ram!', 'Oars, all together! Ram them!'],
+  },
+  rammed: {
+    fierce: ['Graaah! They dare ram me?!', 'Up! Get up and fight!'],
+    wise: ['Fend off! Keep them from our side!', 'We are holed. Keep calm.'],
+    steady: ['Hold on to something! Men overboard!', 'Pull them out of the water!'],
+  },
+  burning: {
+    fierce: ['Fire?! Cut the ropes, fight on!', 'Let it burn! I still have my blade!'],
+    wise: ['Fire on the water… I should have seen this coming.', 'The wind… the wind has turned against us!'],
+    steady: ['Water! Throw water on it!', 'Fire! Get the men off that ship!'],
+  },
+  fireships: {
+    fierce: ['Burn, all of you! Burn!', 'Light them and let them go!'],
+    wise: ['The wind is with us. Loose the fire ships.', 'Now the east wind does our fighting.'],
+    steady: ['Fire ships away!', 'Set them alight and cut them loose!'],
+  },
+  seasick: same(['The deck will not stay still…', 'Steady, men… keep your feet!', 'Northern men were not made for boats…']),
   victory: {
     fierce: ['Ha ha ha! Who else?!', 'Too easy!'],
     wise: ['It went as planned.', 'A fine result.'],
@@ -131,7 +158,7 @@ const SPECIAL = {
   zhangfei: { start: ['I am Zhang Yide of Yan! Who dares fight me?!', 'Hah! Come and die!'], idle: ['WHO DARES FIGHT ME TO THE DEATH?!', 'Hah! Is that all?!', 'Ha ha! I could do this all day!'], duelStart: ['Hah! Now this is fun!', 'I\'ll skewer you, {foe}!'], duelWin: ['HA! Take that!'], duelHit: ['Raaagh! That tickled!'], musou: ['HRAAAAAAH!'] },
   liubei: { start: ['For the people, and for the Han!', 'Brothers, with me!'], idle: ['Spare those who surrender!', 'Courage, all of you!'], duelStart: ['I would rather not… but so be it.'], hurt: ['I must live… for my brothers.'] },
   zhaoyun: { start: ['I am Zhao Zilong of Changshan!', 'My spear will open the way!'], idle: ['None shall pass!', 'Follow my spear!'], duelStart: ['Zhao Zilong accepts!'], duelWin: ['My spear does not miss.'] },
-  caocao: { style: 'wise', start: ['Victory belongs to those who seize it.', 'Advance. Let the world see Wei\'s might.'], idle: ['Interesting. They fight better than I thought.', 'Ha ha! Is that the best they have?'], hurt: ['Heaven will not take me today!'], musou: ['I am the hero of this age!'] },
+  caocao: { style: 'wise', start: ['Victory belongs to those who seize it.', 'Advance. Let the world see Wei\'s might.'], idle: ['Interesting. They fight better than I thought.', 'Ha ha! Is that the best they have?'], hurt: ['Heaven will not take me today!'], musou: ['I am the hero of this age!'] , burning: ['The wind! How can the wind blow from the south-east?!', 'Who chained these ships?! Cut them loose!'], seasick: ['My northern men… they cannot even stand on deck.'] },
   dongzhuo: { style: 'proud', start: ['Crush these upstarts!', 'Bring me their heads and I will reward you in gold!'], idle: ['Lu Bu! Where is Lu Bu?!', 'Hurry up and win!'], hurt: ['Guards! GUARDS!'] },
   huaxiong: { style: 'fierce', start: ['Hua Xiong will take every one of your heads!'], idle: ['Ha! Another challenger for my blade!'], duelStart: ['You? Before the wine even cools!'] },
   sunjian: { start: ['Tigers of Jiangdong, attack!', 'Wu fears no one!'], idle: ['Forward, my tigers!'] },
@@ -141,16 +168,25 @@ const SPECIAL = {
   xuchu: { style: 'fierce', start: ['Mmh! Time to fight!'], idle: ['Ha! You\'re strong… but I\'m stronger!'] },
   diaochan: { style: 'wise', start: ['Shall we dance?'], idle: ['Such clumsy men…'] },
   liru: { style: 'wise', start: ['Let them exhaust themselves on our walls.'] },
+  // the river men of Red Cliffs and the dyke at Fan
+  huanggai: { style: 'fierce', start: ['Old Huang Gai still has his teeth!'], startW: ['Old Huang Gai still has his teeth!', 'Into their fleet! I have a gift for {foe}!'], fireships: ['Light the brushwood! Let the wind carry it!', '{foe}, here is my surrender!'], board: ['Over the side, lads! As in the old days!'] },
+  ganning: { style: 'fierce', start: ['Hear the bells? Gan Ning is coming!'], startW: ['Hear the bells? Gan Ning is coming!', 'Oars up! We raid them at their moorings!'], board: ['Hear my bells! Over the side!', 'Their deck, our deck, it is all one now!'], ram: ['Full oars! Hole them!'] },
+  zhouyu: { style: 'wise', start: ['Every man to his place. As we drilled.'], startW: ['The river is Wu\'s. Let them learn it.', 'Every ship to its place. As we drilled.'], fireships: ['The east wind has come. Now!', 'Fire, then the fleet behind it.'], idle: ['Watch the wind…'], idleW: ['Watch the wind…', 'The river will be their tomb.'] },
+  caimao: { style: 'steady', startW: ['These are Jing\'s ships, and I know this river.', 'Hold the line of hulls! Archers to the towers!'], rammed: ['Fend them off! Do not let them close!'], burning: ['Fire! Cut the chains, cut them!'] },
+  pangde: { style: 'fierce', startW: ['I brought my coffin. One of us goes in it today.', '{foe}! Come up the bank, if you dare!'], board: ['Come up out of your boats and fight me!'], rammed: ['The bank still holds! Stand!'], idleW: ['Up to the waist, and still fighting!'] },
+  zhoutai: { style: 'steady', start: ['My scars are for my lord. Here are more to earn.'] },
+  chengpu: { style: 'steady', startW: ['The old ships know this water. Forward!'] },
 };
 
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
-export function line(gen, ctx, foe) {
+export function line(gen, ctx, foe, water = false) {
   const sp = SPECIAL[gen.id];
   const t = temper(gen);
   const pool = POOL[ctx]?.[t === 'proud' ? 'fierce' : t] || POOL[ctx]?.steady;
   // named officers mostly use their own lines, with the shared pool for variety
-  const own = sp?.[ctx];
+  // (on the water an officer may have his own lines for it: `startW`, `idleW`)
+  const own = (water && sp?.[ctx + 'W']) || sp?.[ctx];
   const src = own && (Math.random() < 0.7 || !pool) ? own : pool;
   if (!src) return null;
   return pick(src).replace(/\{foe\}/g, foe?.name || 'you');
