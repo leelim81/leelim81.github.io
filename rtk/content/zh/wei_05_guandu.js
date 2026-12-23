@@ -86,7 +86,7 @@ export default {
   "Yuan Shu, of Huainan? He has men, and grain.": "淮南袁術，兵糧足備，可算英雄？",
   "Dry bones. I shall have him in a box by winter.": "冢中枯骨罷了。入冬之前，我就把他裝進棺材。",
   "Yuan Shao, then. Liu Biao. Sun Ce. ...Liu Zhang, in the west?": "那麼，袁紹。劉表。孫策。……西邊的劉璋？",
-  "One plans and cannot decide. One has a name and nothing under it. One has his father's. And the last is a house-dog.": "一個好謀無斷，一個虛名無實，一個藉父之名。末了那個，守戶之犬耳。",
+  "One plans and cannot decide. One has a name and nothing under it. One has his father's. And the last guards a door until it opens.": "一個好謀無斷，一個虛名無實，一個藉父之名。末了那個，只會守着自家的門，等人來開。",
   "Then I do not know who is left.": "那備就實在不知了。",
   "There are only two heroes in the world. There is you. And there is me.": "今天下英雄，惟使君與操耳。",
   "Liu Bei drops his chopsticks. In the same breath there is a great clap of thunder.": "劉備手中的筷子掉在地上。就在這一瞬，霹靂大作。",

@@ -107,17 +107,17 @@ const EVENTS = [
       prompt: 'Sun Quan asks for Guan Yu\'s daughter, for his son. On a paper in Guan Yu\'s sleeve it says: "Keep friends with Wu."',
       options: [
         { label: 'A tiger\'s daughter?', zh: '虎', set: 'tiger_said', history: true, counsel: ['guanping', 'They smile a great deal, Father. I counted the boats that they came in. It was too many for a wedding.'],
-          effects: [{ remember: 'tiger_daughter' }, { rep: { dread: 3 } }, { annal: 'Sun Quan asked for Guan Yu\'s daughter. Guan Yu asked if a tiger\'s daughter was to marry the son of a dog. He had eight words in his sleeve.' }],
+          effects: [{ remember: 'tiger_daughter' }, { rep: { dread: 3 } }, { annal: 'Sun Quan asked for Guan Yu\'s daughter. Guan Yu asked if a tiger\'s daughter was to marry a boy from Wu. He had eight words in his sleeve.' }],
           actions: [
             rally(['jiangling', 'xiangyang', 'maicheng'], 'shu', 0.2),
             say('jiangling',
-              ['guanyu', 'My tiger\'s daughter, for the son of a dog?', ANGRY],
+              ['guanyu', 'My tiger\'s daughter, for a boy from Wu?', ANGRY],
               ['zhugejin', 'I will find some other way of putting that, General.'],
               ['guanyu', 'If your brother were not your brother, you would be going home without a head. Put that some other way as well.', ANGRY],
               'The soldiers think that it is the best thing they ever heard. Ma Liang, who can count up to eight, is looking at the floor.',
             ),
           ] },
-        { label: 'Ask me again in a year', zh: '緩', set: 'tiger_waited', counsel: ['maliang', 'She is fourteen, sir. It is an answer, and it is true, and nobody has to be called anything.'],
+        { label: 'Ask me again in a year', zh: '緩', set: 'tiger_waited', counsel: ['maliang', 'She is fourteen, sir. It is an answer, and it is true, and nobody has to be offended.'],
           effects: [{ rep: { virtue: 2 } }, { loyalty: ['maliang', 8] }, { annal: 'Sun Quan asked for Guan Yu\'s daughter. Guan Yu said that she was fourteen, and that he might ask again in a year. There was not a year.' }],
           actions: [
             { do: 'supply', gold: 70 },

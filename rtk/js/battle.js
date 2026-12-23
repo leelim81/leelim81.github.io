@@ -601,6 +601,8 @@ export class BattleScene {
     this.camState = { x: this.armies[0].G.x - 14, y: 5, z: 14, tx: this.armies[0].G.x + 10, ty: 2.5, tz: 0, fr: null, cur: null, vel: { x: 0, z: 0, s: 0, tilt: 0 }, man: null, manual: false, planView: false, hold: 0, chase: false, blend: 0, dir: false, from: null };
     this.camera.position.set(this.camState.x, 5, 14);
     this.introT = 0;
+    // long enough to read what the two commanders say to each other: the title of the battle clears their lines
+    this.introLen = Math.min(4.4, Math.max(2.8, 0.9 + this.armies.slice(0, 2).reduce((n, a) => n + (a.gen.quote || '').length, 0) / 30));
     Audio.music(cfg.music || (cfg.siege ? 'siege' : 'battle'));
     Audio.ambience('battle', this.weather.kind, { water: !!this.naval });
     Audio.ambienceLevel(0);
@@ -1227,7 +1229,7 @@ export class BattleScene {
     if (!a || !this.bubbles || a.G.dead) return;
     const now = performance.now() / 1000;
     if (!force && now - (a._sayT || -9) < 3.2) return;
-    const txt = banterLine(a.gen, ctx, a.enemy?.gen, !!this.naval);
+    const txt = banterLine(a.gen, ctx, a.enemy?.gen, !!this.naval, !(a.alive > 0));
     if (!txt) return;
     a._sayT = now;
     this._banterAt = Math.max(this._banterAt || 0, now + 2.5);
@@ -1870,19 +1872,19 @@ export class BattleScene {
     if (this.coop) refreshCoop(this);
   }
 
-  msg(text, cls = '') {
+  msg(text, cls = '', hold = 2600) {
     if (!this.hudEls || this.mode === 'duel') return;
     if (this.versus) cls = ''; // no side is "you": nothing is good news or bad
     const wait = (this._stampUntil || 0) - performance.now() / 1000;
     if (wait > 0) { // a title is up: say it when the title has gone, if the fight is still on
       const mode = this.mode;
-      setTimeout(() => this.armies && this.hudEls && (this.mode === mode || this.mode === 'fight') && this.msg(text, cls), wait * 1000 + 30);
+      setTimeout(() => this.armies && this.hudEls && (this.mode === mode || this.mode === 'fight') && this.msg(text, cls, hold), wait * 1000 + 30);
       return;
     }
     const m = el('div', 'bmsg ' + cls, text);
     this.hudEls.msgs.appendChild(m);
-    setTimeout(() => m.classList.add('out'), 2600);
-    setTimeout(() => m.remove(), 3200);
+    setTimeout(() => m.classList.add('out'), hold);
+    setTimeout(() => m.remove(), hold + 600);
     while (this.hudEls.msgs.children.length > 2) this.hudEls.msgs.firstChild.remove();
   }
 
@@ -2417,10 +2419,10 @@ export class BattleScene {
     if (this.introT > 0.25 && !this._introMsg) {
       this._introMsg = true;
       const a = this.armies;
-      this.msg(`<b style="color:${a[0].fac.color2 || '#fff'}">${esc(a[0].gen.name)}</b>: “${esc(a[0].gen.quote || 'Forward!')}”`);
-      setTimeout(() => this.armies && this.msg(`<b style="color:${a[1].fac.color2 || '#fff'}">${esc(a[1].gen.name)}</b>: “${esc(a[1].gen.quote || 'Charge!')}”`), 700);
+      this.msg(`<b style="color:${a[0].fac.color2 || '#fff'}">${esc(a[0].gen.name)}</b>: “${esc(a[0].gen.quote || 'Forward!')}”`, '', 4400);
+      setTimeout(() => this.armies && this.msg(`<b style="color:${a[1].fac.color2 || '#fff'}">${esc(a[1].gen.name)}</b>: “${esc(a[1].gen.quote || 'Charge!')}”`, '', 4400), 450);
     }
-    if (this.introT > 2.8) {
+    if (this.introT > this.introLen) {
       this.mode = 'fight';
       const T = this.cfg.title;
       this.stamp(T?.zh || '開戰', T?.en || 'BATTLE START');
@@ -5373,15 +5375,19 @@ export class BattleScene {
   duelReveal(pc, ec, O) {
     const R = this.hud?.querySelector('.dl-reveal');
     if (!R) return;
+    // the first exchange has the screen: the title of the duel, if a quick player leaves it up, goes
+    clearTimeout(this._stampT);
+    this.hudEls.stamp.className = 'bh-stamp';
     const arm = this.armies, mv = [pc, ec], w = O.w;
     const li = this.duelLeft(), ri = 1 - li;
     const zh = (i) => (mv[i] === 'sig' ? esc(signatureOf(arm[i].gen).zh) : `${MOVE[mv[i]].zh}${handHTML(mv[i])}`);
     const n = (i) => (mv[i] === 'sig' ? [...signatureOf(arm[i].gen).zh].length : 1);
     const side = (i) => `<div class="rv ${w < 0 ? 'even' : w === i ? 'win' : 'lose'}${mv[i] === 'sig' ? ' sig' : ''}" style="--fc:${arm[i].fac.color2 || '#fff'}"><span class="who">${esc(arm[i].gen.name)}</span><b class="n${n(i)}">${zh(i)}</b><i>${MOVE[mv[i]].en}</i></div>`;
     const top = w >= 0 ? arm[w] : null;
-    const why = O.kind === 'weathered' ? 'Guard holds some back' : O.kind === 'sig' ? `${MOVE.sig.en} beats ${handHTML(mv[1 - w])} ${MOVE[mv[1 - w]].en}` : w >= 0 ? `${handHTML(mv[w])} ${MOVE[mv[w]].en} beats ${handHTML(mv[1 - w])} ${MOVE[mv[1 - w]].en}` : '';
+    // (scissors, paper, stone needs no words: only a signature move, whose rule is the game's own, says why)
+    const why = O.kind === 'weathered' ? 'Guard holds some back' : O.kind === 'sig' ? `${MOVE.sig.en} beats ${handHTML(mv[1 - w])} ${MOVE[mv[1 - w]].en}` : '';
     const mid = w < 0 ? `<div class="rv-mid"><b>=</b><small>${O.kind === 'sigClash' ? 'SPIRIT AGAINST SPIRIT' : 'EVEN'}</small></div>`
-      : `<div class="rv-mid ${w === li ? 'ltr' : 'rtl'}"><span class="ds-arrow"><i></i><i></i><i></i></span><small>${why}</small></div>`;
+      : `<div class="rv-mid ${w === li ? 'ltr' : 'rtl'}"><span class="ds-arrow"><i></i><i></i><i></i></span>${why ? `<small>${why}</small>` : ''}</div>`;
     const res = O.kind === 'sig' || O.kind === 'weathered' ? `${esc(top.gen.name)} unleashes ${esc(signatureOf(top.gen).en)}!`
       : O.kind === 'sigClash' ? 'Two signature moves collide!'
         : top ? `${esc(top.gen.name)} has the advantage!` : pc === 'guard' ? 'Both hold back. No blow struck' : 'Blades meet. Clash!';
@@ -6602,7 +6608,7 @@ export class BattleScene {
     let px, py, pz, tx, ty, tz, k = 2.2, director = false;
     if (this.mode === 'intro') {
       // from the player's officer out to the opening view of both armies
-      const p = Math.min(1, this.introT / 2.8);
+      const p = Math.min(1, this.introT / this.introLen);
       const e = p * p * (3 - 2 * p);
       const B0 = this.camSubjects();
       const r = this.camRig(c.fr || (c.fr = this.camFit(B0, 0, 5, this.camSafe(), smin, smax, B0.ax)));
