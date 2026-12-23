@@ -1,4 +1,5 @@
 import { choreography } from './performance.js';
+import { tr, isChinese } from './lang.js';
 import { flourish, petals, piercingWind } from './brushfx.js';
 import * as THREE from 'three';
 import { Engine, REDUCED_MOTION } from './engine.js';
@@ -1247,13 +1248,14 @@ export class BattleScene {
     const b = this.bubbles[side];
     b.style.maxWidth = ''; // (a line shown beside the duel card may have been made narrower)
     b.textContent = txt;
-    b.classList.toggle('shout', /!/.test(txt) && txt.length < 34);
+    const len = tr(txt).length * (isChinese() ? 2.4 : 1); // (as long to read as so many English letters)
+    b.classList.toggle('shout', /!/.test(txt) && len < 34);
     b.classList.remove('show');
     void b.offsetWidth;
     b._w = b.offsetWidth; b._h = b.offsetHeight; b._wh = window.innerWidth + 'x' + window.innerHeight; // its size for this line
     b.classList.add('show');
     b._on = true;
-    b._until = now + 2.2 + txt.length * 0.035;
+    b._until = now + 2.2 + len * 0.035;
   }
 
   // Unprompted chatter every few seconds, fitting how the fight is going.
@@ -1871,6 +1873,12 @@ export class BattleScene {
   msg(text, cls = '') {
     if (!this.hudEls || this.mode === 'duel') return;
     if (this.versus) cls = ''; // no side is "you": nothing is good news or bad
+    const wait = (this._stampUntil || 0) - performance.now() / 1000;
+    if (wait > 0) { // a title is up: say it when the title has gone, if the fight is still on
+      const mode = this.mode;
+      setTimeout(() => this.armies && this.hudEls && (this.mode === mode || this.mode === 'fight') && this.msg(text, cls), wait * 1000 + 30);
+      return;
+    }
     const m = el('div', 'bmsg ' + cls, text);
     this.hudEls.msgs.appendChild(m);
     setTimeout(() => m.classList.add('out'), 2600);
@@ -1936,9 +1944,12 @@ export class BattleScene {
   }
 
   stamp(zh, en, cls = '') {
-    this._quietUntil = performance.now() / 1000 + 1.9;
+    this._quietUntil = this._stampUntil = performance.now() / 1000 + 1.9;
     const s = this.hudEls.stamp;
+    // the title has the screen to itself: the news on show makes way, and news that comes meanwhile waits (msg)
+    for (const m of [...this.hudEls.msgs.children]) { m.classList.add('out', 'cut'); setTimeout(() => m.remove(), 220); }
     s.className = 'bh-stamp show ' + cls;
+    s.style.setProperty('--n', Math.max(2, [...zh].length));
     s.innerHTML = `<div class="zh">${zh}</div><div class="en">${en}</div>`;
     clearTimeout(this._stampT);
     this._stampT = setTimeout(() => { s.className = 'bh-stamp'; }, 2200);
@@ -2403,11 +2414,11 @@ export class BattleScene {
 
   updateIntro(dt) {
     this.introT += dt;
-    if (this.introT > 0.6 && !this._introMsg) {
+    if (this.introT > 0.25 && !this._introMsg) {
       this._introMsg = true;
       const a = this.armies;
       this.msg(`<b style="color:${a[0].fac.color2 || '#fff'}">${esc(a[0].gen.name)}</b>: “${esc(a[0].gen.quote || 'Forward!')}”`);
-      setTimeout(() => this.armies && this.msg(`<b style="color:${a[1].fac.color2 || '#fff'}">${esc(a[1].gen.name)}</b>: “${esc(a[1].gen.quote || 'Charge!')}”`), 900);
+      setTimeout(() => this.armies && this.msg(`<b style="color:${a[1].fac.color2 || '#fff'}">${esc(a[1].gen.name)}</b>: “${esc(a[1].gen.quote || 'Charge!')}”`), 700);
     }
     if (this.introT > 2.8) {
       this.mode = 'fight';
@@ -6243,7 +6254,7 @@ export class BattleScene {
     a.buff.t = Math.max(a.buff.t, B.secs ?? 25);
     for (const c of a.corps) { c.morale = Math.max(c.morale, 0.9); if (c.rout > 0 && c.alive > 0) this.endRout(c); }
     this.stamp(B.zh || '奮起', B.en || 'SECOND WIND', a.side === 0 ? 'win' : 'lose');
-    if (B.line) this.sayText(a.side, B.line);
+    if (B.line) setTimeout(() => this.armies && this.mode === 'fight' && this.sayText(a.side, B.line), 1950); // (once the title has gone)
     Audio.sfx('roar', { vol: 0.6 });
     Engine.flash(a.fac.color2 || '#ffffff', 0.22, 0.004);
     this.fx.ring(G.x, G.z, 1, 10, a.fac.color2 || a.fac.color, 0.3, 0.25, 5);

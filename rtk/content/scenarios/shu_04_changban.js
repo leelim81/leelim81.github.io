@@ -40,7 +40,7 @@ const stage = (k, o) => ({ id: `${k}_battle`, trigger: 'battle_start', once: fal
 const ended = (id, k, more, ...actions) => ({ id, trigger: 'battle_end', when: on(k, more), actions });
 const flag = (set) => ({ do: 'flag', set });
 const toast = (text) => ({ do: 'toast', text });
-const aim = (text) => ({ do: 'objective', text });
+const aim = (text, more = {}) => ({ do: 'objective', text, ...more }); // (`more`: { towns, then, hold }, see js/events.js)
 const fx = (...list) => ({ do: 'effects', list });
 const rally = (where, faction, troops) => ({ do: 'rally', in: where, faction, troops });
 const join = (officer, faction, city, troops) => ({ do: 'join', officer, faction, city, troops });
@@ -437,7 +437,7 @@ const EVENTS = [
     ...fight('sword', 0.45, 0.8),
   ] },
   again('sword'),
-  stage('sword', { duel: true, left: 'zhaoyun', time: 'dawn', place: 'camp', title: 'The Blue Sword', titleZh: '青釭劍',
+  stage('sword', { duel: true, left: 'zhaoyun', time: 'dawn', place: 'camp', fate: 'slain', title: 'The Blue Sword', titleZh: '青釭劍',
       note: 'Xiahou En carries Cao Cao\'s second sword for him. He has never been told that it is heavy.' }),
   ended('sword_won', 'sword', { winner: 'zhaoyun' },
     { do: 'item', item: 'qinggang', to: 'zhaoyun', take: true },
@@ -858,7 +858,7 @@ const EVENTS = [
     ),
     fx({ loyalty: ['guanyu', 10] }, { annal: 'Guan Yu asked to be killed for letting Cao Cao go. Liu Bei said that it would have to be all three of them, and Kongming put the paper away.' }),
     rally(['xiakou', 'hanjin', 'huarong'], 'shu', 0.3),
-    aim('Cao Cao has gone home. Take Huarong, and go back to Changban, where the people are waiting in the hills.'),
+    aim('Cao Cao has gone home. Take Huarong, and go back to Changban, where the people are waiting in the hills.', { towns: ['huarong', 'changban'], then: 'Huarong is yours, and Changban. The people are coming down out of the hills.' }),
   ] },
   { id: 'bond_shut', trigger: 'week', when: { since: { huarong_over: 1 }, notFlag: 'bond_over', choice: { huarong: 1 } }, actions: [
     flag('bond_over'),
@@ -874,7 +874,7 @@ const EVENTS = [
       ['guanyu', 'I burned something else, Brother. I had been carrying it since Xuchang. It was a good robe.', GRIEF],
     ),
     fx({ loyalty: ['zhugeliang', 5] }),
-    aim('Cao Cao has gone home on a mule. Take Huarong, and go back to Changban, where the people are waiting in the hills.'),
+    aim('Cao Cao has gone home on a mule. Take Huarong, and go back to Changban, where the people are waiting in the hills.', { towns: ['huarong', 'changban'], then: 'Huarong is yours, and Changban. The people are coming down out of the hills.' }),
   ] },
   // Cao Ren mends what he can, for as long as nobody stops him
   ...[2, 5, 8].map((n) => ({
@@ -1014,7 +1014,7 @@ export default {
       { type: 'deadline', week: 38, text: 'The spring floods come, and Cao Ren has had time to mend every wall in Jing. The people in the hills above Changban stop looking down the road.' },
     ],
   },
-  difficulty: { easy: { enemyPower: 0.9 }, normal: { enemyPower: 1.08 }, hard: { enemyPower: 1.07 } },
+  difficulty: { easy: { enemyPower: 0.9 }, normal: { enemyPower: 1.145 }, hard: { enemyPower: 1.145 } },
 
   story: {
     victory: 'He lost four towns that year, and an army, and his wife. He would not lose the people, and everyone had told him that it would ruin him. It was the only thing he had that Cao Cao never managed to take.',

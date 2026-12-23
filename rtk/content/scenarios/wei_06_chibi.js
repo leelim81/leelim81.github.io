@@ -211,7 +211,7 @@ export default {
         ] },
         { do: 'dialogue', scene: 'snow', where: { zh: '柳城', en: 'Liucheng, beyond the Wall' }, lines: [
           ['guojia', 'Speed, my lord. Leave the baggage. ...Leave me. I am only baggage that talks.', { mood: 'wry' }],
-          ['caocao', 'I brought you to this place, for a pair of boys who are not worth your boots. You cannot even keep the water down.', { mood: 'grief' }],
+          ['caocao', 'I brought you to this place, to chase a pair of boys. You cannot even keep the water down.', { mood: 'grief' }],
           ['guojia', 'I have had eleven years of good wine in your house. Nobody told me that it would go on for ever.'],
           ['narrator', 'He dies at thirty-seven. He leaves a letter, and it is quite short: go home, do not touch Liaodong, and wait.'],
           ['xiahoudun', 'The Yuans have got to Liaodong, my lord! They will join hands! We ought to march tonight!', { mood: 'angry' }],

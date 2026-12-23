@@ -241,7 +241,7 @@ export default {
                 { do: 'toast', text: 'The boats are full: 80 gold, 120 food, and fresh ranks. Huang Zu has raised his walls.' },
               ] },
           ] },
-        { do: 'objective', text: 'March from Baqiu on Huang Zu at Xiakou. Then take Mount Xian and Fancheng before the end of week 26.' },
+        { do: 'objective', text: 'March from Baqiu on Huang Zu at Xiakou. Then take Mount Xian and Fancheng before the end of week 26.', towns: ['jiangxia', 'xianshan', 'fancheng'], then: 'Xiakou, Mount Xian, and Fancheng are yours, and Xiangyang has nowhere to turn. Hold the ring.' },
       ],
     },
     {
@@ -391,7 +391,7 @@ export default {
     { id: 'xian_again', trigger: 'week', once: false, when: { flag: 'xian_fight' }, actions: [XIAN_FIGHT] },
     {
       id: 'xian_battle', trigger: 'battle_start', once: false, when: { att: 'lugong', def: 'sunjian', flag: 'xian_fight' },
-      actions: [{ do: 'battle', endure: 70, hunt: true, hero: TIGER, foePower: 1.6, time: 'night', place: 'pass', loseFate: 'fled', title: 'Arrows and Stones', titleZh: '峴山之伏', music: 'duel',
+      actions: [{ do: 'battle', endure: 70, hunt: true, hero: TIGER, foePower: 1.6, time: 'night', place: 'pass', loseFate: 'fled', quiet: true, title: 'Arrows and Stones', titleZh: '峴山之伏', music: 'duel',
         held: { gen: 0.85, zh: '力戰', en: 'HE STOOD', zh1: '戰', done: 'Still on his feet', line: 'Sun Jian is still on his feet when Cheng Pu\'s torches come round the hill.', log: 'Sun Jian stood on Mount Xian until his men came.',
           msg: '<b>There is no way off this hill.</b> The longer he stands, the nearer Cheng Pu\'s riders are, and the fewer men will die tonight.' } }],
     },

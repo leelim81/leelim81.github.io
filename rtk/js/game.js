@@ -684,7 +684,9 @@ class Game {
     if (e.kind === 'siege') {
       e.defFac = s.cities[e.city].owner;
       e.def = this.bestDefender(e.city, e.att);
-      if (!e.def) { this.capture(e.city, attF, e.att); const a = this.armyOf(e.att); if (a) this.garrison(a, e.city); return; }
+      const broken = e.def && !e.forced && !e.sup && this.garrisonBroken(e.city, attF);
+      if (broken) for (const l of this.openGate(e.city, attF, e.att)) this.emit('log', l.t, 'good', attF);
+      if (!e.def || broken) { this.capture(e.city, attF, e.att); const a = this.armyOf(e.att); if (a) this.garrison(a, e.city); return; }
     } else e.defFac = s.gens[e.def].faction;
     e.attFac = attF;
     if (this.aiBalks(e)) return;
@@ -932,13 +934,15 @@ class Game {
     } else if (r.fate === 'captured') {
       fate = 'captured';
       this.captureGen(L, wSt.faction, W);
-    } else if (fleeTo && (r.fate === 'fled' || GEN[L].elusive || !chance(captureChance))) {
+    } else if (fleeTo && (r.fate === 'fled' || GEN[L].elusive || this.hasPart(L) || !chance(captureChance))) {
       // an `elusive` officer (scenario field) always gets away while his side still has a city to run to:
       // the story needs him later in the chapter (Lu Bu at Puyang flees to Liu Bei only at the very end)
       fate = 'fled';
       this.removeArmy(L);
       lSt.city = fleeTo;
       lSt.hp = Math.max(lSt.hp, 1);
+    } else if (!fleeTo && this.slipsAway(L)) {
+      fate = 'gone';
     } else if (!fleeTo && e.kind === 'siege' && r.winner === 1) {
       // attacker with nowhere to go
       fate = 'captured';
@@ -956,7 +960,7 @@ class Game {
       if (fate === 'captured' && !this.storyOfficer(L) && chance(rp.dread / 170)) {
         s.gens[L].status = 'dead'; s.gens[L].captor = null; s.gens[L].city = null;
         fate = 'defiant';
-      } else if (fate === 'fled' && !GEN[L].elusive && chance(rp.virtue / 350)) { // an elusive officer never gives himself up
+      } else if (fate === 'fled' && !GEN[L].elusive && !this.hasPart(L) && chance(rp.virtue / 350)) { // an elusive officer never gives himself up
         this.captureGen(L, wSt.faction, W);
         fate = 'surrendered';
       }
@@ -968,11 +972,13 @@ class Game {
     else if (fate === 'captured') {
       lines.push({ t: `${GEN[L].name} was captured by ${fac(wSt.faction).name}!`, c: wSt.faction === s.player ? 'good' : 'bad' });
       if (wSt.faction === s.player) s.stats.captured++;
-    } else if (fate === 'fled') lines.push(r.escaped && r.heldLine ? { t: r.heldLine, c: 'good' } : { t: `${GEN[L].name} fled to ${CITY[fleeTo].name}.`, c: '' });
+    } else if (fate === 'fled' && !(r.quiet && !r.escaped)) lines.push(r.escaped && r.heldLine ? { t: r.heldLine, c: 'good' } : { t: `${GEN[L].name} fled to ${CITY[fleeTo].name}.`, c: '' });
+    else if (fate === 'gone') lines.push({ t: `${GEN[L].name} got away in the confusion, with nowhere left to go.`, c: '' });
     // siege continuation
     if (e.kind === 'siege') {
       if (r.winner === 0) {
-        const nd = this.bestDefender(e.city, W);
+        let nd = this.bestDefender(e.city, W);
+        if (nd && this.garrisonBroken(e.city, wSt.faction)) { lines.push(...this.openGate(e.city, wSt.faction, W)); nd = null; }
         if (nd) {
           res.nextDefender = nd;
         } else {
@@ -1055,6 +1061,36 @@ class Game {
     if (this.isHuman(captor)) { st.caught = (st.caught || 0) + 1; st.beatBy = by || null; }
   }
 
+  // A garrison with nobody left to man the wall (under five men between all its officers) does not ride out to fight:
+  // the gate opens. (Before, each beaten officer who had fled there came out alone, with no men and 1 HP, and the
+  // player fought a whole battle against him.) Only for a player's attack on a computer side; a town whose lord is
+  // inside, or whose fall the story tells through a battle, is still fought for.
+  garrisonBroken(c, attF) {
+    const s = this.s, own = s.cities[c].owner;
+    if (!this.isHuman(attF) || !own || this.isHuman(own)) return false;
+    const ids = this.gensIn(c);
+    if (!ids.length || ids.some((id) => this.isRuler(id)) || ids.reduce((n, id) => n + s.gens[id].troops, 0) >= 5) return false;
+    return !(C.scenario?.events || []).some((ev) => {
+      if ((ev.trigger !== 'battle_start' && ev.trigger !== 'battle_end') || (ev.once !== false && s.fired[ev.id])) return false;
+      const w = ev.when || {};
+      if ((w.flag && !s.flags[w.flag]) || (w.notFlag && s.flags[w.notFlag])) return false;
+      if (w.city) return w.city === c;
+      return [w.def, w.officer, w.loser, w.fights].some((id) => id && ids.includes(id));
+    });
+  }
+  // What becomes of those inside: one in two is taken at the gate, the others get away (capture() below sends them).
+  openGate(c, f, by) {
+    const lines = [];
+    for (const id of this.gensIn(c)) {
+      const to = this.nearestOwnCity(id, c);
+      if (!to && this.slipsAway(id)) { lines.push({ t: `${GEN[id].name} has no men left to hold ${CITY[c].name}, and is gone when the gate opens.`, c: 'good' }); continue; }
+      const taken = !to || (!GEN[id].elusive && !this.hasPart(id) && chance(0.5));
+      if (taken) { this.captureGen(id, f, by); if (f === this.s.player) this.s.stats.captured++; }
+      lines.push({ t: taken ? `${GEN[id].name} has no men left to hold ${CITY[c].name}, and is taken at the gate.` : `${GEN[id].name} has no men left to hold ${CITY[c].name}, and flees to ${CITY[to].name}.`, c: 'good' });
+    }
+    return lines;
+  }
+
   capture(c, f, byGen) {
     const s = this.s;
     const old = s.cities[c].owner;
@@ -1072,10 +1108,11 @@ class Game {
       const st = s.gens[id];
       if (st.status === 'active' && st.city === c && st.faction !== f) {
         const to = this.nearestOwnCity(id, c);
-        if (to) st.city = to; else this.captureGen(id, f);
+        if (to) st.city = to; else if (!this.slipsAway(id)) this.captureGen(id, f);
       }
     }
     this.supply();
+    this.goalCheck();
     this.emit('city', c, old, f, byGen);
     if (old) this.checkFactions();
   }
@@ -1183,6 +1220,21 @@ class Game {
     return (C.scenario?.objectives?.lose || []).filter((o) => o.type === 'deadline').map((o) => ({ week: this.deadlineWeek(o), of: o }))
       .filter((d) => d.week != null).sort((a, b) => a.week - b.week)[0] || null;
   }
+  // The goal on the screen keeps up with the map: see the `objective` action in js/events.js.
+  goalLine() {
+    const g = this.s.goal, mine = (c) => this.s.cities[c]?.owner === this.s.player;
+    if (!g) return null;
+    const text = g.then && g.towns?.length && g.towns.every(mine) ? g.then : g.text;
+    const gone = (g.hold || []).filter((c) => this.s.cities[c] && !mine(c)).map((c) => CITY[c].name);
+    return gone.length ? `Take back ${gone.length > 1 ? `${gone.slice(0, -1).join(', ')}${gone.length > 2 ? ',' : ''} and ${gone[gone.length - 1]}` : gone[0]}. ${text}` : text;
+  }
+  goalCheck() {
+    const line = this.goalLine();
+    if (line === null || line === this.s.objective) return;
+    this.s.objective = line;
+    this.emit('goal', line);
+  }
+
   checkObjectives() {
     const s = this.s;
     const ob = C.scenario?.objectives;
@@ -1199,7 +1251,11 @@ class Game {
     // a chapter may hold an officer at a level (`capLv`) until the story lifts it (the `level` action sets
     // `uncapped`): Guan Yu stays at 19 until Baima, so his awakening comes with Yan Liang's head, not a drill.
     // `upTo` is a ceiling for this experience alone (drill stops at the eve of the awakening).
-    const cap = Math.min(upTo, GEN[id]?.capLv && !st.uncapped ? Math.max(st.lv, GEN[id].capLv) : 40);
+    // In a chapter the other side's officers grow by five levels at the most: every assault beaten off taught the man on
+    // the wall something, and a player who kept failing at one gate faced a stronger one each time (Wen Pin at
+    // Jiangling went from 13 to 23, and awoke, in half a year of attacks).
+    const own = C.scenario && !this.isHuman(st.faction) ? Math.max(st.lv, (GEN[id]?.lv ?? 40) + 5) : 40;
+    const cap = Math.min(upTo, own, GEN[id]?.capLv && !st.uncapped ? Math.max(st.lv, GEN[id].capLv) : 40);
     st.xp += xp;
     let need = 80 + st.lv * 30;
     while (st.xp >= need && st.lv < cap) {
@@ -1610,6 +1666,51 @@ class Game {
     if (!C.scenario) return false;
     if (this._storyFor !== C.scenario) { this._storyFor = C.scenario; this._storyTxt = JSON.stringify([C.scenario.events, C.scenario.objectives]) || ''; }
     return this._storyTxt.includes(`"${id}"`);
+  }
+
+  // Has this officer still a part to play in the chapter: lines to speak in an event that has not come yet (and can
+  // still come)? Then he is not taken when he is beaten, as long as his side has a town to run to: he gets away with
+  // his wounds. (Before, Huang Gai was in Dong Zhuo's prison in half the runs of the Tiger's first chapter, and
+  // stood in Sun Jian's tent at Luoyang all the same; and Lu Bu, recruited at Hulao, went on speaking for the enemy.)
+  // An officer whose capture is itself an event of the chapter can always be taken, and so can the player's own lord,
+  // and anyone whose capture loses the chapter (Guan Yu on the road of five passes).
+  hasPart(id) {
+    const sc = C.scenario, s = this.s;
+    if (!sc || (this.isRuler(id) && this.isHuman(s.gens[id]?.faction))) return false; // (the player's lord can be taken: that ends the chapter)
+    if (this._partsFor !== sc) {
+      this._partsFor = sc;
+      const P = this._parts = new Map(), of = (x) => { if (!P.has(x)) P.set(x, { evs: [], take: false }); return P.get(x); };
+      for (const ev of sc.events || []) {
+        const w = ev.when || {}, said = new Set();
+        (function walk(o) {
+          if (!o || typeof o !== 'object') return;
+          if (o.do === 'dialogue') { for (const l of o.lines || []) said.add(l[0]); return; }
+          for (const k in o) walk(o[k]);
+        })(ev.actions);
+        for (const x of said) of(x).evs.push(ev);
+        if (w.fate === 'captured' || w.fate === 'surrendered' || ev.trigger === 'court') for (const x of [w.loser, w.def, w.att, w.officer]) if (x) of(x).take = true;
+        for (const [x, st] of Object.entries(w.status || {})) if (st === 'captive') of(x).take = true;
+      }
+      for (const o of sc.objectives?.win || []) if (o.officer && o.type !== 'reach') of(o.officer).take = true;
+      for (const o of sc.objectives?.lose || []) if (o.type === 'captured') of(o.officer).take = true; // (the risk the chapter is played under)
+    }
+    const p = this._parts.get(id);
+    if (!p || p.take) return false;
+    return p.evs.some((ev) => {
+      const w = ev.when || {};
+      return (ev.once === false || !s.fired[ev.id]) && !(w.notFlag && s.flags[w.notFlag]) && !(w.week !== undefined && w.week < s.week);
+    });
+  }
+
+  // One of the computer side's officers with a part still to play, beaten when his side has no town left: he leaves the
+  // map (`reserve`) until the story wants him, and is no prisoner of the player's. (Lu Bu was taken at the end of
+  // Puyang in five games of six, and the closing scene had him knocking at Liu Bei's gate.)
+  slipsAway(id) {
+    const st = this.s.gens[id];
+    if (this.isHuman(st.faction) || !this.hasPart(id)) return false;
+    this.removeArmy(id);
+    st.status = 'reserve'; st.city = null; st.hp = Math.max(1, st.hp);
+    return true;
   }
 
   // ---------- the court: captives, reputation, loyalty ----------
