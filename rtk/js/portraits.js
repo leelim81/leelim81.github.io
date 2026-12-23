@@ -7,6 +7,7 @@ import { FACTIONS } from './data.js';
 import { BRUSH } from './textures.js';
 import { metalOf } from './awakelook.js';
 import { shade, rgba, mulberry32 } from './util.js';
+import { cleanUploads } from './upload.js';
 
 export const NEUTRAL = { id: 'none', name: 'Free', zh: '野', color: '#7d6b52', color2: '#e0cfa8' };
 const W = 360, H = 450, K = W / 240; // K: sizes below were drawn for a 240-wide card
@@ -89,6 +90,7 @@ function paintedPortrait(cell, awake, gen, fac, id) {
 function init() {
   const canvas = document.createElement('canvas');
   R = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
+  cleanUploads(R.getContext());
   R.setSize(W, H, false);
   R.setPixelRatio(1);
   R.toneMapping = THREE.ACESFilmicToneMapping;

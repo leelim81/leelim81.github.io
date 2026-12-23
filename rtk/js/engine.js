@@ -4,6 +4,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { cleanUploads } from './upload.js';
 
 // Cleans the 3D picture before the bloom: a value that is not a finite number becomes one (NaN and -Inf to 0, +Inf to
 // the cap) and the rest is clamped to 0..48. Stacked additive effects and mirror-bright glints can overflow the
@@ -178,6 +179,7 @@ export const Engine = {
     this.q = QUALITY[this.qualityName];
     this.noBloom = stored('rtk.bloom') === 'off';
     const r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
+    cleanUploads(r.getContext()); // (no rainbow specks in soft pictures on an iPad)
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.0;
     r.outputColorSpace = THREE.SRGBColorSpace;
