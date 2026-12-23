@@ -148,6 +148,9 @@ button { font-variant-numeric:tabular-nums }
  .volumes{grid-template-columns:repeat(2,1fr);gap:10px}.volume,.volumes.many .volume{height:max(200px,27vh);padding:10px}.path-title{font-size:16px}.path-title.done small{display:none}
  .paths{grid-auto-columns:1fr;gap:6px;margin-bottom:10px}.path-tab{padding:0 8px;font-size:14px;gap:6px}.path-tab .seal{width:26px;height:26px;font-size:18px}.path-tab b{font-size:14px}
  .path-tab:not(.on) small{display:none}
+ /* three paths share the width: the name on two lines, the count of the open one beside the second */
+ .paths{grid-auto-columns:minmax(0,1fr)}.path-tab{position:relative;line-height:1.15}.path-tab b{white-space:normal;overflow:visible;letter-spacing:0}
+ html:not([lang^='zh']) .path-tab small{position:absolute;right:8px;bottom:7px}
  .chapter-preview{flex-direction:column}.preview-art{width:100%;height:21vh;flex:none}.preview-art .scene-paint{height:135vw;top:-30vw}
  .chapter-preview .modal{padding:16px;flex:1 1 auto}.chapter-preview h2{font-size:19px}
 }
@@ -261,10 +264,12 @@ button { font-variant-numeric:tabular-nums }
 .seg button { text-transform:capitalize }
 .bh-top { justify-content:space-between; padding-bottom:calc(24px * var(--k)); background:linear-gradient(180deg,#040b13e8,#06121bc9 40%,transparent) }
 .bh-name { display:flex; align-items:center; gap:.35em; line-height:1.35 }
-.bh-side.right .bh-name {justify-content:flex-end}
+.bh-side.right .bh-name,.bhud.dl-swap .bh-side.left .bh-name {justify-content:flex-end}
+.bhud.dl-swap .bh-side.right .bh-name {justify-content:flex-start}
 .bh-name .en {order:-1; min-width:0; text-overflow:ellipsis; overflow:hidden; font-weight:700}
 .bh-name .cls {order:-2}
 .bh-name .zh {color:var(--gold2); font-size:1.05em}
+.bh-name .bh-awake {color:#2a1606; font-size:.86em; font-weight:700; text-shadow:none} /* (dark on the gold seal: gold on gold could not be read) */
 .bh-name small {flex:none}
 .bh-ord,.bh-ord .bo,.bh-tag {color:#fff1cf; text-shadow:0 1px 3px black}
 .bh-ord {line-height:1.45;letter-spacing:.02em}

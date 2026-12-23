@@ -90,7 +90,7 @@ export default {
   "Do not be obliged yet! If I sit there all night and nothing burns, I am coming back for you!": "先別忙着謝！俺要是蹲上一夜，什麼都沒燒起來，回頭就找你算帳！",
   "The brothers call out every man they have.": "兩兄弟把手下的兵全叫了出來。",
   "Evening. Zhao Yun has run away twice already, very convincingly. The road goes down between two hills, and it is full of reeds.": "黃昏。趙雲已經敗逃兩回，逃得十分逼真。路鑽進兩山之間，到處是蘆葦。",
-  "Is THIS the Sleeping Dragon's army? He has sent a dog and a sheep out against a tiger! After them!": "這就是臥龍的兵？簡直是趕着犬羊來鬥虎豹！追！",
+  "Is THIS the Sleeping Dragon's army? He has sent a flock of sheep out against a tiger! After them!": "這就是臥龍的兵？簡直是趕着羊群來鬥虎豹！追！",
   "General, the road is getting narrower. There are reeds on both sides of it, and it has not rained for a month. I only mention it.": "將軍，路越走越窄了。兩邊都是蘆葦，又一個月沒下過雨。末將只是提一句。",
   "...Halt. HALT! Turn them round!": "……停。停下！叫他們掉頭！",
   "It is quite hard to turn a hundred thousand men round in a lane. Somebody at the back has already smelled the smoke.": "十萬人在一條窄道裡掉頭，不大容易。隊尾已經有人聞見煙味了。",

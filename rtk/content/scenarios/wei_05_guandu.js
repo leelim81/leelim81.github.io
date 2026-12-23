@@ -240,7 +240,7 @@ export default {
           ['liubei', 'Yuan Shu, of Huainan? He has men, and grain.'],
           ['caocao', 'Dry bones. I shall have him in a box by winter.'],
           ['liubei', 'Yuan Shao, then. Liu Biao. Sun Ce. ...Liu Zhang, in the west?'],
-          ['caocao', 'One plans and cannot decide. One has a name and nothing under it. One has his father\'s. And the last is a house-dog.', { mood: 'wry' }],
+          ['caocao', 'One plans and cannot decide. One has a name and nothing under it. One has his father\'s. And the last guards a door until it opens.', { mood: 'wry' }],
           ['liubei', 'Then I do not know who is left.'],
           ['caocao', 'There are only two heroes in the world. There is you. And there is me.', { mood: 'grave' }],
           ['narrator', 'Liu Bei drops his chopsticks. In the same breath there is a great clap of thunder.'],

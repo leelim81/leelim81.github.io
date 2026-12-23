@@ -168,7 +168,7 @@ const EVENTS = [
   { id: 'bowang', trigger: 'week', when: { since: { seal_over: 1 }, notFlag: 'bowang_over' }, actions: [
     view('pass', 'bowang',
       ['narrator', 'Evening. Zhao Yun has run away twice already, very convincingly. The road goes down between two hills, and it is full of reeds.'],
-      ['xiahoudun', 'Is THIS the Sleeping Dragon\'s army? He has sent a dog and a sheep out against a tiger! After them!', WRY],
+      ['xiahoudun', 'Is THIS the Sleeping Dragon\'s army? He has sent a flock of sheep out against a tiger! After them!', WRY],
       ['lidian', 'General, the road is getting narrower. There are reeds on both sides of it, and it has not rained for a month. I only mention it.'],
       ['xiahoudun', '...Halt. HALT! Turn them round!'],
       ['narrator', 'It is quite hard to turn a hundred thousand men round in a lane. Somebody at the back has already smelled the smoke.'],
