@@ -42,6 +42,18 @@ def part(label, answer, unit, how, d=0, tol=0.02):
     return {"label": label, "answer": round(answer, 6), "unit": unit, "how": how, "d": d, "tol": tol}
 
 
+def bars(title, series, rows, unit=None, d=0, note=None):
+    """A bar chart with one or two series. rows: [label, value, value]."""
+    ex = {"kind": "bars", "title": title, "series": series, "rows": rows, "d": d}
+    return {**ex, **({"unit": unit} if unit else {}), **({"note": note} if note else {})}
+
+
+def waterfall(title, rows, unit=None, d=0, note=None):
+    """rows: [label, value, "total" or "step"]."""
+    ex = {"kind": "waterfall", "title": title, "rows": rows, "d": d}
+    return {**ex, **({"unit": unit} if unit else {}), **({"note": note} if note else {})}
+
+
 def table(title, cols, rows, note=None):
     t = {"title": title, "cols": cols, "rows": rows}
     if note:

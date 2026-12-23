@@ -72,9 +72,9 @@ export function storiesView(root, openId) {
   });
   clear(root).append(h("div", { class: "library" },
     h("h1", { class: "display" }, "Stories"),
-    h("p", { class: "hero-sub" }, "Every interview opens with your background, and the final rounds ask about past work. Draft each answer as key points, then say it aloud against the clock until it runs to about two minutes."),
+    h("p", { class: "hero-sub" }, CONTENT.site.storiesIntro),
     h("div", { class: "drills-top" }, count),
-    h("h2", { class: "h-sec" }, "Eight questions to have an answer for"),
+    h("h2", { class: "h-sec" }, `${CONTENT.stories.length} questions to have an answer for`),
     h("p", { class: "muted sec-note" }, "Your notes are saved in this browser only. A recording stays in memory and is dropped when you leave the page."),
     list));
   if (openId) reveal(document.getElementById(`story-${openId}`));

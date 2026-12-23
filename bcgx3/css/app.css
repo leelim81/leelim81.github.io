@@ -484,7 +484,9 @@ a.les-row:hover { background: var(--paper); color: var(--ink); }
 /* ---- Forty: the case player, and the few pieces Ninety has no need for ------------------------ */
 body.in-run .top, body.in-run .foot { display: none; }
 body.in-run #view { padding-top: 0; }
-.run-top { position: sticky; top: 0; z-index: 10; display: grid; gap: 8px; margin: 0 0 26px; padding: 12px 0 10px; background: var(--desk); border-bottom: 1.5px solid var(--ink); }
+.run-top { position: sticky; top: 0; z-index: 10; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 0 0 26px; padding: 12px 0 10px; background: var(--desk); border-bottom: 1.5px solid var(--ink); }
+.run-top > * { min-width: 0; }
+.run-row .quiz-title { min-width: 0; }
 .run-row { display: flex; align-items: center; gap: 10px 16px; }
 .run-row .quiz-title { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .run-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
@@ -564,7 +566,7 @@ pre.code.wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
 .it-mark { display: inline-flex; }
 
 @media (max-width: 900px) {
-  .story-body { padding-left: 4px; }
+  .story-body { padding-left: 16px; }
 }
 @media (max-width: 560px) {
   .rate .seg { display: grid; grid-template-columns: repeat(4, 1fr); width: 100%; }
@@ -574,6 +576,8 @@ pre.code.wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
   .said { font-size: 16px; }
 }
 @media print {
+  .cs-card ol + ul, .cs-card ol + p, .cs-card ul + p { margin-top: 4pt; }
+  .cs-cards + .cs-card.is-wide { margin-top: 7pt; }
   .cs-newpage { break-before: page; }
 }
 
@@ -583,3 +587,41 @@ pre.code.wrap { white-space: pre-wrap; overflow-wrap: anywhere; }
 @container (max-width: 1040px) {
   .nb-eight .nb-legend { display: flex; gap: 0; margin-top: 10px; }
 }
+
+/* exhibits as charts: ink and two greys, the value printed on every bar. Yellow stays yours. */
+.bars { display: grid; gap: 12px; margin-top: 10px; }
+.bar-key { display: flex; flex-wrap: wrap; gap: 6px 20px; margin: 0; font-size: 14px; }
+.bar-key > span { display: inline-flex; align-items: center; gap: 8px; }
+.bar-sw { width: 14px; height: 14px; border-radius: 2px; }
+.bar-row { display: grid; grid-template-columns: minmax(110px, 34%) 1fr; gap: 4px 14px; align-items: center; font-size: 15px; line-height: 1.35; }
+.bar-row.is-total { font-weight: 600; }
+.bar-lines { display: grid; gap: 3px; }
+.bar-line { display: grid; grid-template-columns: 1fr 58px; gap: 8px; align-items: center; }
+.bar-track { position: relative; height: 15px; }
+.bar-fill { position: absolute; top: 0; bottom: 0; left: var(--a); width: var(--w); border-radius: 0 3px 3px 0; }
+.bar-fill.is-neg { border-radius: 3px 0 0 3px; }
+.bar-zero { position: absolute; top: -3px; bottom: -3px; left: var(--a); border-left: 1.5px solid var(--muted); }
+.s1 { background: var(--ink); }
+.s2 { background: var(--rule-strong); }
+.s3 { background: repeating-linear-gradient(135deg, var(--ink) 0 2px, transparent 2px 6px); box-shadow: inset 0 0 0 1.5px var(--ink); }
+.bar-val { font-size: 14px; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+
+/* a case you lead */
+.asks { display: grid; gap: 10px; justify-items: start; margin: 8px 0 18px; }
+.asks > div { max-width: 100%; }
+.asks .btn { text-align: left; white-space: normal; height: auto; }
+.asks .exhibit { margin: 6px 0 14px; }
+.cuts:empty { display: none; }
+
+/* videos */
+.vid-n .ico-play { transform: translateX(1px); }
+.vid-foot { margin-top: 28px; }
+@media (max-width: 560px) {
+  .bar-row { grid-template-columns: 1fr; }
+}
+@media (max-width: 720px) {
+  .lesson-text tbody th { white-space: normal; }
+}
+.table-scroll { overflow-x: auto; }
+.q-tools + .muted { margin-top: 12px; }
+.q-form + .h-note { margin-top: 28px; }

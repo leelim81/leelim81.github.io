@@ -1,4 +1,5 @@
 // Settings: the interview date, how cases run, the look, and the progress file.
+import { CONTENT } from "./content.js";
 import { ask, clear, h, toast } from "./dom.js";
 import { applyTheme } from "./shell.js";
 import { state, save, reset, exportData, importData } from "./store.js";
@@ -44,10 +45,10 @@ export function settingsView(root) {
     h("h2", { class: "h-sec" }, "Your interview"),
     field("Interview date", date, "The plan page counts down to this day. The sessions are not tied to dates, so nothing breaks if it moves."),
     h("h2", { class: "h-sec" }, "Cases"),
-    field("Case length", seg("minutes", [[40, "40 minutes"], [30, "30 minutes"]], state.settings.minutes, (v) => {
+    field("Case length", seg("minutes", CONTENT.site.lengths, state.settings.minutes, (v) => {
       state.settings.minutes = Number(v);
       save();
-    }), "40 minutes is the case in the first interview. 30 minutes is the pace of the final rounds. The budget for each move scales with it."),
+    }), `${CONTENT.site.lengthNote} The budget for each move scales with it.`),
     field("Questions", h("label", { class: "check" }, speak, "Read each question aloud when it appears"), "Uses the voice built into this browser. Every question also has a Listen button."),
     h("h2", { class: "h-sec" }, "Look"),
     field("Theme", seg("theme", [["system", "Match my device"], ["light", "Light"], ["dark", "Dark"]], state.settings.theme, (v) => {
@@ -59,7 +60,7 @@ export function settingsView(root) {
     field("Backup", h("div", { class: "btn-row" },
       h("button", { class: "btn", type: "button", onclick: () => {
         const url = URL.createObjectURL(new Blob([exportData()], { type: "application/json" }));
-        const a = h("a", { href: url, download: "forty-progress.json" });
+        const a = h("a", { href: url, download: `${CONTENT.site.slug}-progress.json` });
         document.body.append(a);
         a.click();
         a.remove();
@@ -81,8 +82,6 @@ export function settingsView(root) {
       }
     } }, "Erase progress"), "Removes runs, drill results, and notes from this browser."),
     h("h2", { class: "h-sec" }, "About"),
-    h("div", { class: "about" },
-      h("p", null, "Forty is a personal practice tool for technical case interviews. The format notes come from public candidate reports and interview guides. Every client, case, and number on this site is invented, and nothing here comes from a real interview."),
-      h("p", { style: "margin-top: 10px" }, "It looks and works like Ninety, the practice site for the coding test, and the live coding sprints open their tasks there."))));
+    h("div", { class: "about" }, CONTENT.site.about.map((t, i) => h("p", { style: i ? "margin-top: 10px" : null }, t)))));
   return () => save();
 }

@@ -5,6 +5,7 @@ import html
 
 import method
 import plan
+import principal
 
 
 def e(s):
@@ -39,7 +40,7 @@ def mins(x):
     return str(int(x)) if float(x).is_integer() else f"{x:.1f}"
 
 
-THIRTY = {"C": 2, "R": 3, "A": 4.5, "F": 4.5, "T": 4.5, "E": 4.5, "D": 4.5, "S": 2.5}
+THIRTY = method.SHORT
 
 ONE_LINERS = [
     ("Why not accuracy?", "With a rare outcome, always saying no is accurate and useless. Use precision and recall where the decision is made."),
@@ -147,4 +148,18 @@ def build():
         card("Generative AI cases", ul(GENAI), p("Build the test set before the system.", mark=True)),
         card("Live coding, six steps", ul([f"<b>{e(n)}.</b> {e(t)}" for n, t in method.LIVE["steps"]], kind="ol")),
     ])
-    return {"sections": [interview, moves, patterns, sums, more]}
+    c = principal.CHEAT
+    scope, room, depth = principal.LESSONS[1], principal.LESSONS[2], principal.LESSONS[3]
+    tables = [b["table"] for b in scope["blocks"] if "table" in b]
+    level = dict(id="principal", title="At principal level", sub="A looser prompt, harder pushback, and questions about the project as well as the model.", page=True, cards=[
+        card("The first two minutes of a case you lead", ul(c["open"], kind="ol"), p("Close each part with one sentence. Close the case unasked.", mark=True)),
+        card("Taking pushback", ul(["Take the point.", "Answer in one sentence.", "One piece of evidence or one number.", "The next step, or what would change your mind."], kind="ol"),
+             ul([f"<b>{e(q)}</b> {e(a)}" for q, a in c["push"]])),
+        card("Twelve weeks to a pilot", table(tables[0]["head"], tables[0]["rows"]), p("Integration starts in week one. Set a stop point in the first third.", mark=True), wide=True),
+        card("A team of six", table(tables[1]["head"], tables[1]["rows"])),
+        card("Agents by risk", table(["The agent", "What it needs"], c["tiers"]), p("Permissions sit in the tools, not in the prompt.", mark=True)),
+        card("Two levels deeper", table(["Area", "Then they ask"], [[r[0], r[2]] for r in [b for b in depth["blocks"] if "table" in b][0]["table"]["rows"]]), wide=True),
+        card("When you do not know", ul(["I have not run that at scale.", "My reasoning would be this.", "Here is the test I would run in the first week."])),
+        card("Bad news to a client", ul(["Tell them the day you know.", "The fact and the new date first.", "Own your part.", "Two options, one recommendation.", "What changes so that it does not repeat."])),
+    ])
+    return {"sections": [interview, moves, patterns, sums, more, level]}

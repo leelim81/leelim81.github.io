@@ -3,12 +3,12 @@ import { fortyBar } from "./bar.js";
 import { FILES } from "./build.js";
 import { CONTENT } from "./content.js";
 import { clear, dateLabel, h, hours, icon, plural } from "./dom.js";
-import { CASES, lessonProgress, moveProgress, nextUp, sessionViews } from "./plan.js";
+import { CASES, VIDEOS, lessonProgress, moveProgress, nextUp, sessionViews } from "./plan.js";
 import { row } from "./shell.js";
 import { state, dayKey, daysUntil, probeKnown } from "./store.js";
 
 function headline(days) {
-  if (days === null) return "Forty minutes, eight moves";
+  if (days === null) return CONTENT.site.home.headline;
   if (days > 1) return `${days} days to your interview`;
   if (days === 1) return "Your interview is tomorrow";
   if (days === 0) return "Your interview is today";
@@ -32,7 +32,7 @@ function nextCard(up, sessions) {
     return h("section", { class: "next" },
       h("p", { class: "next-where" }, "In progress"),
       h("h2", { class: "next-title" }, live.title),
-      h("p", { class: "next-meta" }, debrief ? "The case is finished. The debrief is waiting." : `You stopped at question ${state.current.i + 1} of ${live.stages.length}. Your notes are kept.`),
+      h("p", { class: "next-meta" }, debrief ? "The case is finished. The debrief is waiting." : state.current.mode === "open" ? "You are leading this case. Your notes are kept." : `You stopped at question ${state.current.i + 1} of ${live.stages.length}. Your notes are kept.`),
       h("a", { class: "btn btn-go", href: debrief ? `#/case/${live.id}/debrief` : `#/case/${live.id}/run` }, debrief ? "Open the debrief" : "Resume the case"));
   }
   if (!up) {
@@ -92,6 +92,11 @@ function build() {
   const known = CONTENT.probes.filter((p) => probeKnown(p.id)).length;
   const sums = CONTENT.numbers.filter((x) => state.numbers[x.id]?.ok).length;
   const reads = CONTENT.bugs.filter((b) => state.bugs[b.id]).length;
+  const allSheets = CONTENT.sheets.flatMap((g) => g.items);
+  const sheetTotal = allSheets.length;
+  const sheets = allSheets.filter((s) => state.sheets[s.id]).length;
+  const videoIds = Object.keys(VIDEOS);
+  const watched = videoIds.filter((id) => state.videos[id]).length;
 
   const list = h("ol", { class: "sessions" });
   for (const s of sessions) {
@@ -108,7 +113,7 @@ function build() {
 
   const sub = date
     ? [dateLabel(date, { weekday: "long", day: "numeric", month: "long" }) + ". ", pacing(days, left), " ", h("a", { href: "#/settings" }, "Change the date")]
-    : ["A technical case is a client problem you solve aloud: the goal, the data, a model, proof, money, and rollout. ", pacing(days, left), " ", h("a", { href: "#/settings" }, "Set your interview date")];
+    : [`${CONTENT.site.home.intro} `, pacing(days, left), " ", h("a", { href: "#/settings" }, "Set your interview date")];
 
   return h("div", { class: "home" },
     h("section", { class: "hero" },
@@ -116,7 +121,7 @@ function build() {
       nextCard(up, sessions)),
     h("section", { class: "minutes" },
       h("h2", { class: "h-sec" }, "The case, minute by minute"),
-      h("p", { class: "muted sec-note" }, `Eight moves, the same in every case. Each block is as wide as the move's share of the ${state.settings.minutes} minutes. The letters spell CRAFTED, and S is the close. The yellow is the share of each move's points you covered in your best runs.`),
+      h("p", { class: "muted sec-note" }, `${CONTENT.site.home.bar} Each block is as wide as the move's share of the ${state.settings.minutes} minutes. The yellow is the share of each move's points you covered in your best runs.`),
       fortyBar({ minutes: state.settings.minutes, progress: moveProgress() })),
     h("div", { class: "home-cols" },
       h("section", { class: "plan" },
@@ -128,23 +133,24 @@ function build() {
         h("section", null, h("h2", { class: "h-note" }, "Practice days"), h("ol", { class: "pds" }, pd.dots), h("p", null, pd.count ? `${plural(pd.count, "day")} so far.` : "Your first one starts with the next item.")),
         h("section", null,
           h("h2", { class: "h-note" }, "On the day"),
-          h("p", null, "The first interview is about an hour: a short introduction, about 15 minutes of live coding, then a case of 30 to 40 minutes with no code."),
-          h("p", null, "The final rounds are two more technical cases and a business case, 45 to 60 minutes each, and each opens with your background."),
-          h("p", null, `From public candidate reports, read on ${CONTENT.format.checked}. Formats differ by office and level, so confirm yours with your recruiter.`)),
+          CONTENT.site.home.day.map((t) => h("p", null, t)),
+          h("p", null, `From public candidate reports and interview guides, read on ${CONTENT.format.checked}. Formats differ by office and level, so confirm yours with your recruiter.`)),
         h("section", null,
           h("h2", { class: "h-note" }, "Method"),
           !course.done
-            ? h("p", null, `${course.total} short lessons: how the interview runs, the eight moves, and live coding. `, h("a", { href: "#/method" }, "Open the method"), ".")
+            ? h("p", null, `${course.total} short lessons: ${CONTENT.site.home.lessons}. `, h("a", { href: "#/method" }, "Open the method"), ".")
             : course.next
               ? h("p", null, `${course.done} of ${course.total} lessons read. `, h("a", { href: `#/method/${course.next.id}` }, `Next: ${course.next.title}`), ".")
               : h("p", null, `All ${course.total} lessons read. `, h("a", { href: "#/method" }, "Reread one"), ".")),
         h("section", null,
           h("h2", { class: "h-note" }, "Drills"),
-          h("p", null, `${known} of ${CONTENT.probes.length} follow-up questions known, ${sums} of ${CONTENT.numbers.length} sums right, and ${reads} of ${CONTENT.bugs.length} code reads done. `, h("a", { href: "#/drills" }, "Open the drills"), ".")),
+          h("p", null, `${known} of ${CONTENT.probes.length} follow-up questions known, ${sums} of ${CONTENT.numbers.length} sums right, ${CONTENT.bugs.length ? `${sheets} of ${sheetTotal} exercises and ${reads} of ${CONTENT.bugs.length} code reads` : `and ${sheets} of ${sheetTotal} exercises`} done. `, h("a", { href: "#/drills" }, "Open the drills"), ".")),
         h("section", null, h("h2", { class: "h-note" }, "Cheatsheet"), h("p", null, h("a", { href: FILES.pdf, target: "_blank", rel: "noopener" }, "Open the PDF"), ". Keep it beside you in session 1, then put it away.")),
+        h("section", null, h("h2", { class: "h-note" }, "Videos"), h("p", null, `${watched} of ${videoIds.length} watched. `, h("a", { href: "#/videos" }, "Open the videos"), ".")),
         h("section", null,
           h("h2", { class: "h-note" }, "A spoken mock"),
           h("p", null, "Every case page has a button that copies an interviewer brief. Paste it into an AI assistant in voice mode, and it runs the case, pushes back, and scores you.")),
+        h("section", null, h("h2", { class: "h-note" }, "Next door"), CONTENT.site.home.links.map(([href, name, what]) => h("p", null, h("a", { href }, name), `: ${what}.`))),
         h("section", null,
           h("h2", { class: "h-note" }, "How it works"),
           h("p", null, "The first visit saves the whole site on this device, so later visits work without a connection."),

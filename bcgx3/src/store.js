@@ -1,6 +1,8 @@
-// Progress lives in this browser only. Nothing is sent anywhere.
+// Progress lives in this browser only. Nothing is sent anywhere. Each site has its own key.
+import { CONTENT } from "./content.js";
 
-const KEY = "forty.v1";
+const KEY = `${CONTENT.site.slug}.v1`;
+const LENGTHS = CONTENT.site.lengths.map(([m]) => m);
 
 const blank = () => ({
   cases: {}, // id -> { runs: [{ at, mode, minutes, coverage, seconds, calc, moves, ratings }] }
@@ -10,10 +12,12 @@ const blank = () => ({
   numbers: {}, // id -> { ok, tries }
   bugs: {}, // id -> { best, of }
   sprints: {}, // id -> time it was marked as done
+  sheets: {}, // id -> { best, of }: worked exercises
+  videos: {}, // id -> time it was marked as watched
   rounds: { probes: 0, numbers: 0 }, // finished drill rounds
   stories: {}, // id -> text
   days: {}, // YYYY-MM-DD -> things finished that day
-  settings: { minutes: 40, date: "", speak: false, theme: "system" },
+  settings: { minutes: LENGTHS[0], date: "", speak: false, theme: "system" },
 });
 
 function load() {

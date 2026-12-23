@@ -1,18 +1,17 @@
-// The 40-minute bar: the eight moves of a case drawn to scale, filled in as practice adds up.
+// The bar: the moves of a case drawn to scale, filled in as practice adds up.
 // It is Ninety's 90-minute bar with moves in place of questions.
 import { CONTENT } from "./content.js";
 import { h, icon } from "./dom.js";
 import { pctText } from "./plan.js";
 
-const THIRTY = { C: 2, R: 3, A: 4.5, F: 4.5, T: 4.5, E: 4.5, D: 4.5, S: 2.5 };
 export const TARGET = 0.8;
 
-// Budgets for a case of a given length. The method is written for 40 minutes.
+// Budgets for a case of a given length. Each move carries its minutes for both lengths.
 export function scaled(minutes) {
-  return CONTENT.moves.map((m) => ({ ...m, minutes: minutes === 30 ? THIRTY[m.key] : m.minutes }));
+  return CONTENT.moves.map((m) => ({ ...m, minutes: m.mins[minutes] ?? m.minutes }));
 }
 
-export const mins = (m) => (m % 1 ? m.toFixed(1) : String(m));
+export const mins = (m) => String(Math.round(m * 100) / 100);
 
 function gotText(p) {
   if (!p.cases) return "Not practised yet";

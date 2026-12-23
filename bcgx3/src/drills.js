@@ -1,9 +1,10 @@
 // Drills: follow-up questions, case arithmetic, live coding sprints, and code reads. Ninety's quiz format.
 import { CONTENT } from "./content.js";
-import { add, clear, clock, fmt, h, icon, reveal, shuffle, slug, swap, unit } from "./dom.js";
-import { fmtNum, numRight, parseNum } from "./cases.js";
-import { listenButton, stopSpeaking } from "./media.js";
-import { BUGS, SPRINTS } from "./plan.js";
+import { add, clear, clock, fmt, h, icon, plural, reveal, shuffle, slug, swap, unit } from "./dom.js";
+import { fmtNum, numRight, parseNum, tickList } from "./cases.js";
+import { exhibitView } from "./exhibit.js";
+import { listenButton, recorder, stopSpeaking } from "./media.js";
+import { BUGS, SHEETS, SPRINTS } from "./plan.js";
 import { notice, row } from "./shell.js";
 import { state, save, markDay, probeKnown } from "./store.js";
 
@@ -14,45 +15,51 @@ export function drillsView(root) {
   const known = CONTENT.probes.filter((p) => probeKnown(p.id)).length;
   const page = h("div", { class: "library drills" },
     h("h1", { class: "display" }, "Drills"),
-    h("p", { class: "hero-sub" }, "Short rounds for the parts of a case that go wrong under pressure: the second question, the arithmetic, and code on a shared screen. Each takes 4 to 15 minutes. Use them as a warm-up, or to work on a weak spot that a debrief showed."),
+    h("p", { class: "hero-sub" }, CONTENT.site.drillsIntro),
     h("div", { class: "drills-top" },
       h("p", { class: "muted" }, `${known} of ${CONTENT.probes.length} follow-up questions known.`),
       h("a", { class: "btn btn-go", href: "#/drills/probes" }, "Start ten follow-up questions")));
 
+  let count = 0;
+  const section = (title, note, list) => add(page, h("section", { class: "lib-mod" }, h("h2", { class: "h-sec" }, h("span", { class: "nb-n" }, (count += 1)), title), h("p", { class: "muted sec-note" }, note), list));
+
   const probes = h("ul", { class: "items" });
-  probes.append(row({ href: "#/drills/probes", state: state.rounds.probes ? "done" : "todo", title: "A mixed round", meta: "Ten questions from all topics, 8 min", detail: state.rounds.probes ? `${state.rounds.probes} rounds done` : "" }));
+  probes.append(row({ href: "#/drills/probes", state: state.rounds.probes ? "done" : "todo", title: "A mixed round", meta: "Ten questions from all topics, 8 min", detail: state.rounds.probes ? `${plural(state.rounds.probes, "round")} done` : "" }));
   for (const t of TOPICS) {
     const mine = CONTENT.probes.filter((p) => p.topic === t);
     const k = mine.filter((p) => probeKnown(p.id)).length;
     probes.append(row({ href: `#/drills/probes/${slug(t)}`, state: k === mine.length ? "done" : k ? "doing" : "todo", title: t, meta: `${mine.length} questions`, detail: `${k} of ${mine.length} known` }));
   }
-  add(page, h("section", { class: "lib-mod" }, h("h2", { class: "h-sec" }, h("span", { class: "nb-n" }, 1), "Follow-up questions"),
-    h("p", { class: "muted sec-note" }, "The interviewer asks why. Answer aloud in under a minute, then compare. A question counts as known after you have it twice in a row."), probes));
+  section("Follow-up questions", "The interviewer asks why. Answer aloud in under a minute, then compare. A question counts as known after you have it twice in a row.", probes);
 
   const sums = h("ul", { class: "items" });
-  sums.append(row({ href: "#/drills/numbers", state: state.rounds.numbers ? "done" : "todo", title: "A mixed round", meta: "Six sums, one of each kind, 6 min", detail: state.rounds.numbers ? `${state.rounds.numbers} rounds done` : "" }));
+  sums.append(row({ href: "#/drills/numbers", state: state.rounds.numbers ? "done" : "todo", title: "A mixed round", meta: "Six sums, one of each kind, 6 min", detail: state.rounds.numbers ? `${plural(state.rounds.numbers, "round")} done` : "" }));
   for (const kind of KINDS) {
     const mine = CONTENT.numbers.filter((x) => x.kind === kind);
     const k = mine.filter((x) => state.numbers[x.id]?.ok).length;
     sums.append(row({ href: `#/drills/numbers/${slug(kind)}`, state: k === mine.length ? "done" : k ? "doing" : "todo", title: kind, meta: `${mine.length} sums`, detail: `${k} of ${mine.length} right` }));
   }
-  add(page, h("section", { class: "lib-mod" }, h("h2", { class: "h-sec" }, h("span", { class: "nb-n" }, 2), "Case arithmetic"),
-    h("p", { class: "muted sec-note" }, "Break-evens, sample sizes, paybacks, and units. Work on paper as you would in the interview, and say the steps aloud. An answer within about 2% counts as right."), sums));
+  section("Case arithmetic", CONTENT.site.sumsNote, sums);
+
+  for (const g of CONTENT.sheets) {
+    section(g.title, g.note, h("ul", { class: "items" }, g.items.map((x) => {
+      const rec = state.sheets[x.id];
+      return row({ href: `#/drills/sheet/${x.id}`, state: rec ? "done" : "todo", title: x.title, meta: `${x.meta}. ${x.minutes} min`, detail: rec ? `${rec.best} of ${rec.of} points` : "" });
+    })));
+  }
 
   const sprints = h("ul", { class: "items" });
   for (const s of CONTENT.sprints) {
     sprints.append(row({ href: `#/drills/sprint/${s.id}`, state: state.sprints[s.id] ? "done" : "todo", title: s.title, meta: `${s.tasks.map((t) => t.title).join(", then ")}. ${s.minutes} min`, detail: state.sprints[s.id] ? "Done" : "" }));
   }
-  add(page, h("section", { class: "lib-mod" }, h("h2", { class: "h-sec" }, h("span", { class: "nb-n" }, 3), "Live coding sprints"),
-    h("p", { class: "muted sec-note" }, "Two hands-on tasks in a real notebook against a 15-minute clock, as at the start of the first interview. The tasks open in Ninety, where Python runs in the browser."), sprints));
+  if (CONTENT.sprints.length) section("Live coding sprints", "Two hands-on tasks in a real notebook against a 15-minute clock, as at the start of the first interview. The tasks open in Ninety, where Python runs in the browser.", sprints);
 
   const reads = h("ul", { class: "items" });
   for (const b of CONTENT.bugs) {
     const rec = state.bugs[b.id];
     reads.append(row({ href: `#/drills/code/${b.id}`, state: rec ? "done" : "todo", title: b.title, meta: `${b.code.length} lines, ${b.bugs.length} bugs, 4 min`, detail: rec ? `${rec.best} of ${rec.of} found` : "" }));
   }
-  add(page, h("section", { class: "lib-mod" }, h("h2", { class: "h-sec" }, h("span", { class: "nb-n" }, 4), "Code reads"),
-    h("p", { class: "muted sec-note" }, "Pandas and scikit-learn code with two or three bugs. Tap the lines you think are wrong, then explain each bug aloud as if the interviewer were listening."), reads));
+  if (CONTENT.bugs.length) section("Code reads", "Pandas and scikit-learn code with two or three bugs. Tap the lines you think are wrong, then explain each bug aloud as if the interviewer were listening.", reads);
   clear(root).append(page);
   return () => {};
 }
@@ -277,6 +284,63 @@ export function numbersView(root, kindSlug) {
 
   begin();
   return () => clearInterval(timer);
+}
+
+/* ---- worked exercises: a prompt, your answer aloud, then a strong answer to tick against ---- */
+
+export function sheetView(root, id) {
+  const x = SHEETS[id];
+  if (!x) return notice(root, "That exercise is not here", "Pick one from the list.", "#/drills", "Back to the drills");
+  const group = CONTENT.sheets.find((g) => g.items.includes(x));
+  const n = group.items.indexOf(x);
+  const nxt = group.items[n + 1];
+  let secs = 0;
+  const time = h("span", { class: "quiz-time", role: "timer" }, "00:00");
+  const timer = setInterval(() => {
+    secs += 1;
+    time.textContent = clock(secs);
+  }, 1000);
+  const pad = h("textarea", { class: "notes", rows: 6, placeholder: "Sketch it here or on paper, then say it aloud.", "aria-label": "Your notes" });
+  const rec = recorder();
+  const feedback = h("div", { class: "q-feedback" });
+  const actions = h("div", { class: "q-actions" });
+  add(actions, h("button", { class: "btn btn-go", type: "button", onclick: () => {
+    clearInterval(timer);
+    actions.hidden = true;
+    const ticks = x.points.map(() => false);
+    const count = h("span", { class: "strong-count" }, `0 of ${x.points.length}`);
+    const first = state.sheets[id] ? state.sheets[id].best : 0;
+    state.sheets[id] = { best: first, of: x.points.length };
+    save();
+    markDay();
+    add(feedback,
+      h("div", { class: "strong-head" }, h("h2", { class: "h-note" }, "A strong answer covers"), count),
+      h("p", { class: "muted strong-tip" }, "Tick what you said."),
+      tickList(x, ticks, () => {
+        const got = ticks.filter(Boolean).length;
+        count.textContent = `${got} of ${x.points.length}`;
+        state.sheets[id].best = Math.max(first, got);
+        save();
+      }),
+      x.model ? h("div", { class: "q-explain" }, h("h2", { class: "h-note" }, "One way to say it"), h("p", { class: "model" }, x.model)) : null,
+      h("div", { class: "quiz-next" }, nxt ? h("a", { class: "btn btn-go", href: `#/drills/sheet/${nxt.id}` }, `Next: ${nxt.title}`) : null, h("a", { class: "btn", href: "#/drills" }, "All drills")));
+    reveal(feedback);
+  } }, "Show a strong answer"));
+  clear(root).append(h("div", { class: "quiz" },
+    head(`${group.title}, ${n + 1} of ${group.items.length}`, null, time),
+    h("div", { class: "q" },
+      h("p", { class: "q-count" }, x.meta, h("span", { class: "q-budget" }, `Aim for ${x.minutes} min`)),
+      h("h1", { class: "q-title" }, x.title),
+      h("p", { class: "q-stem" }, x.ask),
+      h("div", { class: "q-tools" }, listenButton(x.ask)),
+      x.exhibit ? exhibitView(x.exhibit) : null,
+      h("div", { class: "q-form" }, h("p", { class: "q-who" }, "You"), pad, rec),
+      actions, feedback)));
+  return () => {
+    clearInterval(timer);
+    stopSpeaking();
+    rec?.cleanup?.();
+  };
 }
 
 /* ---- code reads ---- */

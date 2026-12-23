@@ -31,7 +31,7 @@ export function methodView(root) {
     h("section", { class: "hero" },
       h("div", { class: "hero-text" },
         h("h1", { class: "display" }, "Method"),
-        h("p", { class: "hero-sub" }, `${prog.total} short lessons, about ${minutes} minutes in all: how the interview runs, one route through any technical case, and the live coding that comes before it. Each one ends with the lines to keep.`),
+        h("p", { class: "hero-sub" }, `${prog.total} short lessons, about ${minutes} minutes in all. ${CONTENT.site.methodIntro}`),
         pace ? h("p", { class: "hero-sub" }, pace) : null,
         h("p", { class: "hero-sub" }, "The whole method fits on the ", h("a", { href: "#/cheatsheet" }, "cheatsheet"), ".")),
       nextCard(prog)));
