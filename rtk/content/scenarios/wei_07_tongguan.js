@@ -120,6 +120,7 @@ export default {
 
   // Dialogue-only speakers.
   npcs: [
+    { id: 'caozhi', name: 'Cao Zhi', zh: '曹植', faction: 'wei', look: { body: 'slim', skin: '#ecc8a4', ...WEI, armor: '#3a4a6a', helm: 'topknot', hair: '#1a1410', beard: 'none', weapon: 'fan', mount: 'none', horse: '#6b4a2e', cape: true } },
     { id: 'caoang', name: 'Cao Ang', zh: '曹昂', faction: 'wei', look: { body: 'slim', skin: '#e8bc94', ...WEI, helm: 'topknot', hair: '#1a1410', beard: 'none', weapon: 'spear', mount: 'horse', horse: '#8a6a48', cape: false } },
     { id: 'louzibo', name: 'Lou Zibo', zh: '婁子伯', faction: 'wei', look: { body: 'old', skin: '#e3b48c', armor: '#6a6a5a', trim: '#b8b090', cloth: '#4a4a3e', plume: '#dddddd', helm: 'hood', hair: '#c8c8c0', beard: 'long', weapon: 'fan', mount: 'none', horse: '#6b4a2e', cape: false } },
     { id: 'dingfei', name: 'Ding Fei', zh: '丁斐', faction: 'wei', look: { body: 'male', skin: '#d9a77f', ...WEI, helm: 'cap', hair: '#1a1410', beard: 'short', weapon: 'sword', mount: 'none', horse: '#6b4a2e', cape: false } },
@@ -136,6 +137,7 @@ export default {
   },
 
   officers: [
+    { id: 'caopi', faction: null, status: 'reserve', city: 'hongnong', lv: 6 }, // (speaks in the prologue only)
     // Hongnong: the army before the pass
     { id: 'caocao', faction: 'wei', city: 'hongnong', lv: 21, items: ['yitian'] },
     { id: 'xuchu', faction: 'wei', city: 'hongnong', lv: 19 },
@@ -192,11 +194,38 @@ export default {
       'Chang\'an is Cao Cao\'s. Ma Chao has gone west into Liang with Pang De and Ma Dai, and Han Sui has gone his own way. Cao Cao winters in the west, and sees its walls mended before he turns for home.',
     ],
     defeat: 'The riders of Xiliang come down from the pass, and nothing east of it stops them. The north that Cao Cao put together in twenty years is unmade in one.',
-    teaser: 'Eight years on, Guan Yu marches north out of Jing, and the autumn rains come early to the Han river. Listen to the next chapter: Fan Castle.',
+    teaser: 'An empty box, a wall across a valley, and a letter that is not to be opened until they come. Listen to the next chapter: Eight Hundred Men.',
   },
 
   events: [
     // 1. Opening: Ma Teng's death is told, and then answered.
+    // The winter before (novel chapter 56): the Bronze Bird Terrace, a red robe, an ode, and a dropped brush.
+    {
+      id: 'terrace', trigger: 'start',
+      actions: [
+        { do: 'narrate', scene: 'gate', lines: ['210, winter. On the river at Ye the Bronze Bird Terrace is finished. It is a hundred feet high, and Cao Cao has asked everybody.'] },
+        { do: 'dialogue', scene: 'gate', where: { zh: '銅雀臺', en: 'The Bronze Bird Terrace' }, lines: [
+          ['narrator', 'He has a red robe hung on a willow, a hundred paces off. Whoever hits the mark below it may put it on.'],
+          ['narrator', 'Four officers hit it. Xiahou Yuan does it lying backwards. Then Xu Huang shoots through the branch, and rides under it.'],
+          ['xuhuang', 'I have got it on, my lord. That seemed to be the simplest way.'],
+          ['xuchu', 'Take it off.'],
+          ['narrator', 'By the time that they have been pulled apart it is two robes. Cao Cao laughs, and gives every man there a bolt of brocade.'],
+          ['caozhi', 'Father, I have made an ode on the terrace. You said to do it by supper, so I have done two.'],
+          ['caopi', 'He had the first half ready yesterday.', { mood: 'wry' }],
+          ['caocao', '"I climb with my wise father, and am glad." Hm! It is really very good, Zijian. Zihuan, where is yours?'],
+          ['caopi', '...I am still looking for a word, Father.'],
+        ] },
+        { do: 'dialogue', scene: 'moon', where: { zh: '銅雀臺', en: 'The Bronze Bird Terrace' }, lines: [
+          ['caocao', 'They say that I want the throne. If there had been no me, how many men would be calling themselves emperor by now?', { mood: 'grave' }],
+          ['caocao', 'They say, then let him give up his soldiers, and go home. I should like that. I should be dead in a month, and my sons in two.', { mood: 'grave' }],
+          ['narrator', 'He calls for a brush, to write a poem of his own. Someone comes up the steps with the news from the south.'],
+          ['jiaxu', 'Sun Quan has married his sister to Liu Bei, my lord. And he has lent him Jing.'],
+          ['narrator', 'The brush falls on the floor, and rolls under the table.'],
+          ['jiaxu', 'You have sat under arrows without blinking. Why does that frighten you?'],
+          ['caocao', 'He is a dragon, and all his life he has been on dry land. ...They have just given him the river.', { mood: 'grave' }],
+        ] },
+      ],
+    },
     {
       id: 'opening', trigger: 'start',
       actions: [

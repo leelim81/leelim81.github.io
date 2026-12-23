@@ -4,7 +4,7 @@ import { Audio } from './audio.js';
 import { esc } from './util.js';
 import { canOpenStore, openStore } from './edition.js';
 
-export const FULL_GAME = 'All eight chapters of the Path of Wei, from Hulao Gate to Fan Castle, and Warlords for two to four lords on one map.';
+export const FULL_GAME = 'All three paths, Wei, Shu, and Wu: twenty-five chapters, from the Peach Garden to the Wuzhang Plains, and Warlords for two to four lords on one map.';
 
 /** Shows the card; resolves when it closes. `lead` says what was asked for (for example, a chapter's name). */
 export function fullGameCard(app, lead) {

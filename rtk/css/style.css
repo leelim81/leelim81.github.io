@@ -103,8 +103,10 @@ button:disabled { cursor: default; }
 @media (max-height: 480px) and (max-width: 800px) { .menu .btn { flex-basis: 30%; } }
 
 /* narration */
-.narr { position: absolute; inset: 0; z-index: 42; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at center, rgba(0, 0, 0, .5), rgba(0, 0, 0, .85)); pointer-events: auto; padding: calc(24px * var(--k)); }
-.narr .line { font-family: var(--disp); font-size: clamp(18px * var(--k), 3.2vw, 30px * var(--k)); line-height: 1.5; text-align: center; max-width: calc(900px * var(--k)); color: var(--paper); text-shadow: 0 calc(2px * var(--k)) calc(12px * var(--k)) #000; animation: inkin 1.2s both; }
+.narr { position: absolute; inset: 0; z-index: 42; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, rgba(5, 7, 11, .62) 0%, rgba(5, 7, 11, .93) 36%, rgba(5, 7, 11, .93) 64%, rgba(5, 7, 11, .62) 100%); pointer-events: auto; padding: calc(24px * var(--k)); } /* darkest behind the words: a city's name must not show through them */
+.narr .line { font-family: var(--disp); font-size: clamp(18px * var(--k), 3.2vw, 30px * var(--k)); line-height: 1.5; text-align: center; max-width: calc(900px * var(--k)); color: var(--paper); text-shadow: 0 calc(2px * var(--k)) calc(12px * var(--k)) #000; text-wrap: balance; animation: inkread .9s ease-out both; }
+/* for running text: never animate letter-spacing or size here, or the words jump from line to line */
+@keyframes inkread { from { opacity: 0; filter: blur(calc(5px * var(--k))) } }
 .narr .skip { position: absolute; right: calc(16px * var(--k) + var(--sar)); bottom: calc(16px * var(--k) + var(--sab)); }
 
 /* ---------- ruler select ---------- */

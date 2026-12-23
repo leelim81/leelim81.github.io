@@ -17,6 +17,7 @@ import { HeroAura, AuraRing, ClassKit } from './aura.js';
 import { CLASSES, classEdge, FRAGILE, classBadge, battleLook } from './classes.js';
 import { artOf, artName } from './arts.js';
 import { musouDrama, clearDrama, MUSOU_OPEN, BAND_IN, chestY } from './musoudrama.js';
+import { musouFinish, finCam, moveCam, FIN_LEAD, QUIET } from './musoufin.js';
 import { Naval, waterTroops, shipOf, ROW_GAP, navalPlace } from './naval.js';
 import { SUPERS, hitStop, launch, aimSpecial, specialAim, selfMove, strikeSpot, shockDome, crescentWave, dragonSpirit, roarRing, FIELD_X as FX_X, FIELD_Z as FX_Z } from './supers.js';
 import { form, formMult, slots, defaultForm, scoutAccuracy } from './formations.js';
@@ -982,6 +983,8 @@ export class BattleScene {
     Engine.grade.uniforms.uSat.value = 1.04;
     this.drama?.stop();
     this.drama = null;
+    this.fin?.stop?.();
+    this.fin = null;
     clearDrama();
     this.naval?.dispose();
     this.naval = null;
@@ -2331,6 +2334,7 @@ export class BattleScene {
     }
     if (!this.armies) return;
     this.drama?.update(rawDt);
+    this.fin?.update(rawDt);
     if (this.mode === 'intro') this.updateIntro(rawDt);
     this.updateBanter();
     if (this.mode === 'fight' || this.mode === 'musou' || this.mode === 'end' || this.mode === 'intro') {
@@ -4301,6 +4305,7 @@ export class BattleScene {
         G.cheer = false;
         if (this.musouActive === a) this.musouActive = null;
         if (this.drama?.a === a && !this.drama.released) this.drama.stop();
+        if (this.fin?.a === a) this.fin.stop();
         if (!cut) return;
         G.vx = G.vz = 0;
         if ((G.y || 0) > 0 && !G.air) { G.air = true; G.vy = Math.min(G.vy || 0, 0); }
@@ -4317,10 +4322,34 @@ export class BattleScene {
       const ko0 = this.kos[a.side];
       const dur = this.executeSpecial(a, mv) || 2.2;
       mv.endAt = this.time + dur;
-      this.events.push({ t: dur, fn: () => { const ok = mv.ok(); if (ok) this.musouTide(a); mv.end(); if (ok) this.musouTally(a, this.kos[a.side] - ko0); } });
+      // The last blow (js/musoufin.js): as the art goes quiet he swings once more, and the finish holds the picture.
+      const film = a.side === 0 || this.armies[0].ai || !!this.versus;
+      mv.busyT = this.time;
+      let wound = false, done = false;
+      const wind = () => {
+        if (wound || REDUCED_MOTION() || !mv.ok() || G.air || (G.y || 0) > 0.05) return;
+        wound = true;
+        G.cheer = false;
+        this.duelAct(G, opening, 0.8);
+        mv.pose = G.act;
+      };
+      const finish = () => {
+        if (done) return;
+        done = true;
+        const close = () => { const ok = mv.ok(); if (ok) this.musouTide(a); mv.end(); if (ok) this.musouTally(a, this.kos[a.side] - ko0); };
+        if (!mv.ok()) { close(); return; }
+        this.superCam = null;
+        this.fin = musouFinish(this, a, { hue, zh: artOf(a.gen)?.zh1 || '無', full: film, arche: signatureOf(a.gen).arche }, close);
+      };
+      const t0 = this.time;
+      mv.tick = () => {
+        const left = mv.endAt - this.time, quiet = !mv.pend && this.time - t0 > 1 ? this.time - mv.busyT - QUIET : -9;
+        if (quiet > -FIN_LEAD || left < FIN_LEAD) wind();
+        if (!done && (quiet > 0 || left <= 0) && (!G.air || left < -0.5)) finish();
+      };
     } });
     // keep watch every frame (in real time: battle events stand still during a duel) for the move being cut short
-    const watch = () => { if (!mv.live) return; if (mv.ok()) this.realEvents.push({ t: 0, fn: watch }); else mv.end(true); };
+    const watch = () => { if (!mv.live) return; if (mv.ok()) { mv.tick?.(); if (mv.live) this.realEvents.push({ t: 0, fn: watch }); } else mv.end(true); };
     this.realEvents.push({ t: 0, fn: watch });
   }
 
@@ -4330,6 +4359,15 @@ export class BattleScene {
     this._climax = true;
     Audio.music('climax');
   }
+  // A step of a move, `t` seconds from now, dropped if the move has been cut short. The move's record counts the steps
+  // still to come and when the last one ran: the last blow follows once all is quiet (QUIET), not at a fixed time.
+  moveStep(mv, ok) {
+    return (t, fn) => {
+      if (mv) mv.pend = (mv.pend || 0) + 1;
+      this.events.push({ t, fn: () => { if (mv) { mv.pend--; mv.busyT = this.time; } if (ok()) fn(); } });
+    };
+  }
+
   // Lean the camera in on a super move: fn() returns the [x, z] to watch. A bad or off-field point never reaches the camera.
   focusCam(fn, dur = 2.5, d = 1) {
     let px = 0, pz = 0;
@@ -4395,7 +4433,7 @@ export class BattleScene {
     const G = a.G, e = a.enemy, gs = a.gs, C = a.C;
     const ok = mv ? mv.ok : () => !!this.armies && !this.result && !G.dead && this.mode !== 'duel';
     if (!C || !ok()) return 0;
-    const ev = (t, fn) => this.events.push({ t, fn: () => { if (ok()) fn(); } });
+    const ev = this.moveStep(mv, ok);
     const col = new THREE.Color(C.color);
     const inAura = (fn) => { const R2 = a.auraR * a.auraR; for (const u of a.units) if (!u.dead && (u.x - G.x) ** 2 + (u.z - G.z) ** 2 < R2) fn(u); };
     switch (a.cls) {
@@ -4438,7 +4476,7 @@ export class BattleScene {
           Audio.sfx(kind === 'lightning' ? 'thunder' : kind === 'fire' ? 'fire' : 'wind', { vol: .82 });
           Audio.sfx('boom', { vol: 1 });
         });
-        return 2.6;
+        return 2; // (the finishing blow follows as the sky clears: at 2.6 he stood idle first)
       }
       case 'armor': {
         // Iron Wall: a ring of shields rises round his aura, the whole side takes far less harm for a while, and
@@ -4555,7 +4593,7 @@ export class BattleScene {
     Engine.haptic(40);
     Engine.grade.uniforms.uFlash.value = 0.35;
     Engine.grade.uniforms.uFlashColor.value.copy(c3);
-    const ev = (t, fn) => this.events.push({ t, fn: () => { if (ok()) fn(); } });
+    const ev = this.moveStep(mv, ok);
     // the crowd decides how far it reaches: past the move's own budget, every man pressing him may fall
     let crowd = 0;
     for (const u of e.units) if (!u.dead && !u.air && (u.x - G.x) ** 2 + (u.z - G.z) ** 2 < CROWD_R * CROWD_R) crowd++;
@@ -6352,8 +6390,10 @@ export class BattleScene {
       if (a.heroAura) {
         // in a duel only the ground sigil and a few embers stay: a column of light around a rider reads as a stuck effect up close
         const inDuel = this.mode === 'duel';
-        const I = G.dead ? 0 : inDuel ? 0.45 : (G.special ?? -1) >= 0 || this.musouActive === a ? 1.8 : a.musou >= 100 ? 1.2 : (a.gs.awake ? 0.95 : 0.6) + (a.musou / 100) * (a.gs.awake ? 0.2 : 0.35);
-        a.heroAura.update(t, G.x, G.y || 0, G.z, I, !!G.gm.mounted, !inDuel);
+        const I = G.dead ? 0 : inDuel || this.fin?.a === a ? 0.45 : (G.special ?? -1) >= 0 || this.musouActive === a ? 1.8 : a.musou >= 100 ? 1.2 : (a.gs.awake ? 0.95 : 0.6) + (a.musou / 100) * (a.gs.awake ? 0.2 : 0.35);
+        // (the embers keep their size against the officer: fixed in pixels, they hid him in a white ball on a small screen)
+        a.heroAura.u.uPx.value = Math.min(1, (Engine.renderer?.domElement?.height || 900) / 900);
+        a.heroAura.update(t, G.x, G.y || 0, G.z, I, !!G.gm.mounted, !inDuel && this.fin?.a !== a);
         a.heroAura.group.visible = !G.dead || a.heroAura.u.uI.value > 0.02;
         if (G.gm.rim) {
           const R = G.gm.rim;
@@ -6391,7 +6431,7 @@ export class BattleScene {
           if (alt) { f.unit = alt.idx; u = alt; }
         }
         if (u && !u.dead) {
-          f.obj.visible = true;
+          f.obj.visible = !f.off; // (off: it would hang in front of the last blow, js/musoufin.js)
           f.obj.position.set(u.x - Math.sin(u.yaw) * 0.3, (u.y || 0) + (c.T.id === 'beast' ? 5.5 : c.T.mount ? 3.4 : 2.7), u.z - Math.cos(u.yaw) * 0.3);
           f.obj.rotation.y = u.yaw + Math.PI / 2;
         } else f.obj.visible = false;
@@ -6574,6 +6614,19 @@ export class BattleScene {
       const lift = clamp((t - BAND_IN + 0.1) / 0.3, 0, 1) * dist * this._th * (portrait ? -0.3 : 0.36);
       tx = G.x + side * 0.4; ty = hy + 0.2 - lift; tz = G.z;
       k = t < 0.22 ? 14 : 5;
+    } else if (this.fin?.cam) {
+      // the last blow of a Musou: a cut to a close-up from below (hidden by the impact frames), pushing in slowly
+      ({ px, py, pz, tx, ty, tz } = finCam(this.fin, portrait, this._th, this._asp));
+      k = 9;
+      if (!this.fin.cut) { this.fin.cut = true; c.x = px; c.y = py; c.z = pz; c.tx = tx; c.ty = ty; c.tz = tz; }
+    } else if (this._move?.live && this.mode === 'fight' && !this.result && !c.manual && !REDUCED_MOTION() && (this._move.a.side === 0 || A.ai || this.versus)) {
+      // while the move runs: low behind his shoulder, looking along the aim
+      const M = this._move, G = M.a.G;
+      if (this.superCam && this.superCam.t > 0) this.superCam.t -= dt;
+      const [fx, fz] = this.superCam ? this.superCam.fn() : [G.x, G.z];
+      ({ px, py, pz, tx, ty, tz } = moveCam(M.cam || (M.cam = {}), G, fx, fz, portrait, this._th, this._asp, dt));
+      k = 5;
+      c.fr = null;
     } else if (this.mode === 'duel' && this.duel) {
       // Side-on. Between exchanges the frame holds both champions at their marks. When a blow lands it closes
       // on the pair and leans toward whoever was struck, leaving room on that side for them to be driven
