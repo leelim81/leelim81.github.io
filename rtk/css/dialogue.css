@@ -7,14 +7,14 @@
   background:#080e14; color:#fff5e3; outline:0; touch-action:manipulation;
   animation:fadein .18s ease-out;
 }
-.conversation.gate { --sky:.28% }
-.conversation.moon { --sky:99.76% }
-.conversation .vista {
+/* the painted places: js/vistas.js says which sheet, which row (--sky, --tall), and what is in the air */
+.vista {
   position:absolute; top:0; left:50%; translate:-50% 0; width:max(100%,205vh);
   aspect-ratio:2.42;
-  background:url('../assets/art/dialogue/scenes.webp') 50% var(--sky)/100% 303% no-repeat;
+  background:url('../assets/art/dialogue/scenes.webp') 50% var(--sky)/100% var(--tall,303%) no-repeat;
   -webkit-mask-image:linear-gradient(black 74%,transparent 100%); mask-image:linear-gradient(black 74%,transparent 100%);
 }
+.vs2 .vista {background-image:url('../assets/art/dialogue/scenes-2.webp')}
 .conversation:before {
   content:""; position:absolute; z-index:1; inset:0; pointer-events:none;
   background:linear-gradient(180deg,rgba(7,11,17,.9),rgba(8,12,18,.05) 21%,transparent 45%,#060d1766 70%,#080e14 89%),
@@ -68,12 +68,31 @@
   .conversation .actor { width:min(59cqw,99cqh,955px); bottom:-9cqh }
 }
 .conversation.voiceover .actor { opacity:0 }
-.conversation .motes {position:absolute; inset:0; z-index:3; pointer-events:none; overflow:hidden}
-.conversation .motes i {
+.motes {position:absolute; inset:0; z-index:3; pointer-events:none; overflow:hidden}
+.motes i {
   position:absolute; left:var(--x); top:68%; width:clamp(2px,.23vw,5px); aspect-ratio:1;
   background:#fff7cb; box-shadow:0 0 6px 1px #ffb655; border-radius:50%;
   animation:ash var(--speed) var(--delay) linear infinite;
 }
+/* sparks off a fire: bigger, redder, and going up faster */
+.air-embers .motes i {top:82%; width:calc(clamp(2px,.3vw,6px)*var(--size)); background:#ffd27a; box-shadow:0 0 8px 2px #ff6a1e; animation-duration:calc(var(--speed)*.55)}
+.air-petals .motes i {top:-4%; width:calc(clamp(6px,.75vw,14px)*var(--size)); aspect-ratio:1.5; background:linear-gradient(120deg,#ffe9ec,#f2a3b6); box-shadow:none; border-radius:80% 12% 70% 20%; animation-name:petal; animation-duration:calc(var(--speed)*1.25)}
+.air-snow .motes i {top:-4%; width:calc(clamp(3px,.4vw,8px)*var(--size)); background:#fff; box-shadow:0 0 5px #dfeaff99; animation-name:flake; animation-duration:calc(var(--speed)*1.1)}
+.air-rain .motes i {top:-22%; width:1.5px; aspect-ratio:auto; height:calc(18vh*var(--size)); background:linear-gradient(transparent,#d4ecf0a6); box-shadow:none; border-radius:0; rotate:9deg; animation-name:rainfall; animation-duration:calc(var(--speed)*.085)}
+@keyframes petal { 0%{opacity:0;transform:translate(0,0) rotate(0)} 8%{opacity:.95} 50%{transform:translate(-7vw,52vh) rotate(210deg) rotateX(60deg)} 92%{opacity:.9} 100%{opacity:0;transform:translate(-3vw,108vh) rotate(400deg)} }
+@keyframes flake { 0%{opacity:0;transform:translate(0,0)} 8%{opacity:.9} 50%{transform:translate(3vw,54vh)} 94%{opacity:.8} 100%{opacity:0;transform:translate(-2vw,108vh)} }
+@keyframes rainfall { from{transform:translate(0,0)} to{transform:translate(-22vh,140vh)} }
+/* the light of the place on the people in it */
+.conversation.light-cold .actor.speaking {filter:saturate(.84) brightness(.96) drop-shadow(0 .25em 1.2em #08090f75)}
+.conversation.light-fire .actor.speaking {filter:sepia(.16) saturate(1.12) drop-shadow(0 0 1.4em #ff7a2e4d)}
+.conversation.light-night:not(.moon) .actor.speaking {filter:brightness(.93) saturate(.92) drop-shadow(0 0 1.2em #ffbf6233)}
+/* a page of narration told in front of it */
+.narr.scenic {background:#080e14}
+.narr.scenic .vista {width:max(100%,242vh); height:auto; animation:vistaDrift 26s ease-out both}
+.narr.scenic:after {content:""; position:absolute; inset:0; z-index:1; pointer-events:none; background:radial-gradient(ellipse at 50% 50%,#080e14c4 8%,#080e1480 46%,#080e14d9 96%)}
+.narr.scenic .line,.narr.scenic .skip {z-index:4}
+.narr.scenic .line {position:relative}
+@keyframes vistaDrift { from{transform:scale(1.09)} to{transform:scale(1)} }
 @keyframes ash {
   0%,100%{opacity:0;transform:translate(0,0)}
   16%{opacity:.72}
@@ -111,8 +130,9 @@
 .conversation .words,.conversation .who {width:min(100%,52em); margin-inline:auto}
 .conversation .words span {grid-area:1/1; align-self:start}
 .conversation .measure {opacity:0; user-select:none}
+.conversation .rest {visibility:hidden}
 .conversation .who:empty {display:none}
-.conversation.voiceover .words {text-align:center; font-family:var(--disp); font-size:.92em; line-height:1.5; min-height:3em; color:#ffecc6}
+.conversation.voiceover .words {text-align:center; font-family:var(--disp); font-size:.92em; line-height:1.5; min-height:3em; color:#ffecc6; text-wrap:balance}
 .conversation .advance {
   position:absolute; opacity:0; bottom:calc(2.6vh + var(--sab)); left:50%; height:.43em; width:.43em;
   border:solid #ffdf99; border-width:0 2px 2px 0; transform:translateX(-50%) rotate(45deg);
@@ -156,5 +176,5 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .dlg.conversation,.conversation .actor,.conversation .actor canvas,.conversation.complete .advance {animation:none;transition:none}
-  .conversation .motes {display:none}
+  .motes {display:none}
 }

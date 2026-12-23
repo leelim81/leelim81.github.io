@@ -75,7 +75,8 @@ export function choiceCard(app, a) {
   return new Promise((res) => {
     if (a.place && app.mode === 'map' && CITY[a.place]) app.map.flyToCity(a.place, 42, 1.0);
     const reaction = a.kind === 'reaction';
-    const lord = GEN[C.FACTIONS[game.s.player]?.ruler]?.name || 'your lord';
+    // (`who`: somebody other than the lord is being asked, as Sun Quan is at nine, before Liu Biao)
+    const lord = speakerOf(a.who)?.name?.split(',')[0] || GEN[C.FACTIONS[game.s.player]?.ruler]?.name || 'your lord';
     const cleared = !!app.cleared?.(C.scenario?.id);
     const head = reaction ? `<span class="ch-ico brush zh">墨</span>How does ${esc(lord)} answer?` : '<span class="ch-ico seal zh">決</span>A decision';
     const opts = a.options.map((o, i) => {

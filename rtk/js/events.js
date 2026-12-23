@@ -79,6 +79,7 @@ export function applyEffects(list, src = '?', opts = {}) {
         break;
       }
       case 'flag':
+        if (!s.flags[v]) (s.flagAt ||= {})[v] = s.week; // an answer's flag counts weeks like any other (`since`: Taishi Ci back at noon)
         s.flags[v] = true;
         game.emit('flag', v, true);
         break;
@@ -489,6 +490,12 @@ export class EventSystem {
         s.aiMods[facId(a.faction)] = { ...s.aiMods[facId(a.faction)], ...(a.aggression !== undefined ? { aggression: a.aggression } : {}), ...(a.rulerRides !== undefined ? { rulerRides: a.rulerRides } : {}), ...(a.graceWeeks !== undefined ? { graceWeeks: a.graceWeeks } : {}),
           ...(a.holds !== undefined ? { holds: a.holds } : {}) }; // holds: [officers] who keep to their walls from now on (Guan Yu inside his rings)
         break;
+      case 'succeed': // the lord is dead and his heir takes the banner: { faction, ruler, name? (the house's new name) }
+        game.succeed(facId(a.faction), a.ruler, a.name);
+        break;
+      case 'date': // the years pass: { year, season? } the calendar reads this from now on (Ruxu in 213, Hefei in 215)
+        game.setDate(a.year, a.season);
+        break;
       case 'famine': // a hard season for everyone: { weeks, recovery (troop refill multiplier), orders (per week) }
         s.famine = { until: s.week + (a.weeks || 4), recovery: a.recovery ?? 0.5, orders: a.orders ?? -1 };
         break;
@@ -537,8 +544,8 @@ export class EventSystem {
       if (game.s?.over && a.do !== 'dialogue' && a.do !== 'narrate') continue;
       if ((a.do === 'dialogue' || a.do === 'narrate') && game.s) game.s.storyWeek = game.s.week; // no lantern in a week with a story scene
       switch (a.do) {
-        case 'narrate': await app.narrate(a.lines); break;
-        case 'dialogue': await app.dialogue(a.lines, a.place); break;
+        case 'narrate': await app.narrate(a.lines, a.scene); break;
+        case 'dialogue': await app.dialogue(a.lines, a.place, { ...(a.scene ? { scene: a.scene } : {}), ...(a.where ? { where: a.where } : {}) }); break; // (where: { zh, en }, a place that is not on the map)
         case 'choice': {
           const i = await app.choice(a.a);
           const sub = [];

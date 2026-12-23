@@ -94,7 +94,22 @@ export const CLASS_OF = {
   // Wu
   sunjian: 'commander', huanggai: 'armor', chengpu: 'rider', handang: 'archer', sunquan: 'commander', sunce: 'rider',
   zhouyu: 'mage', luxun: 'mage', lumeng: 'rider', ganning: 'rider', taishici: 'archer', sunshangxiang: 'archer',
-  zhoutai: 'armor',
+  zhoutai: 'armor', zumao: 'rider', zhuzhi: 'commander', zhangzhao: 'mage', zhanghong: 'mage', jiangqin: 'rider', dongxi: 'armor',
+  lingcao: 'rider', lingtong: 'rider', xusheng: 'archer', dingfeng: 'armor', zhugejin: 'commander', panzhang: 'rider',
+  zhuran: 'archer', sunhuan: 'rider', sufei: 'rider',
+  // the lords of the lower river, and Shu
+  lugong: 'archer', liuyao: 'commander', yanbaihu: 'armor', wanglang: 'mage', yuji: 'mage',
+  sunqian: 'commander', jianyong: 'commander', luzhi: 'commander', yiji: 'mage', liuqi: 'commander', mengda: 'rider', liufeng: 'rider', maliang: 'commander', masu: 'mage',
+  wangping: 'armor', guanxing: 'rider', zhangbao2: 'rider', shamoke: 'armor', liuzhang: 'commander', zhangren: 'archer',
+  yanyan: 'rider', caozhen: 'rider', haozhao: 'armor', guohuai: 'archer',
+  // the smaller parts of the Wu and Shu paths (content/cast.js)
+  wujing: 'commander', sunben: 'rider', chenwu: 'armor', zhangying: 'archer', zoujing: 'commander', chengyuanzhi: 'rider', dengmao: 'rider',
+  kongxiu: 'armor', hanfu2: 'archer', mengtan: 'rider', bianxi: 'armor', wangzhi: 'archer', qinqi: 'rider', caiyang: 'rider', lvkuang: 'rider', lvxiang: 'armor',
+  liyan: 'rider', huangquan: 'mage', wuyi: 'rider', wuban: 'armor', fengxi: 'commander', zhangnan: 'rider', chengji: 'armor', zhangni: 'rider', xiangchong: 'commander',
+  xiahouba: 'rider', wangshuang: 'armor', simashi: 'commander', simazhao: 'archer',
+  fanneng: 'rider', zerong: 'commander', yanyu: 'rider', zulang: 'rider', zhouxin: 'archer', xueli: 'armor', xuzhao: 'commander',
+  caobao: 'armor', chezhou: 'archer', liudai: 'commander', wangzhong: 'rider',
+  mazhong: 'archer', wangfu: 'archer', zhaolei: 'commander', fanyou: 'commander', zhanyan: 'armor',
   // Dong Zhuo
   dongzhuo: 'commander', liru: 'mage', zhangji: 'rider', fanchou: 'rider', niufu: 'rider', lijue: 'rider',
   guosi: 'rider', huaxiong: 'rider', huzhen: 'rider', zhaocen: 'armor', xurong: 'commander', duanwei: 'armor',

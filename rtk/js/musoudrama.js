@@ -32,6 +32,7 @@ export function clearDrama() {
   const u = Engine.grade?.uniforms;
   if (!u?.uInk) return;
   u.uInk.value = u.uRush.value = u.uLines.value = u.uShock.value = u.uShockA.value = u.uChroma.value = 0;
+  if (u.uCut) u.uCut.value = 0;
 }
 
 /** How high an officer's chest stands (his mount lifts him). */
@@ -196,7 +197,7 @@ export function musouDrama(bs, a, hue, zh) {
     if (!D.live || D.released) return;
     D.released = true;
     D.rt = 0;
-    Engine.flash(0xffffff, still ? 0.3 : 0.65, 0.00005);
+    Engine.flash(0xffffff, still ? 0.3 : 0.5, 0.0000004);
     Engine.addShake(1.1);
     Engine.punch(0.09);
     Engine.haptic([25, 30, 70]);

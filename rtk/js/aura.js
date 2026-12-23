@@ -43,7 +43,7 @@ export class HeroAura {
   constructor(color) {
     this.group = new THREE.Group();
     this.group.renderOrder = 5;
-    const u = { uColor: { value: new THREE.Color(color) }, uTime: { value: 0 }, uI: { value: 0.5 } };
+    const u = { uColor: { value: new THREE.Color(color) }, uTime: { value: 0 }, uI: { value: 0.5 }, uPx: { value: 1 } }; // uPx: the picture's height in pixels against 900 (js/battle.js)
     this.u = u;
     // two counter-rotating flame shells
     const g1 = new THREE.CylinderGeometry(0.62, 0.78, 2.9, 28, 1, true);
@@ -62,7 +62,7 @@ export class HeroAura {
     pg.setAttribute('seed', new THREE.BufferAttribute(seed, 3));
     this.embers = new THREE.Points(pg, new THREE.ShaderMaterial({
       uniforms: u, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-      vertexShader: `uniform float uTime, uI; attribute vec3 seed; varying float vA;
+      vertexShader: `uniform float uTime, uI, uPx; attribute vec3 seed; varying float vA;
         void main() {
           float ph = fract(seed.x + uTime * (0.28 + seed.y * 0.3));
           float ang = seed.y * 6.2832 + uTime * (0.7 + seed.z) ;
@@ -70,7 +70,7 @@ export class HeroAura {
           vec3 p = vec3(cos(ang) * r, ph * 3.3, sin(ang) * r);
           vec4 mv = modelViewMatrix * vec4(p, 1.0);
           vA = (1.0 - ph) * smoothstep(0.0, 0.08, ph) * min(uI, 1.4);
-          gl_PointSize = (14.0 + seed.x * 14.0) * (0.6 + 0.4 * uI) * (8.0 / max(1.0, -mv.z)) * 4.0;
+          gl_PointSize = (14.0 + seed.x * 14.0) * (0.6 + 0.4 * uI) * (8.0 / max(1.0, -mv.z)) * 4.0 * uPx;
           gl_Position = projectionMatrix * mv;
         }`,
       fragmentShader: `uniform vec3 uColor; varying float vA;

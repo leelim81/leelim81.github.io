@@ -32,7 +32,8 @@ const progress = (p, m) => {
 // The boot's words stay hidden until their fonts are in, so the logo never swaps from a fallback font
 // (index.html shows them anyway after a few seconds if a font cannot load).
 const fontsIn = () => bootEl.classList.add('fonts');
-const FONT_FACES = ['64px "Ma Shan Zheng"', '900 22px Cinzel', '700 15px Cinzel', '500 16px "Barlow Condensed"', '700 16px "Barlow Condensed"'];
+// Every Latin weight is here: one left out changes font on the screen the first time a line needs it (500 Cinzel is the story cards').
+const FONT_FACES = ['64px "Ma Shan Zheng"', ...[500, 700, 900].map((w) => `${w} 22px Cinzel`), ...[400, 500, 600, 700].map((w) => `${w} 16px "Barlow Condensed"`)];
 function loadFonts() {
   const fonts = document.fonts;
   if (!fonts?.load) { fontsIn(); return Promise.resolve(); }

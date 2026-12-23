@@ -118,6 +118,7 @@ export function spikes(b, x, z, color, { n = 7, R = 2.4, h = 5, life = 1.1, rock
   m.forceSinglePass = true;
   const g = new THREE.Mesh(geo,m);
   g.position.set(x, 0, z);
+  g.userData.crag = true; // (cleared from the picture for the finish: js/musoufin.js)
   if (rock) b.fx.dust(x, z, 8, undefined, R * 0.6); else emit3(b, color, { x, y: 1, z, life: 0.25, size: R * 3, size1: R }, 2);
   return b.fx.spawn(g, life, (k, o) => {
     o.scale.y = k < 0.12 ? k / 0.12 : k > 0.7 ? Math.max(0.01, (1 - k) / 0.3) : 1;
@@ -524,7 +525,7 @@ function kit(c, o = {}) {
     });
   });
   // arrows: 'rain' on the men round the target, 'fan' level from the bow, 'ring' closing from all sides
-  K.volley = (t, n = 26, { pattern = 'rain', R = 10, w = 0.5, spanT = 1.1, gen = true } = {}) => K.at(t, () => {
+  K.volley = (t, n = 26, { pattern = 'rain', R = 10, w = 0.5, spanT = 1.1, gen = true, gw = 0.3 } = {}) => K.at(t, () => {
     Audio.sfx('arrow');
     const men = e.units.filter((u) => !u.dead && Math.hypot(u.x - K.tx, u.z - K.tz) < R * S);
     const loose = (tg, x, z, power, delay, from) => b.proj.fire({ kind: 'arrow', side: a.side, src: G, target: tg, x0: from[0], y0: from[1], z0: from[2], x1: x, y1: 0.4, z1: z, t: -delay, dur: pattern === 'fan' ? 0.4 : 0.55, arc: pattern === 'fan' ? 1.5 : 0, power });
@@ -536,7 +537,7 @@ function kit(c, o = {}) {
       loose(u, x, z, tD * w, rand(0, spanT), from);
     }
     // (their officer is shot at once in a move, however many volleys it looses)
-    if (gen && !K.shotGen && aim.gen && !e.G.dead) { K.shotGen = true; for (let i = 0; i < 3; i++) loose(e.G, e.G.x, e.G.z, gD * 0.3, 0.3 + i * 0.3, [G.x, 3, G.z]); }
+    if (gen && !K.shotGen && aim.gen && !e.G.dead) { K.shotGen = true; for (let i = 0; i < 3; i++) loose(e.G, e.G.x, e.G.z, gD * gw, 0.3 + i * 0.3, [G.x, 3, G.z]); }
     for (let i = 0; i < 4; i++) ev(0.3 + i * 0.25, () => Audio.sfx('arrowhit', { vol: 0.8 }));
   });
   // one great shot (or thrust, or beam) straight through them
@@ -769,7 +770,8 @@ Object.assign(ARTS, {
     K.seal(0.1, { x: K.G.x, z: K.G.z, R: 8, life: 1.6 });
     K.cam(0.3, [K.tx, K.tz], 2, 1.1);
     K.cage(0.5, { R: 7 });
-    return 2.2;
+    K.rain(1.5, 8, 'star', { R: 7, gap: 0.06, w: 0.8 }); // (the pieces come down on the board)
+    return 2.7;
   }),
   // Night falls on one patch of ground. What it hides is the lightning.
   simayi: art({ col: 0x9a6aff, zh: '狼', aim: [46, 10], hits: 3, fin: ['dive', 'beast'] }, (K) => {
@@ -785,7 +787,8 @@ Object.assign(ARTS, {
     for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + 0.4; K.fall(i * 0.14, 'pillar', { x: K.G.x + Math.cos(a) * 6.5, z: K.G.z + Math.sin(a) * 6.5, R: 5, len: 9, w: 0.8 }); }
     K.rings(1.0, 2, { r: 10, gap: 0.34 });
     K.bless(1.1, { atk: 1.15, def: 1.6, secs: 14, heal: 0.08, mend: 0.25, say: 'makes an iron wall of his men! Defence up!' });
-    return 2.4;
+    K.rain(1.75, 7, 'rock', { x: K.G.x, z: K.G.z, R: 12, gap: 0.05, cc: 0x5a6a8a }); // (and the outer wall goes up beyond them)
+    return 2.25;
   }),
   // He goes in with the great axe, and a greater one follows him down.
   xuhuang: art({ col: 0xf0e6c0, zh: '斧', aim: [26, 8], fin: ['sky', 'axe'] }, (K) => {
@@ -801,7 +804,8 @@ Object.assign(ARTS, {
     K.disc(0, { kind: 'moon', x: K.tx, z: K.tz, R: 8 });
     K.rings(0.5, 3, { x: K.tx, z: K.tz, r: 4, dr: 3, gap: 0.4, dust: false, w: 0.7 });
     K.rain(0.7, 6, 'ice', { R: 9, gap: 0.2 });
-    return 2.5;
+    K.crescents(1.9, 3, { spread: 1.0, width: 8, cc: 0xe6efff }); // (the moon lets go of three slivers of itself)
+    return 2.65;
   }),
   // First on the wall: a run, a leap, and four cuts before anyone has turned.
   yuejin: art({ col: 0xff7a4a, zh: '登', aim: [28, 6], fin: 'waves' }, (K) => {
@@ -824,7 +828,8 @@ Object.assign(ARTS, {
     K.cam(0, [K.tx, K.tz], 2.6, 1.15);
     K.mist(0, { R: 9, dur: 2.2, ticks: 3, cc: 0x4a3a66 });
     K.rain(0.5, 6, 'fire', { R: 8, gap: 0.2, cc: 0xc070ff });
-    return 2.7;
+    K.wave(1.75, { cc: 0x8a5ad0, spray: 0xd8b0ff, width: 16, speed: 32, h: 3.4 }); // (then the smoke itself moves)
+    return 2.65;
   }),
   // "Liao is coming!" He goes through them with every rider he ever led, turns, and comes back.
   zhangliao: art({ col: 0x6ab0ff, zh: '遼', aim: [34, 8], fin: ['dive', 'beast'] }, (K) => {
@@ -849,35 +854,40 @@ Object.assign(ARTS, {
     K.banner(0); K.camG(0, 2, 1);
     K.bless(0.25, { atk: 1.3, def: 1.65, secs: 18, say: 'gives the order! Defence up!' });
     K.rings(0.5, 1, { r: 9 });
-    return 2.0;
+    K.rain(0.95, 7, 'spear', { x: K.G.x + K.ux * 6, z: K.G.z + K.uz * 6, R: 7, gap: 0.05 }); K.lance(1.4, { L: 20, width: 1.1 }); // (and every spear in it comes level at once)
+    return 2.4;
   }),
   // Twelve slips of paper, each a plan; the arrows come where the paper fell.
   xunyou: art({ col: 0xa8e0c0, zh: '策', aim: [46, 10], hits: 3 }, (K) => {
     K.cam(0, [K.tx, K.tz], 2.5, 1.15);
     K.darts(0, 12, { R: 9, gap: 0.07, w: 0.8 });
     K.volley(0.9, 18, { pattern: 'ring' });
-    return 2.4;
+    K.seal(1.35, { zh: '策', R: 9, life: 1.1 }); K.rain(1.7, 6, 'bolt', { R: 8, gap: 0.06 }); // (the last plan needs no archers)
+    return 2.7;
   }),
   // Ambush on ten sides: the ring of bars first, the ring of bows after.
   chengyu: art({ col: 0xd0c080, zh: '伏', aim: [46, 10] }, (K) => {
     K.cam(0, [K.tx, K.tz], 2.5, 1.15);
     K.cage(0, { R: 8, life: 1.2 });
     K.volley(0.2, 17, { pattern: 'ring', spanT: 0.9 });
-    return 2.4;
+    K.rain(1.5, 9, 'spear', { R: 8.6, gap: 0.04, w: 0.9 }); // (then the spears stand up out of the grass)
+    return 2.6;
   }),
   // He gives up his horse to his lord, and the whole stable follows it.
   caohong: art({ col: 0x8ac0ff, zh: '馬', aim: [34, 8], fin: 'waves' }, (K) => {
     K.face(); K.camG(0, 2.3, 1);
     K.stampede(0, { lanes: 3 });
     K.bless(0.9, { atk: 1.2, def: 1.2, secs: 10, heal: 0.1, mend: 0.2, say: 'gives his own horse! The men take heart!' });
-    return 2.3;
+    K.dash(1.15, 11, { dur: 0.32, r: 3.2 }); K.spin(1.55, 1, { r: 7.6 }); // (he goes after them on foot)
+    return 2.6;
   }),
   // A son between his father and the spears.
   caoang: art({ col: 0x9ac8ff, zh: '孝', aim: [0, 7], self: true }, (K) => {
     K.camG(0, 2, 1);
     K.bless(0, { atk: 1.4, def: 1.5, secs: 15, heal: 0.25, say: 'stands in the way! Attack & defence up!' });
     K.spin(0.3, 2, { r: 6 });
-    return 1.9;
+    K.crescents(0.95, 3, { spread: 1.5, width: 8 }); K.hop(1.15, { R: 7 }); // (and he pushes the spears back)
+    return 2.3;
   }),
 });
 
@@ -888,7 +898,8 @@ Object.assign(ARTS, {
     K.banner(0); K.camG(0, 2.2, 1);
     K.bless(0.2, { atk: 1.5, def: 1.5, secs: 18 });
     K.crescents(0.5, 2, { spread: 0.7, width: 9, L: 22 });
-    return 2.1;
+    K.fall(1.15, 'sword', { x: K.tx + K.px * 2, z: K.tz + K.pz * 2, R: 8, len: 15, lean: 0.35 }); K.fall(1.3, 'sword', { x: K.tx - K.px * 2, z: K.tz - K.pz * 2, R: 8, len: 15, lean: -0.35 }); // (then both of them, writ large)
+    return 2.5;
   }),
   // He asks for the wind at the altar of seven stars, and the stars come too.
   zhugeliang: art({ col: 0x9ae0ff, zh: '風', aim: [42, 9], hits: 3, Dg: 0.8, fin: 'storm' }, (K) => {
@@ -899,11 +910,12 @@ Object.assign(ARTS, {
     return 2.8;
   }),
   // Her own invention: three boxes of bolts and something that is not a bolt.
-  yueying: art({ col: 0xffb86a, zh: '弩', aim: SHOT, Dg: 0.75 }, (K) => {
+  yueying: art({ col: 0xffb86a, zh: '弩', aim: SHOT, Dg: 0.7 }, (K) => {
     K.cam(0, [K.tx, K.tz], 2.4, 1.1);
-    for (let i = 0; i < 3; i++) K.volley(i * 0.28, 2, { pattern: 'fan', spanT: 0.2, w: 0.35 });
+    for (let i = 0; i < 3; i++) K.volley(i * 0.28, 2, { pattern: 'fan', spanT: 0.2, w: 0.35, gw: 0.25 });
     K.meteor(0.95, { R: 4.8, cc: 0xff8a3a, r: 1.1 });
-    return 2.2;
+    K.rain(1.6, 7, 'star', { R: 8, gap: 0.07, cc: 0xff8a3a }); // (and the box was full of them)
+    return 2.6;
   }),
   // A wolf runs ahead of the halberd.
   weiyan: art({ col: 0xc0402a, zh: '狼', aim: MID, fin: ['dive', 'beast'] }, (K) => {
@@ -918,10 +930,11 @@ Object.assign(ARTS, {
     K.face(); K.camG(0, 2.2, 1);
     K.crescents(0, 2, { spread: 0.45, width: 8, gap: 0.22 });
     K.hop(0.7, { to: [K.tx, K.tz], R: 6 });
-    return 2.1;
+    K.spirit(1.45, 'line', { radius: 0.9, life: 0.9, w: 1, R: 6 }); // (the third time the dragon knows him)
+    return 2.6;
   }),
   // One arrow to find the range. A hundred to use it. One more for their officer.
-  huangzhong: art({ col: 0xffcc55, zh: '矢', aim: [50, 10], fin: ['sky', 'spear'] }, (K) => {
+  huangzhong: art({ col: 0xffcc55, zh: '矢', aim: [50, 10], Dg: 0.84, fin: ['sky', 'spear'] }, (K) => {
     K.face(); K.cam(0, [K.tx, K.tz], 2.6, 1.15);
     K.lance(0, { width: 0.7, r: 2.2, w: 0.7 });
     K.volley(0.4, 30, { pattern: 'rain', spanT: 1.0 });
@@ -959,7 +972,8 @@ Object.assign(ARTS, {
     K.zig(0, 4, { span: 6, gap: 0.17 });
     K.turnFoe(0.75);
     K.lance(0.85, { L: 16, width: 0.8, r: 2.6 });
-    return 2.0;
+    K.rain(1.35, 6, 'blade', { R: 7, gap: 0.06, cc: 0xc0fff0 }); // (the argument was with all of them)
+    return 2.4;
   }),
   // The kirin runs before the spear, and the spears of his teacher fall behind it.
   jiangwei: art({ col: 0x6ae0b0, zh: '麟', aim: [30, 7], hits: 3, fin: ['dive', 'beast'] }, (K) => {
@@ -985,7 +999,8 @@ Object.assign(ARTS, {
     K.turn(0.15, K.tx, K.tz);
     K.cuts(0.2, 3, { r: 4.6, gap: 0.14 });
     K.spin(0.75, 2, { r: 6.2 });
-    return 2.0;
+    K.crescents(1.3, 1, { width: 15, h: 6.5, speed: 44 }); // (one more, for whoever asked)
+    return 2.3;
   }),
   // He brought the coffin with him. He sets it down first.
   pangde: art({ col: 0xdcdcdc, zh: '櫬', aim: [22, 8], fin: 'nova' }, (K) => {
@@ -1030,14 +1045,15 @@ Object.assign(ARTS, {
     K.wave(0.3, { cc: 0xff5a1a, spray: 0xffc060, width: 11, speed: 30, h: 3.5, lanes: 2 });
     K.rain(1.0, 4, 'fire', { R: 6, gap: 0.12, r: 2.2 });
     K.meteor(1.7, { R: 6 });
-    return 2.9;
+    return 2.45;
   }),
   // Blossom in a wind that was not there a moment ago.
   xiaoqiao: art({ col: 0xffa8d0, zh: '花', aim: [36, 8], hits: 3 }, (K) => {
     K.cam(0, [K.tx, K.tz], 2.5, 1.1);
     K.twister(0, { steps: 22, cc: 0xffa8d0, grey: [1, 0.8, 0.9] });
     K.rain(0.5, 8, 'petal', { R: 8, gap: 0.14 });
-    return 2.4;
+    K.rings(1.85, 2, { x: K.tx, z: K.tz, r: 6, dr: 3, gap: 0.18, dust: false, cc: 0xffc8e0 }); // (and the whole tree lets go)
+    return 2.65;
   }),
   // She dances; the petals do the rest.
   daqiao: art({ col: 0xff88b0, zh: '櫻', aim: [30, 8], hits: 3 }, (K) => {
@@ -1052,7 +1068,8 @@ Object.assign(ARTS, {
     K.banner(0); K.camG(0, 2.3, 1.05);
     K.bless(0.2, { atk: 1.5, def: 1.5, secs: 18 });
     K.spirit(0.5, 'line', { head: 'beast', radius: 1.3, life: 1.0, w: 1, cc: 0xff6a4a, sfx: 'roar' });
-    return 2.2;
+    K.crescents(1.5, 3, { spread: 0.9, width: 11 }); // (father, brother, and himself)
+    return 2.6;
   }),
   // White robes on a quiet river. Then he is already ashore, behind them.
   lumeng: art({ col: 0xf0f4ff, zh: '渡', aim: [30, 7] }, (K) => {
@@ -1061,7 +1078,8 @@ Object.assign(ARTS, {
     K.blink(0.8, K.tx + K.ux * 5, K.tz + K.uz * 5);
     K.turn(0.85, K.tx, K.tz);
     K.cuts(0.9, 3, { r: 5, gap: 0.14 });
-    return 2.1;
+    K.wave(1.45, { cc: 0x9ad0ff, width: 13, speed: 32, h: 3.6 }); // (and the river he crossed comes back at them)
+    return 2.6;
   }),
   // The rings go out, come back, and go out again.
   sunshangxiang: art({ col: 0xff8a8a, zh: '弓', aim: [30, 8], hits: 3, fin: 'waves' }, (K) => {
@@ -1077,7 +1095,8 @@ Object.assign(ARTS, {
     K.spin(0, 4, { r: 6.2, dr: 0.6, gap: 0.2 });
     K.bless(0.5, { atk: 1.15, def: 1.25, secs: 10, heal: 0.3, mend: 0.1, morale: 1.05, say: 'will not fall! His wounds close!' });
     K.hop(1.0, { vy: 10, down: 0.3, R: 6.5 });
-    return 2.2;
+    K.crescents(1.65, 2, { spread: 0.6, width: 11, cc: 0xff5a5a });
+    return 2.6;
   }),
   // The old man's boats are full of oil. He steers the first one himself.
   huanggai: art({ col: 0xff8030, zh: '苦', aim: [30, 7] }, (K) => {
@@ -1092,7 +1111,8 @@ Object.assign(ARTS, {
     K.face(); K.cam(0, [K.tx, K.tz], 2.6, 1.2);
     K.rain(0, 8, 'fire', { R: 11, gap: 0.1, spread: 4.5 });
     K.wave(0.9, { cc: 0xff6a1a, spray: 0xffd080, width: 18, speed: 30, h: 3 });
-    return 2.6;
+    K.twister(1.35, { steps: 15, cc: 0xff7a1a, grey: [1, 0.5, 0.22] }); // (the wind finds the fire)
+    return 2.55;
   }),
   // Bells in the dark. By the time anyone hears them he has been and gone.
   ganning: art({ col: 0xff9a3a, zh: '鈴', aim: [28, 7], hits: 3, fin: 'waves' }, (K) => {
@@ -1101,7 +1121,8 @@ Object.assign(ARTS, {
     K.zig(0, 5, { span: 8, gap: 0.14, r: 3 });
     K.turn(0.8, K.tx, K.tz);
     K.crescents(0.85, 1, { width: 10, L: 16 });
-    return 2.1;
+    K.sfx(1.3, 'clink', { rate: 1.9, vol: 1 }); K.dash(1.35, 14, { dur: 0.3, r: 3.2 }); K.rings(1.72, 1, { r: 7.5 }); // (the bells again, from the other side)
+    return 2.5;
   }),
   // He keeps his word: six blows of the rods, and the arrow he promised.
   taishici: art({ col: 0xe0b060, zh: '信', aim: [26, 7], hits: 3 }, (K) => {
@@ -1117,7 +1138,8 @@ Object.assign(ARTS, {
     K.cam(0, [K.tx, K.tz], 2.4, 1.05);
     K.orbit(0, 5, { dur: 1.1, R: 6.6 });
     K.twister(0.3, { steps: 22, r: 4.5, cc: 0xf0c0e0, grey: [0.95, 0.85, 0.9] });
-    return 2.3;
+    K.crescents(1.5, 5, { spread: 1.7, width: 6, gap: 0.05 }); // (five ribbons, let out to their full length)
+    return 2.6;
   }),
   // The iron-spined lance of the oldest general in Wu.
   chengpu: art({ col: 0xc86a4a, zh: '脊', aim: [28, 6] }, (K) => {
@@ -1134,14 +1156,16 @@ Object.assign(ARTS, {
     K.banner(0.15, { zh: '劉', x: K.G.x + K.px * 3, z: K.G.z + K.pz * 3, cc: 0x2fa84f });
     K.bless(0.4, { atk: 1.3, def: 1.35, secs: 16, heal: 0.12, mend: 0.3, say: 'joins the two banners! Attack & defence up!' });
     K.rings(0.6, 1, { r: 9, w: 0.7, cc: 0xe8b070 });
-    return 1.9;
+    K.wave(0.95, { cc: 0x5aa8e8, width: 15, speed: 30, h: 3.4 }); K.rain(1.45, 6, 'fire', { R: 8, gap: 0.06 }); // (one side brings the river and the other brings the fire)
+    return 2.6;
   }),
   // Hail out of a clear sky over Changsha.
   handang: art({ col: 0xe0d0a0, zh: '雹', aim: SHOT }, (K) => {
     K.cam(0, [K.tx, K.tz], 2.3, 1.1);
     K.volley(0, 22, { pattern: 'rain', spanT: 0.8 });
     K.rain(0.4, 5, 'ice', { R: 8, gap: 0.16, cc: 0xe8f4ff, w: 0.8 });
-    return 2.2;
+    K.fall(1.35, 'spear', { R: 8, len: 14, cc: 0xe8f4ff }); // (the largest stone comes last)
+    return 2.5;
   }),
 });
 
@@ -1161,13 +1185,15 @@ Object.assign(ARTS, {
     K.seal(0, { zh: '焚', R: 8, life: 1.6, cc: 0xff5a2a });
     K.rings(0.4, 3, { x: K.tx, z: K.tz, r: 3.5, dr: 3, gap: 0.35, cc: 0xff5a2a, dust: false, w: 0.8 });
     K.rain(0.5, 5, 'fire', { R: 9, gap: 0.2 });
-    return 2.5;
+    K.wave(1.55, { cc: 0xff5a2a, spray: 0xffc060, width: 17, speed: 32, h: 3.4 }); // (and the wind carries it)
+    return 2.8;
   }),
   niufu: art({ col: 0x9a6ad0, zh: '衛', aim: NEAR }, (K) => {
     K.camG(0, 2, 1);
     K.spin(0, 2, { r: 6.5 });
     K.roar(0.6, 1);
-    return 1.9;
+    K.fall(1.2, 'mace', { x: K.G.x + K.ux * 6, z: K.G.z + K.uz * 6, R: 7, len: 11 }); // (the guard of the inner gate)
+    return 2.4;
   }),
   // Raiders: in from two sides, out with what they came for.
   lijue: art({ col: 0xc07a4a, zh: '劫', aim: [34, 8] }, (K) => {
@@ -1175,7 +1201,8 @@ Object.assign(ARTS, {
     K.stampede(0, { lanes: 2 });
     K.at(0.5, () => { K.turn(0, K.tx + K.px * 8, K.tz + K.pz * 8); });
     K.dash(0.55, 0, { dur: 0.4, r: 3 });
-    return 2.2;
+    K.spin(1.15, 2, { r: 6.8, gap: 0.18 });
+    return 2.4;
   }),
   guosi: art({ col: 0xb06a5a, zh: '賊', aim: MID }, (K) => {
     K.face(); K.camG(0, 2.1, 1);
@@ -1188,20 +1215,23 @@ Object.assign(ARTS, {
     K.face(); K.camG(0, 2.3, 1.05);
     K.stampede(0, { lanes: 4, w: 0.9 });
     K.roar(0.9, 1);
-    return 2.2;
+    K.lance(1.45, { L: 22, width: 1.2 }); // (the lance after the horses)
+    return 2.5;
   }),
   huzhen: art({ col: 0xa85a4a, zh: '猛', aim: [24, 6] }, (K) => {
     K.face(); K.camG(0, 2, 1);
     K.lance(0, { L: 18, width: 1.0, r: 3.2 });
     K.hop(0.4, { to: [K.tx, K.tz], R: 7.5 });
-    return 2.0;
+    K.cuts(1.15, 3, { r: 5, gap: 0.11 }); K.rings(1.55, 1, { r: 8 }); // (temper, mostly)
+    return 2.5;
   }),
   // One stroke that takes the head and the rank behind it.
   huaxiong: art({ col: 0xd04aff, zh: '首', aim: MID, fin: ['sky', 'glaive'] }, (K) => {
     K.face(); K.gather(0); K.camG(0, 2.3, 1);
     K.crescents(0.35, 1, { width: 15, h: 7, speed: 44 });
     K.hop(0.9, { to: [K.tx, K.tz], R: 7.5, shake: 1.5 });
-    return 2.2;
+    K.rings(1.65, 2, { r: 8, gap: 0.16 }); // (the ground remembers him)
+    return 2.6;
   }),
   // The ambush at Xingyang: arrows from all sides, then the horse.
   xurong: art({ col: 0x8a7ad0, zh: '伏', aim: [40, 9] }, (K) => {
@@ -1209,31 +1239,36 @@ Object.assign(ARTS, {
     K.volley(0, 22, { pattern: 'ring', spanT: 0.8 });
     K.at(0.7, () => K.face(K.tx, K.tz));
     K.stampede(0.8, { lanes: 2, w: 0.9 });
-    return 2.4;
+    K.fall(1.6, 'spear', { R: 8, len: 14 }); // (and one spear marks the place)
+    return 2.7;
   }),
   fanchou: art({ col: 0xb8703a, zh: '豬', aim: [30, 7] }, (K) => {
     K.face(); K.camG(0, 2.2, 1);
     K.dash(0, 0, { dur: 0.5, r: 3.4 });
     K.fall(0.65, 'axe', { x: K.tx + K.ux * 5, z: K.tz + K.uz * 5, R: 6, len: 10 });
-    return 2.1;
+    K.dash(1.25, 12, { dur: 0.32, r: 3.4 }); K.spin(1.62, 1, { r: 7 }); // (a boar does not stop at the first tree)
+    return 2.5;
   }),
   zhaocen: art({ col: 0x8a7a9a, zh: '關', aim: NEAR }, (K) => {
     K.camG(0, 2, 1);
     K.fall(0, 'pillar', { x: K.G.x + K.ux * 4, z: K.G.z + K.uz * 4, R: 5.5, len: 8 });
     K.rings(0.6, 2, { r: 8, gap: 0.3 });
-    return 2.0;
+    K.fall(1.25, 'pillar', { x: K.tx, z: K.tz, R: 7, len: 12 }); // (the second leaf of the gate falls on them)
+    return 2.4;
   }),
   duanwei: art({ col: 0xa89a6a, zh: '倉', aim: NEAR }, (K) => {
     K.camG(0, 2.1, 1);
     K.rings(0, 2, { r: 8.5, gap: 0.3 });
     K.rain(0.5, 4, 'rock', { x: K.G.x, z: K.G.z, R: 9, cc: 0x7a6a4a });
-    return 2.1;
+    K.wave(1.2, { cc: 0xd8b868, spray: 0xffe0a0, width: 13, h: 3.2, speed: 30 }); // (he opens the granary and lets it run)
+    return 2.6;
   }),
   yangding: art({ col: 0xc09050, zh: '鐵', aim: [34, 8] }, (K) => {
     K.face(); K.camG(0, 2.2, 1.05);
     K.stampede(0, { lanes: 3 });
     K.line(0.2, 'rock', { r: 2.4, w: 0.6, cc: 0x7a6a4a });
-    return 2.2;
+    K.fall(1.2, 'hammer', { R: 7, len: 10 });
+    return 2.4;
   }),
 });
 
@@ -1244,7 +1279,8 @@ Object.assign(ARTS, {
     K.banner(0); K.cam(0.1, [K.tx, K.tz], 2.6, 1.2);
     K.volley(0.2, 32, { pattern: 'rain', spanT: 1.1, gen: false });
     K.rain(0.9, 5, 'blade', { R: 9, gap: 0.14, cc: 0xffe070 });
-    return 2.6;
+    K.fall(1.75, 'sword', { R: 9, len: 19 }); // (the last word belongs to the house of Yuan)
+    return 2.55;
   }),
   // The pride of Hebei comes down from the saddle blade first.
   yanliang: art({ col: 0xf0b040, zh: '顏', aim: [26, 8], fin: ['sky', 'glaive'] }, (K) => {
@@ -1259,7 +1295,8 @@ Object.assign(ARTS, {
     K.face(); K.cam(0, [K.tx, K.tz], 2.4, 1.15);
     K.line(0, 'bolt', { r: 2.6, w: 0.8, gap: 0.06 });
     K.rain(0.8, 6, 'bolt', { R: 8, gap: 0.12 });
-    return 2.3;
+    K.chain(1.75, 6, { R: 9, gap: 0.06 }); // (it was the same advice every time)
+    return 2.8;
   }),
   // He dies facing north. Until then, nobody passes the gate.
   shenpei: art({ col: 0xe0c870, zh: '忠', aim: [40, 9] }, (K) => {
@@ -1273,7 +1310,8 @@ Object.assign(ARTS, {
     K.face(); K.camG(0, 2.1, 1);
     K.dash(0, 0, { dur: 0.4 });
     K.crescents(0.55, 2, { spread: 1.2, width: 8 });
-    return 2.0;
+    K.rain(1.15, 6, 'blade', { R: 7, gap: 0.06 }); // (gifts from a fond father)
+    return 2.4;
   }),
   // He charges twice, because the first time he was only looking.
   wenchou: art({ col: 0xe09030, zh: '醜', aim: [32, 7], fin: ['sky', 'spear'] }, (K) => {
@@ -1291,25 +1329,29 @@ Object.assign(ARTS, {
     K.seal(0, { x: K.G.x, z: K.G.z, R: 9, life: 1.8 });
     K.bless(0.2, { atk: 1.35, def: 1.6, secs: 18, say: 'sets the iron formation! Defence up!' });
     K.cage(0.5, { R: 6.5 });
-    return 2.2;
+    K.rain(1.5, 9, 'spear', { R: 6.5, gap: 0.04 }); // (and then the formation closes its hand)
+    return 2.6;
   }),
   yuantan: art({ col: 0xe8c060, zh: '長', aim: NEAR }, (K) => {
     K.camG(0, 2, 1);
     K.cuts(0, 3, { r: 5 });
     K.spin(0.5, 3, { r: 7.2 });
-    return 1.9;
+    K.crescents(1.3, 1, { width: 14, h: 6 });
+    return 2.3;
   }),
   gaolan: art({ col: 0xd8b050, zh: '北', aim: [24, 7] }, (K) => {
     K.face(); K.camG(0, 2.1, 1);
     K.rain(0, 4, 'spear', { R: 6, gap: 0.12 });
     K.spin(0.7, 2, { r: 6.5 });
-    return 2.0;
+    K.lance(1.35, { L: 22, width: 1.2 });
+    return 2.4;
   }),
   gaogan: art({ col: 0xc8b070, zh: '并', aim: SHOT }, (K) => {
     K.cam(0, [K.tx, K.tz], 2.2, 1.1);
     K.volley(0, 14, { pattern: 'fan', spanT: 0.4 });
     K.volley(0.6, 16, { pattern: 'rain', spanT: 0.7 });
-    return 2.1;
+    K.stampede(1.15, { lanes: 2 }); // (the horsemen of Bing follow the arrows)
+    return 2.5;
   }),
 });
 
@@ -1329,13 +1371,15 @@ Object.assign(ARTS, {
     K.cam(0, [K.tx, K.tz], 2.5, 1.15);
     K.cage(0, { R: 8, life: 1.3, cc: 0xffb060 });
     K.rain(0.35, 7, 'fire', { R: 7, gap: 0.13 });
-    return 2.5;
+    K.fall(1.6, 'pillar', { R: 8, len: 13, cc: 0xffb060 }); // (then he shuts it)
+    return 2.45;
   }),
   weixu: art({ col: 0x9a4a5a, zh: '破', aim: [24, 6] }, (K) => {
     K.face(); K.camG(0, 2, 1);
     K.dash(0, 0, { dur: 0.45, r: 3 });
     K.rings(0.6, 1, { r: 7 });
-    return 1.9;
+    K.cuts(0.95, 3, { r: 4.8 }); K.crescents(1.4, 1, { width: 11 });
+    return 2.3;
   }),
   // Her father's halberd is too big for her. She throws it.
   lulingqi: art({ col: 0xff3a5a, zh: '姬', aim: [26, 8], fin: ['sky', 'halberd'] }, (K) => {
@@ -1349,7 +1393,8 @@ Object.assign(ARTS, {
     K.face(); K.camG(0, 2.1, 1);
     K.stampede(0, { lanes: 1, w: 0.9, r: 3.4 });
     K.dash(0.05, 0, { dur: 0.5, r: 3 });
-    return 2.0;
+    K.turn(0.85); K.stampede(0.95, { lanes: 3 }); // (he comes back with more horses than he left with)
+    return 2.5;
   }),
   // The formation breakers: seven hundred men who go in as one, stop, dress the line, and go in again.
   gaoshun: art({ col: 0xb02a40, zh: '陷', aim: [28, 7], fin: 'nova' }, (K) => {
@@ -1364,13 +1409,15 @@ Object.assign(ARTS, {
     K.face(); K.camG(0, 2.2, 1);
     K.rain(0, 4, 'rock', { R: 7, gap: 0.12, cc: 0x7a6a4a });
     K.hop(0.6, { to: [K.tx, K.tz], R: 7 });
-    return 2.1;
+    K.line(1.35, 'rock', { r: 3, gap: 0.05 }); // (the mountain follows its bandit)
+    return 2.6;
   }),
   songxian: art({ col: 0x9a5a5a, zh: '急', aim: [22, 6] }, (K) => {
     K.face(); K.camG(0, 1.9, 1);
     K.dash(0, 0, { dur: 0.3, r: 3.6 });
     K.cuts(0.4, 5, { r: 6.6 });
-    return 1.9;
+    K.hop(1.15, { R: 7 });
+    return 2.3;
   }),
   // He only ever needed one arrow.
   caoxing: art({ col: 0xffe0a0, zh: '目', aim: SHOT }, (K) => {
@@ -1378,31 +1425,36 @@ Object.assign(ARTS, {
     K.gather(0, 30);
     K.lance(0.5, { width: 0.6, r: 2.4 });
     K.volley(0.8, 14, { pattern: 'fan', spanT: 0.4 });
-    return 2.0;
+    K.gather(1.0, 24); K.lance(1.4, { width: 1.5, r: 3, cc: 0xfff0c0 }); // (the second was for pride)
+    return 2.4;
   }),
   haomeng: art({ col: 0x7a5a8a, zh: '亂', aim: NEAR }, (K) => {
     K.camG(0, 2, 1);
     K.mist(0, { x: K.G.x, z: K.G.z, R: 7, dur: 1.2, ticks: 1, cc: 0x2a2a3a, w: 0.5 });
     K.spin(0.2, 3, { r: 6.4, gap: 0.22 });
-    return 1.9;
+    K.zig(1.0, 4, { span: 6, gap: 0.12 }); // (in the dark, everyone is him)
+    return 2.3;
   }),
   chenglian: art({ col: 0xb08a5a, zh: '并', aim: [34, 8] }, (K) => {
     K.face(); K.camG(0, 2.2, 1.05);
     K.stampede(0, { lanes: 2 });
     K.crescents(0.8, 1, { width: 10 });
-    return 2.1;
+    K.dash(1.2, 0, { dur: 0.32, r: 3.2 }); K.rings(1.6, 1, { r: 7 });
+    return 2.4;
   }),
   wudun: art({ col: 0x8a9a6a, zh: '山', aim: [40, 9] }, (K) => {
     K.cam(0, [K.tx, K.tz], 2.2, 1.1);
     K.rain(0, 4, 'rock', { R: 8, gap: 0.14, cc: 0x7a6a4a });
     K.volley(0.5, 18, { pattern: 'rain', spanT: 0.7 });
-    return 2.2;
+    K.fall(1.4, 'pillar', { R: 8, len: 11 }); // (then the mountain itself)
+    return 2.5;
   }),
   sunguan: art({ col: 0x9a8a5a, zh: '寇', aim: NEAR }, (K) => {
     K.camG(0, 2, 1);
     K.spin(0, 3, { r: 6.3, gap: 0.2 });
     K.fall(0.7, 'axe', { x: K.G.x + K.ux * 5, z: K.G.z + K.uz * 5, R: 6, len: 9 });
-    return 2.0;
+    K.crescents(1.35, 2, { spread: 0.8, width: 9 });
+    return 2.4;
   }),
 });
 
@@ -1414,13 +1466,15 @@ Object.assign(ARTS, {
     K.seal(0, { zh: '黃', R: 11, life: 2.2 });
     K.pillar(0.3, { x: K.tx, z: K.tz, h: 30, r: 3, life: 1.6 });
     K.rain(0.6, 10, 'bolt', { R: 10, gap: 0.11, cc: 0xfff3a0 });
-    return 2.8;
+    K.rings(1.85, 2, { x: K.tx, z: K.tz, r: 8, dr: 4, gap: 0.2, dust: false, cc: 0xf2d22e }); // (the yellow one answers for it)
+    return 2.75;
   }),
   zhoucang: art({ col: 0x8ab060, zh: '山', aim: [22, 8] }, (K) => {
     K.face(); K.camG(0, 2.2, 1);
     K.hop(0, { to: [K.tx, K.tz], R: 7 });
     K.spin(0.75, 3, { r: 6.4, gap: 0.2 });
-    return 2.1;
+    K.fall(1.45, 'glaive', { R: 7.5, len: 15, cc: 0x66d890 }); // (he has carried that glaive for years and knows how it falls)
+    return 2.6;
   }),
   peiyuanshao: art({ col: 0xb0a050, zh: '伏', aim: [22, 6] }, (K) => {
     K.camG(0, 1.9, 1);
@@ -1428,13 +1482,15 @@ Object.assign(ARTS, {
     K.turn(0.05, K.tx, K.tz);
     K.dash(0.1, 9, { dur: 0.3 });
     K.cuts(0.5, 2, { r: 4.4 });
-    return 1.8;
+    K.rain(0.95, 7, 'spear', { R: 7, gap: 0.06 }); // (his friends were in the trees)
+    return 2.3;
   }),
   zhangmancheng: art({ col: 0xf2d22e, zh: '使', aim: [40, 9], hits: 3 }, (K) => {
     K.cam(0, [K.tx, K.tz], 2.2, 1.1);
     K.darts(0, 6, { R: 8 });
     K.rain(0.6, 5, 'bolt', { R: 8, gap: 0.14, cc: 0xf2d22e });
-    return 2.2;
+    K.fall(1.45, 'sword', { R: 8, len: 14 });
+    return 2.5;
   }),
   // The lord of earth: a wind with sand in it, from two sides.
   zhangbao: art({ col: 0xd8c060, zh: '地', aim: [36, 8], hits: 3 }, (K) => {
@@ -1448,19 +1504,22 @@ Object.assign(ARTS, {
     K.camG(0, 2.1, 1);
     K.spin(0, 4, { r: 6, dr: 0.9, gap: 0.2 });
     K.roar(0.9, 1);
-    return 2.0;
+    K.hop(1.3, { to: [K.tx, K.tz], R: 7.5 }); // (he throws himself after the shout)
+    return 2.6;
   }),
   gongdu: art({ col: 0xa89a4a, zh: '眾', aim: [24, 6] }, (K) => {
     K.face(); K.camG(0, 2, 1);
     K.dash(0, 0, { dur: 0.45, r: 3 });
     K.stampede(0.1, { lanes: 2, L: 20 });
-    return 1.9;
+    K.rings(1.0, 3, { r: 6, dr: 2, gap: 0.15 }); // (all the feet at once)
+    return 2.3;
   }),
   heyi: art({ col: 0xb8a84a, zh: '叛', aim: [24, 6] }, (K) => {
     K.face(); K.camG(0, 2, 1);
     K.darts(0, 4, { R: 6 });
     K.dash(0.4, 0, { dur: 0.4 });
-    return 1.9;
+    K.rain(1.0, 5, 'bolt', { R: 7, gap: 0.07 });
+    return 2.3;
   }),
   // The lord of men swings the mace himself.
   zhangliang: art({ col: 0xe0b040, zh: '人', aim: [24, 8], fin: ['sky', 'mace'] }, (K) => {
@@ -1474,7 +1533,8 @@ Object.assign(ARTS, {
     K.face(); K.cam(0, [K.tx, K.tz], 2.3, 1.1);
     K.line(0, 'fire', { r: 2.8 });
     K.rain(0.7, 4, 'fire', { R: 7, gap: 0.14 });
-    return 2.2;
+    K.twister(1.25, { steps: 12, cc: 0xff9a2a, grey: [1, 0.55, 0.25] }); // (straw, wind, and a whole camp of it)
+    return 2.6;
   }),
 });
 
@@ -1501,19 +1561,22 @@ Object.assign(ARTS, {
     K.cam(0, [K.tx, K.tz], 2.6, 1.15);
     K.mist(0, { x: K.tx + K.px * 4, z: K.tz + K.pz * 4, R: 7, dur: 2.2, ticks: 4, cc: 0x4a8a2a });
     K.mist(0.3, { x: K.tx - K.px * 4, z: K.tz - K.pz * 4, R: 7, dur: 2.0, ticks: 4, cc: 0x6a4a8a });
-    return 2.6;
+    K.wave(1.75, { cc: 0x7ad04a, spray: 0xc0ff90, width: 14, h: 2.8, speed: 30 }); // (and then the springs run together)
+    return 2.65;
   }),
   dailaidongzhu: art({ col: 0xc07a3a, zh: '洞', aim: [30, 7] }, (K) => {
     K.face(); K.camG(0, 2.1, 1);
     K.stampede(0, { lanes: 2 });
     K.fall(0.7, 'axe', { R: 6, len: 9 });
-    return 2.1;
+    K.stampede(1.3, { lanes: 3 });
+    return 2.6;
   }),
   mengyou: art({ col: 0xd08a3a, zh: '弟', aim: NEAR }, (K) => {
     K.camG(0, 2.1, 1);
     K.rings(0, 3, { r: 7, dr: 2, gap: 0.28 });
     K.roar(0.9, 1);
-    return 2.0;
+    K.spin(1.3, 2, { r: 7, gap: 0.18 });
+    return 2.4;
   }),
   dongtuna: art({ col: 0x6a9a4a, zh: '林', aim: [24, 6] }, (K) => {
     K.camG(0, 2, 1);
@@ -1521,13 +1584,15 @@ Object.assign(ARTS, {
     K.turn(0.05, K.tx, K.tz);
     K.lance(0.15, { L: 14, width: 0.8 });
     K.dash(0.5, 10, { dur: 0.3 });
-    return 1.9;
+    K.rain(1.1, 6, 'spear', { R: 7, gap: 0.06, cc: 0x9ad070 }); // (the forest is on his side)
+    return 2.4;
   }),
   ahuinan: art({ col: 0xb86a3a, zh: '族', aim: NEAR }, (K) => {
     K.camG(0, 2, 1);
     K.roar(0, 1);
-    K.spin(0.4, 3, { r: 6.4, gap: 0.2 });
-    return 1.9;
+    K.spin(0.4, 4, { r: 7.6, gap: 0.18 });
+    K.fall(1.35, 'axe', { R: 8.4, len: 13 });
+    return 2.4;
   }),
   // He rings a bell and the forest answers.
   mulu: art({ col: 0x9ad06a, zh: '獸', aim: [34, 9], hits: 3, fin: ['dive', 'beast'] }, (K) => {
@@ -1552,7 +1617,8 @@ Object.assign(ARTS, {
     K.camG(0, 2, 1);
     K.orbit(0, 3, { dur: 0.8, R: 6.6, cc: 0xffd24a });
     K.spin(0.5, 3, { r: 8 });
-    return 1.9;
+    K.crescents(1.35, 3, { spread: 1.3, width: 7 }); // (every ring he owns)
+    return 2.4;
   }),
 });
 
@@ -1564,33 +1630,38 @@ Object.assign(ARTS, {
     K.banner(0, { zh: '馬' });
     K.stampede(0.2, { lanes: 4 });
     K.bless(1.0, { atk: 1.25, def: 1.15, secs: 12, heal: 0.06, mend: 0.2, say: 'rides with his men! Attack up!' });
-    return 2.4;
+    K.lance(1.45, { L: 26, width: 1.6 }); // (one lance ahead of them all)
+    return 2.6;
   }),
   hansui: art({ col: 0xb8d0c0, zh: '邊', aim: SHOT }, (K) => {
     K.face(); K.cam(0, [K.tx, K.tz], 2.3, 1.1);
     K.volley(0, 20, { pattern: 'rain', spanT: 0.8 });
     K.stampede(0.7, { lanes: 1, w: 0.8, L: 26 });
-    return 2.3;
+    K.crescents(1.5, 2, { spread: 0.7, width: 10 });
+    return 2.6;
   }),
   liubiao: art({ col: 0xe8a0d0, zh: '荊', aim: [0, 7], self: true }, (K) => {
     K.banner(0); K.camG(0, 2, 1);
     K.bless(0.2, { atk: 1.3, def: 1.6, secs: 18, say: 'holds Jing together! Defence up!' });
     K.rings(0.5, 1, { r: 9, w: 0.7 });
     K.seal(0.1, { x: K.G.x, z: K.G.z, R: 8, life: 1.5 });
-    return 1.9;
+    K.wave(1.0, { width: 15, h: 3.2, speed: 28 }); // (nine commanderies and one river)
+    return 2.4;
   }),
   // The river fleet: the water comes first and the arrows ride it.
   caimao: art({ col: 0x6ab0e0, zh: '水', aim: [44, 9] }, (K) => {
     K.face(); K.cam(0, [K.tx, K.tz], 2.4, 1.1);
     K.wave(0, { cc: 0x4a90d0, width: 14, speed: 26, h: 3, w: 0.8 });
     K.volley(0.4, 20, { pattern: 'rain', spanT: 0.8 });
-    return 2.3;
+    K.wave(1.35, { cc: 0x6ab0e0, width: 18, speed: 32, h: 4.6 }); // (the second wave is the one that sinks ships)
+    return 2.7;
   }),
   wenpin: art({ col: 0xa870a0, zh: '陵', aim: NEAR }, (K) => {
     K.camG(0, 2.1, 1);
     K.spin(0, 2, { r: 6.6 });
     K.rings(0.6, 2, { r: 7.5, gap: 0.3, dust: false });
-    return 2.0;
+    K.fall(1.35, 'pillar', { x: K.tx, z: K.tz, R: 7.5, len: 11 }); // (the wall he will not leave)
+    return 2.5;
   }),
   huangzu: art({ col: 0xc890b0, zh: '夏', aim: SHOT }, (K) => {
     K.cam(0, [K.tx, K.tz], 2.2, 1.1);
@@ -1603,7 +1674,8 @@ Object.assign(ARTS, {
     K.cam(0, [K.tx, K.tz], 2.3, 1.1);
     K.twister(0, { steps: 20, cc: 0xd0a0c8 });
     K.darts(0.5, 6, { R: 8 });
-    return 2.3;
+    K.cage(1.3, { R: 7, life: 0.9 }); // (nobody he has thought about walks away)
+    return 2.7;
   }),
   // The white horse volunteers: the charge, and the bows of the second rank over their heads.
   gongsunzan: art({ col: 0xf4f6f8, zh: '白', aim: [36, 8], fin: 'waves' }, (K) => {
@@ -1618,26 +1690,30 @@ Object.assign(ARTS, {
     K.dash(0, 0, { dur: 0.3, trail: 0xffffff });
     K.turn(0.4);
     K.dash(0.45, 12, { dur: 0.3, trail: 0xffffff });
-    return 1.9;
+    K.turn(0.85); K.dash(0.9, 14, { dur: 0.28, trail: 0xffffff }); K.rings(1.25, 2, { r: 8.6 }); // (a third pass, for speed is all he has)
+    return 2.3;
   }),
   tiankai: art({ col: 0xc8d0d8, zh: '境', aim: SHOT }, (K) => {
     K.cam(0, [K.tx, K.tz], 2.1, 1.1);
     K.volley(0, 24, { pattern: 'rain', spanT: 0.9 });
     K.rain(0.6, 3, 'spear', { R: 7, w: 0.8, cc: 0xe0e8f0 });
-    return 2.1;
+    K.crescents(1.35, 1, { width: 15, cc: 0xe0e8f0 });
+    return 2.4;
   }),
   yangang: art({ col: 0xd8e0e8, zh: '鋒', aim: [34, 8] }, (K) => {
     K.face(); K.camG(0, 2.1, 1);
     K.lance(0, { L: 18, width: 0.9, cc: 0xffffff });
     K.stampede(0.3, { lanes: 3, cc: 0xffffff });
-    return 2.1;
+    K.rain(1.3, 7, 'spear', { R: 8, gap: 0.05, cc: 0xffffff }); // (and the white banners go in with them)
+    return 2.5;
   }),
   // He has the seal, so he must be emperor. He drops it on them to prove it.
   yuanshu: art({ col: 0xd4af37, zh: '帝', aim: [34, 8], self: true, fin: ['sky', 'pillar'] }, (K) => {
     K.banner(0); K.cam(0.1, [K.tx, K.tz], 2.4, 1.1);
     K.bless(0.2, { atk: 1.4, def: 1.4, secs: 16 });
     K.fall(0.5, 'pillar', { R: 7, len: 6, cc: 0xd4af37 });
-    return 2.2;
+    K.rain(1.2, 8, 'star', { R: 9, gap: 0.06, cc: 0xffd24a }); K.rings(1.75, 1, { x: K.tx, z: K.tz, r: 8, dust: false }); // (tribute, from the sky, as he expected)
+    return 2.6;
   }),
   // Three points on the blade: three waves.
   jiling: art({ col: 0xc0c4d4, zh: '尖', aim: MID }, (K) => {
@@ -1651,7 +1727,8 @@ Object.assign(ARTS, {
     K.face(); K.camG(0, 2, 1);
     K.dash(0, 0, { dur: 0.4 });
     K.rain(0.5, 3, 'spear', { R: 6 });
-    return 1.9;
+    K.spin(1.1, 2, { r: 6.8, gap: 0.18 });
+    return 2.3;
   }),
   leibo: art({ col: 0xb0c8ff, zh: '雷', aim: [28, 6] }, (K) => {
     K.face(); K.camG(0, 2, 1);
@@ -1664,7 +1741,8 @@ Object.assign(ARTS, {
     K.cam(0, [K.tx, K.tz], 2.1, 1.1);
     K.volley(0, 18, { pattern: 'fan', spanT: 0.6 });
     K.cage(0.5, { R: 6, life: 0.8, w: 0.8 });
-    return 2.0;
+    K.rain(1.4, 6, 'rock', { R: 7, gap: 0.05, cc: 0x7a7e8a }); // (hill country)
+    return 2.5;
   }),
   // Five pecks of rice buys a talisman. The lightning is free.
   zhanglu: art({ col: 0xa8e6f4, zh: '道', aim: [44, 9], hits: 3 }, (K) => {
@@ -1672,13 +1750,15 @@ Object.assign(ARTS, {
     K.seal(0, { R: 9, life: 2.0 });
     K.darts(0.2, 5, { R: 8 });
     K.rain(0.8, 5, 'bolt', { R: 8, gap: 0.14, cc: 0xa8e6f4 });
-    return 2.4;
+    K.seal(1.45, { R: 10, life: 1.0, zh: '天', w: 1, at: 0.6 }); // (the talismans were the wick)
+    return 2.8;
   }),
   yanpu: art({ col: 0x8ad0e0, zh: '守', aim: [0, 7], self: true }, (K) => {
     K.camG(0, 2, 1);
     K.bless(0, { atk: 1.2, def: 1.6, secs: 16, say: 'wards the army! Defence up!' });
     K.cage(0.2, { x: K.G.x, z: K.G.z, R: 7, w: 0.8 });
-    return 1.9;
+    K.rings(1.1, 3, { r: 7, dr: 2.4, gap: 0.16, dust: false }); // (the ward walks outward)
+    return 2.3;
   }),
   zhangwei: art({ col: 0x6ab8d0, zh: '陽', aim: NEAR }, (K) => {
     K.camG(0, 2.1, 1);
@@ -1691,32 +1771,37 @@ Object.assign(ARTS, {
     K.camG(0, 2, 1);
     K.bless(0, { atk: 1.4, def: 1.4, secs: 16 });
     K.seal(0.1, { x: K.G.x, z: K.G.z, R: 9, life: 1.5, w: 0.8, at: 0.6 });
-    return 1.9;
+    K.darts(0.9, 9, { R: 8, gap: 0.05, w: 0.8 }); K.rings(1.55, 1, { r: 10, dust: false }); // (then the pages, and the rites observed to the last bow)
+    return 2.5;
   }),
   zongbao: art({ col: 0xd0a0b0, zh: '海', aim: [22, 6] }, (K) => {
     K.face(); K.camG(0, 1.9, 1);
     K.lance(0, { L: 18, width: 0.8, r: 3.2 });
     K.spin(0.35, 2, { r: 6.8 });
-    return 1.8;
+    K.wave(0.95, { cc: 0x6ab0d0, width: 12, h: 3, speed: 30 }); // (the sea comes in behind him)
+    return 2.4;
   }),
   // An iron hammer of fifty catties, and for once it is the right tool.
   wuanguo: art({ col: 0xb0b8c8, zh: '錘', aim: [24, 8], fin: ['sky', 'hammer'] }, (K) => {
     K.face(); K.cam(0, [K.tx, K.tz], 2.2, 1.05);
     K.fall(0, 'hammer', { R: 8, len: 10 });
     K.rings(0.7, 2, { x: K.tx, z: K.tz, r: 7, gap: 0.3 });
-    return 2.2;
+    K.fall(1.4, 'hammer', { x: K.tx + K.ux * 4, z: K.tz + K.uz * 4, R: 7, len: 10 }); // (he has the arm for a second)
+    return 2.4;
   }),
   shixie: art({ col: 0xd4f09a, zh: '寧', aim: [0, 7], self: true }, (K) => {
     K.camG(0, 2, 1);
     K.bless(0, { atk: 1.25, def: 1.45, secs: 18, heal: 0.25, mend: 0.6, say: 'keeps the south at peace! His men recover!' });
     K.mist(0.2, { x: K.G.x, z: K.G.z, R: 7, dur: 1.2, ticks: 1, cc: 0xd4f09a, add: true, w: 0.8 });
-    return 1.9;
+    K.twister(0.6, { steps: 17, cc: 0xd4f09a, grey: [0.8, 1, 0.6] }); // (and the south wind goes ahead of him)
+    return 2.4;
   }),
   shihui: art({ col: 0xa8d06a, zh: '南', aim: [28, 7] }, (K) => {
     K.face(); K.camG(0, 2, 1);
     K.wave(0, { cc: 0x6ab0a0, width: 10, speed: 28, h: 2.6, lanes: 2 });
     K.dash(0.3, 0, { dur: 0.4 });
-    return 2.0;
+    K.spin(0.95, 2, { r: 7, gap: 0.2 });
+    return 2.3;
   }),
   // The spear king of the north: a hundred birds bow to the phoenix.
   zhangxiu: art({ col: 0xffc070, zh: '槍', aim: [30, 7], hits: 3, fin: ['dive', 'bird'] }, (K) => {
@@ -1733,20 +1818,23 @@ Object.assign(ARTS, {
     K.turn(0.05, K.tx, K.tz);
     K.cuts(0.1, 3, { r: 4.6, gap: 0.16 });
     K.rings(0.7, 1, { r: 7 });
-    return 1.9;
+    K.fall(1.15, 'halberd', { x: K.tx, z: K.tz, R: 7, len: 13 }); // (whose halberd that is, everybody knows)
+    return 2.4;
   }),
   zhangxian: art({ col: 0xc89a60, zh: '騎', aim: [34, 8] }, (K) => {
     K.face(); K.camG(0, 2.1, 1);
     K.stampede(0, { lanes: 2 });
     K.rain(0.6, 3, 'spear', { R: 7, w: 0.8 });
-    return 2.1;
+    K.turn(1.15); K.stampede(1.25, { lanes: 3 }); // (and back through what is left)
+    return 2.6;
   }),
   leixu: art({ col: 0xa88a70, zh: '鼓', aim: [36, 9] }, (K) => {
     K.cam(0, [K.tx, K.tz], 2.2, 1.1);
     for (let i = 0; i < 3; i++) K.sfx(i * 0.2, 'drum', { vol: 1 });
     K.rings(0, 3, { x: K.tx, z: K.tz, r: 4, dr: 2.5, gap: 0.2, dust: false, w: 0.6 });
     K.volley(0.6, 18, { pattern: 'rain', spanT: 0.7 });
-    return 2.2;
+    K.sfx(1.4, 'drum', { vol: 1, rate: 0.7 }); K.rings(1.4, 2, { x: K.tx, z: K.tz, r: 7, dr: 3, gap: 0.2 }); // (the big drum)
+    return 2.6;
   }),
   dengji: art({ col: 0x9a8060, zh: '湖', aim: NEAR }, (K) => {
     K.camG(0, 1.9, 1);
@@ -1758,25 +1846,29 @@ Object.assign(ARTS, {
   hanxuan: art({ col: 0xf4e4b4, zh: '守', aim: [0, 7], self: true }, (K) => {
     K.banner(0); K.camG(0, 1.9, 1);
     K.bless(0.2, { atk: 1.35, def: 1.35, secs: 15 });
-    return 1.7;
+    K.volley(0.4, 18, { pattern: 'rain', spanT: 0.6 }); K.rings(1.2, 2, { r: 8, gap: 0.2 }); // (the walls of Changsha shoot back)
+    return 2.4;
   }),
   yangling: art({ col: 0xd0c090, zh: '沙', aim: [22, 6] }, (K) => {
     K.face(); K.camG(0, 1.9, 1);
     K.dash(0, 0, { dur: 0.4 });
     K.spin(0.5, 1, { r: 6.8 });
-    return 1.8;
+    K.twister(0.75, { steps: 14, cc: 0xd0c090, grey: [0.85, 0.75, 0.5] }); // (the desert gets up and follows)
+    return 2.3;
   }),
   jinxuan: art({ col: 0xc8b888, zh: '武', aim: SHOT }, (K) => {
     K.cam(0, [K.tx, K.tz], 2.1, 1.1);
     K.volley(0, 20, { pattern: 'ring', spanT: 0.8 });
     K.rings(0.9, 1, { x: K.tx, z: K.tz, r: 6, dust: false, w: 0.6 });
-    return 2.1;
+    K.rain(1.3, 7, 'blade', { R: 7, gap: 0.05 });
+    return 2.5;
   }),
   liudu: art({ col: 0xe0d0a0, zh: '零', aim: [0, 7], self: true }, (K) => {
     K.camG(0, 1.9, 1);
     K.bless(0, { atk: 1.15, def: 1.6, secs: 16, say: 'raises the wall of Lingling! Defence up!' });
     for (let i = 0; i < 3; i++) { const a = i * TAU / 3; K.fall(0.1 + i * 0.12, 'pillar', { x: K.G.x + Math.cos(a) * 6, z: K.G.z + Math.sin(a) * 6, R: 4.5, len: 7, w: 0.7 }); }
-    return 1.9;
+    K.rings(1.0, 2, { r: 8, gap: 0.22 }); // (the wall leans out)
+    return 2.3;
   }),
   // "No ten thousand men can stand against me." He believes it.
   xingdaorong: art({ col: 0xd8b060, zh: '萬', aim: [22, 8] }, (K) => {
@@ -1805,7 +1897,8 @@ Object.assign(ARTS, {
     for (let i = 0; i < 4; i++) K.sfx(i * 0.35, 'gong', { rate: 1.6 + i * 0.2, vol: 0.5 });
     K.rings(0, 4, { x: K.tx, z: K.tz, r: 3.5, dr: 2.2, gap: 0.35, dust: false, cc: 0xb8c8ff, w: 0.8 });
     K.mist(0.4, { R: 8, dur: 1.5, ticks: 2, cc: 0xb8c8ff, add: true, w: 0.6 });
-    return 2.5;
+    K.crescents(1.75, 5, { spread: 1.5, width: 6, gap: 0.05 }); // (the last one breaks, and carries)
+    return 2.8;
   }),
   // The lances fall where her family fell.
   wangyi: art({ col: 0xff6a8a, zh: '仇', aim: [30, 7], hits: 3, fin: ['sky', 'spear'] }, (K) => {
@@ -1830,20 +1923,23 @@ Object.assign(ARTS, {
     K.rain(0, 6, 'star', { x: K.G.x, z: K.G.z, R: 7, gap: 0.08, w: 0.6, cc: 0xffd24a });
     K.bless(0.5, { atk: 1.3, def: 1.3, secs: 16, heal: 0.1, mend: 0.5, say: 'opens his coffers! The men take heart!' });
     K.rings(0.7, 1, { r: 9, w: 0.7, cc: 0xffd24a });
-    return 1.9;
+    K.stampede(1.15, { lanes: 2 }); // (then the caravans it bought)
+    return 2.5;
   }),
   taoqian: art({ col: 0xd8c8a8, zh: '讓', aim: [0, 7], self: true }, (K) => {
     K.camG(0, 1.9, 1);
     K.bless(0, { atk: 1.2, def: 1.4, secs: 16, heal: 0.2, mend: 0.6, say: 'gives all he has! His men recover!' });
     K.pillar(0.1, { h: 16, r: 2, life: 1.2 });
     K.rings(0.4, 1, { r: 9, w: 0.7 });
-    return 1.8;
+    K.rain(0.9, 7, 'petal', { x: K.G.x + K.ux * 6, z: K.G.z + K.uz * 6, R: 8, gap: 0.07, cc: 0xffe0b0 }); // (what he gives comes back)
+    return 2.4;
   }),
   chendeng: art({ col: 0x90c8b0, zh: '陵', aim: [40, 9], hits: 3 }, (K) => {
     K.face(); K.cam(0, [K.tx, K.tz], 2.3, 1.1);
     K.wave(0, { cc: 0x6ab0c0, width: 12, speed: 26, h: 3, lanes: 2 });
     K.twister(0.6, { steps: 18, cc: 0x90c8b0 });
-    return 2.4;
+    K.rain(1.7, 6, 'ice', { R: 8, gap: 0.06, cc: 0xa0e0f0 }); // (and the cold off the water)
+    return 2.8;
   }),
 
   // ---------- Guandu (wei_05) ----------
@@ -1869,7 +1965,8 @@ Object.assign(ARTS, {
     K.seal(0, { zh: '奇', R: 8, life: 1.6 });
     K.twister(0.5, { steps: 18, cc: 0xe0d0a0 });
     K.darts(1.2, 6, { R: 8, arc: 1.5 });
-    return 2.5;
+    K.rain(1.85, 6, 'fire', { R: 8, gap: 0.06 }); // (Wuchao, by candlelight)
+    return 2.9;
   }),
   // Chunyu Qiong, Colonel of the Western Garden: he has been drinking, swings the glaive in a wide circle, and lurches after it.
   chunyuqiong: art({ col: 0xc88a5a, zh: '醉', aim: [22, 7] }, (K) => {
@@ -1884,7 +1981,8 @@ Object.assign(ARTS, {
     K.cam(0, [K.tx, K.tz], 2.5, 1.15);
     K.mist(0, { R: 8, dur: 1.6, ticks: 2, cc: 0x3a2a4a });
     K.chain(0.6, 7, { R: 9, gap: 0.09 });
-    return 2.4;
+    K.rings(1.5, 2, { x: K.tx, z: K.tz, r: 6, dr: 3, gap: 0.2, dust: false }); // (then everyone is shouting)
+    return 2.7;
   }),
   // Han Meng, Headlong Charge: he does not count them. The whole column comes behind him like a landslide.
   hanmeng: art({ col: 0xe0a050, zh: '猛', aim: [30, 7], fin: ['dive', 'beast'] }, (K) => {
@@ -1906,8 +2004,9 @@ Object.assign(ARTS, {
   fengji: art({ col: 0xd0c070, zh: '紀', aim: [42, 9], hits: 3 }, (K) => {
     K.cam(0, [K.tx, K.tz], 2.5, 1.15);
     K.volley(0, 14, { pattern: 'fan', spanT: 0.5 });
-    K.volley(0.8, 14, { pattern: 'ring', spanT: 0.6 });
-    return 2.4;
+    K.volley(0.8, 12, { pattern: 'ring', spanT: 0.6 });
+    K.rain(1.6, 5, 'spear', { R: 8, gap: 0.05 }); // (and a third he does not mention)
+    return 2.6;
   }),
 });
 
@@ -1979,6 +2078,744 @@ Object.assign(ARTS, {
     K.line(.7,'rock',{cc:0x786455});
     return 2.2;
   })
+});
+
+// ───────── The Wu and Shu paths (content/cast.js) ─────────
+Object.assign(SUPERS, {
+  // The scarf goes one way, and the man inside it comes back the other.
+  zumao: art({ col: 0xff5a4a, zh: '幘', aim: MID, hits: 3, fin: 'waves' }, (K) => {
+    K.face(); K.camG(0, 2.3, 1.05);
+    K.banner(0, { zh: '孫' }); K.gather(0, 26);
+    K.zig(0.2, 5, { span: 7, gap: 0.13, r: 3.2 });
+    K.turnFoe(1.0); K.dash(1.05, 0, { dur: 0.32, r: 3.4 });
+    K.spin(1.5, 2, { r: 7 });
+    return 2.5;
+  }),
+  // Order, laid out one field at a time.
+  zhuzhi: art({ col: 0xe8b070, zh: '治', aim: [0, 7], self: true }, (K) => {
+    K.camG(0, 2, 1);
+    K.seal(0, { x: K.G.x, z: K.G.z, R: 9, life: 1.4 });
+    K.bless(0.6, { atk: 1.35, def: 1.45, secs: 16, heal: 0.12, mend: 0.5, say: 'sets the ranks in order! Attack & defence up!' });
+    K.rings(0.8, 2, { r: 9, w: 0.7 });
+    K.line(1.35, 'rock', { r: 2.6, w: 0.8 }); K.volley(1.4, 14, { pattern: 'rain', spanT: 0.5 });
+    return 2.6;
+  }),
+  // He says it three times, each time louder, and the gate he shut falls in on the last.
+  zhangzhao: art({ col: 0xd0c0ff, zh: '諫', aim: [40, 9], hits: 4 }, (K) => {
+    K.cam(0, [K.tx, K.tz], 2.5, 1.15);
+    for (let i = 0; i < 3; i++) K.sfx(i * 0.35, 'gong', { rate: 1.2 - i * 0.15, vol: 0.5 });
+    K.rings(0, 3, { x: K.tx, z: K.tz, r: 4, dr: 2.4, gap: 0.35, dust: false, w: 0.8 });
+    K.chain(1.0, 6, { cc: 0xd0c0ff });
+    K.cage(1.15, { R: 7.5, life: 0.9 }); K.fall(1.4, 'hammer', { R: 8, len: 13 });
+    return 2.5;
+  }),
+  // The letter goes out as a flight of paper, and the answer comes back as an edict.
+  zhanghong: art({ col: 0xffe8b0, zh: '紘', aim: [42, 9], hits: 4 }, (K) => {
+    K.cam(0, [K.tx, K.tz], 2.5, 1.15);
+    K.darts(0, 12, { R: 9, gap: 0.05, arc: 7 });
+    K.seal(0.7, { x: K.tx, z: K.tz, R: 9, w: 0.9, at: 0.6 });
+    K.rain(1.45, 6, 'bolt', { R: 8, gap: 0.07, cc: 0xffe8b0 });
+    return 2.5;
+  }),
+  // They come off the water in the dark, all from different sides.
+  jiangqin: art({ col: 0x5ab8d0, zh: '帆', aim: MID, hits: 3, fin: 'waves' }, (K) => {
+    K.cam(0, [K.tx, K.tz], 2.4, 1.1);
+    K.wave(0, { cc: 0x4aa0b8, width: 14, speed: 28, h: 3 });
+    K.spirit(0.35, 'line', { head: 'beast', cc: 0x9ad8e8, radius: 0.9, life: 0.8, w: 0.8 });
+    K.hop(0.7, { to: [K.tx, K.tz], R: 7 });
+    K.spin(1.35, 2, { r: 7, gap: 0.18 });
+    return 2.5;
+  }),
+  // The axe comes down on the cable, and both chained ships swing apart on the stream.
+  dongxi: art({ col: 0xffa04a, zh: '鎖', aim: NEAR, hits: 3, fin: ['sky', 'axe'] }, (K) => {
+    K.face(); K.camG(0, 2.4, 1.05);
+    K.cage(0, { R: 6.5, life: 0.9, cc: 0xb0b8c0 });
+    K.hop(0.5, { vy: 15, down: 0.36, R: 8 });
+    K.at(0.95, () => { for (const s of [-1, 1]) K.crescents(0, 1, { width: 9, L: 14, w: 0.6, spread: s }); });
+    K.wave(1.15, { cc: 0x5aa8c8, width: 18, speed: 24, h: 4, w: 0.8 });
+    K.rings(1.6, 1, { r: 9 });
+    return 2.6;
+  }),
+  // First over the side: he is already among them when the boat touches.
+  lingcao: art({ col: 0xffc06a, zh: '先', aim: [30, 7], hits: 3 }, (K) => {
+    K.face(); K.camG(0, 2.3, 1);
+    K.hop(0, { to: [K.tx, K.tz], vy: 11, down: 0.3, R: 6.5 });
+    K.cuts(0.55, 4, { r: 5, gap: 0.12 });
+    K.lance(1.1, { L: 18, width: 1.2 }); K.rings(1.45, 1, { r: 8 });
+    return 2.3;
+  }),
+  // Three hundred go in with him. He turns back at the bridge for each of them.
+  lingtong: art({ col: 0xff8a5a, zh: '統', aim: MID, hits: 3, fin: ['dive', 'dragon'] }, (K) => {
+    K.face(); K.camG(0, 2.5, 1.08);
+    K.stampede(0, { lanes: 3, w: 0.8 });
+    K.dash(0.3, 14, { dur: 0.36, r: 3.2 });
+    K.turn(0.8, K.G.x, K.G.z); K.orbit(0.8, 8, { dur: 0.9, R: 5.2 });
+    K.turnFoe(1.6); K.dash(1.65, 0, { dur: 0.32, r: 3.4 }); K.spin(1.98, 1, { r: 8 });
+    return 2.65;
+  }),
+  // A wall stands up along a hundred li of river. By the time they see it is cloth, the arrows are down.
+  xusheng: art({ col: 0xb8d0a0, zh: '濡', aim: SHOT, hits: 3, fin: 'nova' }, (K) => {
+    K.cam(0, [K.tx, K.tz], 2.5, 1.15);
+    K.line(0, 'rock', { r: 2.8, w: 0.8, cc: 0xc8b890, gap: 0.05 });
+    for (const s of [-1, 0, 1]) K.banner(0.2, { x: K.G.x + s * K.px * 6, z: K.G.z + s * K.pz * 6, zh: '吳' });
+    K.volley(0.7, 26, { pattern: 'rain', spanT: 0.8 });
+    K.rain(1.6, 7, 'spear', { R: 8, gap: 0.06 });
+    return 2.7;
+  }),
+  // Snow, bare arms, and short knives.
+  dingfeng: art({ col: 0xc8ecff, zh: '雪', aim: NEAR, hits: 4, fin: 'waves' }, (K) => {
+    K.camG(0, 2.4, 1);
+    K.mist(0, { x: K.G.x, z: K.G.z, R: 9, dur: 1.4, ticks: 2, w: 0.5, cc: 0xe8f6ff, add: true, swirl: 2 });
+    K.zig(0.25, 6, { span: 6, gap: 0.11, r: 3 });
+    K.cuts(1.05, 5, { r: 4.8, gap: 0.09 });
+    K.rain(1.6, 5, 'ice', { x: K.G.x, z: K.G.z, R: 7, gap: 0.05, cc: 0xd8f0ff });
+    return 2.5;
+  }),
+  // A quiet word to one side, a quiet word to the other, and nobody is standing where he was.
+  zhugejin: art({ col: 0xa8d8c0, zh: '瑾', aim: [0, 7], self: true }, (K) => {
+    K.camG(0, 2, 1);
+    for (const s of [-1, 1]) K.pillar(0.1, { x: K.G.x + s * K.px * 4, z: K.G.z + s * K.pz * 4, h: 16, r: 1.4 });
+    K.bless(0.5, { atk: 1.25, def: 1.5, secs: 17, heal: 0.16, mend: 0.5, say: 'speaks, and both sides listen! Defence up!' });
+    K.rings(0.8, 2, { r: 9, w: 0.7 });
+    K.crescents(1.35, 3, { spread: 1.0, width: 8 });
+    return 2.6;
+  }),
+  // He charges for the horse, strikes for the armour, and goes back for the sword.
+  panzhang: art({ col: 0xe0b040, zh: '璋', aim: MID, hits: 3 }, (K) => {
+    K.face(); K.camG(0, 2.4, 1.05);
+    K.dash(0, 0, { dur: 0.36, r: 3.4 });
+    K.spin(0.45, 2, { r: 6.5, gap: 0.2 });
+    K.rain(1.0, 7, 'star', { x: K.G.x, z: K.G.z, R: 7, gap: 0.05, w: 0.7, cc: 0xffd86a });
+    K.turnFoe(1.5); K.dash(1.55, 0, { dur: 0.3 }); K.rings(1.9, 1, { r: 8 });
+    return 2.7;
+  }),
+  // One tent in every two is lit. The wind does the others.
+  zhuran: art({ col: 0xff7a2a, zh: '焰', aim: SHOT, hits: 3, fin: 'storm' }, (K) => {
+    K.cam(0, [K.tx, K.tz], 2.6, 1.15);
+    K.volley(0, 18, { pattern: 'fan', spanT: 0.5 });
+    K.line(0.5, 'fire', { r: 3, w: 0.8, cc: 0xff6a20 });
+    K.rain(1.0, 7, 'fire', { R: 9, gap: 0.09, cc: 0xff8a3a });
+    K.twister(1.3, { steps: 16, cc: 0xff9a4a, grey: [0.9, 0.5, 0.25] });
+    return 2.65;
+  }),
+  // He is surrounded, and it is the ring round him that breaks.
+  sunhuan: art({ col: 0xff9a7a, zh: '桓', aim: NEAR, hits: 3 }, (K) => {
+    K.camG(0, 2.4, 1);
+    K.cage(0, { x: K.G.x, z: K.G.z, R: 7, life: 1.0 });
+    K.spin(0.35, 3, { r: 6, gap: 0.2 });
+    K.at(1.1, () => K.rings(0, 2, { r: 8, gap: 0.2 }));
+    K.turnFoe(1.55); K.lance(1.6, { L: 22, width: 1.1 });
+    return 2.4;
+  }),
+  // One boat slips over in the dark, and what follows it is not his fault.
+  sufei: art({ col: 0x8ac8c0, zh: '蘇', aim: MID, hits: 3 }, (K) => {
+    K.face(); K.camG(0, 2.2, 1);
+    K.mist(0, { x: K.G.x, z: K.G.z, R: 6, dur: 0.9, ticks: 1, w: 0.4, cc: 0x9ab8b8 });
+    K.wave(0.3, { cc: 0x5a98a8, width: 11, speed: 27, h: 2.8 });
+    K.dash(0.8, 0, { dur: 0.36 }); K.cuts(1.25, 3, { r: 5 });
+    return 2.2;
+  }),
+
+  // The hill comes down behind the man who chased him.
+  lugong: art({ col: 0x9ab080, zh: '峴', aim: SHOT, hits: 3 }, (K) => {
+    K.cam(0, [K.tx, K.tz], 2.5, 1.15);
+    K.rain(0, 6, 'rock', { R: 8, gap: 0.09, cc: 0xa89878 });
+    K.volley(0.55, 24, { pattern: 'ring', spanT: 0.7 });
+    K.meteor(1.35, { R: 8, cc: 0xc0a878, r: 1.5 });
+    return 2.6;
+  }),
+  // His office is real. So is the wall of clerks and shields behind it.
+  liuyao: art({ col: 0xa8b8e0, zh: '揚', aim: [0, 7], self: true }, (K) => {
+    K.camG(0, 2, 1);
+    K.seal(0, { x: K.G.x, z: K.G.z, R: 9, life: 1.3, w: 0.6 });
+    K.bless(0.55, { atk: 1.2, def: 1.5, secs: 16, heal: 0.1, mend: 0.45, say: 'raises the seal of Yang! Defence up!' });
+    K.rings(0.8, 1, { r: 9, w: 0.7 });
+    K.volley(1.1, 20, { pattern: 'fan', spanT: 0.6 }); K.crescents(1.6, 2, { spread: 0.7 });
+    return 2.6;
+  }),
+  // The White Tiger of Wu: a great deal of roaring, and some of it true.
+  yanbaihu: art({ col: 0xe8ecf0, zh: '嚴', aim: NEAR, hits: 3, fin: ['dive', 'beast'] }, (K) => {
+    K.face(); K.camG(0, 2.4, 1.05);
+    K.roar(0, 2, { spread: 0.7, w: 0.7 });
+    K.spirit(0.4, 'line', { head: 'beast', cc: 0xf0f4f8, radius: 1.1, life: 0.9, w: 0.9, sfx: 'roar' });
+    K.hop(0.95, { R: 7.5 }); K.cuts(1.5, 3, { r: 5.4 });
+    return 2.5;
+  }),
+  // A proclamation in the old style: long, exact, and struck home with thunder.
+  wanglang: art({ col: 0xd8b8f0, zh: '朗', aim: [40, 9], hits: 4 }, (K) => {
+    K.cam(0, [K.tx, K.tz], 2.5, 1.15);
+    K.darts(0, 10, { R: 8, gap: 0.06, arc: 6 });
+    K.chain(0.75, 7, { cc: 0xd8b8f0 });
+    K.fall(1.35, 'spear', { R: 8, len: 14 });
+    return 2.5;
+  }),
+  // He pours out a cup of water. The sky answers for him.
+  yuji: art({ col: 0xc8fff0, zh: '符', aim: [44, 10], hits: 4, fin: 'storm' }, (K) => {
+    K.cam(0, [K.tx, K.tz], 2.7, 1.18);
+    K.disc(0, { kind: 'moon', x: K.tx, z: K.tz, R: 8 });
+    K.darts(0.1, 12, { R: 9, gap: 0.05, arc: 8, cc: 0xfff0a0 });
+    K.mist(0.6, { R: 9, dur: 1.4, ticks: 2, w: 0.6, cc: 0xd8fff4, add: true, swirl: 3 });
+    K.rain(1.0, 7, 'bolt', { R: 9, gap: 0.1, cc: 0xc8fff0 });
+    K.spirit(1.3, 'dive', { cc: 0xe8fff8, w: 0.8, R: 8 });
+    return 2.65;
+  }),
+
+  // He sits down in the middle of the battle, puts his feet up, and tells them a story. It is a very good story.
+  jianyong: art({ col: 0xffe08a, zh: '笑', aim: [0, 7], self: true }, (K) => {
+    K.camG(0, 2.1, 1); K.gather(0);
+    K.rings(0.45, 3, { r: 5.5, dr: 1.5, gap: 0.16, w: 0.6 });
+    K.bless(0.6, { atk: 1.35, def: 1.25, secs: 16, heal: 0.12, mend: 0.55, say: 'has them all laughing! The men take heart!' });
+    K.darts(1.0, 7, { R: 8, gap: 0.08, arc: 5, w: 0.8 });
+    K.roar(1.55, 1, { w: 0.6 });
+    return 2.5;
+  }),
+  // A trench, and a wall, and a row of archers on it. The lesson is patience.
+  luzhi: art({ col: 0xe8d8a8, zh: '圍', aim: [40, 9], hits: 3, fin: 'seal' }, (K) => {
+    K.cam(0, [K.tx, K.tz], 2.6, 1.12);
+    K.cage(0, { R: 8.5, life: 2.0 });
+    K.rings(0.3, 2, { r: 8.5, gap: 0.2, w: 0.7 });
+    K.volley(0.55, 26, { pattern: 'ring', spanT: 0.7 });
+    K.rain(1.15, 9, 'spear', { R: 7.5, gap: 0.06 });
+    return 2.6;
+  }),
+  // Always a horse, always a letter, always one more door.
+  sunqian: art({ col: 0xb0e0a0, zh: '使', aim: [0, 7], self: true }, (K) => {
+    K.camG(0, 2, 1);
+    K.darts(0, 8, { R: 8, gap: 0.07, arc: 6, w: 0.8 });
+    K.bless(0.5, { atk: 1.3, def: 1.3, secs: 16, heal: 0.14, mend: 0.5, say: 'brings good news! The men take heart!' });
+    K.rings(0.75, 1, { r: 9, w: 0.7 });
+    K.stampede(1.15, { lanes: 2 });
+    return 2.5;
+  }),
+  // The horse gathers, the stream opens, and he is on the far bank.
+  yiji: art({ col: 0xa0e8d0, zh: '盧', aim: [40, 9], hits: 3 }, (K) => {
+    K.cam(0, [K.tx, K.tz], 2.5, 1.12);
+    K.wave(0, { cc: 0x5ab0a8, width: 13, speed: 27, h: 3.4 });
+    K.spirit(0.5, 'arc', { head: 'horse', cc: 0xe8fff8, w: 0.9, R: 7 });
+    K.crescents(1.35, 3, { spread: 0.9, width: 8 });
+    return 2.5;
+  }),
+  // The ladder is taken away. Nobody below can hear, and nobody below can climb.
+  liuqi: art({ col: 0xa0d0e8, zh: '梯', aim: [0, 7], self: true }, (K) => {
+    K.camG(0, 2, 1);
+    K.pillar(0, { x: K.G.x, z: K.G.z, h: 22, r: 2.4 });
+    K.bless(0.4, { atk: 1.2, def: 1.45, secs: 17, heal: 0.18, mend: 0.55, say: 'finds a way to live! Defence up!' });
+    K.rings(0.7, 2, { r: 8.5, w: 0.8 });
+    K.volley(1.2, 18, { pattern: 'ring', spanT: 0.6 });
+    return 2.5;
+  }),
+  // Whichever way they look, he has already turned.
+  mengda: art({ col: 0xd0a0ff, zh: '變', aim: MID, hits: 3 }, (K) => {
+    K.face(); K.cam(0, [K.tx, K.tz], 2.4, 1.08);
+    K.dash(0, 0, { dur: 0.34 });
+    K.turn(0.5, K.G.x, K.G.z); K.crescents(0.55, 2, { spread: 0.6 });
+    K.zig(0.9, 4, { span: 6, gap: 0.13 });
+    K.turnFoe(1.55); K.lance(1.6, { L: 18 });
+    return 2.4;
+  }),
+  // A son's charge, straight, and a little further than he was told.
+  liufeng: art({ col: 0x7ad8b0, zh: '封', aim: MID, hits: 3 }, (K) => {
+    K.face(); K.camG(0, 2.3, 1);
+    K.lance(0, { L: 20, width: 1.0 });
+    K.dash(0.3, 0, { dur: 0.38, r: 3.3 });
+    K.spin(0.8, 2, { r: 6.6, gap: 0.2 });
+    K.hop(1.3, { R: 7 });
+    return 2.3;
+  }),
+  // The best of the five Ma brothers: a map drawn in light, and the men who can now see it.
+  maliang: art({ col: 0xf0f4ff, zh: '眉', aim: [0, 7], self: true }, (K) => {
+    K.camG(0, 2, 1);
+    K.seal(0, { x: K.G.x, z: K.G.z, R: 9, life: 1.4 });
+    K.bless(0.55, { atk: 1.35, def: 1.35, secs: 17, heal: 0.14, mend: 0.5, say: 'shows them the ground! Attack & defence up!' });
+    K.rings(0.8, 1, { r: 9, w: 0.7 });
+    K.rain(1.2, 6, 'star', { R: 8, gap: 0.07, cc: 0xf0f4ff });
+    return 2.5;
+  }),
+  // From the heights, like split bamboo. The stones arrive first.
+  masu: art({ col: 0xc8d070, zh: '山', aim: [36, 9], hits: 3 }, (K) => {
+    K.cam(0, [K.tx, K.tz], 2.5, 1.15);
+    K.line(0, 'rock', { r: 3, w: 0.8, cc: 0xa8a070 });
+    K.meteor(0.6, { R: 8, cc: 0xc8b870, r: 1.4 });
+    K.rain(1.2, 7, 'spear', { R: 8.5, gap: 0.06, cc: 0xb8e070 });
+    return 2.5;
+  }),
+  // A thousand men and a drum. He never stops the beat.
+  wangping: art({ col: 0xd8c890, zh: '平', aim: NEAR, hits: 4 }, (K) => {
+    K.camG(0, 2.5, 1.02);
+    for (let i = 0; i < 4; i++) K.sfx(i * 0.32, 'boom', { rate: 1.2, vol: 0.6 });
+    K.rings(0, 4, { r: 5, dr: 1.5, gap: 0.32, w: 0.9 });
+    K.fall(1.3, 'hammer', { R: 7.5, len: 11 });
+    K.crescents(1.8, 3, { spread: 1.0, width: 8 });
+    return 2.7;
+  }),
+  // The blade is his father's, and for one moment so is the arm.
+  guanxing: art({ col: 0x5ae08a, zh: '興', aim: MID, hits: 3, fin: ['dive', 'dragon'] }, (K) => {
+    K.face(); K.gather(0, 30); K.camG(0, 2.4, 1.05);
+    K.crescents(0.15, 1, { width: 14, L: 26, r: 4, h: 7 });
+    K.spirit(0.5, 'coil', { cc: 0x7af0a8, x: K.G.x, z: K.G.z });
+    K.dash(0.85, 0, { dur: 0.36, r: 3.4 });
+    K.spin(1.3, 2, { r: 7, gap: 0.2 });
+    return 2.5;
+  }),
+  // He has the voice, too.
+  zhangbao2: art({ col: 0xff9a4a, zh: '苞', aim: NEAR, hits: 3, fin: ['sky', 'spear'] }, (K) => {
+    K.face(); K.camG(0, 2.4, 1.05);
+    K.roar(0, 2, { spread: 0.5, w: 0.8 });
+    K.lance(0.5, { L: 20, width: 1.2 });
+    K.dash(0.75, 0, { dur: 0.36, r: 3.4 });
+    K.cuts(1.2, 4, { r: 5.2, gap: 0.11 });
+    return 2.2;
+  }),
+  // The thorn mace, once on each side, and once on the ground between.
+  shamoke: art({ col: 0xc8804a, zh: '棘', aim: NEAR, hits: 3, fin: ['sky', 'mace'] }, (K) => {
+    K.face(); K.camG(0, 2.5, 1.05);
+    K.roar(0, 1, { w: 0.6 });
+    K.spin(0.25, 3, { r: 6.8, gap: 0.22 });
+    K.fall(0.95, 'mace', { R: 8.6, len: 12, w: 1.15 });
+    K.line(1.45, 'rock', { r: 3.2, w: 0.9, cc: 0x9a7048 });
+    return 2.4;
+  }),
+
+  // The gates of Chengdu open. What comes out is grain.
+  liuzhang: art({ col: 0xffe0a0, zh: '益', aim: [0, 7], self: true }, (K) => {
+    K.camG(0, 2, 1);
+    K.rain(0, 6, 'petal', { x: K.G.x, z: K.G.z, R: 7, gap: 0.08, w: 0.6 });
+    K.bless(0.5, { atk: 1.15, def: 1.45, secs: 17, heal: 0.2, mend: 0.6, say: 'opens the storehouses! The men are fed!' });
+    K.rings(0.75, 1, { r: 9, w: 0.7 });
+    K.volley(1.2, 18, { pattern: 'rain', spanT: 0.6 });
+    return 2.5;
+  }),
+  // "The man on the white horse." Every bow on the slope turns at once.
+  zhangren: art({ col: 0xffb050, zh: '坡', aim: SHOT, hits: 3, fin: ['sky', 'spear'] }, (K) => {
+    K.cam(0, [K.tx, K.tz], 2.6, 1.15);
+    K.volley(0, 20, { pattern: 'ring', spanT: 0.7 });
+    K.rain(0.8, 6, 'spear', { R: 8, gap: 0.06 });
+    K.spirit(1.1, 'dive', { head: 'bird', cc: 0xff9a4a, w: 0.8, R: 7 });
+    K.turnFoe(1.75); K.lance(1.8, { width: 1.6 });
+    return 2.7;
+  }),
+  // Seventy years old, and he will not bow it.
+  yanyan: art({ col: 0xf0d890, zh: '頭', aim: MID, hits: 3, fin: ['sky', 'glaive'] }, (K) => {
+    K.face(); K.gather(0, 30); K.camG(0, 2.4, 1.05);
+    K.fall(0.1, 'glaive', { R: 8, len: 14 });
+    K.dash(0.7, 0, { dur: 0.38, r: 3.3 });
+    K.spin(1.2, 2, { r: 7, gap: 0.22 });
+    K.crescents(1.75, 1, { width: 13, L: 20 });
+    return 2.5;
+  }),
+
+  // The heavy riders of the capital, and their general laughing at the front of them.
+  caozhen: art({ col: 0x6aa8ff, zh: '真', aim: MID, hits: 3, fin: ['sky', 'halberd'] }, (K) => {
+    K.face(); K.camG(0, 2.4, 1.08);
+    K.stampede(0, { lanes: 4, w: 0.9 });
+    K.dash(0.45, 0, { dur: 0.38, r: 3.5 });
+    K.spin(0.95, 2, { r: 7, gap: 0.22 });
+    K.rings(1.5, 1, { r: 9 });
+    return 2.4;
+  }),
+  // Ladders burn, rams are broken, tunnels are met underground. The wall is still there.
+  haozhao: art({ col: 0x9ac0e8, zh: '陳', aim: [30, 9], hits: 4, fin: 'nova' }, (K) => {
+    K.cam(0, [K.tx, K.tz], 2.6, 1.12);
+    K.line(0, 'rock', { r: 3, w: 0.7, cc: 0xa8b0b8 });
+    K.volley(0.45, 18, { pattern: 'fan', spanT: 0.5 });
+    K.rain(0.95, 5, 'fire', { R: 8, gap: 0.09, cc: 0xff9a4a });
+    K.fall(1.5, 'hammer', { R: 8.5, len: 13, cc: 0xb8c8d8 });
+    return 2.7;
+  }),
+  // He sends the men where the blow has not landed yet.
+  guohuai: art({ col: 0x8ab8ff, zh: '淮', aim: SHOT, hits: 3 }, (K) => {
+    K.cam(0, [K.tx, K.tz], 2.5, 1.12);
+    K.seal(0, { x: K.tx, z: K.tz, R: 8, w: 0.8, at: 0.5 });
+    K.volley(0.7, 24, { pattern: 'rain', spanT: 0.7 });
+    K.cage(1.4, { R: 7, life: 0.8 });
+    return 2.5;
+  }),
+
+  // The recruits first, then the wall of them.
+  wujing: art({ col: 0xe8a060, zh: '丹', aim: [0, 7], self: true }, (K) => {
+    K.camG(0, 2, 1);
+    for (const s of [-1, 1]) K.banner(0.1, { x: K.G.x + s * K.px * 4, z: K.G.z + s * K.pz * 4, zh: '吳' });
+    K.bless(0.5, { atk: 1.35, def: 1.35, secs: 16, heal: 0.12, mend: 0.5, say: 'brings up the men of Danyang! Attack & defence up!' });
+    K.rings(0.8, 1, { r: 9, w: 0.7 });
+    K.stampede(1.2, { lanes: 3, w: 0.8 });
+    return 2.5;
+  }),
+  // Half the family rides behind him, and all of it arrives together.
+  sunben: art({ col: 0xff9060, zh: '賁', aim: MID, hits: 3, fin: ['dive', 'beast'] }, (K) => {
+    K.face(); K.camG(0, 2.4, 1.05);
+    K.stampede(0, { lanes: 2, w: 0.8 });
+    K.lance(0.4, { L: 21, width: 1.1 });
+    K.dash(0.65, 0, { dur: 0.36, r: 3.4 }); K.spin(1.1, 2, { r: 6.8, gap: 0.2 });
+    return 2.3;
+  }),
+  // Out of the dark with a dozen men, and out the other side with none of theirs standing.
+  chenwu: art({ col: 0xffd040, zh: '武', aim: NEAR, hits: 3, D: 2.1, fin: ['sky', 'sword'] }, (K) => {
+    K.face(); K.camG(0, 2.4, 1.02);
+    K.mist(0, { x: K.G.x, z: K.G.z, R: 7, dur: 0.8, ticks: 1, w: 0.4, cc: 0x8a6a3a });
+    K.zig(0.25, 5, { span: 6.5, gap: 0.12, r: 3.2 });
+    K.orbit(0.95, 6, { dur: 0.75, R: 5 });
+    K.hop(1.65, { vy: 12, down: 0.32, R: 8.4 });
+    return 2.5;
+  }),
+  // Arrows from the wall, and the stores behind him go up with a roar he did not order.
+  zhangying: art({ col: 0xb0c4ff, zh: '渚', aim: SHOT, hits: 3 }, (K) => {
+    K.cam(0, [K.tx, K.tz], 2.5, 1.12);
+    K.volley(0, 22, { pattern: 'fan', spanT: 0.6 });
+    K.line(0.6, 'rock', { r: 2.6, w: 0.8, cc: 0x9aa4b8 });
+    K.rain(1.15, 6, 'fire', { R: 8, gap: 0.08, cc: 0xff9a50 });
+    return 2.4;
+  }),
+  // The drill book of You: shields, then spears, then step.
+  zoujing: art({ col: 0x9ab8e8, zh: '靖', aim: [0, 7], self: true }, (K) => {
+    K.camG(0, 2, 1);
+    for (let i = 0; i < 3; i++) K.sfx(i * 0.25, 'boom', { rate: 1.35, vol: 0.5 });
+    K.bless(0.45, { atk: 1.2, def: 1.45, secs: 16, heal: 0.1, mend: 0.5, say: 'closes the ranks! Defence up!' });
+    K.rings(0.75, 3, { r: 6, dr: 1.4, gap: 0.2, w: 0.7 });
+    K.rain(1.35, 6, 'spear', { R: 7.5, gap: 0.05 });
+    return 2.4;
+  }),
+  // Yellow from one edge of the field to the other.
+  chengyuanzhi: art({ col: 0xffd030, zh: '黃', aim: MID, hits: 3, fin: 'waves' }, (K) => {
+    K.face(); K.camG(0, 2.4, 1.05);
+    K.roar(0, 1, { w: 0.6 });
+    K.wave(0.25, { cc: 0xe8b830, width: 17, speed: 25, h: 3.2 });
+    K.dash(0.7, 0, { dur: 0.38, r: 3.3 }); K.cuts(1.15, 4, { r: 5.2, gap: 0.12 });
+    return 2.2;
+  }),
+  // He laughs, lowers his spear, and does not look what he is riding at.
+  dengmao: art({ col: 0xffc850, zh: '茂', aim: MID, hits: 3 }, (K) => {
+    K.face(); K.camG(0, 2.2, 1);
+    K.dash(0, 10, { dur: 0.36, r: 3.2 });
+    K.turnFoe(0.55); K.lance(0.6, { L: 19, width: 1.2 });
+    K.crescents(1.05, 2, { spread: 0.5, width: 9 }); K.rings(1.5, 1, { r: 8 });
+    return 2.2;
+  }),
+
+  // The barrier comes down in front, and the spears come through it.
+  kongxiu: art({ col: 0x8ab0ff, zh: '嶺', aim: MID, hits: 3 }, (K) => {
+    K.face(); K.camG(0, 2.3, 1);
+    K.cage(0, { R: 6.5, life: 0.8, cc: 0x8a98b0 });
+    K.lance(0.55, { L: 20, width: 1.0 });
+    K.dash(0.8, 0, { dur: 0.36 }); K.crescents(1.3, 2, { spread: 0.7, width: 8 });
+    return 2.2;
+  }),
+  // One arrow, from behind a gate leaf. Then everybody else's.
+  hanfu2: art({ col: 0xb8d0ff, zh: '暗', aim: SHOT, hits: 3, fin: ['sky', 'spear'] }, (K) => {
+    K.cam(0, [K.tx, K.tz], 2.4, 1.12);
+    K.lance(0.1, { width: 0.7 });
+    K.mist(0.35, { R: 7, dur: 0.7, ticks: 1, w: 0.4, cc: 0x6a7a98 });
+    K.volley(0.7, 24, { pattern: 'ring', spanT: 0.65 });
+    K.rain(1.45, 5, 'spear', { R: 7.5, gap: 0.06 });
+    return 2.4;
+  }),
+  // He runs, he turns, and the trap is where he was.
+  mengtan: art({ col: 0x7aa0ff, zh: '誘', aim: MID, hits: 3 }, (K) => {
+    K.face(); K.camG(0, 2.3, 1.02);
+    K.dash(0, 9, { dur: 0.3, r: 3 });
+    K.turn(0.4, K.G.x, K.G.z); K.crescents(0.45, 1, { width: 12, L: 18 });
+    K.line(0.85, 'rock', { r: 2.8, w: 0.8, cc: 0x8a94a8 });
+    K.turnFoe(1.3); K.dash(1.35, 0, { dur: 0.32, r: 3.4 }); K.spin(1.7, 1, { r: 7.5 });
+    return 2.4;
+  }),
+  // The hangings of the temple fall, and there are two hundred men behind them.
+  bianxi: art({ col: 0xf0c050, zh: '伏', aim: NEAR, hits: 3, fin: ['sky', 'mace'] }, (K) => {
+    K.face(); K.camG(0, 2.4, 1.03);
+    K.seal(0, { x: K.G.x, z: K.G.z, R: 8, w: 0.6, life: 0.9 });
+    K.rain(0.45, 6, 'star', { R: 7, gap: 0.07, cc: 0xffd870 }); // (his flying hammer, on its chain)
+    K.fall(0.95, 'mace', { R: 7.8, len: 11 });
+    K.at(1.45, () => K.rings(0, 2, { r: 8, gap: 0.2 }));
+    return 2.3;
+  }),
+  // At the third watch, every man brings his torch.
+  wangzhi: art({ col: 0xff8a3a, zh: '炬', aim: FAR, hits: 3, fin: 'storm' }, (K) => {
+    K.cam(0, [K.tx, K.tz], 2.5, 1.12);
+    K.volley(0, 16, { pattern: 'ring', spanT: 0.5 });
+    K.rain(0.5, 8, 'fire', { R: 9, gap: 0.08, cc: 0xff8a3a });
+    K.line(1.2, 'fire', { r: 3, w: 0.8, cc: 0xff6a20 });
+    return 2.3;
+  }),
+  // Nobody crosses. He has the river at his back, and he brings some of it with him.
+  qinqi: art({ col: 0xffb850, zh: '渡', aim: MID, hits: 3, fin: ['sky', 'halberd'] }, (K) => {
+    K.face(); K.camG(0, 2.4, 1.05);
+    K.wave(0, { cc: 0xc8a050, width: 15, speed: 26, h: 3.4 });
+    K.dash(0.45, 0, { dur: 0.36, r: 3.4 });
+    K.spin(0.9, 2, { r: 7, gap: 0.2 }); K.lance(1.4, { L: 18, width: 1.2 });
+    return 2.3;
+  }),
+  // Three passes of an old man's blade: one for each roll of the drum.
+  caiyang: art({ col: 0xc8d4ff, zh: '蔡', aim: MID, hits: 3, fin: ['sky', 'glaive'] }, (K) => {
+    K.face(); K.camG(0, 2.5, 1.05);
+    for (let i = 0; i < 3; i++) K.sfx(i * 0.45, 'boom', { rate: 1.05, vol: 0.7 });
+    K.dash(0, 0, { dur: 0.32, r: 3.3 });
+    K.turnFoe(0.45); K.dash(0.5, 0, { dur: 0.32, r: 3.3 });
+    K.crescents(0.95, 1, { width: 14, L: 22 }); K.spin(1.35, 2, { r: 7.2, gap: 0.22 });
+    return 2.4;
+  }),
+
+  // He goes round by the valley of the Yang, and comes in at the back.
+  wuyi: art({ col: 0x8ae0a0, zh: '懿', aim: MID, hits: 3 }, (K) => {
+    K.face(); K.cam(0, [K.tx, K.tz], 2.4, 1.1);
+    K.hop(0, { to: [K.tx, K.tz], vy: 9, down: 0.3, R: 6 });
+    K.turnFoe(0.6); K.stampede(0.65, { lanes: 3, w: 0.8 });
+    K.lance(1.25, { L: 19, width: 1.1 }); K.rings(1.6, 1, { r: 8 });
+    return 2.4;
+  }),
+  // He is very polite until you get close. Then there are the scales.
+  liyan: art({ col: 0xa8e070, zh: '鱗', aim: MID, hits: 4, fin: ['sky', 'halberd'] }, (K) => {
+    K.face(); K.camG(0, 2.5, 1.05);
+    K.dash(0, 0, { dur: 0.34, r: 3.2 });
+    K.spirit(0.35, 'coil', { cc: 0x9ae070, w: 0.8, R: 7 });
+    K.spin(0.75, 2, { r: 7, gap: 0.2 });
+    K.crescents(1.2, 3, { spread: 0.9, width: 8, cc: 0xd0f090 });
+    return 2.5;
+  }),
+  // The passes are shut: one, two, three. Then whatever is still outside is dealt with from the walls.
+  huangquan: art({ col: 0xc8d890, zh: '閉', aim: FAR, hits: 3, Dg: 0.88, fin: 'seal' }, (K) => {
+    K.cam(0, [K.tx, K.tz], 2.5, 1.12);
+    for (let i = 0; i < 3; i++) K.cage(i * 0.32, { R: 9.5 - i * 1.6, life: 1.5 - i * 0.3, cc: 0xb0a070 });
+    K.volley(0.75, 22, { pattern: 'ring', spanT: 0.55 });
+    K.rain(1.2, 6, 'rock', { R: 7.5, gap: 0.08 });
+    return 2.5;
+  }),
+  // They lie down, they yawn, and then they get up.
+  wuban: art({ col: 0xd8e890, zh: '班', aim: NEAR, hits: 3, Dg: 1.5 }, (K) => {
+    K.camG(0, 2.4, 1);
+    K.at(0.45, () => K.crescents(0, 2, { spread: 1.1, width: 7, w: 0.6 }));
+    K.zig(0.75, 5, { span: 6.5, gap: 0.11, r: 3.5 });
+    K.spin(1.4, 2, { r: 7.4, gap: 0.2 });
+    return 2.4;
+  }),
+  // Camp after camp under the trees, and every one of them has a wall.
+  fengxi: art({ col: 0x90d080, zh: '營', aim: [0, 7], self: true }, (K) => {
+    K.camG(0, 2, 1);
+    for (const s of [-1, 0, 1]) K.banner(0.05 + Math.abs(s) * 0.1, { x: K.G.x + s * K.px * 5, z: K.G.z + s * K.pz * 5, zh: '漢' });
+    K.bless(0.55, { atk: 1.2, def: 1.45, secs: 17, heal: 0.16, mend: 0.55, say: 'digs the camp in! Defence up!' });
+    K.line(1.0, 'rock', { r: 2.8, w: 0.8, cc: 0x8aa070 }); K.volley(1.25, 16, { pattern: 'fan', spanT: 0.5 });
+    return 2.5;
+  }),
+  // Down the gorge with the current, and no thought of the way back up.
+  zhangnan: art({ col: 0x70e0a8, zh: '峽', aim: MID, hits: 3 }, (K) => {
+    K.face(); K.camG(0, 2.3, 1.03);
+    K.wave(0, { cc: 0x5ab890, width: 11, speed: 30, h: 3 });
+    K.dash(0.3, 14, { dur: 0.36, r: 3.2 });
+    K.turnFoe(0.85); K.dash(0.9, 0, { dur: 0.34, r: 3.3 }); K.cuts(1.35, 3, { r: 5.4 });
+    return 2.2;
+  }),
+  // One old man, one halberd, one boat. They have to come to him.
+  chengji: art({ col: 0xf0f0c8, zh: '畿', aim: NEAR, hits: 3, fin: ['sky', 'halberd'] }, (K) => {
+    K.camG(0, 2.5, 1);
+    K.gather(0, 34);
+    K.orbit(0.35, 7, { dur: 0.9, R: 5 });
+    K.spin(1.3, 2, { r: 7, gap: 0.22 });
+    K.lance(1.8, { L: 20, width: 1.5 });
+    return 2.6;
+  }),
+  // The tribes know the horn, and they come down out of the trees to it.
+  zhangni: art({ col: 0xb0e070, zh: '嶷', aim: MID, hits: 3, fin: ['dive', 'beast'] }, (K) => {
+    K.face(); K.camG(0, 2.4, 1.03);
+    K.sfx(0, 'horn', { vol: 0.6 });
+    K.spirit(0.3, 'line', { head: 'beast', cc: 0xc8f090, radius: 0.9, life: 0.8, w: 0.8 });
+    K.stampede(0.65, { lanes: 2, w: 0.7 });
+    K.dash(1.15, 0, { dur: 0.34, r: 3.3 }); K.spin(1.55, 1, { r: 8 });
+    return 2.3;
+  }),
+  // Everybody else is running. This one square is not.
+  xiangchong: art({ col: 0xa8e0c0, zh: '寵', aim: [0, 7], self: true, fin: 'nova' }, (K) => {
+    K.camG(0, 2, 1);
+    K.seal(0, { x: K.G.x, z: K.G.z, R: 9.5, life: 1.5, w: 0.6 });
+    K.bless(0.5, { atk: 1.2, def: 1.55, secs: 17, heal: 0.14, mend: 0.5, say: 'holds the square! Defence up!' });
+    K.rings(0.8, 2, { r: 9, w: 0.7 });
+    K.crescents(1.3, 3, { spread: 1.0, width: 7, w: 0.7 });
+    K.volley(1.5, 16, { pattern: 'ring', spanT: 0.5 });
+    return 2.6;
+  }),
+
+  // The road down Mount Dingjun, taken at a gallop, by the man it owes.
+  xiahouba: art({ col: 0x7a90ff, zh: '霸', aim: MID, hits: 3, fin: ['dive', 'bird'] }, (K) => {
+    K.face(); K.camG(0, 2.4, 1.06);
+    K.line(0, 'rock', { r: 2.8, w: 0.7, cc: 0x8a90b0 });
+    K.stampede(0.3, { lanes: 3, w: 0.8 });
+    K.dash(0.75, 0, { dur: 0.36, r: 3.5 });
+    K.hop(1.2, { R: 7.5 }); K.crescents(1.75, 2, { spread: 0.7 });
+    return 2.5;
+  }),
+  // One for the shield, one for the horse, and one for the man who thought that was all.
+  wangshuang: art({ col: 0xc0c8e0, zh: '錘', aim: MID, hits: 3, D: 3.6, fin: ['sky', 'hammer'] }, (K) => {
+    K.face(); K.camG(0, 2.6, 1.08);
+    for (let i = 0; i < 3; i++) K.fall(i * 0.34, 'hammer', { x: K.tx + (i - 1) * K.px * 3, z: K.tz + (i - 1) * K.pz * 3, R: 7.5, len: 9 + i * 2, w: 0.9, cc: 0xb8c0d8 });
+    K.dash(1.1, 0, { dur: 0.34, r: 3.5 });
+    K.rings(1.5, 1, { r: 9 });
+    return 2.1;
+  }),
+  // Nobody knew he had them. They are standing in every doorway.
+  simashi: art({ col: 0xc0a0ff, zh: '師', aim: [34, 9], hits: 3, D: 2.4, fin: 'waves' }, (K) => {
+    K.cam(0, [K.tx, K.tz], 2.5, 1.12);
+    K.mist(0, { R: 8, dur: 1.0, ticks: 1, w: 0.4, cc: 0x4a3a6a });
+    K.darts(0.4, 12, { R: 9, gap: 0.04, arc: 5, cc: 0xd0b8ff });
+    K.cage(0.95, { R: 7, life: 0.8, cc: 0x9a80d0 });
+    K.fall(1.4, 'sword', { R: 9.5, len: 14 });
+    return 2.5;
+  }),
+  // He looks at the prize, and so does everyone else. The bows were already drawn.
+  simazhao: art({ col: 0xd0b0ff, zh: '昭', aim: SHOT, hits: 3, fin: ['dive', 'bird'] }, (K) => {
+    K.cam(0, [K.tx, K.tz], 2.6, 1.14);
+    K.disc(0, { kind: 'moon', x: K.tx, z: K.tz, R: 8 });
+    K.volley(0.35, 26, { pattern: 'rain', spanT: 0.75 });
+    K.chain(1.2, 6, { cc: 0xd0b0ff });
+    K.rain(1.65, 5, 'spear', { R: 8, gap: 0.05, cc: 0xe0c8ff });
+    return 2.6;
+  }),
+
+  // He comes up behind. This once, nobody shouts.
+  fanneng: art({ col: 0xa8c0f0, zh: '樊', aim: MID, hits: 3 }, (K) => {
+    K.face(); K.camG(0, 2.3, 1.03);
+    K.hop(0, { to: [K.tx, K.tz], vy: 8, down: 0.28, R: 5.5 });
+    K.turnFoe(0.5); K.lance(0.55, { L: 21, width: 1.1 });
+    K.dash(0.8, 0, { dur: 0.34, r: 3.3 }); K.crescents(1.3, 2, { spread: 0.6, width: 9 });
+    return 2.2;
+  }),
+  // The lamps of the great temple, all lit at once, and the bell.
+  zerong: art({ col: 0xffd880, zh: '佛', aim: [0, 7], self: true, fin: 'nova' }, (K) => {
+    K.camG(0, 2.1, 1);
+    K.sfx(0, 'boom', { rate: 0.8, vol: 0.7 });
+    K.seal(0, { x: K.G.x, z: K.G.z, R: 9, life: 1.3, w: 0.6 });
+    K.bless(0.5, { atk: 1.25, def: 1.45, secs: 16, heal: 0.14, mend: 0.55, say: 'lights the temple lamps! Defence up!' });
+    K.rings(0.85, 3, { r: 6.5, dr: 1.5, gap: 0.22, w: 0.7 });
+    K.rain(1.4, 6, 'star', { R: 8, gap: 0.07, cc: 0xffe0a0 });
+    return 2.6;
+  }),
+  // The part of the tiger that jumps.
+  yanyu: art({ col: 0xe8e8d0, zh: '躍', aim: NEAR, hits: 3 }, (K) => {
+    K.face(); K.camG(0, 2.3, 1.03);
+    K.hop(0, { vy: 10, down: 0.3, R: 6.5 });
+    K.zig(0.5, 4, { span: 6.5, gap: 0.12, r: 3.4 });
+    K.spin(1.1, 2, { r: 7.2, gap: 0.2 }); K.cuts(1.6, 3, { r: 5.4 });
+    return 2.3;
+  }),
+  // The horn in the valley, and the whole hillside gets up and runs down.
+  zulang: art({ col: 0xc8d060, zh: '越', aim: MID, hits: 3, fin: ['dive', 'beast'] }, (K) => {
+    K.face(); K.camG(0, 2.5, 1.06);
+    K.sfx(0, 'horn', { vol: 0.6 });
+    K.line(0.1, 'rock', { r: 2.8, w: 0.7, cc: 0x7a7a4a });
+    K.stampede(0.5, { lanes: 3, w: 0.8 });
+    K.dash(1.0, 0, { dur: 0.36, r: 3.4 }); K.rings(1.45, 2, { r: 7.5, gap: 0.2 });
+    return 2.4;
+  }),
+  // A man who has been driven out once, and does not mean to be again.
+  xueli: art({ col: 0x9ab0e0, zh: '守', aim: NEAR, hits: 3, fin: ['sky', 'spear'] }, (K) => {
+    K.face(); K.camG(0, 2.3, 1.02);
+    K.line(0, 'rock', { r: 2.8, w: 0.8, cc: 0x8a98b8 });
+    K.spin(0.5, 2, { r: 7.2, gap: 0.2 });
+    K.lance(1.0, { L: 19, width: 1.1 }); K.rings(1.4, 1, { r: 8 });
+    return 2.2;
+  }),
+  // He opens the gate to his friend, and shuts it on everyone else.
+  xuzhao: art({ col: 0xd8d8b0, zh: '友', aim: [0, 7], self: true }, (K) => {
+    K.camG(0, 2, 1);
+    for (const s of [-1, 1]) K.banner(0.1, { x: K.G.x + s * K.px * 4, z: K.G.z + s * K.pz * 4, zh: '許' });
+    K.bless(0.5, { atk: 1.3, def: 1.35, secs: 16, heal: 0.12, mend: 0.5, say: 'stands by his friend! Attack & defence up!' });
+    K.rings(0.8, 2, { r: 8, gap: 0.22, w: 0.8 }); K.volley(1.2, 16, { pattern: 'ring', spanT: 0.5 });
+    return 2.4;
+  }),
+  // The water in front, the wall behind it, and the bows behind that.
+  zhouxin: art({ col: 0xd8b0e0, zh: '固', aim: MID, hits: 3 }, (K) => {
+    K.face(); K.cam(0, [K.tx, K.tz], 2.4, 1.1);
+    K.wave(0, { cc: 0x9a90c8, width: 14, speed: 24, h: 3 });
+    K.line(0.55, 'rock', { r: 2.8, w: 0.8, cc: 0x9a88a0 });
+    K.volley(0.95, 22, { pattern: 'fan', spanT: 0.6 });
+    K.crescents(1.5, 2, { spread: 0.7, width: 9 });
+    return 2.4;
+  }),
+  // A rope across the road, another behind it, and then a great many hands.
+  mazhong: art({ col: 0xffb080, zh: '絆', aim: MID, hits: 3 }, (K) => {
+    K.face(); K.cam(0, [K.tx, K.tz], 2.2, 1.08);
+    K.chain(0.1, { n: 3 }); K.cage(0.6, { r: 5.2 });
+    K.darts(1.05, 12, { spread: 0.5 }); K.cuts(1.55, 4, { r: 5.4 });
+    return 2.3;
+  }),
+  // One tower lights, and the next, and the next, and then the arrows.
+  wangfu: art({ col: 0xffa040, zh: '烽', aim: FAR, hits: 3, fin: 'nova' }, (K) => {
+    K.face(); K.cam(0, [K.tx, K.tz], 2.5, 1.1);
+    for (let i = 0; i < 3; i++) K.pillar(0.15 + i * 0.28, { x: K.G.x + K.fx * (6 + i * 5) + K.px * (i % 2 ? 4 : -4), z: K.G.z + K.fz * (6 + i * 5) + K.pz * (i % 2 ? 4 : -4), r: 2.6, h: 11 });
+    K.volley(1.05, 24, { pattern: 'fan', spanT: 0.6 });
+    K.rain(1.55, 5, 'fire', { R: 7, gap: 0.08 });
+    return 2.5;
+  }),
+  // Every cart in the column, one behind another, and nobody stops for anything.
+  zhaolei: art({ col: 0x9fe0a0, zh: '糧', aim: MID, hits: 3 }, (K) => {
+    K.face(); K.camG(0, 2.3, 1.04);
+    K.stampede(0.1, { lanes: 2, w: 1.0 });
+    K.line(0.6, 'rock', { r: 2.8, w: 0.8, cc: 0x6a8a5a });
+    K.lance(1.0, { L: 20, width: 1.1 }); K.rings(1.45, 2, { r: 7.5, gap: 0.2 });
+    return 2.3;
+  }),
+  // The gorge behind him and the river in front: he lets the river out.
+  fanyou: art({ col: 0x90d8c0, zh: '峽', aim: MID, hits: 3 }, (K) => {
+    K.face(); K.cam(0, [K.tx, K.tz], 2.4, 1.1);
+    K.fall(0.1, 'rock', { n: 3 }); K.wave(0.5, { cc: 0x6ac0a8, width: 14, speed: 24, h: 3 });
+    K.bless(1.1, { atk: 1.15, def: 1.3, secs: 12, heal: 0.08, mend: 0.35, say: 'holds the mouth of the gorge! Defence up!' });
+    K.rings(1.4, 1, { r: 8 });
+    return 2.4;
+  }),
+  // One path, one axe.
+  zhanyan: art({ col: 0xb8e070, zh: '險', aim: NEAR, hits: 3, fin: ['sky', 'axe'] }, (K) => {
+    K.face(); K.camG(0, 2.3, 1.03);
+    K.hop(0, { to: [K.tx, K.tz], vy: 9, down: 0.3, R: 6 });
+    K.line(0.45, 'rock', { r: 3, w: 0.8, cc: 0x7a8a50 });
+    K.spin(0.85, 2, { r: 7.4, gap: 0.2 }); K.crescents(1.4, 2, { spread: 0.5, width: 9 });
+    return 2.3;
+  }),
+  // The brothers from Hebei: he goes left. He goes a very long way left, and comes back with everybody's horses.
+  lvkuang: art({ col: 0x7ab0ff, zh: '曠', aim: MID, hits: 3, fin: ['sky', 'spear'] }, (K) => {
+    K.face(); K.camG(0, 2.4, 1.04);
+    K.dash(0, 8, { dur: 0.32, r: 3.2 });
+    K.turnFoe(0.45); K.stampede(0.5, { lanes: 3, w: 0.8 });
+    K.lance(1.1, { L: 20, width: 1.2 }); K.dash(1.35, 0, { dur: 0.32, r: 3.4 }); K.rings(1.75, 1, { r: 8 });
+    return 2.4;
+  }),
+  // ...and he goes right, with a shield, and shuts the door that his brother has driven everybody through.
+  lvxiang: art({ col: 0xa8c8ff, zh: '翔', aim: NEAR, hits: 3, fin: 'seal' }, (K) => {
+    K.face(); K.cam(0, [K.tx, K.tz], 2.3, 1.06);
+    K.cage(0, { R: 6.4, life: 0.9, cc: 0x7a90c0 });
+    K.crescents(0.5, 2, { spread: 0.9, width: 9 });
+    K.dash(0.95, 0, { dur: 0.32, r: 3.3 }); K.spin(1.35, 2, { r: 7.4, gap: 0.2 });
+    return 2.3;
+  }),
+  // Shields up, heels down. He can see perfectly well.
+  caobao: art({ col: 0xb8d088, zh: '豹', aim: NEAR, hits: 3, fin: ['dive', 'beast'] }, (K) => {
+    K.face(); K.camG(0, 2.3, 1.03);
+    K.line(0, 'rock', { r: 3, w: 0.8, cc: 0x7a8a5a });
+    K.hop(0.45, { vy: 10, down: 0.3, R: 7 });
+    K.rings(0.95, 2, { r: 7.5, gap: 0.22, w: 0.8 });
+    K.spin(1.4, 2, { r: 7.2, gap: 0.2 });
+    return 2.3;
+  }),
+  // The bar comes down across the gate, and then everything on the wall that will shoot.
+  chezhou: art({ col: 0x9ab8ff, zh: '閉', aim: SHOT, hits: 3, fin: ['sky', 'pillar'] }, (K) => {
+    K.face(); K.cam(0, [K.tx, K.tz], 2.5, 1.12);
+    K.cage(0.05, { R: 6.8, life: 0.8, cc: 0x7a90c0 });
+    K.volley(0.5, 24, { pattern: 'rain', spanT: 0.7 });
+    K.darts(1.2, 10, { R: 8, gap: 0.05 });
+    K.volley(1.55, 16, { pattern: 'fan', spanT: 0.5 });
+    return 2.6;
+  }),
+  // The Chancellor's own banner. There is nobody underneath it, but nobody has looked.
+  liudai: art({ col: 0x8fb0ff, zh: '丞', aim: [0, 7], self: true, fin: 'nova' }, (K) => {
+    K.camG(0, 2.1, 1);
+    K.banner(0.05, { x: K.G.x, z: K.G.z, zh: '丞相' });
+    K.bless(0.5, { atk: 1.25, def: 1.35, secs: 15, heal: 0.1, mend: 0.45, say: 'shows them the Chancellor\'s banner! Attack & defence up!' });
+    K.rings(0.85, 2, { r: 8, gap: 0.24, w: 0.8 });
+    K.stampede(1.25, { lanes: 2, w: 0.7 });
+    return 2.5;
+  }),
+  // They drew straws for it. He goes in fast, to have it over with.
+  wangzhong: art({ col: 0xc8c090, zh: '鬮', aim: MID, hits: 3, fin: ['sky', 'spear'] }, (K) => {
+    K.face(); K.camG(0, 2.3, 1.04);
+    K.rain(0, 5, 'spear', { R: 7, gap: 0.08, cc: 0xd8d0a0 });
+    K.dash(0.55, 0, { dur: 0.34, r: 3.4 });
+    K.lance(1.05, { L: 20, width: 1.1 }); K.cuts(1.5, 4, { r: 5 });
+    return 2.3;
+  }),
 });
 
 // A chapter may add an officer this file has not met. He still gets a move nobody else has: two beats and a

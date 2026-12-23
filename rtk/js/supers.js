@@ -145,6 +145,7 @@ function keepInField(o) {
 // power 0 damages without throwing; juggle false leaves men who are already in the air alone.
 export function launch(b, a, x, z, r, tD, gD, { power = 1, up = 1, dir = null, fx = x, fz = z, once = null, max = 1, fade = 0, core = r, graze = 1, juggle = true } = {}) {
   if (b.result || b.mode === 'duel') return 0;
+  if (b._move?.a === a) b._move.busyT = b.time; // (the last blow of the move waits until nothing more lands: js/musoufin.js)
   let n = 0;
   let bx = x - (a.cx ?? a.G.x), bz = z - (a.cz ?? a.G.z);
   const bl = Math.hypot(bx, bz);

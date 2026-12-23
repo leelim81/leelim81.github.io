@@ -779,6 +779,16 @@ export default {
         BOSHE_CHOICE,
       ],
     },
+    // ...and what he did with the old man afterwards (chapter 1)
+    {
+      id: 'gongtai_dug', trigger: 'capture', when: { city: 'xiapi', to: 'player', flag: 'xiapi_fallen', memory: 'boshe_buried' },
+      actions: [
+        { do: 'dialogue', place: 'xiapi', lines: [
+          ['chengong', 'You went back and buried them. I held the lantern. In ten years I have not known what to do with that, Mengde.', { mood: 'grave' }],
+          ['caocao', 'Nor have I.', { mood: 'grave' }],
+        ] },
+      ],
+    },
     // What Puyang's opening choice left behind (chapter 2), before his last word.
     {
       id: 'gongtai_river_stopped', trigger: 'capture', when: { city: 'xiapi', to: 'player', flag: 'xiapi_fallen', memory: 'xu_answered' },

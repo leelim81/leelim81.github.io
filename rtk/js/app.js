@@ -11,6 +11,7 @@ import { Tutorial } from './tutorial.js';
 import { SCENARIOS as REG } from '../content/index.js';
 import { deedsOf } from './profile.js';
 import { conversation, warmDialogue } from './dialogue.js';
+import { vistaClass, vistaHTML, airHTML } from './vistas.js';
 import { chapterCard, choiceCard, teaserCard, pathEnding, showLantern, nightInvitation, visitLantern, annalsScreen } from './storyui.js';
 import { hallScreen, meetCast, noteAwake } from './hall.js';
 import { versusModes } from './versusmode.js';
@@ -24,13 +25,17 @@ const XIAPI = REG.wei_04_xiapi;
 const GUANDU = REG.wei_05_guandu;
 const CHIBI = REG.wei_06_chibi;
 const TONGGUAN = REG.wei_07_tongguan;
-const FANCHENG = REG.wei_08_fancheng;
+const XIAOYAO = REG.wei_08_xiaoyao;
+const FANCHENG = REG.wei_08_fancheng; // (chapter 9: its id is from when there were eight, and saves know it by that)
 
-// A chapter's painting. The first six are a sheet of three columns and two rows (assets/art/campaigns.webp); the
-// seventh and eighth sit side by side on a second sheet (campaigns-b.webp, css/campaign.css .scene-paint.b).
-const scenePaint = (i) => (i < 6
-  ? `<span class="scene-paint" style="--tile:${i % 3 * 50}% ${Math.floor(i / 3) * 100}%"></span>`
-  : `<span class="scene-paint b" style="--tile:${(i - 6) * 100}% 0"></span>`);
+// A chapter's painting. Wei's first six are a sheet of three columns and two rows (assets/art/campaigns.webp); the
+// last three sit side by side on a second sheet (campaigns-b.webp, css/campaign.css .scene-paint.b: Tong Pass, Fan, Hefei). Wu's and
+// Shu's are a sheet each, four columns and two rows (campaigns-wu.webp, campaigns-shu.webp, .scene-paint.p).
+const scenePaint = (i, path = 'wei') => (path !== 'wei'
+  ? `<span class="scene-paint p ${path}" style="--tile:${(i % 4) * 100 / 3}% ${Math.floor(i / 4) * 100}%"></span>`
+  : i < 6
+    ? `<span class="scene-paint" style="--tile:${i % 3 * 50}% ${Math.floor(i / 3) * 100}%"></span>`
+    : `<span class="scene-paint b" style="--tile:${[0, 100, 50][i - 6]}% 0"></span>`);
 // A hurt officer's health under his men on his card (none at full health): choosing who rides out, the card said
 // how many men he had and nothing of the wound he carried into the fight.
 const hurtBar = (id) => {
@@ -87,6 +92,9 @@ const ICON = {
   tag: '<svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.3L22 9.2l-5.2 4.9 1.4 7L12 17.8 5.8 21.1l1.4-7L2 9.2l7.1-.9z"/></svg>',
 };
 export const SCENARIOS = REG;
+// the chapters of a path in their order, each opening when the one before it is cleared
+const pathOf = (id) => Object.values(REG).filter((s) => s.path === id).sort((a, b) => a.chapter - b.chapter)
+  .map((s, i, all) => ({ title: s.title, zh: s.zh, year: s.year, scenario: s, after: all[i - 1]?.id }));
 const CHAPTERS = [
   { id: 'wei', name: 'Path of Wei', zh: '魏', color: '#2f6fd6', chapters: [
     { title: 'The Coalition at Hulao Gate', zh: '虎牢關', year: 190, scenario: HULAO },
@@ -96,14 +104,11 @@ const CHAPTERS = [
     { title: 'Battle of Guandu', zh: '官渡之戰', year: 200, scenario: GUANDU, after: 'wei_04_xiapi' },
     { title: 'Battle of Chibi', zh: '赤壁之戰', year: 208, scenario: CHIBI, after: 'wei_05_guandu' },
     { title: 'Tong Pass', zh: '潼關之戰', year: 211, scenario: TONGGUAN, after: 'wei_06_chibi' },
-    { title: 'The Flood at Fan Castle', zh: '樊城之戰', year: 219, scenario: FANCHENG, after: 'wei_07_tongguan' },
+    { title: 'Eight Hundred Men', zh: '威震逍遙津', year: 215, scenario: XIAOYAO, after: 'wei_07_tongguan' },
+    { title: 'The Flood at Fan Castle', zh: '樊城之戰', year: 219, scenario: FANCHENG, after: 'wei_08_xiaoyao' },
   ] },
-  { id: 'shu', name: 'Path of Shu', zh: '蜀', color: '#2fa84f', chapters: [
-    { title: 'Yellow Turban Rebellion', zh: '黃巾之亂', year: 184 }, { title: 'Battle of Changban', zh: '長坂之戰', year: 208 }, { title: 'Battle of Dingjun Mountain', zh: '定軍山', year: 219 },
-  ] },
-  { id: 'wu', name: 'Path of Wu', zh: '吳', color: '#d33a2c', chapters: [
-    { title: 'Conquest of Jiangdong', zh: '平定江東', year: 195 }, { title: 'Battle of Chibi', zh: '赤壁之戰', year: 208 }, { title: 'Battle of Yiling', zh: '夷陵之戰', year: 222 },
-  ] },
+  { id: 'shu', name: 'Path of Shu', zh: '蜀', color: '#2fa84f', chapters: pathOf('shu') },
+  { id: 'wu', name: 'Path of Wu', zh: '吳', color: '#d33a2c', chapters: pathOf('wu') },
 ];
 function progress() {
   try { return JSON.parse(localStorage.getItem('rtk.progress') || '{}'); } catch (e) { return {}; }
@@ -187,6 +192,7 @@ export class App {
       const t = this.events.trigger('balk', { ...encounterCtx(e), officer: id });
       if (t.matched) this.queue(t.present);
     });
+    game.on('ruler', () => { if (!game.s?.lords) this.reseat(); }); // a house has a new head: the HUD names him
     game.on('burn', (c) => this.map.setBurning(c, true));
     game.on('flood', (c, on) => this.map.setFlooded(c, on));
     game.on('look', () => { clearPortraits(); this.refreshSheet(); this.updateHud(true); }); // a changed face is painted again
@@ -471,14 +477,16 @@ export class App {
 
   chapterSelect() {
     this.clearLayer();
+    if (!this.path) try { this.path = localStorage.getItem('rtk.path') || 'wei'; } catch (e) { this.path = 'wei'; }
     const ch = CHAPTERS;
     // A chapter opens when the one it follows is cleared (PROGRESSION §1.3). ?open in the address opens all, for testing.
     const all = /[?&]open\b/.test(globalThis.location?.search || '');
     const done = progress();
     // (the demo plays the first chapters; the rest show, marked as the full game's: js/edition.js)
-    const state = (c) => (!c.scenario ? 'locked' : !inDemo(c.scenario.chapter) ? 'full' : !c.after || all || done[c.after] ? 'open' : 'sealed');
+    const state = (c) => (!c.scenario ? 'locked' : !inDemo(c.scenario.chapter, c.scenario.path) ? 'full' : !c.after || all || done[c.after] || done[c.scenario.id] ? 'open' : 'sealed'); // (a chapter once cleared stays open, even if a new one has come before it)
     // Only display scenarios that can actually be played. Keep future chapters in the registry.
-    const path = ch.find(p => p.chapters.some(c => c.scenario));
+    const paths = ch.filter(p => p.chapters.some(c => c.scenario));
+    const path = paths.find(p => p.id === this.path) || paths[0];
     const playable = path.chapters.filter(c => c.scenario);
     const next = playable.find(c => state(c) === 'open' && !done[c.scenario.id]);
     // a path whose last chapter (the one with the ending, scenario `finale`) is cleared is marked complete
@@ -486,12 +494,17 @@ export class App {
     const complete = !!(last?.finale && done[last.id]);
     const m = el('div', 'chronicle', `
       <header><button class="back btn ghost">Back</button><h1>Chronicle</h1><button class="btn annals-btn">Annals</button></header>
-      <div class="path-title${complete ? ' done' : ''}">${sealHTML(path.zh, path.color)} <span class="pt-name">${esc(path.name)}</span> <small>${playable.filter(c=>done[c.scenario.id]).length} / ${playable.length} cleared</small>${complete ? '<span class="path-done"><span class="zh">完</span>Path complete</span>' : ''}</div>
-      <div class="volumes scroll${playable.length > 6 ? ' many' : ''}">${playable.map((c,i) => {
+      ${paths.length > 1 ? `<nav class="paths" role="tablist" aria-label="Story paths">${paths.map((p) => {
+        const list = p.chapters.filter((c) => c.scenario), n = list.filter((c) => done[c.scenario.id]).length;
+        const end = p.chapters[p.chapters.length - 1]?.scenario, whole = !!(end?.finale && done[end.id]);
+        return `<button class="path-tab${p === path ? ' on' : ''}${whole ? ' done' : ''}" role="tab" aria-selected="${p === path}" data-path="${p.id}" style="--pc:${p.color}">${sealHTML(p.zh, p.color)}<b>${esc(p.name)}</b><small>${whole ? '<span class="zh">完</span>' : `${n} / ${list.length}`}</small></button>`;
+      }).join('')}</nav>`
+    : `<div class="path-title${complete ? ' done' : ''}">${sealHTML(path.zh, path.color)} <span class="pt-name">${esc(path.name)}</span> <small>${playable.filter(c=>done[c.scenario.id]).length} / ${playable.length} cleared</small>${complete ? '<span class="path-done"><span class="zh">完</span>Path complete</span>' : ''}</div>`}
+      <div class="volumes scroll${playable.length > 6 ? ' many' : ''}" style="--cols:${playable.length > 6 ? Math.ceil(playable.length / 2) : 6}">${playable.map((c,i) => {
         const ready = state(c) === 'open', full = state(c) === 'full';
         const status = full ? 'Full game' : !ready ? 'Clear chapter ' + i : done[c.scenario.id] ? 'Replay' : 'Begin';
         return `<button class="volume ${ready ? 'open' : 'sealed'}${full ? ' full' : ''} ${next === c ? 'next' : ''}" data-p="${path.id}" data-i="${path.chapters.indexOf(c)}" ${ready || full ? '' : 'disabled'}>
-          ${scenePaint(i)}
+          ${scenePaint(i, path.id)}
           <span class="folio">${String(i+1).padStart(2,'0')} <i></i> ${c.year} AD</span>
           <span class="zh">${esc(c.zh)}</span><b>${esc(c.title)}</b>
           <small>${status}</small></button>`;
@@ -499,6 +512,14 @@ export class App {
     this.layer.appendChild(m);
     m.querySelector('.next')?.scrollIntoView({block:'nearest', inline:'nearest'});
     m.querySelector('.back').addEventListener('click', () => { Audio.sfx('cancel'); this.title(); });
+    m.querySelectorAll('.path-tab').forEach((b) => b.addEventListener('click', () => {
+      if (b.classList.contains('on')) return;
+      Audio.sfx('page');
+      this.path = b.dataset.path;
+      try { localStorage.setItem('rtk.path', this.path); } catch (e) { /* storage unavailable */ }
+      this.chapterSelect();
+      this.layer.querySelector('.path-tab.on')?.focus({ preventScroll: true });
+    }));
     m.querySelector('.annals-btn').addEventListener('click', () => { Audio.sfx('open'); annalsScreen(this, ch, () => this.chapterSelect()); });
     m.querySelectorAll('.volume.open').forEach((b) => b.addEventListener('click', () => {
       Audio.sfx('chapter');
@@ -512,16 +533,17 @@ export class App {
   }
 
   chapterIntro(sc) {
+    this.path = sc.path; // (Back, and the Chronicle after the chapter, show the path it is on)
     warmDialogue();
     this.clearLayer();
     const i = sc.chapter - 1;
-    const box = el('div', 'chintro', `<div class="chapter-preview"><div class="preview-art">${scenePaint(i)}</div>
+    const box = el('div', 'chintro', `<div class="chapter-preview"><div class="preview-art">${scenePaint(i, sc.path)}</div>
       <div class="panel modal"><div class="eyebrow">Chapter ${sc.chapter} &nbsp; / &nbsp; ${sc.year} AD</div>
       <h2><span class="zh">${esc(sc.zh)}</span>${esc(sc.title)}</h2>
       <p>${esc(sc.blurb)}</p>
       <p style="color:var(--gold2)"><b>Objective</b> · ${esc(sc.objectives.text)}</p>
-      <div class="set-row">Difficulty<div class="seg diff">${['easy', 'normal', 'hard'].map((d) => `<button data-d="${d}" class="${d === this.difficulty ? 'on' : ''}">${d}</button>`).join('')}</div></div>
-      <div class="set-row">Tutorial<div class="seg tutopt"><button data-t="1" class="${this.tutorialOn ? 'on' : ''}">On</button><button data-t="0" class="${this.tutorialOn ? '' : 'on'}">Off</button></div></div>
+      <div class="set-rows"><div class="set-row">Difficulty<div class="seg diff">${['easy', 'normal', 'hard'].map((d) => `<button data-d="${d}" class="${d === this.difficulty ? 'on' : ''}">${d}</button>`).join('')}</div></div>
+      <div class="set-row">Tutorial<div class="seg tutopt"><button data-t="1" class="${this.tutorialOn ? 'on' : ''}">On</button><button data-t="0" class="${this.tutorialOn ? '' : 'on'}">Off</button></div></div></div>
       <div class="row"><button class="btn ghost back">Back</button><button class="btn primary go"><span class="zh">出陣</span>Begin</button></div></div></div>`);
     box.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:auto;padding:calc(16px * var(--k));background:rgba(0,0,0,.45)';
     Audio.music('intro');
@@ -578,7 +600,7 @@ export class App {
     if (!raw) return;
     let s;
     try { s = JSON.parse(raw); } catch (e) { this.toast('Save could not be loaded.'); return; }
-    if (DEMO && (s.lords || (s.scenario && !inDemo(SCENARIOS[s.scenario]?.chapter)))) { fullGameCard(this, 'That game is from the full game.'); return; }
+    if (DEMO && (s.lords || (s.scenario && !inDemo(SCENARIOS[s.scenario]?.chapter, SCENARIOS[s.scenario]?.path)))) { fullGameCard(this, 'That game is from the full game.'); return; }
     if (s.scenario && SCENARIOS[s.scenario]) useScenario(SCENARIOS[s.scenario]);
     else if (s.lords && s.lordsCfg?.map) useWarlordsMap(s.lordsCfg.map); // (a game of Warlords on its part of the map)
     else useConquest();
@@ -629,7 +651,7 @@ export class App {
   }
   // The lord seated has changed: the map HUD shows theirs.
   reseat() {
-    if (!this.hud) return;
+    if (!this.hud || !game.s) return;
     const F = C.FACTIONS[game.s.player], seal = this.hud.querySelector('.mh-fac .seal');
     setSeal(seal, F.zh, F.color);
     this.hud.querySelector('.mh-fac .nm').firstChild.textContent = GEN[F.ruler].name;
@@ -650,9 +672,9 @@ export class App {
     m.querySelector('.row .btn').addEventListener('click', () => m.close());
   }
 
-  narrate(lines) {
+  narrate(lines, scene = null) { // scene: a painted place behind the words (js/vistas.js)
     return new Promise((res) => {
-      const n = el('div', 'narr', `<div class="line"></div><button class="btn ghost skip" data-kc="Esc">Skip ›</button>`);
+      const n = el('div', 'narr' + (scene ? ` scenic ${scene} ${vistaClass(scene)}` : ''), `${scene ? vistaHTML(scene) + airHTML(scene) : ''}<div class="line"></div><button class="btn ghost skip" data-kc="Esc">Skip ›</button>`);
       this.layer.appendChild(n);
       let i = 0, done = false, timer = null;
       const line = n.querySelector('.line');
@@ -665,7 +687,7 @@ export class App {
         line.textContent = lines[i++];
         if (i === 1 && !this.storyClacked && C.scenario) { this.storyClacked = true; Audio.sfx('woodblock'); } // the Storyteller's first word of a chapter
         else Audio.sfx(i === 1 ? 'gong' : 'drum', { vol: 0.5 });
-        timer = setTimeout(next, 4200);
+        timer = setTimeout(next, Math.max(4200, 1600 + line.textContent.length * 58)); // a long line stays long enough to be read
       };
       n.addEventListener('click', (e) => { if (e.target.classList.contains('skip')) return; clearTimeout(timer); next(); });
       n.querySelector('.skip').addEventListener('click', finish);
@@ -2055,8 +2077,8 @@ export class App {
     Game.deleteSave('auto');
     if (kind === 'victory' && sc) {
       markCleared(sc.id);
-      achieve(`CHAPTER_${sc.chapter}`); // (Steam achievements on the PC app: js/edition.js)
-      if (sc.finale) achieve('PATH_OF_WEI');
+      achieve(sc.path === 'wei' ? `CHAPTER_${sc.chapter}` : `${sc.path.toUpperCase()}_${sc.chapter}`); // (Steam achievements on the PC app: js/edition.js)
+      if (sc.finale) achieve(`PATH_OF_${sc.path.toUpperCase()}`);
     }
     // the sting, then the main theme under the ending card for as long as it stays up
     Audio.music(kind === 'victory' ? 'victory' : 'defeat', 'title');
@@ -2065,7 +2087,7 @@ export class App {
       ? (sc ? this.storyText(C.STORY.victory) : (C.STORY.factions?.[p]?.victory || 'All under heaven is united.'))
       : (game.s.overText || C.STORY.defeat);
     // Scenario ending: big glyphs + camera target come from data (sc.ending) or the first capture objective.
-    const winCity = sc?.objectives?.win?.find((o) => o.type === 'capture')?.city;
+    const winCity = sc?.objectives?.win?.flatMap((o) => (o.type === 'capture' ? [o.city] : o.towns || []))[0];
     const big = sc?.ending?.[kind]?.zh || (kind === 'victory' ? (sc ? (CITY[winCity]?.zh || '勝利') : '天下統一') : '敗走');
     const e = el('div', 'ending', `<div class="zh">${big}</div>
       ${sc ? `<p style="font-size:calc(15px * var(--k));letter-spacing:.2em;color:var(--gold2)">${kind === 'victory' ? 'CHAPTER COMPLETE' : 'CHAPTER FAILED'} · ${esc(sc.title.toUpperCase())}</p>` : ''}
@@ -2086,7 +2108,7 @@ export class App {
       const next = list.slice(k + 1).find((c) => c.scenario)?.scenario || null;
       e.remove();
       // the last chapter of a path has no teaser: the Storyteller reads the whole path back (scenario `finale`)
-      const demoEnd = !!next && !inDemo(next.chapter); // (the demo's last chapter: the next is the full game's)
+      const demoEnd = !!next && !inDemo(next.chapter, next.path); // (the demo's last chapter: the next is the full game's)
       if (sc.finale) await pathEnding(this, sc, CHAPTERS.find((x) => x.id === sc.path));
       else await teaserCard(this, sc, next, { full: demoEnd });
       if (demoEnd) { this.title(); await fullGameCard(this, 'The demo ends here. Thank you for playing.'); return; }

@@ -8,6 +8,8 @@
 
 // Faction palettes for officers who are not in js/data.js: Wei matches data.js PAL.wei so new officers wear
 // the same blue as Xiahou Dun; Tao Qian's Xu uses the palette in CONTENT_PLAN §7.1.
+import { who } from '../cast.js';
+
 const WEI = { armor: '#2a5cb0', trim: '#d4af37', cloth: '#1d2f55', plume: '#8fb6ff' };
 const XU = { armor: '#6a7a4a', trim: '#d8d0a0', cloth: '#3a4a2a', plume: '#c8d0a8' };
 
@@ -99,6 +101,7 @@ export default {
 
   // Dialogue-only speakers (not officers). Everyone else who speaks is an officer below.
   npcs: [
+    who('wangyun'),
     { id: 'zhangmiao', name: 'Zhang Miao', zh: '張邈', faction: 'lubu', look: { body: 'male', skin: '#e3b48c', armor: '#2a1a1e', trim: '#c8a24a', cloth: '#8c1c2c', helm: 'cap', hair: '#2a2018', beard: 'goatee', weapon: 'sword', mount: 'none', horse: '#6b4a2e', cape: true, plume: '#e0302a' } },
     { id: 'messenger', name: 'Messenger', zh: '信使', faction: null, look: { body: 'slim', skin: '#d9a77f', armor: '#6a6a6a', trim: '#c8b88a', cloth: '#3a3a3a', helm: 'cap', hair: '#1a1410', beard: 'none', weapon: 'sword', mount: 'horse', horse: '#6b4a2e', cape: false, plume: '#dddddd' } },
   ],
@@ -109,6 +112,8 @@ export default {
   },
 
   officers: [
+    { id: 'dongzhuo', faction: null, status: 'reserve', city: 'juancheng', lv: 6 }, // (speaks in the prologue only)
+    { id: 'liru', faction: null, status: 'reserve', city: 'juancheng', lv: 6 }, // (speaks in the prologue only)
     // Cao Cao's field army, abroad in Xu
     { id: 'caocao', faction: 'wei', city: 'pengcheng', lv: 14, items: ['shadowrunner'] },
     // he has both eyes until Xiapi (198): the patch, and the name of his art, come in chapter 4
@@ -190,6 +195,49 @@ export default {
 
   events: [
     // 1. ev_open: the father slain, Yanzhou betrayed.
+    // Before Puyang (novel chapters 6 to 9): the pursuit that failed, and the chain that killed Dong Zhuo and left Lu Bu homeless.
+    {
+      id: 'chain', trigger: 'start',
+      actions: [
+        { do: 'narrate', scene: 'burning', lines: [
+          '190. Luoyang is a field of ash, and the lords of the Coalition go home. Cao Cao goes after Dong Zhuo with the few who will come.',
+          'Xu Rong is waiting for him in the hills by Xingyang.',
+        ] },
+        { do: 'dialogue', scene: 'river', where: { zh: '滎陽', en: 'By the river at Xingyang' }, lines: [
+          ['narrator', 'By midnight Cao Cao has an arrow in his shoulder, and no horse, and a river in front of him. Cao Hong gets down off his own.'],
+          ['caohong', 'The world can do without Cao Hong, my lord. It cannot do without you. Get on the horse.'],
+          ['caocao', 'And what will you do?'],
+          ['caohong', 'I shall walk. I am told that it is very good for one.', { mood: 'wry' }],
+        ] },
+        { do: 'narrate', scene: 'moon', lines: [
+          '192. In Chang\'an, old Wang Yun cannot sleep. In his garden he finds a girl of his own household, who cannot either.',
+          'She is a singer, and he brought her up as his daughter. She is called Diaochan.',
+        ] },
+        { do: 'dialogue', scene: 'moon', where: { zh: '王允府', en: 'Wang Yun\'s garden, Chang\'an' }, lines: [
+          ['diaochan', 'You sigh all night, my lord, and I do not dare to ask. If there were anything that I could do, I would die ten thousand times to do it.'],
+          ['wangyun', 'I never thought that the Han would be lying in the palm of your hand. ...Get up, child. It is I who ought to kneel.', { mood: 'grief' }],
+          ['narrator', 'He promises her to Lu Bu, for a wife. Then he gives her to Dong Zhuo, for a present. Dong Zhuo is Lu Bu\'s adopted father.'],
+          ['lubu', 'Old man! You promised her to ME!', { mood: 'angry' }],
+          ['wangyun', 'The Chancellor said that he had come to fetch her for you, General. ...Did he not tell you?'],
+        ] },
+        { do: 'dialogue', scene: 'garden', where: { zh: '鳳儀亭', en: 'The Fengyi Pavilion' }, lines: [
+          ['diaochan', 'I count the days in there like years. They told me that you were the first man in the world. They did not say that you had a master.', { mood: 'grief' }],
+          ['narrator', 'She puts one foot on the rail above the lotus pool. Lu Bu catches her. Dong Zhuo comes round the corner.'],
+          ['narrator', 'He picks up the nearest thing to hand, which is Lu Bu\'s own halberd, and throws it.'],
+          ['dongzhuo', 'After everything that I gave you!', { mood: 'angry' }],
+          ['liru', 'Give him the girl, Chancellor, and he will die for you. Keep her, and he may not.'],
+          ['dongzhuo', 'Would you give him YOUR wife?', { mood: 'angry' }],
+          ['liru', '...Then we are all going to die by the hand of one singer.', { mood: 'grave' }],
+        ] },
+        { do: 'dialogue', scene: 'gate', where: { zh: '長安', en: 'The palace gate, Chang\'an' }, lines: [
+          ['narrator', 'In the fourth month Dong Zhuo is told that the Emperor means to give him the throne. He puts on his best robe, and goes to fetch it.'],
+          ['dongzhuo', 'They have stopped my carriage! Where is my son Fengxian?', { mood: 'angry' }],
+          ['lubu', 'Here. I have an edict to kill a rebel.', { mood: 'grave' }],
+          ['narrator', 'The people of Chang\'an sell their coats to buy wine, and dance in the road. Wang Yun has the Han in his hands for forty days.'],
+          ['narrator', 'Then Dong Zhuo\'s officers come back for it. Wang Yun will not run. Lu Bu does, with the girl, and finds that no one will have him.'],
+        ] },
+      ],
+    },
     {
       id: 'opening', trigger: 'start',
       actions: [
@@ -218,7 +266,8 @@ export default {
           ] },
         { do: 'dialogue', place: 'chenliu', lines: [
           ['zhangmiao', 'Cao Mengde was my friend. That is why I know he will come for me next.'],
-          ['chengong', 'Then do not wait for him. Lu Bu has no home, and Yanzhou has no master while Cao Cao is in Xu.'],
+          ['chengong', 'I let him out of my own jail once, and rode with him for three days. It was long enough. Do not wait for him.'],
+          ['chengong', 'Lu Bu has no home, and Yanzhou has no master while Cao Cao is in Xu.'],
           ['lubu', 'A province for a homeless wolf? Chen Gongtai, you are the first man to make me an offer I like.'],
           ['chengong', 'Do not like it, General. Use it. The man who holds Puyang holds Yanzhou.'],
           ['chengong', 'Bar every road into Puyang. Let Cao Cao break his teeth on the walls of the small towns first.'],

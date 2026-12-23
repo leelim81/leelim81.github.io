@@ -119,6 +119,7 @@ export default {
   },
 
   officers: [
+    { id: 'guojia', faction: null, status: 'reserve', city: 'xiangyang', lv: 6 }, // (speaks in the prologue only)
     // Xiangyang: the army that took Jing without a battle
     { id: 'caocao', faction: 'wei', city: 'xiangyang', lv: 19, items: ['yitian'] },
     { id: 'xiahoudun', faction: 'wei', city: 'xiangyang', lv: 19, special: { name: 'One-Eyed Fury', zh: '獨眼怒斬', kind: 'sweep', power: 1.2 }, quote: 'My eye was a gift from my parents, and I took it back!' },
@@ -174,7 +175,7 @@ export default {
 
   // Hard: the ambushes on the road home are where the chapter is won or lost; a stronger enemy makes them a coin flip
   // for a player who only taps Musou (measured: see HANDOFF).
-  difficulty: { hard: { enemyPower: 1.3 } },
+  difficulty: { hard: { enemyPower: 1.6 } }, // (December 23: 1.3 was won 39 times in 40; 1.6 gives about three in four)
   objectives: {
     text: 'Catch Liu Bei, take the fleet down the river to Wulin, and when the fire comes, bring Cao Cao home to Jiangling before the end of week 24.',
     win: [
@@ -200,6 +201,26 @@ export default {
 
   events: [
     // 1. Opening: Jing surrenders, Liu Bei runs, and Guo Jia's seat is empty.
+    // The winter before (novel chapter 33): Guo Jia's last letter.
+    {
+      id: 'letter_guojia', trigger: 'start',
+      actions: [
+        { do: 'narrate', scene: 'snow', lines: [
+          '207. Ye has fallen, and the sons of Yuan Shao have run beyond the Great Wall. Cao Cao goes after them.',
+          'For two hundred li there is no water. The army digs thirty yards down for it, and eats several thousand of its horses.',
+        ] },
+        { do: 'dialogue', scene: 'snow', where: { zh: '柳城', en: 'Liucheng, beyond the Wall' }, lines: [
+          ['guojia', 'Speed, my lord. Leave the baggage. ...Leave me. I am only baggage that talks.', { mood: 'wry' }],
+          ['caocao', 'I brought you to this place, for a pair of boys who are not worth your boots. You cannot even keep the water down.', { mood: 'grief' }],
+          ['guojia', 'I have had eleven years of good wine in your house. Nobody told me that it would go on for ever.'],
+          ['narrator', 'He dies at thirty-seven. He leaves a letter, and it is quite short: go home, do not touch Liaodong, and wait.'],
+          ['xiahoudun', 'The Yuans have got to Liaodong, my lord! They will join hands! We ought to march tonight!', { mood: 'angry' }],
+          ['caocao', 'Two men who are afraid of me will join hands. Take the fear away, and they will look at each other. Sit down, Yuanrang.'],
+          ['narrator', 'On the ninth day a box comes from Liaodong. There are two heads in it, and a polite note.'],
+          ['caocao', 'You did not have to be right about this one as well, Fengxiao.', { mood: 'grief' }],
+        ] },
+      ],
+    },
     {
       id: 'opening', trigger: 'start',
       actions: [
@@ -218,6 +239,13 @@ export default {
         { do: 'objective', text: 'Liu Bei\'s column is crawling toward Jiangling. Catch it at Changban.' },
         { do: 'toast', text: '<b>New: the river.</b> Jiangling and the fleet at Wulin are the way south. Men who are not used to boats fall sick on the water.' },
       ],
+    },
+    // ...and what he saw under the table at the plum arbour (chapter 5)
+    {
+      id: 'plum_again', trigger: 'start', when: { memory: 'plum_seen' },
+      actions: [{ do: 'dialogue', place: 'xiangyang', lines: [
+        ['caocao', 'He dropped his chopsticks in front of me once, and blamed the thunder. I let him. I have been paying for that wine for nine years.', { mood: 'wry' }],
+      ] }],
     },
     // Dian Wei, if chapter 3 remembers him: he has kept the tent door for eleven years now.
     {

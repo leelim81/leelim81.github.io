@@ -16,14 +16,14 @@ export const NATURES = {
 };
 
 const SET = {
-  righteous: 'guanyu zhaoyun zhangliao gaoshun xunyu taishici pangde huangzhong xuhuang zhoutai chengong tianfeng jushou shenpei guanping liaohua zhoucang wenpin xushu jiangwei huanggai chengpu zhugeliang caoang',
-  fierce: 'zhangfei huaxiong dianwei xuchu xiahoudun sunce sunjian ganning wenchou menghuo wutugu guanhai xingdaorong jiling wuanguo hucheer zhangxian',
-  proud: 'yuanshao yuanshu machao yanliang zhouyu kongrong gongsunzan caopi weiyan zhurong lulingqi sunshangxiang yuantan dongzhuo',
-  cunning: 'caocao liru jiaxu simayi guojia pangtong fazheng hansui zhangjiao zuoci diaochan kuaiyue',
-  fickle: 'lubu lijue guosi caimao weixu houcheng songxian fanchou gaogan leibo chenlan peiyuanshao zangba mengyou yangding zhangxiu',
-  craven: 'niufu huzhen hanxuan liudu jinxuan zongbao gongdu zhaocen yuanshang gongsunxu shihui heyi',
-  steady: 'caoren yuejin xiahouyuan xurong zhangji lumeng luxun zhanghe gaolan duanwei handang madai yujin leixu dengji',
-  kind: 'liubei liubiao shixie zhanglu sunquan daqiao xiaoqiao caiwenji zhenji yueying lianshi',
+  righteous: 'guanyu luzhi zhaoyun zhangliao gaoshun xunyu taishici pangde huangzhong xuhuang zhoutai chengong tianfeng jushou shenpei guanping liaohua zhoucang wenpin xushu jiangwei huanggai chengpu zhugeliang caoang zhangren yanyan lingtong sunhuan haozhao guanxing chengji zhangni wuyi huangquan wangfu',
+  fierce: 'zhangfei huaxiong dianwei xuchu xiahoudun sunce sunjian ganning wenchou menghuo wutugu guanhai xingdaorong jiling wuanguo hucheer zhangxian lingcao dingfeng dongxi zhangbao2 shamoke zumao chenwu qinqi wangshuang xiahouba dengmao fanneng zulang',
+  proud: 'yuanshao yuanshu machao yanliang zhouyu kongrong gongsunzan caopi weiyan zhurong lulingqi sunshangxiang yuantan dongzhuo masu liufeng yanbaihu sunben simashi caiyang chengyuanzhi yanyu liudai',
+  cunning: 'caocao liru jiaxu simayi guojia pangtong fazheng hansui zhangjiao zuoci diaochan kuaiyue lugong zhanghong guohuai simazhao bianxi hanfu2 zerong mazhong liyan',
+  fickle: 'lubu lijue guosi caimao weixu houcheng songxian fanchou gaogan leibo chenlan peiyuanshao zangba mengyou yangding zhangxiu mengda panzhang mengtan lvkuang',
+  craven: 'niufu huzhen hanxuan liudu jinxuan zongbao gongdu zhaocen yuanshang gongsunxu shihui heyi liuyao wanglang zhangying wangzhi fanyou lvxiang wangzhong',
+  steady: 'caoren yuejin xiahouyuan xurong zhangji lumeng luxun zhanghe gaolan duanwei handang madai yujin leixu dengji zhuzhi jiangqin xusheng zhuran wangping caozhen sunqian sufei wujing zoujing kongxiu fengxi zhangnan xiangchong wuban zhouxin xueli xuzhao zhaolei zhanyan caobao chezhou',
+  kind: 'liubei liubiao shixie zhanglu sunquan daqiao xiaoqiao caiwenji zhenji yueying lianshi zhugejin liuqi maliang yiji yuji liuzhang jianyong',
 };
 const BY_ID = {};
 for (const [n, ids] of Object.entries(SET)) for (const id of ids.split(' ')) BY_ID[id] = n;
@@ -53,6 +53,10 @@ const BONDS = [
   ['dongzhuo', 'niufu', 'kin'], ['dongzhuo', 'liru', 'kin'], ['lubu', 'lulingqi', 'kin'], ['lubu', 'diaochan', 'kin'], ['guanyu', 'guanping', 'kin'], ['zhangfei', 'xingcai', 'kin'],
   ['mateng', 'machao', 'kin'], ['machao', 'madai', 'kin'], ['mateng', 'madai', 'kin'], ['menghuo', 'zhurong', 'kin'], ['menghuo', 'mengyou', 'kin'],
   ['zhangjiao', 'zhangbao', 'kin'], ['zhangjiao', 'zhangliang', 'kin'], ['zhangbao', 'zhangliang', 'kin'], ['liubiao', 'caimao', 'kin'], ['gongsunzan', 'gongsunxu', 'kin'],
+  ['lingcao', 'lingtong', 'kin'], ['zhugejin', 'zhugeliang', 'kin'], ['guanyu', 'guanxing', 'kin'], ['zhangfei', 'zhangbao2', 'kin'], ['guanping', 'guanxing', 'kin'], ['guanxing', 'zhangbao2', 'sworn'],
+  ['liubei', 'liufeng', 'kin'], ['maliang', 'masu', 'kin'], ['sunquan', 'sunhuan', 'kin'], ['liubiao', 'liuqi', 'kin'], ['caocao', 'caozhen', 'kin'],
+  ['zumao', 'sunjian', 'liege'], ['zumao', 'chengpu', 'friend'], ['zumao', 'huanggai', 'friend'], ['jiangqin', 'zhoutai', 'friend'], ['ganning', 'sufei', 'friend'], ['dingfeng', 'xusheng', 'friend'], ['mengda', 'fazheng', 'friend'],
+  ['zhangzhao', 'zhanghong', 'friend'], ['masu', 'zhugeliang', 'liege'], ['zhuran', 'sunquan', 'friend'],
   ['shixie', 'shihui', 'kin'], ['zhugeliang', 'yueying', 'kin'], ['zhangji', 'zhangxiu', 'kin'],
   ['guanyu', 'zhangliao', 'friend'], ['guanyu', 'xuhuang', 'friend'], ['yanliang', 'wenchou', 'friend'], ['caocao', 'yuanshao', 'friend'], ['zhangliao', 'gaoshun', 'friend'],
   ['lijue', 'guosi', 'friend'], ['taishici', 'sunce', 'friend'], ['kongrong', 'taishici', 'friend'], ['xushu', 'zhugeliang', 'friend'], ['pangtong', 'zhugeliang', 'friend'],
@@ -62,6 +66,7 @@ const BONDS = [
   ['tianfeng', 'yuanshao', 'liege'], ['jushou', 'yuanshao', 'liege'], ['yanliang', 'yuanshao', 'liege'], ['wenchou', 'yuanshao', 'liege'], ['huaxiong', 'dongzhuo', 'liege'],
   ['pangde', 'machao', 'liege'], ['jiaxu', 'zhangxiu', 'liege'], ['hucheer', 'zhangxiu', 'liege'], ['zhangxian', 'zhangxiu', 'liege'], ['zhoucang', 'guanyu', 'liege'], ['liaohua', 'guanyu', 'liege'], ['yuejin', 'caocao', 'liege'],
   ['chengong', 'caocao', 'grudge'], ['zhangxiu', 'caocao', 'grudge'], ['dianwei', 'hucheer', 'grudge'], ['machao', 'caocao', 'grudge'], ['sunjian', 'huaxiong', 'grudge'], ['sunce', 'huangzu', 'grudge'], ['sunquan', 'huangzu', 'grudge'],
+  ['caobao', 'lubu', 'kin'], ['caobao', 'zhangfei', 'grudge'], ['mizhu', 'mifang', 'kin'],
   ['zhangfei', 'lubu', 'grudge'], ['gongsunzan', 'yuanshao', 'grudge'], ['lubu', 'dongzhuo', 'rival'],
   ['caocao', 'guanyu', 'admire'], ['caocao', 'zhaoyun', 'admire'], ['caocao', 'zhangliao', 'admire'], ['caocao', 'xuhuang', 'admire'], ['caocao', 'dianwei', 'admire'], ['caocao', 'xunyu', 'admire'],
   ['liubei', 'zhaoyun', 'admire'], ['liubei', 'zhugeliang', 'admire'], ['sunce', 'taishici', 'admire'], ['caocao', 'chengong', 'admire'],

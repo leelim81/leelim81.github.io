@@ -50,11 +50,12 @@ const GradeShader = {
     uShock: { value: 0 }, // the radius of the release's shockwave (in screen heights)
     uShockA: { value: 0 }, // and how hard it bends the picture
     uChroma: { value: 0 }, // colours split apart round the caster
+    uCut: { value: 0 }, // an impact frame (js/musoufin.js): 1 black ink on paper, -1 paper on black
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
   fragmentShader: `
     uniform sampler2D tDiffuse; uniform float uTime, uVignette, uLetterbox, uFlash, uSat, uDesat, uAspect, uContrast; uniform vec3 uFlashColor, uTint;
-    uniform vec2 uCenter; uniform float uInk, uRush, uLines, uShock, uShockA, uChroma; uniform vec3 uInkTint;
+    uniform vec2 uCenter; uniform float uInk, uRush, uLines, uShock, uShockA, uChroma, uCut; uniform vec3 uInkTint;
     varying vec2 vUv;
     float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
     void main(){
@@ -104,6 +105,16 @@ const GradeShader = {
         float w = 0.12 + 0.3 * hash(vec2(seg, 7.0));
         float ln = step(0.8, r) * (1.0 - smoothstep(w, w + 0.12, f)) * smoothstep(0.2, 0.75, dl);
         c = mix(c, vec3(1.0, 0.98, 0.94), ln * uLines * 0.6);
+      }
+      if (uCut != 0.0) {
+        // an impact frame: everything in two tones, with a rough edge and rays out from where he stands
+        float li = dot(c, vec3(0.299,0.587,0.114)) + (hash(floor(vUv * vec2(210.0 * uAspect, 210.0))) - 0.5) * 0.07;
+        float ang2 = (atan(dc.y, dc.x) / 6.28318 + 0.5) * 140.0;
+        float ray = step(0.62, hash(vec2(floor(ang2), 3.0))) * smoothstep(0.3, 0.9, dl);
+        float two = smoothstep(0.3, 0.36, li * (1.0 - 0.55 * ray));
+        if (uCut < 0.0) two = 1.0 - two;
+        vec3 pic = mix(vec3(0.012, 0.012, 0.018), min(uInkTint * 1.15, vec3(1.0)), two);
+        c = mix(c, pic, abs(uCut));
       }
       c = mix(c, uFlashColor, uFlash);
       float lb = uLetterbox * 0.12;

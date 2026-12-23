@@ -10,6 +10,7 @@ import { rigBust, duskBust } from './portraits.js';
 import { cast, loadPainting as load } from './paintings.js';
 import { finishAttire } from './regalia.js';
 import { genAwake } from './models.js';
+import { vistaOf, vistaSheet, vistaClass, vistaHTML, airHTML } from './vistas.js';
 
 export function warmDialogue() {
   load('scenes');
@@ -20,6 +21,7 @@ function expression(id, line, opts) {
   // An Annals replay uses that event's point in the story, independent of the current save.
   if (id === 'xiahoudun' && (opts.replay ? opts.replay === 'night_one_eye' : speakerOf(id)?.look?.eyepatch)) return 'dun_patch';
   if (id === 'caocao' && line?.mood === 'wry') return 'caocao_wry';
+  if (id === 'sunce' && ['grief', 'angry', 'grave'].includes(line?.mood)) return 'sunce_grave'; // (his own painting laughs)
   if (id === 'huaxiong' && line?.pose === 'taunt') return 'huaxiong_taunt';
   if (id === 'sunjian' && line?.pose === 'loss') return 'sunjian_loss';
   return id;
@@ -98,9 +100,9 @@ function showBust(actor, key, left, gen, dusk, awake) {
 export function conversation(app, lines, place, opts = {}) {
   if (!lines.length) return Promise.resolve();
   const city = CITY[place], night = !!opts.night;
-  const setting = night ? 'moon' : city && city.kind !== 'camp' ? 'gate' : 'camp';
-  const location = [night && 'Night Talk', city?.name].filter(Boolean).join(' · ');
-  const zh = night ? '夜話' : city?.zh;
+  const setting = opts.scene || vistaOf(city, { night, season: game.s && !opts.replay ? game.date()?.season : '', burning: !!game.s?.burning?.[place] });
+  const location = [night && 'Night Talk', opts.where?.en || city?.name].filter(Boolean).join(' · ');
+  const zh = night ? '夜話' : opts.where?.zh || city?.zh; // (where: a place the story names and the map does not: Lü Boshe's house)
   // Keep the two armies facing each other. At council, seat the ruler opposite his advisers.
   const p = game.s?.player;
   const allies = new Map();
@@ -115,15 +117,15 @@ export function conversation(app, lines, place, opts = {}) {
     const lead = allies.has(ruler) ? ruler : allies.keys().next().value;
     for (const id of allies.keys()) allies.set(id,id === lead);
   }
-  const d = el('div', 'dlg conversation ' + setting, `
-    <div class="vista" aria-hidden="true"></div>
+  const d = el('div', `dlg conversation ${setting} ${vistaClass(setting)}`, `
+    ${vistaHTML(setting)}
     <div class="cast" aria-hidden="true"><div class="actor left"></div><div class="actor right"></div></div>
-    <div class="motes" aria-hidden="true">${Array.from({length:14},(_,i)=>`<i style="--x:${i*29%97}%;--delay:-${i*2.3}s;--speed:${7 + i%5}s"></i>`).join('')}</div>
+    ${airHTML(setting)}
     ${location ? `<div class="where"><span class="zh">${esc(zh || '')}</span>${esc(location)}</div>` : ''}
     <button class="dlg-skip" type="button" data-kc="Esc">Skip <span aria-hidden="true">››</span></button>
     <div class="speech" aria-live="polite" aria-atomic="true">
       <div class="who"></div>
-      <div class="words"><span class="measure"></span><span class="spoken" aria-hidden="true"></span></div>
+      <div class="words"><span class="measure"></span><span class="spoken" aria-hidden="true"><span class="said"></span><span class="rest"></span></span></div>
       <span class="advance" aria-hidden="true"></span>
     </div>`);
   d.tabIndex = -1;
@@ -132,7 +134,9 @@ export function conversation(app, lines, place, opts = {}) {
   d.setAttribute('aria-label',location || 'Dialogue');
   const leftActor = d.querySelector('.left'), rightActor = d.querySelector('.right');
   const who = d.querySelector('.who'), words = d.querySelector('.words');
-  const spoken = d.querySelector('.spoken'), measure = d.querySelector('.measure');
+  const said = d.querySelector('.said'), rest = d.querySelector('.rest'), measure = d.querySelector('.measure');
+  // The part not yet said is laid out too, hidden, so no word moves while the sentence is being typed.
+  const say = (text, n) => { said.textContent = text.slice(0, n); rest.textContent = text.slice(n); };
   const skip = d.querySelector('.dlg-skip');
   const lastFocus = document.activeElement;
   const wasCovered = Engine.covered;
@@ -140,7 +144,7 @@ export function conversation(app, lines, place, opts = {}) {
   app.modalDepth++;
   Engine.covered = true; // the opaque scene covers the whole WebGL surface
   d.focus({preventScroll:true});
-  load('scenes');
+  load(vistaSheet(setting));
   for (const [id,,line] of lines) {
     const part = cast.get(expression(id,line,opts));
     if (part) load('cast-' + part.no);
@@ -162,7 +166,7 @@ export function conversation(app, lines, place, opts = {}) {
     function reveal() {
       cancelAnimationFrame(anim);
       anim = 0;
-      spoken.textContent = full;
+      say(full, full.length);
       d.classList.add('complete');
     }
     function next() {
@@ -194,7 +198,7 @@ export function conversation(app, lines, place, opts = {}) {
       }
       full = text;
       measure.textContent = full;
-      spoken.textContent = '';
+      say(full, 0);
       words.scrollTop = 0;
       if (REDUCED_MOTION()) reveal();
       else {
@@ -202,7 +206,7 @@ export function conversation(app, lines, place, opts = {}) {
         function type(now) {
           const count = Math.ceil((now - start)/ms);
           if (count >= full.length) return reveal();
-          spoken.textContent = full.slice(0, count);
+          say(full, count);
           anim = requestAnimationFrame(type);
         }
         anim = requestAnimationFrame(type);

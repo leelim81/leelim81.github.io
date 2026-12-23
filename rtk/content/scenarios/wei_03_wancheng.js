@@ -11,6 +11,8 @@
 // cities about ten map units apart. The shape is kept: Xuchang north-east, Wan in the middle, Xiangyang south.
 
 // Faction palettes for officers who are not in js/data.js (the same values as data.js PAL).
+import { who } from '../cast.js';
+
 const WEI = { armor: '#2a5cb0', trim: '#d4af37', cloth: '#1d2f55', plume: '#8fb6ff' };
 const XIU = { armor: '#7a5030', trim: '#d8b070', cloth: '#4a2e18', plume: '#e0b890' };
 const JING = { armor: '#8a3f72', trim: '#e0c080', cloth: '#4a1f3c', plume: '#e8a0d0' };
@@ -106,6 +108,7 @@ export default {
 
   // Dialogue-only speakers.
   npcs: [
+    who('xiandi'),
     { id: 'messenger', name: 'Messenger', zh: '信使', faction: null, look: { body: 'slim', skin: '#d9a77f', armor: '#6a6a6a', trim: '#c8b88a', cloth: '#3a3a3a', helm: 'cap', hair: '#1a1410', beard: 'none', weapon: 'sword', mount: 'horse', horse: '#6b4a2e', cape: false, plume: '#dddddd' } },
     { id: 'farmer', name: 'Old Farmer', zh: '老農', faction: null, look: { body: 'old', skin: '#c89068', armor: '#6a5a3a', trim: '#a89868', cloth: '#5a4a2a', helm: 'bandana', hair: '#c8c8c0', beard: 'long', weapon: 'staff', mount: 'none', horse: '#6b4a2e', cape: false, plume: '#dddddd' } },
   ],
@@ -199,6 +202,31 @@ export default {
 
   events: [
     // 1. ev_open + ev_betrayal: the surrender, the ten days, and the night.
+    // Before Wan (novel chapter 14): the Emperor in the ruins, and who will hold the key.
+    {
+      id: 'emperor', trigger: 'start',
+      actions: [
+        { do: 'narrate', scene: 'storm', lines: [
+          '196. The Emperor has got away from Chang\'an, and walked home, or gone by bullock cart. Home is Luoyang, and it is still ash.',
+          'He holds his court in it. In the mornings his ministers go out to look for weeds that can be eaten.',
+        ] },
+        { do: 'dialogue', scene: 'nightcamp', where: { zh: '軍帳', en: 'Cao Cao\'s tent, Yanzhou' }, lines: [
+          ['xunyu', 'Duke Wen of Jin took in his king, and the lords followed him for it. If we do not go to the Emperor now, somebody else will.'],
+          ['caocao', 'And when I have got him? What does one do with an emperor, Wenruo?', { mood: 'wry' }],
+          ['xunyu', 'One serves him, my lord.'],
+          ['caocao', 'Of course.'],
+          ['narrator', 'They look at each other, and are both content. It will be sixteen years before they find out that they meant two different things.'],
+        ] },
+        { do: 'dialogue', scene: 'storm', where: { zh: '洛陽', en: 'What is left of Luoyang' }, lines: [
+          ['xiandi', 'Somebody has come with soup. Who is it?'],
+          ['caocao', 'Cao Cao, of Yanzhou, Your Majesty. There is meat in it.'],
+          ['xiandi', 'We were nine when they first carried Us off. Everyone since has wanted something. Say what it is now, while We are still warm.', { mood: 'grave' }],
+          ['caocao', 'Only that Your Majesty should come to Xuchang. There are walls there, and a roof, and grain for two years.'],
+          ['xiandi', 'And who will keep the key?'],
+          ['narrator', 'Nobody answers that. It is very good soup.'],
+        ] },
+      ],
+    },
     {
       id: 'opening', trigger: 'start',
       actions: [
