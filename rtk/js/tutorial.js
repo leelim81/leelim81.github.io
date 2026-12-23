@@ -154,6 +154,8 @@ export class Tutorial {
       let covered = onMap && this.app.modalDepth > 0 && !this.inModal(st.target);
       // and it waits its turn behind the notes already on screen (they stay about three seconds)
       if (onMap && !covered && !shown) { if (this.app.toasts.children.length && performance.now() - born < 9000) covered = true; else shown = seat = true; }
+      // (a duel takes the armies' buttons off the screen: a lesson about one of them waits until it is over)
+      if (this.app.battle?.mode === 'duel' && /^\.bh/.test(st.target || '')) covered = true;
       b.style.visibility = covered ? 'hidden' : '';
       if (covered) { this.raf = requestAnimationFrame(place); return; }
       const r = this.targetRect(st.target);
