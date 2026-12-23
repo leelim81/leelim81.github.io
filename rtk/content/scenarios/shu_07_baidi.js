@@ -328,7 +328,7 @@ const EVENTS = [
   again('path'),
   stage('path', { endure: 75, hunt: true, hero: HARE, foePower: 1.5, time: 'night', weather: 'snow', place: 'pass', title: 'The Small Path', titleZh: '敗走麥城',
     note: '<b>Linju is twenty li away.</b> There are too many of them to beat. Keep Red Hare moving, and keep your son in sight.',
-    held: { gen: 0.5, zh: '赤兔', en: 'STILL IN THE SADDLE', zh1: '赤', done: 'He is through them', line: 'Guan Yu has gone through Pan Zhang\'s men like a door slamming. The road is white in front of him.', log: 'Guan Yu broke through Pan Zhang\'s men on the road to Linju.', msg: 'He is through! There is nobody in front of him. There is only the road.' } }),
+    held: { gen: 0.4, zh: '赤兔', en: 'STILL IN THE SADDLE', zh1: '赤', done: 'He is through them', line: 'Guan Yu has gone through Pan Zhang\'s men like a door slamming. The road is white in front of him.', log: 'Guan Yu broke through Pan Zhang\'s men on the road to Linju.', msg: 'He is through! There is nobody in front of him. There is only the road.' } }),
   ended('path_held', 'path', { escaped: true },
     fx({ deed: ['guanyu', 'Broke through Pan Zhang\'s men on the Linju road, at fifty-eight, with one good arm.'] }),
     view('snow', 'linju',
