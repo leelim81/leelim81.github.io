@@ -17,7 +17,7 @@ import { petals, breaker, descend, flow, fountain, herd, piercingWind, relic } f
 import * as THREE from 'three';
 import { Engine, REDUCED_MOTION } from './engine.js';
 import { Audio } from './audio.js';
-import { SUPERS, launch, hitStop, strikeSpot, shockDome, crescentWave, dragonSpirit, skyBlade, roarRing, slam, burst, converge, leap, leapTo, flash, additive, clampX, clampZ } from './supers.js';
+import { SUPERS, launch, hitStop, strikeSpot, heading, inLane, aimSpecial, specialAim, shockDome, crescentWave, dragonSpirit, skyBlade, roarRing, slam, burst, converge, leap, leapTo, flash, additive, clampX, clampZ } from './supers.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const TAU = Math.PI * 2;
@@ -77,7 +77,8 @@ export function groundSeal(b, x, z, R, zh, color, { life = 1.5, spin = 0.9, y = 
 
 // A great weapon of light that falls point-first and drives into the earth. shape: sword (supers.js skyBlade),
 // spear, halberd, glaive, axe, mace, hammer, pillar.
-export function skyWeapon(b, x, z, color, shape = 'sword', { len = 16, fall = 0.4, stay = 1.1, onImpact = null, lean = 0 } = {}) {
+export function skyWeapon(b, x, z, color, shape = 'sword', { len = 16, fall = 0.4, stay = 1.1, onImpact = null, lean = 0, wall = false } = {}) {
+  b.flight?.(wall ? 'wall' : 'fall', [[x, 0, z]], len * 0.5);
   return descend(b.fx,x,z,color,shape,len,fall,stay,onImpact,lean);
 }
 
@@ -130,6 +131,7 @@ export function spikes(b, x, z, color, { n = 7, R = 2.4, h = 5, life = 1.1, rock
 export function rollWave(b, x, z, ux, uz, color, { w = 16, h = 4, speed = 26, life = 1.2, onStep = null, spray = 0xffffff } = {}) {
   const m = breaker(color,w,h);
   m.rotation.y = Math.atan2(ux,uz);
+  b.flight?.('wave', [[x, 0, z], [x + ux * speed * life, 0, z + uz * speed * life]], w / 2);
   let dist = 0;
   const px = -uz, pz = ux;
   return b.fx.spawn(m, life, (k, o, dt) => {
@@ -158,6 +160,7 @@ export function arcBolt(b, x0, y0, z0, x1, y1, z1, color, width = 1.1) {
 
 // A sharp thrust carries several tapering ribbons of wind.
 export function lightLance(b, x0, z0, x1, z1, color, { width = 1.6, life = 0.5, y = 1.5 } = {}) {
+  b.flight?.('lance', [[x0, y, z0], [x1, y, z1]], 2.8);
   return piercingWind(b.fx,x0,z0,x1,z1,y,color,width,life);
 }
 
@@ -267,7 +270,7 @@ function discTex(kind) {
 export function skyDisc(b, x, z, color, { kind = 'moon', R = 7, y0 = 3, y1 = 13, life = 2.2 } = {}) {
   const tex = discTex(kind);
   if (!tex) return null;
-  const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: C3(color).multiplyScalar(1.6), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }));
+  const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, color: C3(color).multiplyScalar(kind === 'moon' ? 0.62 : 1.1), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })); // (a full moon at full light is a white hole in the picture)
   m.scale.set(R * 2, R * 2, 1);
   m.renderOrder = 9;
   return b.fx.spawn(m, life, (k, o) => {
@@ -300,19 +303,20 @@ export function cloud(b, x, z, R, color, { life = 2, rate = 5, up = 1.2, size = 
   });
 }
 
-// Points along a path for a spirit to fly: 'line' from the caster through the target, 'dive' from the sky onto
-// it, 'coil' round it, 'rise' in a helix where the caster stands, 'arc' over the caster's head to the target.
-function spiritPath(kind, x0, z0, x1, z1, { turns = 1.5, r = 6, h = 4 } = {}) {
+// Points along a path for a spirit to fly: 'line' from the caster through the target and away over the ground beyond
+// it, 'dive' from the sky onto it, 'rise' from him up over their heads, 'arc' over the caster's
+// head to the target. (None of them circles: a head that swings past the lens the other way reads as turning back.) A line is straight: it only rises and dips. One that weaves turns the flat head round each time,
+// and from behind the caster that looks like flying back.
+function spiritPath(kind, x0, z0, x1, z1, { h = 4 } = {}) {
   const pts = [], n = 12, dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L;
   for (let i = 0; i <= n; i++) {
     const t = i / n;
     let p;
-    if (kind === 'dive') p = [x1 - ux * 16 * (1 - t), 26 * (1 - t) * (1 - t) + 1.5, z1 - uz * 16 * (1 - t)];
-    else if (kind === 'coil') { const a = t * TAU * turns; p = [x1 + Math.cos(a) * r * (1 - t * 0.6), 1.5 + t * h * 2, z1 + Math.sin(a) * r * (1 - t * 0.6)]; }
-    else if (kind === 'rise') { const a = t * TAU * turns; p = [x0 + Math.cos(a) * r * (1 - t * 0.7), 1 + t * 22, z0 + Math.sin(a) * r * (1 - t * 0.7)]; }
+    if (kind === 'dive') p = [x1 - ux * 10 * (1 - t), 26 * (1 - t) * (1 - t) + 1.5, z1 - uz * 10 * (1 - t)];
+    else if (kind === 'rise') p = [x0 + ux * t * 16, 2 + t * 4 + t * t * 16, z0 + uz * t * 16];
     else if (kind === 'arc') p = [x0 + dx * t, 2 + Math.sin(t * Math.PI) * 14, z0 + dz * t];
-    else { const wob = Math.sin(t * Math.PI * 2.2) * 2.6; p = [x0 + dx * t - uz * wob, 2.4 + Math.sin(t * Math.PI) * h, z0 + dz * t + ux * wob]; }
-    pts.push([clampX(p[0]), p[1], clampZ(p[2])]);
+    else { const f = t / 0.7, past = Math.max(0, f - 1); p = [x0 + dx * f, 2.4 + Math.abs(Math.sin(f * Math.PI * 1.5)) * h * 0.35 + past * past * 40, z0 + dz * f]; }
+    pts.push(kind === 'line' || kind === 'rise' ? p : [clampX(p[0]), p[1], clampZ(p[2])]);
   }
   return pts;
 }
@@ -331,6 +335,7 @@ function kit(c, o = {}) {
   const col = o.col ?? 0xffe0a0, col2 = o.col2 ?? 0xffffff;
   const once = new Map();
   let ux = aim.ux, uz = aim.uz;
+  const reach = specialAim(a.gen)[0], tx0 = aim.x, tz0 = aim.z;
   const K = { b, a, G, e, aim, ev, ok, S, col, col2, once, ux, uz, px: -uz, pz: ux, zh: o.zh || '武', awake: !!c.awake, d: aim.found ? Math.max(4, aim.d) : 12, tx: aim.x, tz: aim.z };
   const ear = (x, z, v = 1) => (b.ear ? b.ear(x, z, v) : { vol: v });
   // the one way a beat hurts anybody
@@ -358,10 +363,41 @@ function kit(c, o = {}) {
     K.ux = ux; K.uz = uz; K.px = -uz; K.pz = ux;
     G.yaw = Math.atan2(ux, uz);
   });
+  // Before he sends anything he looks where they are: if the way he faces has too few of them in it (he has ridden
+  // through, or cut them down), he turns to the way that has most.
+  K.look = (len, half) => {
+    const [x, z] = heading(a, G.x, G.z, ux, uz, len, half);
+    if (x !== ux || z !== uz) K.turn(0, G.x + x * 10, G.z + z * 10);
+  };
+  // The spot a beat is meant for; if nobody stands there any more, the thickest knot of them in his reach. What he does
+  // round himself stays round himself.
+  K.spot = (x, z, R, self = true) => {
+    const X = x ?? K.tx, Z = z ?? K.tz;
+    if (self && x !== null && Math.hypot(X - G.x, Z - G.z) < 3) return [X, Z];
+    let n = 0;
+    for (const u of e.units) if (!u.dead && Math.hypot(u.x - X, u.z - Z) < R * 0.8) n++;
+    if (n >= 3) return [X, Z];
+    const him = K.foeAt(X, Z, R);
+    if (him) return him;
+    const t = aimSpecial(b, a, Math.max(24, reach), Math.max(4, R * 0.7), 6);
+    if (!t.found) return [X, Z];
+    K.tx = t.x; K.tz = t.z;
+    return [t.x, t.z];
+  };
+  // How wide to open a fan of n: as wide as asked, unless its outer blades would then run past them.
+  K.fan = (n, spread, len, half) => {
+    if (n < 2) return 0;
+    for (const s of [spread, spread * 0.7, spread * 0.45, spread * 0.25]) {
+      let on = 0;
+      for (let i = 0; i < n; i++) { const w = (i / (n - 1) - 0.5) * s, c = Math.cos(w), q = Math.sin(w); if (inLane(a, G.x, G.z, ux * c - uz * q, uz * c + ux * q, len, half) > 2) on++; }
+      if (on === n) return s;
+    }
+    return spread * 0.25;
+  };
   K.turnFoe = (t) => K.at(t, () => { if (!e.G.dead) K.turn(0, e.G.x, e.G.z); });
   K.sfx = (t, name, opt) => K.at(t, () => Audio.sfx(name, opt));
   K.face = (x = K.tx, z = K.tz) => { const dx = x - G.x, dz = z - G.z; if (Math.hypot(dx, dz) > 0.5) G.yaw = Math.atan2(dx, dz); };
-  K.cam = (t, fn, dur = 2.2, d = 1) => K.at(t, () => b.focusCam(typeof fn === 'function' ? fn : () => fn, dur, d));
+  K.cam = (t, fn, dur = 2.2, d = 1) => K.at(t, () => b.focusCam(typeof fn === 'function' ? fn : () => (fn[0] === tx0 && fn[1] === tz0 ? [K.tx, K.tz] : fn), dur, d)); // (the target may move: K.spot)
   K.camG = (t, dur = 2.2, d = 1) => K.cam(t, () => [G.x, G.z], dur, d);
   K.stop = (t, dur = 0.12) => K.at(t, () => hitStop(b, dur));
   K.flash = (t, k = 0.35, cc = col) => K.at(t, () => flash(cc, k));
@@ -393,10 +429,12 @@ function kit(c, o = {}) {
   // drive `L` metres along the aim (or toward [x, z]), striking all the way; carry false sends only the blow
   K.dash = (t, L = 0, { dur = 0.42, r = 3, w = 1, to = null, trail = col, carry = true, steps = 9, power = 1.2 } = {}) => K.at(t, () => {
     const sx = G.x, sz = G.z;
+    if (!to) K.look(L || K.d + 5, r);
     let dx = ux, dz = uz, len = L || K.d + 5;
     if (to) { dx = to[0] - sx; dz = to[1] - sz; len = Math.hypot(dx, dz) || 1; dx /= len; dz /= len; }
     const ex = clampX(sx + dx * len), ez = clampZ(sz + dz * len);
     G.yaw = Math.atan2(dx, dz);
+    b.flight?.('dash', [[sx, 0, sz], [ex, 0, ez]], r);
     Audio.sfx('whoosh', ear(sx, sz));
     for (let i = 0; i <= steps; i++) ev(i * dur / steps, () => {
       const k = i / steps, x = sx + (ex - sx) * k, z = sz + (ez - sz) * k;
@@ -415,6 +453,7 @@ function kit(c, o = {}) {
   });
   // n flash steps back and forth through the thick of them, a cut at each
   K.zig = (t, n = 4, { span = 6, gap = 0.16, r = 3.2, w = 1 } = {}) => {
+    K.at(t, () => K.spot(null, null, span + 2));
     for (let i = 0; i < n; i++) K.at(t + i * gap, () => {
       const s = i % 2 ? -1 : 1, f = (i / Math.max(1, n - 1) - 0.5) * span;
       const x = clampX(K.tx + K.px * s * span * 0.6 + ux * f), z = clampZ(K.tz + K.pz * s * span * 0.6 + uz * f);
@@ -431,6 +470,7 @@ function kit(c, o = {}) {
   // straight up, then down where he stands (or at [x, z]) with a shock
   K.hop = (t, { vy = 13, down = 0.42, R = 6.5, w = 1, to = null, cc = col, shake = 1.2 } = {}) => {
     K.at(t, () => {
+      if (to) to = K.spot(to[0], to[1], R);
       if (to) leapTo({ b, G, ok }, clampX(to[0]), clampZ(to[1]), down + 0.12, G.gm?.beast ? .13 : 8, () => { hitStop(b, 0.12); slam(b, G.x, G.z, cc, R * S, shake); K.hit(G.x, G.z, R, { w, power: 1.3, fade: 14, core: R * 0.65, graze: 0.5 }); });
       else leap(G, vy);
       Audio.sfx('whoosh', { rate: 0.8 });
@@ -441,9 +481,12 @@ function kit(c, o = {}) {
   // --- what he sends ---
   // n crescent blade waves fanned across `spread` radians
   K.crescents = (t, n = 1, { spread = 0.5, w = 1, width = 10, h = 5, speed = 38, L = 0, r = 3.4, cc = col, gap = 0.1 } = {}) => {
+    let open = spread;
     for (let i = 0; i < n; i++) K.at(t + i * gap, () => {
-      const ang = n > 1 ? (i / (n - 1) - 0.5) * spread : 0, ca = Math.cos(ang), sa = Math.sin(ang);
-      const dx = ux * ca - uz * sa, dz = uz * ca + ux * sa, len = L || Math.min(40, K.d + 9);
+      const len = L || Math.min(40, K.d + 9);
+      if (i === 0) { K.look(len, width * 0.5 + len * Math.min(0.4, n > 1 ? spread * 0.2 : 0)); open = K.fan(n, spread, len, width * 0.5); }
+      const ang = n > 1 ? (i / (n - 1) - 0.5) * open : 0, ca = Math.cos(ang), sa = Math.sin(ang);
+      const dx = ux * ca - uz * sa, dz = uz * ca + ux * sa;
       let last = -9;
       G.atk = 0;
       crescentWave(b, G.x + dx * 2, G.z + dz * 2, dx, dz, cc, { w: width * S, h, speed, life: len / speed, onStep: (x, z, k, dist) => { if (dist - last > 2.2) { last = dist; K.hit(x, z, r, { w, power: 1.25, dir: [dx, dz], fade: 15 }); } } });
@@ -464,16 +507,38 @@ function kit(c, o = {}) {
   };
   // a great weapon falls on (x, z) (the target by default)
   K.fall = (t, shape = 'sword', { x = null, z = null, R = 9, w = 1, len = 16, cc = col, core = 0.6, lean = 0 } = {}) => K.at(t, () => {
-    const fx = x ?? K.tx, fz = z ?? K.tz;
+    const wall = shape === 'pillar' && x !== null && Math.hypot(x - G.x, z - G.z) < 9; // (what he sets up round himself stays where he set it)
+    let [fx, fz] = wall ? [x, z] : K.spot(x, z, R);
+    if (!wall && Math.hypot(fx - G.x, fz - G.z) < 5) { // (never on his own head: before him, where they stand)
+      let bn = 0;
+      fx = clampX(G.x + ux * 6); fz = clampZ(G.z + uz * 6);
+      for (const u of e.units) {
+        const d = u.dead ? 0 : Math.hypot(u.x - G.x, u.z - G.z);
+        if (d < 5 || d > 24) continue;
+        let n = 0;
+        for (const v of e.units) if (!v.dead && Math.hypot(v.x - u.x, v.z - u.z) < R * 0.7) n++;
+        n /= 1 + d / 18;
+        if (n > bn) { bn = n; fx = u.x; fz = u.z; }
+      }
+      K.turn(0, fx, fz);
+    }
     b.fx.ring(fx, fz, R * S, 1, cc, 0.45, 0.2, 2);
     Audio.sfx('heaven', { vol: 0.8 });
-    skyWeapon(b, fx, fz, cc, shape, { len, lean, onImpact: () => { if (!ok()) return; hitStop(b, 0.15, 0.05); slam(b, fx, fz, cc, R * S, 1.5); K.hit(fx, fz, R, { w, power: 1.45, core: R * core, graze: 0.3, fade: 13 }); } });
+    skyWeapon(b, fx, fz, cc, shape, { len, lean, wall, onImpact: () => { if (!ok()) return; hitStop(b, 0.15, 0.05); slam(b, fx, fz, cc, R * S, 1.5); K.hit(fx, fz, R, { w, power: 1.45, core: R * core, graze: 0.3, fade: 13 }); } });
   });
   // n strikes scattered among them: kind is what falls or bursts at each
   K.rain = (t, n = 6, kind = 'bolt', { x = null, z = null, R = 9, gap = 0.15, r = 2.6, w = 1, spread = 3.4, cc = col } = {}) => K.at(t, () => {
-    const cx = x ?? K.tx, cz = z ?? K.tz;
-    const pts = K.spots(cx, cz, R * S, n, spread);
-    pts.forEach(([sx, sz], i) => ev(i * gap, () => {
+    const own = kind === 'spear' || kind === 'blade', prev = own ? [[G.x, G.z]] : []; // (steel does not come down at his own feet)
+    const self = x !== null && Math.hypot(x - G.x, z - G.z) < 3;
+    let [cx, cz] = K.spot(x, z, R * S);
+    // (each picks its man as it starts to fall, not when the first of them did)
+    for (let i = 0; i < n; i++) ev(i * gap, () => {
+      const g0 = i === 0 && K.foeAt(cx, cz, R * S + 2);
+      if (g0) prev.push(g0);
+      if (i) [cx, cz] = K.spot(cx, cz, R * S, self);
+      let [sx, sz] = g0 || strikeSpot(b, a, cx, cz, R * S, prev, spread);
+      const near = own ? Math.hypot(sx - G.x, sz - G.z) : 9;
+      if (near < 3) { const q = near > 0.3 ? [(sx - G.x) / near, (sz - G.z) / near] : [ux, uz]; sx = G.x + q[0] * 3.2; sz = G.z + q[1] * 3.2; }
       if (kind === 'bolt') { b.fx.lightning(sx, sz, 26, cc); Audio.sfx('thunder', ear(sx, sz, 0.7)); flash(cc, 0.2); }
       else if (kind === 'fire') { b.fx.pillar(sx, sz, 10, 1.5, cc, 0.8); b.fx.fireBurst(sx, sz, 1.5); Audio.sfx('fire', ear(sx, sz, 0.6)); }
       else if (kind === 'ice') { spikes(b, sx, sz, cc, { n: 6, R: 2, h: 5.5 }); Audio.sfx('clink', ear(sx, sz, 0.9)); }
@@ -484,11 +549,13 @@ function kit(c, o = {}) {
       else if (kind === 'petal') { b.fx.pillar(sx, sz, 6, 1.2, cc, 0.6); for (let j = 0; j < 12; j++) emit3(b, cc, { x: sx + rand(-1.5, 1.5), y: rand(0.5, 4), z: sz + rand(-1.5, 1.5), swirl: 6, cx: sx, cz: sz, up: 2, life: 0.8, size: 0.7, size1: 0.1 }); Audio.sfx('wind', ear(sx, sz, 0.5)); }
       const lag = kind === 'spear' || kind === 'blade' ? 0.22 : kind === 'star' ? 0.3 : 0;
       ev(lag, () => { b.fx.ring(sx, sz, 1, (r + 2.5) * S, cc, 0.5); K.hit(sx, sz, r, { w, power: 0.95, fade: 14 }); Engine.addShake(0.3); });
-    }));
+    });
   });
   // bursts marching along the aim line from where he stands
   K.line = (t, kind = 'rock', { L = 0, n = 0, r = 3, w = 1, gap = 0.07, cc = col, from = 3 } = {}) => K.at(t, () => {
-    const len = L || Math.min(38, K.d + 8), k = n || Math.ceil(len / 3.2), sx = G.x, sz = G.z;
+    const len = L || Math.min(38, Math.max(16, K.d + 8)), k = n || Math.ceil(len / 3.2), sx = G.x, sz = G.z;
+    K.look(len, r);
+    b.flight?.('line', [[sx, 0, sz], [sx + ux * (from + len), 0, sz + uz * (from + len)]], r);
     for (let i = 0; i < k; i++) ev(i * gap, () => {
       const x = clampX(sx + ux * (from + (i / k) * len)), z = clampZ(sz + uz * (from + (i / k) * len));
       if (kind === 'rock') spikes(b, x, z, cc, { n: 4, R: 1.6, h: 3.5 + i * 0.15, rock: true });
@@ -502,7 +569,9 @@ function kit(c, o = {}) {
   });
   // a rolling wall along the aim
   K.wave = (t, { cc = col, width = 16, L = 0, speed = 26, r = 4, w = 1, h = 4, spray = 0xffffff, lanes = 3 } = {}) => K.at(t, () => {
-    const len = L || Math.min(40, K.d + 10), sx = G.x + ux * 2, sz = G.z + uz * 2;
+    const len = L || Math.min(40, K.d + 10);
+    K.look(len, width * 0.5);
+    const sx = G.x + ux * 2, sz = G.z + uz * 2;
     let last = -9;
     Audio.sfx('wind', { vol: 1 });
     rollWave(b, sx, sz, ux, uz, cc, { w: width * S, h, speed, life: len / speed, spray, onStep: (x, z, k, dist) => {
@@ -513,12 +582,16 @@ function kit(c, o = {}) {
   });
   // a whirlwind that runs to the thick of them and grinds there
   K.twister = (t, { steps = 24, r = 3.4, w = 1, cc = col, off = 0, grey = [0.75, 0.8, 0.75] } = {}) => K.at(t, () => {
+    K.spot(null, null, 9);
     let wx = G.x + ux * 3 + K.px * off, wz = G.z + uz * 3 + K.pz * off, arrived = -1;
+    // (it must have reached them by half its time, however far off they are)
+    const pace = Math.max(1.7, (Math.hypot(K.tx - G.x, K.tz - G.z) - 3) / (steps * 0.5));
+    b.flight?.('line', [[wx, 0, wz], [K.tx + K.px * off, 0, K.tz + K.pz * off]], r);
     Audio.sfx('wind');
     for (let i = 0; i < steps; i++) ev(i * 0.08, () => {
       const gx = arrived < 0 ? K.tx + K.px * off : K.tx + K.px * off + Math.cos((i - arrived) * 0.55) * 2.2, gz = arrived < 0 ? K.tz + K.pz * off : K.tz + K.pz * off + Math.sin((i - arrived) * 0.55) * 2.2;
       const dx = gx - wx, dz = gz - wz, d = Math.hypot(dx, dz);
-      if (d < 1.7) { wx = gx; wz = gz; if (arrived < 0) arrived = i; } else { wx += (dx / d) * 1.7; wz += (dz / d) * 1.7; }
+      if (d < pace) { wx = gx; wz = gz; if (arrived < 0) arrived = i; } else { wx += (dx / d) * pace; wz += (dz / d) * pace; }
       for (let k = 0; k < 10; k++) { const h = rand(0, 12), rr = 0.6 + h * 0.35, ang = rand(0, TAU); b.fx.smoke.emit({ x: wx + Math.cos(ang) * rr, y: h, z: wz + Math.sin(ang) * rr, swirl: 7, cx: wx, cz: wz, up: 2, life: 0.7, size: 1.6, size1: 3, r: grey[0], g: grey[1], b: grey[2], a: 0.4 }); }
       for (let k = 0; k < 4; k++) emit3(b, cc, { x: wx + rand(-2, 2), y: rand(0, 10), z: wz + rand(-2, 2), swirl: 9, cx: wx, cz: wz, up: 3, life: 0.5, size: 0.8, size1: 0.1 });
       if (i % 2 === 0) K.hit(wx, wz, r, { w, power: 1.25, fade: 40 });
@@ -527,6 +600,7 @@ function kit(c, o = {}) {
   // arrows: 'rain' on the men round the target, 'fan' level from the bow, 'ring' closing from all sides
   K.volley = (t, n = 26, { pattern = 'rain', R = 10, w = 0.5, spanT = 1.1, gen = true, gw = 0.3 } = {}) => K.at(t, () => {
     Audio.sfx('arrow');
+    K.spot(null, null, R * S);
     const men = e.units.filter((u) => !u.dead && Math.hypot(u.x - K.tx, u.z - K.tz) < R * S);
     const loose = (tg, x, z, power, delay, from) => b.proj.fire({ kind: 'arrow', side: a.side, src: G, target: tg, x0: from[0], y0: from[1], z0: from[2], x1: x, y1: 0.4, z1: z, t: -delay, dur: pattern === 'fan' ? 0.4 : 0.55, arc: pattern === 'fan' ? 1.5 : 0, power });
     for (let i = 0; i < n; i++) {
@@ -542,7 +616,9 @@ function kit(c, o = {}) {
   });
   // one great shot (or thrust, or beam) straight through them
   K.lance = (t, { L = 0, width = 1.5, r = 2.8, w = 1, cc = col, y = 1.5 } = {}) => K.at(t, () => {
-    const len = L || Math.min(44, K.d + 14), sx = G.x, sz = G.z, ex = clampX(sx + ux * len), ez = clampZ(sz + uz * len);
+    const len = L || Math.min(44, K.d + 14);
+    K.look(len, r);
+    const sx = G.x, sz = G.z, ex = clampX(sx + ux * len), ez = clampZ(sz + uz * len);
     G.atk = 0;
     lightLance(b, sx + ux * 1.5, sz + uz * 1.5, ex, ez, cc, { width: width * S, y });
     flash(cc, 0.3);
@@ -557,6 +633,8 @@ function kit(c, o = {}) {
     if (!G.gm?.stampede) Audio.sfx('gallop');
     Audio.sfx('quake', { vol: G.gm?.stampede ? 1 : .7 });
     const len = L || Math.min(40, K.d + 9), n = Math.ceil(len / 1.7), sx = G.x, sz = G.z;
+    K.look(len, lanes * 1.7 + 1);
+    b.flight?.('stampede', [[sx, 0, sz], [sx + ux * len, 0, sz + uz * len]], lanes * 1.7);
     (G.gm?.stampede || herd)(b.fx,sx,sz,ux,uz,len,lanes,cc);
     for (let i = 0; i < n; i++) ev(i * 0.065, () => {
       const fx = sx + ux * (3 + i * 1.7), fz = sz + uz * (3 + i * 1.7);
@@ -572,6 +650,7 @@ function kit(c, o = {}) {
   // n roars, fanned
   K.roar = (t, n = 1, { spread = 0.6, w = 1, r1 = 9, cc = col, gap = 0.22 } = {}) => {
     for (let i = 0; i < n; i++) K.at(t + i * gap, () => {
+      if (i === 0) K.look(20, r1 * 0.6);
       const ang = n > 1 ? (i / (n - 1) - 0.5) * spread : 0, ca = Math.cos(ang), sa = Math.sin(ang), dx = ux * ca - uz * sa, dz = uz * ca + ux * sa;
       let last = -9;
       roarRing(b, G.x, G.z, dx, dz, cc, { r1: r1 * S, life: 0.8, onStep: (x, z, r, k, dist) => { if (dist - last > 2.6) { last = dist; K.hit(x, z, Math.max(2.5, r * 0.55) / S, { w, power: 1.3, up: 0.7, dir: [dx, dz], fade: 18 }); } } });
@@ -581,21 +660,21 @@ function kit(c, o = {}) {
   };
   // his seal on the ground; with w it bursts when it is whole
   K.seal = (t, { x = null, z = null, R = 9, life = 1.4, w = 0, zh = K.zh, cc = col, at = 0.7 } = {}) => K.at(t, () => {
-    const sx = x ?? K.tx, sz = z ?? K.tz;
+    const [sx, sz] = w ? K.spot(x, z, R) : [x ?? K.tx, z ?? K.tz];
     groundSeal(b, sx, sz, R * S, zh, cc, { life });
     Audio.sfx('gong', { vol: 0.5, rate: 1.3 });
     if (w) ev(life * at, () => { b.fx.pillar(sx, sz, 18, R * 0.4, cc, 0.7); shockDome(b, sx, sz, R * S, cc, 0.7); burst(b, sx, sz, cc, 40); Engine.addShake(1); Audio.sfx('boom', ear(sx, sz)); K.hit(sx, sz, R, { w, power: 1.35, core: R * 0.7, graze: 0.4, fade: 15 }); });
   });
   // a cloud over the target that wears them down
   K.mist = (t, { x = null, z = null, R = 8, dur = 1.8, ticks = 4, w = 1, cc = col, add = false, swirl = 0 } = {}) => K.at(t, () => {
-    const sx = x ?? K.tx, sz = z ?? K.tz;
+    const [sx, sz] = K.spot(x, z, R);
     cloud(b, sx, sz, R * S, cc, { life: dur, add, swirl });
     Audio.sfx('wind', { vol: 0.6, rate: 0.7 });
     for (let i = 0; i < ticks; i++) ev((i + 0.5) * dur / ticks, () => K.hit(sx, sz, R, { w, power: 0.35, up: 0.5, fade: 26 }));
   });
   // a cage of light that closes
   K.cage = (t, { x = null, z = null, R = 7, w = 1, cc = col, life = 1.0 } = {}) => K.at(t, () => {
-    const sx = x ?? K.tx, sz = z ?? K.tz;
+    const [sx, sz] = K.spot(x, z, R);
     lightCage(b, sx, sz, R * S, cc, { life });
     Audio.sfx('clink', { vol: 0.9 });
     ev(life * 0.9, () => { b.fx.pillar(sx, sz, 16, 1.6, cc, 0.5); b.fx.ring(sx, sz, R * S, 1, cc, 0.4, 0.2, 3); Engine.addShake(0.8); Audio.sfx('boom', ear(sx, sz, 0.8)); K.hit(sx, sz, R, { w, power: 1.2, up: 1.3, fade: 15 }); });
@@ -606,29 +685,34 @@ function kit(c, o = {}) {
     Audio.sfx('dDraw');
     for (let i = 0; i < ticks; i++) ev((i + 0.5) * dur / ticks, () => { K.hit(G.x, G.z, R + 1, { w, power: 0.9, fade: 18 }); Audio.sfx('slash', { vol: 0.5, rate: 1.3 }); });
   });
-  // a spirit flies: 'line', 'dive', 'coil', 'rise', 'arc'; with w it strikes where it ends
+  // a spirit flies: 'line', 'dive', 'rise', 'arc'; with w it strikes where it ends
   K.spirit = (t, path = 'line', { cc = col, head = 'dragon', radius = 1.1, life = 1.1, w = 0, R = 6, x = null, z = null, opt = {}, sfx = 'dragon' } = {}) => K.at(t, () => {
-    const ex = x ?? (path === 'line' ? clampX(G.x + ux * Math.min(42, K.d + 9)) : K.tx), ez = z ?? (path === 'line' ? clampZ(G.z + uz * Math.min(42, K.d + 9)) : K.tz);
-    dragonSpirit(b, spiritPath(path, G.x, G.z, ex, ez, opt), cc, { life, radius, head });
+    const len = Math.min(42, K.d + 9);
+    if (path === 'line') K.look(len, 3);
+    const [ex, ez] = path === 'line' ? [clampX(G.x + ux * len), clampZ(G.z + uz * len)] : w ? K.spot(x, z, R) : [x ?? K.tx, z ?? K.tz];
+    const x0 = G.x, z0 = G.z;
+    dragonSpirit(b, spiritPath(path, x0, z0, ex, ez, opt), cc, { life, radius, head, on: path === 'line' || path === 'rise', how: path === 'line' ? 'spirit' : path === 'rise' ? 'rise' : 'dive' });
     if (sfx) Audio.sfx(sfx, { rate: head === 'bird' ? 1.4 : head === 'beast' ? 0.7 : 1 });
     if (!w) return;
-    if (path === 'line') { const k = 6; for (let i = 1; i <= k; i++) ev(life * 0.7 * (i / k), () => K.hit(G.x + (ex - G.x) * (i / k), G.z + (ez - G.z) * (i / k), R * 0.6, { w, power: 1.2, dir: [ux, uz], fade: 15 })); }
+    if (path === 'line') { const k = 6; for (let i = 1; i <= k; i++) ev(life * 0.7 * (i / k), () => K.hit(x0 + (ex - x0) * (i / k), z0 + (ez - z0) * (i / k), R * 0.6, { w, power: 1.2, dir: [ux, uz], fade: 15 })); }
     else ev(life * 0.7, () => { slam(b, ex, ez, cc, R * S, 1); K.hit(ex, ez, R, { w, power: 1.3, fade: 14, core: R * 0.7, graze: 0.4 }); });
   });
   // a ball of fire or a star from the sky
   K.meteor = (t, { x = null, z = null, R = 8, w = 1, cc = col, r = 1.4 } = {}) => K.at(t, () => {
-    const sx = x ?? K.tx, sz = z ?? K.tz;
+    const [sx, sz] = K.spot(x, z, R);
     Audio.sfx('whoosh', { rate: 0.5 });
     meteor(b, sx, sz, cc, { dx: -ux * 16, dz: -uz * 16, r, onImpact: () => { if (!ok()) return; hitStop(b, 0.12); slam(b, sx, sz, cc, R * S, 1.3); b.fx.fireBurst(sx, sz, 2); K.hit(sx, sz, R, { w, power: 1.4, core: R * 0.65, graze: 0.4, fade: 14 }); } });
   });
   // chain lightning that leaps from man to man
   K.chain = (t, n = 7, { R = 12, w = 1, cc = col, gap = 0.09 } = {}) => K.at(t, () => {
+    K.spot(null, null, R * S);
     const pts = K.spots(K.tx, K.tz, R * S, n, 2.5);
     let ax = G.x, az = G.z;
     pts.forEach(([x, z], i) => ev(i * gap, () => { arcBolt(b, ax, 2, az, x, 1.2, z, cc); ax = x; az = z; K.hit(x, z, 2.6, { w, power: 0.8, fade: 14 }); if (i % 2 === 0) Audio.sfx('thunder', ear(x, z, 0.5)); flash(cc, 0.15); }));
   });
   // paper talismans (or daggers, or needles) thrown to n spots
   K.darts = (t, n = 6, { R = 9, w = 1, cc = col, gap = 0.08, r = 2.6, arc = 4 } = {}) => K.at(t, () => {
+    K.spot(null, null, R * S);
     const q = C3(cc), pts = K.spots(K.tx, K.tz, R * S, n, 3);
     pts.forEach(([x, z], i) => ev(i * gap, () => {
       G.atk = 0;
@@ -711,7 +795,7 @@ Object.assign(ARTS, {
     return 2.3;
   }),
   // Two iron halberds thrown ahead of him, then the man himself comes down between them.
-  dianwei: art({ col: 0xffa040, zh: '惡', aim: [26, 8], fin: 'nova' }, (K) => {
+  dianwei: art({ col: 0xffa040, zh: '惡', aim: [26, 8], Dg: 1.6, fin: 'nova' }, (K) => {
     K.face(); K.cam(0, [K.tx, K.tz], 2.4, 1.05);
     K.fall(0.05, 'halberd', { x: K.tx + K.px * 7.5, z: K.tz + K.pz * 7.5, R: 5, len: 12 });
     K.fall(0.25, 'halberd', { x: K.tx - K.px * 7.5, z: K.tz - K.pz * 7.5, R: 5, len: 12 });
@@ -866,7 +950,7 @@ Object.assign(ARTS, {
     return 2.7;
   }),
   // Ambush on ten sides: the ring of bars first, the ring of bows after.
-  chengyu: art({ col: 0xd0c080, zh: '伏', aim: [46, 10] }, (K) => {
+  chengyu: art({ col: 0xd0c080, zh: '伏', aim: [46, 10], Dg: 0.86 }, (K) => {
     K.cam(0, [K.tx, K.tz], 2.5, 1.15);
     K.cage(0, { R: 8, life: 1.2 });
     K.volley(0.2, 17, { pattern: 'ring', spanT: 0.9 });
@@ -963,7 +1047,7 @@ Object.assign(ARTS, {
     K.cam(0, [K.tx, K.tz], 2.7, 1.15);
     K.cage(0, { R: 8, life: 1.3, cc: 0xc8c8d0 });
     K.rain(0.5, 6, 'fire', { R: 7, gap: 0.14 });
-    K.spirit(1.4, 'coil', { head: 'bird', radius: 0.9, life: 1.0, w: 0.8, R: 7, sfx: 'fire' });
+    K.spirit(1.4, 'dive', { head: 'bird', radius: 1.1, life: 1.0, w: 0.8, R: 7, sfx: 'fire' });
     return 2.7;
   }),
   // A wandering swordsman's four steps, and the thrust that ends an argument.
@@ -1022,10 +1106,10 @@ Object.assign(ARTS, {
 
 // ───────── Wu ─────────
 Object.assign(ARTS, {
-  // The tiger of Jiangdong: it circles him once, and then there are three of the blade.
+  // The tiger of Jiangdong goes in first. Then there are three of the blade.
   sunjian: art({ col: 0xff4a2a, zh: '虎', aim: [26, 8], fin: ['dive', 'beast'] }, (K) => {
     K.face(); K.camG(0, 2.5, 1.05);
-    K.spirit(0, 'coil', { head: 'beast', radius: 1.2, life: 0.8, x: K.G.x, z: K.G.z, sfx: 'roar', opt: { r: 4, h: 2 } });
+    K.spirit(0, 'line', { head: 'beast', radius: 1.2, life: 0.9, sfx: 'roar' });
     K.crescents(0.45, 3, { spread: 1.0, width: 9 });
     K.hop(1.0, { to: [K.tx, K.tz], R: 7 });
     return 2.4;
@@ -1039,7 +1123,7 @@ Object.assign(ARTS, {
     return 2.1;
   }),
   // A sun over the river. The fire goes where the wind is going.
-  zhouyu: art({ col: 0xff6a3a, col2: 0xffc070, zh: '炎', aim: [44, 9], hits: 3, Dg: 0.72, fin: ['dive', 'bird'] }, (K) => {
+  zhouyu: art({ col: 0xff6a3a, col2: 0xffc070, zh: '炎', aim: [44, 9], hits: 3, D: 1.6, Dg: 0.7, fin: ['dive', 'bird'] }, (K) => {
     K.face(); K.cam(0, [K.tx, K.tz], 2.8, 1.2);
     K.disc(0, { kind: 'sun', x: K.G.x - K.ux * 4, z: K.G.z - K.uz * 4, R: 8 });
     K.wave(0.3, { cc: 0xff5a1a, spray: 0xffc060, width: 11, speed: 30, h: 3.5, lanes: 2 });
@@ -1416,7 +1500,8 @@ Object.assign(ARTS, {
     K.face(); K.camG(0, 1.9, 1);
     K.dash(0, 0, { dur: 0.3, r: 3.6 });
     K.cuts(0.4, 5, { r: 6.6 });
-    K.hop(1.15, { R: 7 });
+    K.crescents(0.85, 2, { spread: 0.7, width: 8, w: 0.5 });
+    K.hop(1.15, { to: [K.tx, K.tz], R: 7 });
     return 2.3;
   }),
   // He only ever needed one arrow.
@@ -1596,7 +1681,7 @@ Object.assign(ARTS, {
   }),
   // He rings a bell and the forest answers.
   mulu: art({ col: 0x9ad06a, zh: '獸', aim: [34, 9], hits: 3, fin: ['dive', 'beast'] }, (K) => {
-    K.face(); K.camG(0, 2.5, 1.1);
+    K.face(); K.cam(0, [K.tx, K.tz], 2.5, 1.1); // (it looks at the enemy, and does not swing after each beast)
     K.sfx(0, 'clink', { rate: 0.7, vol: 1 });
     K.spirit(0.1, 'line', { head: 'beast', radius: 1.3, life: 1.0, w: 0.7, cc: 0xe2a04a, sfx: 'roar' });
     K.at(0.3, () => K.turn(0, K.tx + K.px * 7, K.tz + K.pz * 7));
@@ -1831,9 +1916,9 @@ Object.assign(ARTS, {
   leixu: art({ col: 0xa88a70, zh: '鼓', aim: [36, 9] }, (K) => {
     K.cam(0, [K.tx, K.tz], 2.2, 1.1);
     for (let i = 0; i < 3; i++) K.sfx(i * 0.2, 'drum', { vol: 1 });
-    K.rings(0, 3, { x: K.tx, z: K.tz, r: 4, dr: 2.5, gap: 0.2, dust: false, w: 0.6 });
-    K.volley(0.6, 18, { pattern: 'rain', spanT: 0.7 });
-    K.sfx(1.4, 'drum', { vol: 1, rate: 0.7 }); K.rings(1.4, 2, { x: K.tx, z: K.tz, r: 7, dr: 3, gap: 0.2 }); // (the big drum)
+    K.roar(0, 3, { spread: 0.3, gap: 0.2, r1: 6, w: 0.35 }); // (each beat goes out over the field)
+    K.volley(0.6, 24, { pattern: 'rain', spanT: 0.7 });
+    K.sfx(1.4, 'drum', { vol: 1, rate: 0.7 }); K.rain(1.4, 6, 'rock', { R: 7, gap: 0.05, w: 0.7 }); // (the big drum: the ground jumps)
     return 2.6;
   }),
   dengji: art({ col: 0x9a8060, zh: '湖', aim: NEAR }, (K) => {
@@ -2034,7 +2119,7 @@ Object.assign(ARTS, {
     K.face(); K.camG(0,2.2,1.05);
     K.hop(0,{to:[K.tx,K.tz],R:7});
     // Two fragments of the broken lance cross over the point of impact.
-    for (const s of [-1,1]) K.at(.08,()=>skyWeapon(K.b,K.tx+s,K.tz,K.col,'spear',{len:10,lean:s*.62,fall:.34,stay:.65}));
+    for (const s of [-1,1]) K.at(.3,()=>skyWeapon(K.b,K.tx+s*K.px*4,K.tz+s*K.pz*4,K.col,'spear',{len:10,lean:s*.42,fall:.3,stay:.65}));
     K.stampede(.7,{lanes:2});
     return 2.2;
   }),
@@ -2047,7 +2132,7 @@ Object.assign(ARTS, {
   }),
   niujin: art({ col:0x729bff, zh:'突', aim:MID, hits:3 }, K => {
     K.face(); K.camG(0,2.2,1.05);
-    herd(K.b.fx,K.G.x,K.G.z,K.ux,K.uz,Math.min(40,K.d+9),3,K.col);
+    herd(K.b.fx,K.G.x,K.G.z,K.ux,K.uz,Math.min(40,K.d+9),3,K.col,K.b.crosses?.([0,5,10,15,20].map((d) => [K.G.x+K.ux*d,0,K.G.z+K.uz*d])));
     Audio.sfx('gallop');
     K.dash(0,0,{dur:.4});
     K.crescents(.7,2,{spread:.6,width:8});
@@ -2067,7 +2152,7 @@ Object.assign(ARTS, {
     K.bless(0);
     K.seal(0,{x:K.G.x,z:K.G.z,R:7.4});
     K.roar(.3,1);
-    K.spirit(.55,'rise',{head:'bird',sfx:'wind',radius:.82,opt:{r:5}});
+    K.spirit(.55,'rise',{head:'bird',sfx:'wind',radius:.82});
     K.orbit(1,5,{dur:.8});
     return 2.2;
   }),
@@ -2352,7 +2437,7 @@ Object.assign(SUPERS, {
   guanxing: art({ col: 0x5ae08a, zh: '興', aim: MID, hits: 3, fin: ['dive', 'dragon'] }, (K) => {
     K.face(); K.gather(0, 30); K.camG(0, 2.4, 1.05);
     K.crescents(0.15, 1, { width: 14, L: 26, r: 4, h: 7 });
-    K.spirit(0.5, 'coil', { cc: 0x7af0a8, x: K.G.x, z: K.G.z });
+    K.spirit(0.5, 'line', { cc: 0x7af0a8, life: 0.9 }); // (his father's dragon, and he goes in behind it)
     K.dash(0.85, 0, { dur: 0.36, r: 3.4 });
     K.spin(1.3, 2, { r: 7, gap: 0.2 });
     return 2.5;
@@ -2427,6 +2512,7 @@ Object.assign(SUPERS, {
     K.cam(0, [K.tx, K.tz], 2.5, 1.12);
     K.seal(0, { x: K.tx, z: K.tz, R: 8, w: 0.8, at: 0.5 });
     K.volley(0.7, 24, { pattern: 'rain', spanT: 0.7 });
+    K.rain(1.1, 5, 'spear', { R: 8, gap: 0.06, w: 0.4 });
     K.cage(1.4, { R: 7, life: 0.8 });
     return 2.5;
   }),
@@ -2564,7 +2650,7 @@ Object.assign(SUPERS, {
   liyan: art({ col: 0xa8e070, zh: '鱗', aim: MID, hits: 4, fin: ['sky', 'halberd'] }, (K) => {
     K.face(); K.camG(0, 2.5, 1.05);
     K.dash(0, 0, { dur: 0.34, r: 3.2 });
-    K.spirit(0.35, 'coil', { cc: 0x9ae070, w: 0.8, R: 7 });
+    K.spirit(0.35, 'dive', { cc: 0x9ae070, w: 0.8, R: 7 });
     K.spin(0.75, 2, { r: 7, gap: 0.2 });
     K.crescents(1.2, 3, { spread: 0.9, width: 8, cc: 0xd0f090 });
     return 2.5;
@@ -2710,7 +2796,7 @@ Object.assign(SUPERS, {
     return 2.2;
   }),
   // He opens the gate to his friend, and shuts it on everyone else.
-  xuzhao: art({ col: 0xd8d8b0, zh: '友', aim: [0, 7], self: true }, (K) => {
+  xuzhao: art({ col: 0xd8d8b0, zh: '友', aim: [0, 7], self: true, Dg: 0.74 }, (K) => {
     K.camG(0, 2, 1);
     for (const s of [-1, 1]) K.banner(0.1, { x: K.G.x + s * K.px * 4, z: K.G.z + s * K.pz * 4, zh: '許' });
     K.bless(0.5, { atk: 1.3, def: 1.35, secs: 16, heal: 0.12, mend: 0.5, say: 'stands by his friend! Attack & defence up!' });
