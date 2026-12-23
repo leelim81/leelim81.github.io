@@ -156,6 +156,11 @@ export const shakeMode = () => shakeChoice || (REDUCED_MOTION() ? 'less' : 'full
 export function setShakeMode(m) { if (m in SHAKE_K) { shakeChoice = m; keep('rtk.shake', m); } }
 export const hapticsOn = () => (hapticChoice === '1' || hapticChoice === '0' ? hapticChoice === '1' : !REDUCED_MOTION());
 export function setHaptics(on) { hapticChoice = on ? '1' : '0'; keep('rtk.haptic', hapticChoice); }
+// The Musou close-up: 'first' (an officer's first of the battle, and one that can end it), 'always', or 'off'.
+const CLOSE_UP = ['first', 'always', 'off'];
+let closeUp = stored('rtk.closeup'); if (!CLOSE_UP.includes(closeUp)) closeUp = 'first';
+export const closeUpMode = () => closeUp;
+export function setCloseUp(m) { if (CLOSE_UP.includes(m)) { closeUp = m; keep('rtk.closeup', m); } }
 const comfort = (i) => SHAKE_K[shakeMode()][i];
 
 export const Engine = {
@@ -520,6 +525,13 @@ export const Engine = {
     this.grade.uniforms.uFlashColor.value.set(color);
     this.flashK = Math.max(this.flashK, k * comfort(2));
     this.flashDecay = decay;
+  },
+  // A flash that is there at once and fades with the battle's own clock (battle.js). `calm` is set while a quick Musou
+  // runs, so that a battle full of them does not blink from one end to the other.
+  calm: false,
+  flashNow(color, k) {
+    this.grade.uniforms.uFlash.value = k * comfort(2) * (this.calm ? 0.35 : 1);
+    this.grade.uniforms.uFlashColor.value.set(color);
   },
   // A tap of the phone's vibration motor for the biggest moments (Android; iPhones ignore it).
   haptic(pattern) {

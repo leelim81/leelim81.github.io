@@ -11,7 +11,8 @@
 //
 // The finish does no harm to anybody (the art has done its own) and lasts FIN_T real seconds, about a seventh of a
 // second of the battle's own time. With reduced motion there is neither: the art ends as it always did.
-// The enemy's officer gets the brushed character and the blow but not the camera or the slow motion: the player keeps
+// The close-up is for the first Musou he calls on in a battle and for one that can end it; after that he gets the brushed
+// character and the blow, and the camera stays on the field (battle.js musouBig). The enemy's officer gets the brushed character and the blow but not the camera or the slow motion: the player keeps
 // the field in view. In Versus both players get all of it.
 import * as THREE from 'three';
 import { Engine, REDUCED_MOTION, shakeMode } from './engine.js';
@@ -127,14 +128,19 @@ function skyBrush(bs, G, zh, col, { size = 9, life = 1.25, side = 1, up = 5.2, r
 // of light (not in the close-up, where it would stand between him and the lens), and a blade throws a great crescent. All of it is light: none of it strikes anybody.
 function lastBlow(bs, a, col, hex, bow, caster, full) {
   const G = a.G, fx = bs.fx, yaw = G.yaw || 0, ux = Math.sin(yaw), uz = Math.cos(yaw), y = chestY(G);
-  shockDome(bs, G.x, G.z, 9, col, 0.6);
+  // (the close-up is taken from seven metres off: what bursts from him there must not reach the lens)
+  shockDome(bs, G.x, G.z, full ? 4.6 : 9, col, 0.6);
   fx.ring(G.x, G.z, 1, 15, hex, 0.8, 0.2, 3);
   fx.ring(G.x, G.z, 0.5, 8, 0xffffff, 0.5, 0.25, 2.4);
-  if (bow) piercingWind(fx, G.x + ux, G.z + uz, G.x + ux * 26, G.z + uz * 26, y, hex, 1.7, 0.6);
+  if (bow && !full) piercingWind(fx, G.x + ux, G.z + uz, G.x + ux * 26, G.z + uz * 26, y, hex, 1.7, 0.6);
+  else if (bow) { fx.pillar(G.x, G.z, 20, 0.7, col, 0.6); fx.ring(G.x, G.z, 12, 1, hex, 0.5, 0.2, 2.2); }
   else if (caster) { if (!full) fx.pillar(G.x, G.z, 22, 1.8, col, 0.8); fx.ring(G.x, G.z, 14, 1, hex, 0.55, 0.2, 2.4); }
   else {
-    fx.slash(G.x, y * 0.85, G.z, yaw, 7.5, col.clone().multiplyScalar(2.6), Math.PI * 1.5, 0.5, 0.25);
-    crescentWave(bs, G.x + ux * 2, G.z + uz * 2, ux, uz, hex, { w: 13, h: 6, speed: 34, life: 0.5, onStep: () => {} });
+    fx.slash(G.x, y * 0.85, G.z, yaw, full ? 4.4 : 7.5, col.clone().multiplyScalar(2.6), Math.PI * 1.5, 0.5, 0.25);
+    // (in the close-up the camera stands before him: a wave sent off his blade would come at the lens, and look as if it
+    // had turned round. There the stroke itself is the blow, crossed by a second.)
+    if (full) fx.slash(G.x, y * 1.1, G.z, yaw + 0.5, 3.6, 0xffffff, Math.PI * 1.1, 0.34, -0.7);
+    else crescentWave(bs, G.x + ux * 2, G.z + uz * 2, ux, uz, hex, { w: 13, h: 6, speed: 34, life: 0.5, onStep: () => {} });
   }
   fx.sparks(G.x, y, G.z, 46, [col.r * 1.7 + 0.4, col.g * 1.7 + 0.4, col.b * 1.7 + 0.4], 17);
   for (let i = 0; i < 14 && !full; i++) { // (in the close-up the dust would hide him)
@@ -250,7 +256,7 @@ export function finCam(F, portrait, th, asp) {
 }
 
 /** Where the camera stands while the move runs: G the caster, [fx, fz] what is being watched, M the move's own memory. */
-export function moveCam(M, G, fx, fz, portrait, th, asp, dt) {
+export function moveCam(M, G, fx, fz, portrait, th, asp, dt, herd = 0) {
   let dx = fx - G.x, dz = fz - G.z, L = Math.hypot(dx, dz);
   if (L < 3) { dx = Math.sin(G.yaw || 0); dz = Math.cos(G.yaw || 0); L = 0; } else { dx /= L; dz /= L; }
   M.t = (M.t || 0) + dt;
@@ -259,15 +265,26 @@ export function moveCam(M, G, fx, fz, portrait, th, asp, dt) {
   if (!M.ux && !M.uz) { M.ux = dx; M.uz = dz; M.L = L; } else { M.ux += (dx - M.ux) * s; M.uz += (dz - M.uz) * s; M.L += (L - M.L) * s; }
   const n = Math.hypot(M.ux, M.uz) || 1, ax = M.ux / n, az = M.uz / n;
   const big = G.gm?.beast ? 5 : G.gm?.mounted ? 1.6 : 0, open = portrait ? 0.34 : 0.72;
-  const at = (o) => { const c = Math.cos(o), q = Math.sin(o); return [-(ax * c - az * q), -(az * c + ax * q)]; };
-  if (!M.side) { M.side = at(open)[1] >= at(-open)[1] ? 1 : -1; }
-  let [bx, bz] = at(M.side * (open + 0.16 * Math.sin(M.t * 0.9)));
+  // Which way it looks (phi) keeps still while it can: when he turns, it comes round only as far as still shows him from
+  // behind or from the side. Swinging right round behind him at each turn made whatever was in the air seem to turn back.
+  const wrap = (v) => Math.atan2(Math.sin(v), Math.cos(v)), aim = Math.atan2(ax, az), wide = portrait ? 0.75 : 1.25;
+  if (!M.side) M.side = Math.cos(aim - open) <= Math.cos(aim + open) ? 1 : -1;
+  if (M.phi === undefined) M.phi = aim - M.side * open;
   // never from the far side of the field: the flags would read backwards, and left and right would change places
-  if (bz < 0.3) { bz = 0.3; bx = (Math.sign(bx) || 1) * Math.sqrt(1 - bz * bz); }
+  const near = (v) => Math.PI + clamp(wrap(v - Math.PI), -1.266, 1.266);
+  // (when he comes back toward the lens, it stands and lets him come. When it does come round, it comes at a walk)
+  const was = near(M.phi), to = aim - clamp(wrap(aim - was), -wide, wide), coming = Math.abs(wrap(to - Math.PI)) > 1.7;
+  M.phi = coming ? was : was + clamp(near(to) - was, -1.1 * dt, 1.1 * dt);
+  const phi = near(M.phi - M.side * 0.16 * Math.sin(M.t * 0.9)), off = wrap(aim - phi);
+  const bx = -Math.sin(phi), bz = -Math.cos(phi);
   const LL = Math.min(M.L, 34), mid = 0.42;
   const mx = G.x + ax * LL * mid, mz = G.z + az * LL * mid;
-  const half = LL * 0.5 * Math.sin(open) + (portrait ? 3.6 : 5.6) + big * 0.4;
-  const dist = Math.max(portrait ? 12 : 10.5, half / (th * asp)) + LL * mid * Math.cos(open) * 0.8 + big;
+  const half = LL * 0.5 * Math.abs(Math.sin(off)) + (portrait ? 3.6 : 5.6) + big * 0.4;
+  // (when he leaps, the picture draws back and rises with him: his horse's hooves at the top edge are no picture of it)
   const up = Math.max(0, G.y || 0);
-  return { px: mx + bx * dist, py: 2.7 + dist * 0.17 + up * 0.25 + big * 0.3, pz: mz + bz * dist, tx: mx, ty: 2.6 + dist * 0.045 + up * 0.35, tz: mz };
+  const dist = Math.max(portrait ? 12 : 10.5, half / (th * asp)) + LL * mid * Math.abs(Math.cos(off)) * 0.8 + big + up * 0.7;
+  // (herd, 0 to 1: how thick his own elephants stand round him. It looks over their backs, not along their sides)
+  M.herd = (M.herd ?? herd) + (herd - (M.herd ?? herd)) * s;
+  const d2 = dist * (1 + M.herd * 0.35);
+  return { px: mx + bx * d2, py: 2.7 + d2 * (0.17 + M.herd * 0.42) + up * 0.2 + big * 0.3, pz: mz + bz * d2, tx: mx, ty: 2.6 + d2 * 0.045 + up * 0.6, tz: mz };
 }

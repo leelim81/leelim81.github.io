@@ -93,6 +93,19 @@
 @keyframes mu-char { from { opacity: 0; transform: scale(2.6); filter: blur(5px); } 55% { opacity: 1; filter: none; } }
 @keyframes mu-en { from { opacity: 0; transform: scaleX(1.3); } }
 @keyframes mu-cut { 40% { opacity: 1; filter: brightness(2.2); } to { opacity: 0; transform: translateY(-50%) translateX(var(--cut, -18%)) skewX(-14deg); filter: brightness(2.6); } }
+/* The quick one (the officer has shown this move already): a small strip at his side of the screen, gone in a second. */
+.cutin.mu.quick { --art: min(19vw, 27vh, calc(210px * var(--k))); top: 63%; right: 46%; }
+.cutin.mu.quick.r { right: 0; left: 46%; }
+.cutin.mu.quick .ci-band {
+  top: 26%; bottom: 8%; box-shadow: none; border-block-width: 1px;
+  animation-duration: .16s;
+}
+.cutin.mu.quick .ci-por { animation-duration: .18s; }
+.cutin.mu.quick .ci-txt { animation-duration: .16s; animation-delay: var(--mu-in); }
+.cutin.mu.quick .ci-txt .zh { font-size: clamp(calc(20px * var(--k)), min(4.4vw, 6.4vh), calc(46px * var(--k))); }
+.cutin.mu.quick .ci-txt .zh span { animation-duration: .16s; animation-delay: calc(var(--mu-in) + .03s + var(--i, 0) * .03s); }
+.cutin.mu.quick .ci-txt .en { font-size: clamp(calc(12px * var(--k)), min(1.7vw, 2.4vh), calc(18px * var(--k))); animation-duration: .18s; animation-delay: calc(var(--mu-in) + .06s); }
+.cutin.mu.quick .ci-txt .who { display: none; }
 .mu-slash { position: absolute; inset: 0; pointer-events: none; z-index: 13; overflow: hidden; }
 .mu-slash::before {
   content: ""; position: absolute; left: -10%; right: -10%; top: 50%; height: 6px;
@@ -122,6 +135,8 @@
 /* An upright screen has its controls down the lower half: the banner goes high, and the officer stands below it. */
 @media (max-aspect-ratio: 6/5) {
   .cutin.mu { --art: 47vw; top: 30%; }
+  .cutin.mu.quick { --art: 25vw; top: 27%; right: 22%; }
+  .cutin.mu.quick.r { left: 22%; }
   .mu-tally { top: 22%; }
 }
 @media (prefers-reduced-motion: reduce) {
