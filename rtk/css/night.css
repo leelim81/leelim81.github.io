@@ -24,7 +24,7 @@
 .night-card.lit { background-image: radial-gradient(ellipse at top, #b076353d, transparent 65%); }
 .night-card .night-light { width: calc(38px * var(--k)); height: calc(44px * var(--k)); }
 .night-card small { letter-spacing: .08em; color: #efd4a0; }
-.night-card b { font: 600 calc(22px * var(--k)) Georgia, serif; color: var(--gold2); }
+.night-card b { font: 700 calc(21px * var(--k)) / 1.2 var(--disp); text-wrap: balance; color: var(--gold2); }
 .modal .body .night-card p { margin: 0; max-width: 36ch; line-height: 1.36; }
 .modal .body .night-card p:last-child { color: #d3dce6; font-size: calc(16px * var(--k)); }
 @media (max-height: 520px) {

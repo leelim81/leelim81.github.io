@@ -34,6 +34,7 @@ import { el, esc, sealHTML } from './util.js';
 import { portrait } from './portraits.js';
 import { TROOPS } from './troops.js';
 import { FORMATIONS, FORM_IDS, FORM_FX, historyDepth } from './formations.js';
+import { isChinese, currentLang } from './lang.js';
 import { VS_SIDES } from './versus.js';
 import { keysOn, keyName, screenKeys } from './keys.js';
 
@@ -237,7 +238,7 @@ export function lordsSlots() {
   });
 }
 // One saved game in a list: the week, who is at the table, and when it was saved.
-const slotLine = (o) => (o.week ? `Week ${o.week}${o.weeks ? ` of ${o.weeks}` : ''} · ${esc(o.lords.join(', '))}${o.ai ? ` and ${plural(o.ai, 'computer lord')}` : ''}${o.savedAt ? ` · ${esc(new Date(o.savedAt).toLocaleString())}` : ''}` : 'Empty');
+const slotLine = (o) => (o.week ? `Week ${o.week}${o.weeks ? ` of ${o.weeks}` : ''} · ${esc(o.lords.join(', '))}${o.ai ? ` and ${plural(o.ai, 'computer lord')}` : ''}${o.savedAt ? ` · ${esc(new Date(o.savedAt).toLocaleString(isChinese() ? currentLang() : undefined))}` : ''}` : 'Empty');
 
 /** Save Game in a game of Warlords: three slots of its own, apart from the campaign's and from the game kept for
  *  Continue. A slot keeps the game as it stands now, to be loaded from the Warlords screen whenever the players like. */
@@ -341,7 +342,7 @@ export function lordsScreen(app, back) {
         <b>${setupWho(i)}</b>
         <span class="por" style="background-image:url(${portrait(g, F)})"></span>
         <span class="nm"><i class="zh">${esc(g.zh || '')}</i>${esc(g.name)}</span>
-        <span class="ln"><span class="zh">${esc(F.zh)}</span> ${esc(F.name)}</span>
+        <span class="ln"><span class="zh">${esc(F.zh)}</span>${F.name === g.name ? '' : ` ${esc(F.name)}`}</span>
         <span class="ln st">${plural(baseCities(f), 'town')} · ${plural(baseOfficers(f), 'officer')}</span>
         <span class="ln st">Capital: ${esc(FULL.CITIES.find((c) => c.id === F.capital)?.name || '')}</span>
         <em>Press to change</em>

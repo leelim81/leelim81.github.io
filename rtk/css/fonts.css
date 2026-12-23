@@ -5,5 +5,17 @@
 @font-face {font-family:'Cinzel';font-style:normal;font-weight:500;font-display:swap;src:url('../assets/fonts/cinzel500.woff2?v=8094104f') format('woff2')}
 @font-face {font-family:'Cinzel';font-style:normal;font-weight:700;font-display:swap;src:url('../assets/fonts/cinzel700.woff2?v=391f98b7') format('woff2')}
 @font-face {font-family:'Cinzel';font-style:normal;font-weight:900;font-display:swap;src:url('../assets/fonts/cinzel900.woff2?v=8ea18a48') format('woff2')}
-@font-face {font-family:'Ma Shan Zheng';font-style:normal;font-weight:400;font-display:swap;src:url('../assets/fonts/mashanzheng400.woff2?v=61dadbfc') format('woff2')}
-@font-face {font-family:'Noto Serif TC';font-style:normal;font-weight:700;font-display:swap;src:url('../assets/fonts/notoseriftc700.woff2?v=d2959a46') format('woff2')}
+@font-face {font-family:'Ma Shan Zheng';font-style:normal;font-weight:400;font-display:swap;src:url('../assets/fonts/mashanzheng400.woff2?v=f74a239c') format('woff2')}
+@font-face {font-family:'Noto Serif TC';font-style:normal;font-weight:700;font-display:swap;src:url('../assets/fonts/notoseriftc700.woff2?v=056296fb') format('woff2')}
+/* the Chinese version (js/lang.js): fetched only when it is chosen; tools/fonts.py --zh cuts them */
+@font-face {font-family:'Song Hans';font-style:normal;font-weight:100 900;font-display:swap;src:url('../assets/fonts/songhans.woff2?v=cf683693') format('woff2')}
+@font-face {font-family:'Song Hant';font-style:normal;font-weight:100 900;font-display:swap;src:url('../assets/fonts/songhant.woff2?v=e9c08e5d') format('woff2')}
+@font-face {font-family:'Hei Hans';font-style:normal;font-weight:100 900;font-display:swap;src:url('../assets/fonts/heihans.woff2?v=4ad364aa') format('woff2')}
+@font-face {font-family:'Hei Hant';font-style:normal;font-weight:100 900;font-display:swap;src:url('../assets/fonts/heihant.woff2?v=3aaf074a') format('woff2')}
+@font-face {font-family:'Brush Hans';font-style:normal;font-weight:400;font-display:swap;src:url('../assets/fonts/brushhans.woff2?v=d446ba3d') format('woff2')}
+/* (they stand as tall as Ma Shan Zheng does, so a line is as high in every language) */
+@font-face {font-family:'Brush Hant';font-style:normal;font-weight:400;font-display:swap;ascent-override:88%;descent-override:12%;line-gap-override:0%;src:url('../assets/fonts/brushhant.woff2?v=901265f6') format('woff2')}
+@font-face {font-family:'Brush Hant More';font-style:normal;font-weight:400;font-display:swap;ascent-override:88%;descent-override:12%;line-gap-override:0%;src:url('../assets/fonts/brushhantmore.woff2?v=b270dea0') format('woff2')}
+/* (the marks the Latin faces also have, …, ·, “”, in their Chinese form) */
+@font-face {font-family:'Marks Hans';font-style:normal;font-weight:100 900;font-display:swap;src:url('../assets/fonts/heihans.woff2?v=4ad364aa') format('woff2');unicode-range:U+2018-201D,U+2026}
+@font-face {font-family:'Marks Hant';font-style:normal;font-weight:100 900;font-display:swap;src:url('../assets/fonts/heihant.woff2?v=3aaf074a') format('woff2');unicode-range:U+2018-201D,U+2026}

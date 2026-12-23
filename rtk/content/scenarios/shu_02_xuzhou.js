@@ -1,7 +1,7 @@
 // Chronicle, Shu path, Chapter 2: "Three Times Xu" (191-200 AD).
 // A boy with a spear stops Wen Chou on a hill, and goes home with the wrong lord. A rider comes out of Beihai to ask
 // whether there is really a man called Liu Bei. An old man in Xu has a province in a box, and holds it out three
-// times. Lü Bu comes in out of the rain. Zhang Fei promises not to drink. A halberd is shot at. Then a kitchen
+// times. Lu Bu comes in out of the rain. Zhang Fei promises not to drink. A halberd is shot at. Then a kitchen
 // garden in Xuchang, a letter in a belt, green plums, and thunder; and in the end two hundred thousand men, and
 // three brothers on three roads.
 //
@@ -65,7 +65,7 @@ const DASH = { att: 'xiahoudun', def: 'liubei' }, DASH_FIGHT = { do: 'fight', ..
 const CHANGSHAN = { at: 0.5, heal: 0.25, atk: 1.3, def: 1.25, secs: 30, zh: '常山趙雲', en: 'ZHAO YUN OF CHANGSHAN', line: 'Go on down the hill, my lord. I am not tired yet.' };
 const BEARD = { at: 0.5, heal: 0.2, atk: 1.35, def: 1.2, secs: 25, zh: '美髯公', en: 'THE MAN WITH THE BEARD', line: 'I should like this to be short.' };
 const YAN = { at: 0.5, heal: 0.25, atk: 1.35, def: 1.2, secs: 30, zh: '燕人張飛', en: 'ZHANG FEI OF YAN', line: 'I am Zhang Yide of Yan! Would anybody care to argue about it?' };
-const SOBER = { at: 0.5, heal: 0.25, atk: 1.3, def: 1.3, secs: 30, zh: '酒醒', en: 'QUITE SOBER NOW', line: 'The ladies are in there! Lü Bu! You will not touch that door!' };
+const SOBER = { at: 0.5, heal: 0.25, atk: 1.3, def: 1.3, secs: 30, zh: '酒醒', en: 'QUITE SOBER NOW', line: 'The ladies are in there! Lu Bu! You will not touch that door!' };
 const MAN = { at: 0.5, heal: 0.25, atk: 1.25, def: 1.35, secs: 30, zh: '屢敗屢戰', en: 'NOT THE LAST TIME', line: 'I have lost everything four times. I am good at it by now. This way!' };
 
 const HAI_COMES = [
@@ -134,7 +134,7 @@ export default {
     yellow: { id: 'yellow', name: 'Guan Hai', title: 'The Yellow Turbans of Qing', zh: '黃', ruler: 'guanhai', color: '#d8b02a', color2: '#ffe88a', major: false, capital: 'duchang', ai: 'normal', aggression: 0.3, graceWeeks: 3, maxPlans: 1, maxAttackers: 1 },
     wei: { id: 'wei', name: 'Cao Cao', title: 'Cao Cao of Yanzhou', zh: '曹', ruler: 'caocao', color: '#2f6fd6', color2: '#8fb6ff', major: true, capital: 'xuchang', ai: 'normal', aggression: 0, graceWeeks: 99, maxPlans: 1, maxAttackers: 2 },
     yuanshu: { id: 'yuanshu', name: 'Yuan Shu', title: 'Yuan Shu of Huainan', zh: '仲', ruler: 'yuanshu', color: '#8a8fa3', color2: '#c0c4d4', major: true, capital: 'shouchun', ai: 'normal', aggression: 0, graceWeeks: 99, maxPlans: 1, maxAttackers: 2 },
-    lubu: { id: 'lubu', name: 'Lü Bu', title: 'A Guest', zh: '呂', ruler: 'lubu', color: '#8c1c2c', color2: '#e06070', major: false, capital: 'henei', ai: 'passive' },
+    lubu: { id: 'lubu', name: 'Lu Bu', title: 'A Guest', zh: '呂', ruler: 'lubu', color: '#8c1c2c', color2: '#e06070', major: false, capital: 'henei', ai: 'passive' },
     yuan: { id: 'yuan', name: 'Yuan Shao', title: 'Yuan Shao of Ji', zh: '袁', ruler: 'yuanshao', color: '#d9a62a', color2: '#f5d77a', major: false, capital: 'panhe', ai: 'passive' },
   },
   // Everyone leaves everyone alone until the story says otherwise, but for Guan Hai, who is at war with Liu Bei and Kong Rong.
@@ -334,7 +334,7 @@ export default {
       actions: [
         flag('beihai_call'),
         { do: 'date', year: 194, season: 'Spring' },
-        tell('194. Dong Zhuo is dead. Lü Bu killed him, and has been looking for somewhere to live ever since. In the east the Yellow Turbans are back.'),
+        tell('194. Dong Zhuo is dead. Lu Bu killed him, and has been looking for somewhere to live ever since. In the east the Yellow Turbans are back.'),
         talk('pingyuan',
           n('A rider comes in at the north gate with three arrows in his saddle. He asks for the lord of Pingyuan. As a rule nobody does.'),
           ['taishici', 'Taishi Ci, of Donglai. I am no kin of Kong Rong of Beihai. He was good to my mother, all the time that I was away.'],
@@ -526,7 +526,7 @@ export default {
           ['caocao', 'Who is Liu Bei, that he gives me advice? Take that messenger away, and bring up the ladders!', angry],
           ['guojia', 'He is being polite before he fights, my lord. It is a good sign in a man. One might be polite back, and see how near he will come.'],
           n('Then a second messenger comes, out of the west, on a horse that lies down in the gate.'),
-          ['messenger', 'Lü Bu is in Puyang, my lord! Chen Gong has given him Yanzhou! There are three towns left!'],
+          ['messenger', 'Lu Bu is in Puyang, my lord! Chen Gong has given him Yanzhou! There are three towns left!'],
           ['guojia', 'Then make Liu Bei a present of it. Say that you are going home because he asked you so nicely.', wry],
           ['caocao', 'He will dine out on this for years. ...Strike the tents.', grave]),
         ...gone(['caocao', 'yujin']),
@@ -537,7 +537,7 @@ export default {
           ['zhaoyun', 'Then I should have to stay dead, General, and I mean to come back.', wry],
           n('Liu Bei has hold of his hand, and cannot find what he wanted to say, and it does not seem to matter to either of them.')),
         ...gone(['zhaoyun']),
-        fx({ annal: 'Cao Cao went home, because Lü Bu had taken his. He let it be known that it was on account of Liu Bei\'s letter.' }),
+        fx({ annal: 'Cao Cao went home, because Lu Bu had taken his. He let it be known that it was on account of Liu Bei\'s letter.' }),
       ],
     },
     {
@@ -619,23 +619,23 @@ export default {
       actions: [
         flag('wolf_in'),
         { do: 'date', year: 195, season: 'Summer' },
-        tell('195. Cao Cao has taken back his own province, town by town. Lü Bu comes east with what he has left, and asks for Liu Bei.'),
+        tell('195. Cao Cao has taken back his own province, town by town. Lu Bu comes east with what he has left, and asks for Liu Bei.'),
         talk('pengcheng',
           ['mizhu', 'He is a tiger, my lord. One does not let a tiger in because it is raining.'],
           ['liubei', 'If he had not gone for Yanzhou, Cao Cao would have been over that wall. He did not mean it as a kindness. It was one.', grave]),
         talk('xiapi',
           ['liubei', 'I am only minding this for Governor Tao. You are a greater general than I am, sir. You should have it.'],
-          n('He means it. He holds out the box. Lü Bu\'s hand is half way there when he sees who is standing behind the chair.'),
+          n('He means it. He holds out the box. Lu Bu\'s hand is half way there when he sees who is standing behind the chair.'),
           ['lubu', 'I am... only a soldier. What would I do with a province?', wry],
           ['chengong', 'A guest does not put his host out of doors, however strong he is, Lord Liu. You need not be uneasy.'],
           ['lubu', 'Come, little brother! Drink! You shall meet my wife!'],
           ['zhangfei', 'Little brother? He comes of the house of Han! A servant of three surnames is going to call my brother little? Come outside!', angry],
           ['guanyu', 'Yide. You go outside. By yourself.', grave]),
         { do: 'choice', id: 'wolf', kind: 'decision', place: 'xiapi',
-          prompt: 'Lü Bu has nowhere to go, and the best horse in the world to do it on. Where does Liu Bei put him?',
+          prompt: 'Lu Bu has nowhere to go, and the best horse in the world to do it on. Where does Liu Bei put him?',
           options: [
             { label: 'Give him Xiaopei', zh: '容', set: 'wolf_housed', history: true, counsel: ['sunqian', 'It is what was done for us, my lord, and it was the same town. The roof still leaks.'],
-              effects: [{ rep: { virtue: 3 } }, { annal: 'Liu Bei took Lü Bu in, and gave him Xiaopei to live in. Zhang Fei did not come to the dinner.' }],
+              effects: [{ rep: { virtue: 3 } }, { annal: 'Liu Bei took Lu Bu in, and gave him Xiaopei to live in. Zhang Fei did not come to the dinner.' }],
               actions: [
                 ...owns(['xiaopei'], 'lubu'),
                 { do: 'supply', food: -30 },
@@ -644,7 +644,7 @@ export default {
                   ['lubu', 'It is a very small town.', angry]),
               ] },
             { label: 'A camp, and a guard on it', zh: '防', set: 'wolf_fenced', counsel: ['chendeng', 'Feed a tiger, and he may eat you. Do not feed him, and he will. But there is no harm in a fence, my lord.'],
-              effects: [{ rep: { dread: 2 } }, { loyalty: ['chendeng', 6] }, { annal: 'Liu Bei took Lü Bu in, gave him a camp in the fields, and set a guard on it. Lü Bu counted the guard.' }],
+              effects: [{ rep: { dread: 2 } }, { loyalty: ['chendeng', 6] }, { annal: 'Liu Bei took Lu Bu in, gave him a camp in the fields, and set a guard on it. Lu Bu counted the guard.' }],
               actions: [
                 { do: 'losses', in: 'xiapi', faction: 'shu', troops: 0.85 },
                 talk('xiapi',
@@ -722,9 +722,9 @@ export default {
           ['caobao', 'I do not drink, General. I made a vow to Heaven.'],
           ['zhangfei', 'A soldier who does not drink? One cup!'],
           n('It is one cup for each guest, and one for himself with each of them, because that is only fair. After forty nobody is counting.'),
-          ['caobao', 'General, please! For the sake of my son-in-law! For Lü Bu\'s sake!'],
+          ['caobao', 'General, please! For the sake of my son-in-law! For Lu Bu\'s sake!'],
           ['zhangfei', 'I was not going to hit you. For him, I am going to hit you!', angry],
-          n('It is fifty strokes. That night a letter goes over the wall to Lü Bu. At the fourth watch somebody opens the west gate from the inside.')),
+          n('It is fifty strokes. That night a letter goes over the wall to Lu Bu. At the fourth watch somebody opens the west gate from the inside.')),
         move(['zhangfei', 'sunqian'], 'xiapi'),
         talk('xiapi/burning',
           ['lubu', 'Where is the one with the voice? I should like to hear it now.', angry],
@@ -739,17 +739,17 @@ export default {
       id: 'wine_battle', trigger: 'battle_start', once: false, when: { ...WINE, flag: 'wine_fight' },
       actions: [{ do: 'battle', endure: 70, hunt: true, hero: SOBER, foePower: 1.2, time: 'night', place: 'walls', weather: 'embers', loseFate: 'fled', title: 'The Night of the Wine', titleZh: '酒失徐州', music: 'battle',
         held: { gen: 0.32, zh: '出東門', en: 'OUT BY THE EAST GATE', zh1: '出', done: 'He has cut his way out', line: 'Zhang Fei is through the east gate. He is quite sober now. The ladies are still inside.', log: 'Zhang Fei cut his way out of Xiapi.',
-          msg: '<b>The town is gone.</b> Zhang Fei can hardly find his stirrups, and Lü Bu is behind him. Stay alive until the east gate is open.' } }],
+          msg: '<b>The town is gone.</b> Zhang Fei can hardly find his stirrups, and Lu Bu is behind him. Stay alive until the east gate is open.' } }],
     },
     {
       id: 'wine_held', trigger: 'battle_end', when: { ...WINE, flag: 'wine_fight', escaped: true },
-      actions: [fx({ annal: 'Zhang Fei gave a dinner to give up wine. By morning Xiapi was Lü Bu\'s. He killed Cao Bao at the east gate, and it did not help.' })],
+      actions: [fx({ annal: 'Zhang Fei gave a dinner to give up wine. By morning Xiapi was Lu Bu\'s. He killed Cao Bao at the east gate, and it did not help.' })],
     },
     {
       id: 'wine_fell', trigger: 'battle_end', when: { ...WINE, flag: 'wine_fight', escaped: false },
       actions: [
         { do: 'losses', officers: ['zhangfei', 'sunqian'], troops: 0.4, hp: 0.6 },
-        fx({ annal: 'Zhang Fei gave a dinner to give up wine. By morning Xiapi was Lü Bu\'s, and eighteen riders had carried him out, tied to his horse.' }),
+        fx({ annal: 'Zhang Fei gave a dinner to give up wine. By morning Xiapi was Lu Bu\'s, and eighteen riders had carried him out, tied to his horse.' }),
       ],
     },
     {
@@ -780,7 +780,7 @@ export default {
                 talk('xuyi/river',
                   ['liubei', 'We said the same day of the same month, all three of us. I do not remember that we said anything about towns.', grave],
                   ['zhangfei', 'But your wives. They are in there, and I was asleep, and I...', grief],
-                  ['liubei', 'Lü Bu has a wife too. He will not harm them. I have lost one arm tonight already, Yide. Would you take the other one?', grief],
+                  ['liubei', 'Lu Bu has a wife too. He will not harm them. I have lost one arm tonight already, Yide. Would you take the other one?', grief],
                   n('All three of them are crying. The sentries look hard at the river.')),
               ] },
             { label: 'Live, and earn it back', zh: '贖', set: 'yide_owes', counsel: ['jianyong', 'He will want something to carry, Xuande. I should give him something heavy.'],
@@ -802,7 +802,7 @@ export default {
       id: 'back', trigger: 'week', when: { since: { wine_over: 1 } },
       actions: [
         flag('back_over'),
-        tell('Yuan Shu had promised Lü Bu a mountain of grain for Xu. No grain comes. Lü Bu sends to Liu Bei, to ask whether he needs somewhere to live.'),
+        tell('Yuan Shu had promised Lu Bu a mountain of grain for Xu. No grain comes. Lu Bu sends to Liu Bei, to ask whether he needs somewhere to live.'),
         talk('xiapi',
           ['lubu', 'I did not take it from you. Your brother was drunk. Somebody had to look after it.'],
           ['liubei', 'I had always meant you to have it, sir.', grave],
@@ -821,20 +821,20 @@ export default {
         flag('halberd_over'),
         tell('Yuan Shu sends Ji Ling with thirty thousand men, to finish Liu Bei off. Liu Bei has five thousand. He writes a letter to his landlord.'),
         talk('xiaopei/camp',
-          n('Lü Bu asks them both to dinner, and does not tell either about the other. Ji Ling comes in, sees Liu Bei, and turns round to leave.'),
+          n('Lu Bu asks them both to dinner, and does not tell either about the other. Ji Ling comes in, sees Liu Bei, and turns round to leave.'),
           ['jiling', 'Have you asked me here to kill me, General?'],
           ['lubu', 'No.'],
           ['jiling', 'Then it is him you mean to kill?'],
           ['lubu', 'No. I do not care for fighting. I like to stop other people\'s.', wry],
           ['zhangfei', 'HAH!'],
           ['lubu', 'Stand my halberd at the gate. A hundred and fifty paces. If I hit the small blade, you both go home. If I miss, please yourselves.'],
-          n('Liu Bei has never in his life so much wanted Lü Bu to be good at something.'),
+          n('Liu Bei has never in his life so much wanted Lu Bu to be good at something.'),
           n('He rolls up his sleeve. The string sounds once. Down at the gate the halberd is shivering, with an arrow through the small blade.'),
           ['lubu', 'Heaven says go home.'],
           ['jiling', 'My master is never going to believe this.', grave],
           ['lubu', 'I will write you a note.', wry],
           ['lubu', 'You owe me for that one, Xuande.', grave]),
-        fx({ deed: ['lubu', 'Hit the small blade of his own halberd at a hundred and fifty paces, and stopped a war with it.'] }, { annal: 'Lü Bu stood his halberd at the gate of a camp, and shot it, and thirty thousand men went home. Liu Bei owed him for it ever afterward.' }),
+        fx({ deed: ['lubu', 'Hit the small blade of his own halberd at a hundred and fifty paces, and stopped a war with it.'] }, { annal: 'Lu Bu stood his halberd at the gate of a camp, and shot it, and thirty thousand men went home. Liu Bei owed him for it ever afterward.' }),
       ],
     },
 
@@ -845,18 +845,18 @@ export default {
         flag('guest'),
         { do: 'date', year: 198, season: 'Autumn' },
         talk('xiaopei',
-          n('That spring Zhang Fei finds a hundred and fifty horses. It comes out that they are Lü Bu\'s.'),
+          n('That spring Zhang Fei finds a hundred and fifty horses. It comes out that they are Lu Bu\'s.'),
           ['lubu', 'I shot a halberd for you! And you steal my horses!', angry],
           ['zhangfei', 'Yes! I took your horses! You took my brother\'s province! I do not hear you shouting about that!', angry]),
-        tell('So Xiaopei goes too. There is one person in the empire who is strong enough to dislike Lü Bu out loud. Cao Cao gives Liu Bei grain, and men.',
+        tell('So Xiaopei goes too. There is one person in the empire who is strong enough to dislike Lu Bu out loud. Cao Cao gives Liu Bei grain, and men.',
           'Gao Shun takes Xiaopei from them a second time, and then Cao Cao comes himself, and lets two rivers in on Xiapi.'),
         talk('xiapi/storm',
-          n('They bring Lü Bu down from the White Gate Tower, tied. He looks up, and sees who is sitting beside Cao Cao.'),
+          n('They bring Lu Bu down from the White Gate Tower, tied. He looks up, and sees who is sitting beside Cao Cao.'),
           ['lubu', 'Xuande! You are a guest up there, and I am a prisoner down here! Say one word for me!'],
           ['caocao', 'Well?'],
           ['liubei', 'Does my lord not remember Ding Yuan, and Dong Zhuo?', grave],
           n('He is still shouting about the halberd when they take him out. Liu Bei hears every word of it.')),
-        fx({ annal: '198. Lü Bu died at White Gate Tower in Xiapi. Cao Cao had asked Liu Bei for one word about him, and Liu Bei had said two names.' }),
+        fx({ annal: '198. Lu Bu died at White Gate Tower in Xiapi. Cao Cao had asked Liu Bei for one word about him, and Liu Bei had said two names.' }),
         ...gone(['lubu', 'chengong'], 'dead'),
         ...gone(['zhangliao']),
         ...owns(['caiyuan'], 'shu'),

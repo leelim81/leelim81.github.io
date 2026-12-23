@@ -1,0 +1,70 @@
+/* The Chinese version (js/lang.js sets html[lang]). In English nothing here applies but the row of languages. */
+
+/* ---------- the row of languages: the opening screen, the title, Settings ---------- */
+.lang-row { display: flex; justify-content: center; gap: calc(4px * var(--k)); }
+.lang-row .lang { position: relative; padding: calc(7px * var(--k)) calc(12px * var(--k)); font: 500 calc(14px * var(--k))/1.2 'Barlow Condensed', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif; letter-spacing: .04em; color: var(--paper); opacity: .72; border-radius: calc(3px * var(--k)); text-shadow: 0 calc(1px * var(--k)) calc(4px * var(--k)) #000; transition: opacity .2s, color .2s, background .2s; }
+.lang-row .lang::after { content: ''; position: absolute; inset: calc(-7px * var(--k)) 0; }
+.lang-row .lang:hover { opacity: 1; }
+.lang-row .lang.on { opacity: 1; color: var(--gold2); background: rgba(214, 176, 90, .16); box-shadow: inset 0 0 0 1px rgba(214, 176, 90, .45); }
+.lang-row .lang.wait { animation: pulse 1s ease-in-out infinite; }
+.boot-lang { width: 100%; margin-top: calc(6px * var(--k)); }
+.title.front > .lang-row { position: absolute; right: calc(16px * var(--k) + var(--sar)); bottom: calc(14px * var(--k) + var(--sab)); padding: calc(3px * var(--k)); background: rgba(8, 12, 18, .5); border-radius: calc(5px * var(--k)); }
+@media (max-aspect-ratio: 1/1) { .title.front > .lang-row { right: 0; left: 0; bottom: calc(8px * var(--k) + var(--sab)); margin: 0 auto; width: max-content; background: none; } }
+/* (five rows in a column of Settings on a phone held sideways) */
+@media (max-height: 430px) and (orientation: landscape) { .modal.settings .set-row { padding: calc(2px * var(--k)) 0; } .modal.settings .set-foot { margin-top: calc(4px * var(--k)); } }
+.settings .lang-row { gap: 0; }
+.settings .lang-row .lang { text-shadow: none; }
+.settings .lang-row .lang.on { background: var(--cinnabar); color: #fff5e1; box-shadow: none; }
+
+/* ---------- the faces ---------- */
+html[lang='zh-Hans'] { --zh: 'Brush Hans', 'Song Hans', 'STKaiti', 'KaiTi', serif; --disp: 'Marks Hans', 'Cinzel', 'Song Hans', 'Songti SC', 'SimSun', serif; --ui: 'Marks Hans', 'Barlow Condensed', 'Hei Hans', 'PingFang SC', 'Microsoft YaHei', sans-serif; }
+html[lang='zh-Hant'] { --zh: 'Brush Hant', 'Brush Hant More', 'Song Hant', 'STKaiti', 'KaiTi', serif; --disp: 'Marks Hant', 'Cinzel', 'Song Hant', 'Songti TC', 'PMingLiU', serif; --ui: 'Marks Hant', 'Barlow Condensed', 'Hei Hant', 'PingFang TC', 'Microsoft JhengHei', sans-serif; }
+
+/* ---------- the opening: the brushed name is the title, once ---------- */
+html[lang^='zh'] .wordmark > .zh { display: none; }
+html[lang^='zh'] .wordmark h1 { font-family: var(--zh); font-weight: 400; font-size: min(8.6vw, 15vh); letter-spacing: .04em; line-height: 1.15; }
+html[lang^='zh'] .wordmark h1 .w1 { display: inline; font-size: 1em; letter-spacing: inherit; margin: 0; }
+html[lang^='zh'] .strap { letter-spacing: .42em; }
+@media (max-aspect-ratio: 1/1) { html[lang^='zh'] .wordmark h1 { font-size: min(19vw, 11vh); } }
+/* capitals do nothing for Chinese, and widely spaced small print falls apart */
+html[lang^='zh'] .boot .tap { font-family: var(--disp); letter-spacing: .3em; }
+html[lang^='zh'] .cc-en { display: none; }
+/* (a special move's name is already brushed above it, one box to a character) */
+html[lang^='zh'] .ci-txt > .en { display: none; }
+/* (without its English half the opening card stands in the middle of a phone held sideways) */
+@media (max-height: 480px) and (orientation: landscape) {
+  html[lang^='zh'] .chcard:not(.teaser, .pathend) { grid-template-columns: auto auto; grid-template-rows: 1fr auto auto auto 1fr; }
+  html[lang^='zh'] .chcard:not(.teaser, .pathend) .cc-cols { grid-row: 1 / -1; }
+  html[lang^='zh'] .chcard .cc-act { grid-row: 2; }
+  html[lang^='zh'] .chcard .cc-title { grid-row: 3; }
+  html[lang^='zh'] .chcard .cc-tap { grid-row: 4; }
+}
+
+/* ---------- the words the style sheets themselves draw ---------- */
+html[lang='zh-Hant'] .rv.win::before { content: '勝'; }
+html[lang='zh-Hans'] .rv.win::before { content: '胜'; }
+html[lang='zh-Hant'] .vs .ob-side.foe::before { content: '敵'; }
+html[lang='zh-Hans'] .vs .ob-side.foe::before { content: '敌'; }
+html[lang^='zh'] .bhud.dueling .bh-side.dl-you .bh-por::after { content: '我'; }
+html[lang^='zh'] .vsr.lend .vsr-side .tally::after { content: ' 城'; }
+
+/* ---------- the place of a scene, once its English twin is gone ---------- */
+html[lang^='zh'] .conversation .where .zh { border-right: 0; padding-right: 0; }
+
+/* ---------- Chinese is never slanted: a leaning face is an English habit, and the browser has to fake it ---------- */
+html[lang^='zh'] * { font-style: normal !important; }
+
+/* ---------- no single character alone on a last line ---------- */
+html[lang^='zh'] :is(.conversation, .narr, .modal, .chcard, .choice, .tut) :is(p, .line, .tx, h2, small, span) { text-wrap: pretty; }
+/* (centred lines are shared out evenly and turn at a comma or a stop, not inside a word: no 夜話。 by itself under a full line) */
+html[lang^='zh'] :is(.narr .line, .night-card *, .conversation.voiceover .words, .conversation.voiceover .words *, .pe-open, .pe-verses p, .pe-text, .bmsg, .toast, .tut-text, .tz-q, .ending p, .mh-obj .t) { text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; }
+/* (the box for ceremonies keeps its two words on one line) */
+html[lang^='zh'] .council footer label { white-space: nowrap; }
+/* (全 stands alone on the chip that commands every unit) */
+html[lang^='zh'] .cchip.all { justify-content: center; }
+/* (the move of a duel is on the chip already, as large as the chip) */
+html[lang^='zh'] .rv:not(.sig) > i { display: none; }
+/* (beside English the brushed word closes a heading; alone, it opens it: 武將 5) */
+html[lang^='zh'] :is(.modal h2, .sheet .hd .tt .a, .dlg-name) .zh { order: 0; }
+/* (兵法 and the words of its button) */
+html[lang^='zh'] .guide-link .zh { margin-right: .35em; }

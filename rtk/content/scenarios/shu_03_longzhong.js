@@ -294,7 +294,7 @@ export default {
           ['caocao', 'I gave you a coat, Yunchang. Green brocade. I see that you have it on under the old one. Are you saving it?'],
           ['guanyu', 'My brother gave me the old one. When I look down, I see him. I could not have your new kindness lying on top of his.'],
           ['caocao', '...I am being beaten by a man who is not even here. And your horse is thin.', WRY],
-          ['narrator', 'Four grooms bring out a stallion the colour of a live coal. It was Lü Bu\'s, and nobody has been able to stay on him since.'],
+          ['narrator', 'Four grooms bring out a stallion the colour of a live coal. It was Lu Bu\'s, and nobody has been able to stay on him since.'],
           ['narrator', 'And Guan Yu, who has not bent his neck in this house to anybody, goes down on both knees in the stable yard.'],
           ['caocao', 'I gave you gold, and women, and a title. Not a nod. And you kneel for an animal?'],
           ['guanyu', 'He does a thousand li in a day. When I hear where my brother is, I can be with him the same evening.'],

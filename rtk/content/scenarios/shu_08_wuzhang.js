@@ -38,7 +38,7 @@ const stage = (k, o) => ({ id: `${k}_battle`, trigger: 'battle_start', once: fal
 const ended = (id, k, more, ...actions) => ({ id, trigger: 'battle_end', when: on(k, more), actions });
 const flag = (set) => ({ do: 'flag', set });
 const toast = (text) => ({ do: 'toast', text });
-const aim = (text) => ({ do: 'objective', text });
+const aim = (text, more = {}) => ({ do: 'objective', text, ...more }); // (`more`: { towns, then, hold }, see js/events.js)
 const fx = (...list) => ({ do: 'effects', list });
 const rally = (where, faction, troops) => ({ do: 'rally', in: where, faction, troops });
 const view = (scene, place, ...lines) => ({ do: 'dialogue', ...(place ? { place } : {}), ...(scene ? { scene } : {}), lines: lines.map((l) => (typeof l === 'string' ? ['narrator', l] : l)) });
@@ -93,7 +93,7 @@ const EVENTS = [
       ['zhugeliang', 'I have been thinking that for a month. Nobody else has said it.'],
       'Somebody once told him not to give this young man anything large to carry. But he is RIGHT, he thinks. He is so often right.',
     ),
-    aim('Take Yuexi. Then find the king of the south, Meng Huo. Alive.'),
+    aim('Take Yuexi. Then find the king of the south, Meng Huo. Alive.', { towns: ['yuexi'], then: 'Yuexi is yours. Meng Huo will come and look for it. He is wanted alive.' }),
   ] },
   { id: 'yuexi_in', trigger: 'capture', when: { city: 'yuexi', to: 'player' }, actions: [
     gain(50, 120),
@@ -122,7 +122,7 @@ const EVENTS = [
     over('first'),
     flag('first_over'),
     view('nightcamp', 'yuexi',
-      'They bring him in, tied up like a pig. Zhuge Liang shows him round the camp, all of it, and then asks him what he thinks.',
+      'They bring him in, tied up like a parcel. Zhuge Liang shows him round the camp, all of it, and then asks him what he thinks.',
       ['menghuo', 'I did not know what you had got, or I should not have lost. Now I have SEEN it. Anybody could beat this.'],
       ['zhugeliang', 'You are not beaten, then?'],
       ['menghuo', 'The path was narrow, and I SLIPPED! Let me go, and we will do it again properly!', ANGRY],
@@ -131,7 +131,7 @@ const EVENTS = [
       ['zhugeliang', 'I can catch him whenever I like, Wenchang. It is no use to me until HE thinks so.'],
     ),
     flag('lu_open'),
-    aim('Meng Huo has gone home over the Lu River, and says that he will stay there. Cross it, and take Jianning.'),
+    aim('Meng Huo has gone home over the Lu River, and says that he will stay there. Cross it, and take Jianning.', { towns: ['jianning'], then: 'Jianning is yours, and Meng Huo is not. He is to be caught as often as it takes.' }),
   ),
   week('lu', { since: { first_over: 1 }, notFlag: 'springs_over' },
     view('river', 'yuexi',
@@ -337,7 +337,7 @@ const EVENTS = [
     ...fight('hans', 0.9, 1, { do: 'item', item: 'qinggang', to: 'zhaoyun', take: true }),
   ),
   again('hans', rally('yangping', 'shu', 0.2)),
-  stage('hans', { hero: SEVENTY, foePower: 0.88, time: 'dawn', title: 'One Old Man and Five Hans', titleZh: '趙子龍力斬五將',
+  stage('hans', { hero: SEVENTY, foePower: 0.88, time: 'dawn', fate: 'slain', title: 'One Old Man and Five Hans', titleZh: '趙子龍力斬五將',
       note: '<b>Four sons and a father.</b> They are very sorry for him. Let them come close and say so.' }),
   ended('hans_lost', 'hans', { winner: 'hande' }, say('yangping',
       ['zhaoyun', 'Nobody is to help me up. ...You may bring the horse a little nearer.', WRY],
@@ -585,7 +585,7 @@ const EVENTS = [
     ...fight('hammers', 0.9, 1),
   ),
   again('hammers', rally('nanzheng', 'shu', 0.2)),
-  stage('hammers', { hero: BACK, boss: HAMMER, foePower: 0.5, time: 'dusk', weather: 'snow', title: 'Three Hammers on Strings', titleZh: '魏延斬王雙',
+  stage('hammers', { hero: BACK, boss: HAMMER, foePower: 0.5, time: 'dusk', weather: 'snow', fate: 'slain', title: 'Three Hammers on Strings', titleZh: '魏延斬王雙',
       note: '<b>He throws one, and has two more.</b> When all three are out he has to stop and wind them in.' }),
   ended('hammers_lost', 'hammers', { winner: 'wangshuang' }, tent('nanzheng',
       ['weiyan', 'Three. He has got THREE of them. Why does nobody ever tell me these things BEFORE?', ANGRY],
@@ -706,7 +706,7 @@ const EVENTS = [
     ...fight('mumen', 1, 1),
   ),
   again('mumen', rally(['qishan', 'nanzheng'], 'shu', 0.2)),
-  stage('mumen', { hero: BACK, foePower: 0.65, time: 'dusk', weather: 'leaves', title: 'The Mumen Road', titleZh: '木門道張郃中伏',
+  stage('mumen', { hero: BACK, foePower: 0.65, time: 'dusk', weather: 'leaves', quiet: true, title: 'The Mumen Road', titleZh: '木門道張郃中伏',
       note: '<b>Zhang He knows that he ought not to be here.</b> He is the best that Wei has left. Bring him in between the cliffs.' }),
   ended('mumen_lost', 'mumen', { winner: 'zhanghe' }, tent('qishan',
       ['weiyan', 'He is sixty-five! What do they FEED them on, up there?', ANGRY],

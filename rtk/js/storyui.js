@@ -7,6 +7,7 @@ import { C, resolveOfficer } from './content.js';
 import { SCENARIOS } from '../content/index.js';
 import { portrait } from './portraits.js';
 import { el, esc, sleep, sealHTML } from './util.js';
+import { tr } from './lang.js';
 import { profile, annalsOf, deedsOf, forgetPath } from './profile.js';
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
@@ -127,11 +128,12 @@ export function choiceCard(app, a) {
 export async function teaserCard(app, sc, next, opts = {}) {
   const t = sc?.story?.teaser;
   if (!t) return;
-  const [q, tail] = t.split(/(?=Listen to the next chapter)/);
+  // (cut after it is put into the language of the player: the book has it as one piece; the brushed line above says 且聽下回分解 already)
+  const [q, tail] = tr(t).split(/(?=Listen to the next chapter)|且[聽\u542c]下回(?:分解)?[：。]?(?=[^：。]*。?$)/);
   const nc = next?.couplet;
   const n = el('div', 'chcard teaser', `<div class="tz-q">${esc(q.trim())}</div>
-    <div class="tz-listen"><span class="zh">且聽下回分解</span>${esc((tail || 'Listen to the next chapter.').trim())}</div>
-    <div class="tz-next">${nc ? `<div class="zh">${esc(nc.zh)}</div><small>${esc(next.title)} · ${opts.full ? 'in the full game' : 'now open in the Chronicle'}</small>` : '<small>This tale is still being written.</small>'}</div>
+    <div class="tz-listen"><span class="zh">且聽下回分解</span>${esc((tail ?? 'Listen to the next chapter.').replace(/。$/, '').trim())}</div>
+    <div class="tz-next">${nc ? `<div class="zh">${nc.zh.split(/[\s　]+/).map((x) => `<span>${esc(x)}</span>`).join(' ')}</div><small>${esc(next.title)} · ${opts.full ? 'in the full game' : 'now open in the Chronicle'}</small>` : '<small>This tale is still being written.</small>'}</div>
     <div class="cc-tap">Tap to continue</div>`);
   app.layer.appendChild(cover(n, 45));
   await sleep(1500);
@@ -217,7 +219,7 @@ export async function pathEnding(app, sc, path) {
     <p>An original strategy game.</p>
     <p>Story after Luo Guanzhong, and the Records of Chen Shou.</p>
     <p>The title painting, chapter illustrations, portraits and dialogue scenes were created with generative AI.</p>
-    <p>Built with three.js. Fonts: Cinzel, Barlow Condensed, Ma Shan Zheng and Noto Serif TC.</p>
+    <p>Built with three.js. Fonts: Cinzel, Barlow Condensed, Ma Shan Zheng, Yuji Boku, LXGW WenKai, Noto Serif, and Noto Sans.</p>
     ${kinds.map((k) => `<h3>${esc(k[0].toUpperCase() + k.slice(1))} assets</h3>${by(k).map((a) => `<p>${esc(a.name)}<small>${esc(a.author || '')} · ${esc(a.license || '')}</small></p>`).join('')}`).join('')}
     <h3>And you</h3>
     <p>Thank you for playing.</p>`;

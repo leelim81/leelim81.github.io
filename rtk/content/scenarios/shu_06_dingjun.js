@@ -438,7 +438,7 @@ const EVENTS = [
     ...fight('mount', 1, 1, { do: 'losses', officer: 'xiahouyuan', hp: 0.8 }),
   ] },
   again('mount', rally('tiandang', 'shu', 0.25), { do: 'losses', officer: 'xiahouyuan', hp: 0.8 }),
-  stage('mount', { hero: NOON, boss: SWIFT, foePower: 0.62, time: 'day', place: 'pass', title: 'Mount Dingjun', titleZh: '定軍山',
+  stage('mount', { hero: NOON, boss: SWIFT, foePower: 0.62, time: 'day', place: 'pass', fate: 'slain', title: 'Mount Dingjun', titleZh: '定軍山',
       note: '<b>It is past noon, and half of them are asleep.</b> Come down the hill at Xiahou Yuan before he has got his helmet on.' }),
   ended('mount_lost', 'mount', { winner: 'xiahouyuan' }, view('pass', 'dingjun',
       ['narrator', 'They are thrown back up the hill. The old man sits down on a stone, with his hand to his side.'],

@@ -166,7 +166,7 @@ export default {
       { type: 'deadline', week: 36, text: 'Cao Pi has grown tired of waiting to see which of them is left. The north is over the river by all three roads, and there is nobody to meet it.' },
     ],
   },
-  difficulty: { easy: { enemyPower: 0.9 }, normal: { enemyPower: 1.055 }, hard: { enemyPower: 0.96 } },
+  difficulty: { easy: { enemyPower: 0.9 }, normal: { enemyPower: 1.04 }, hard: { enemyPower: 0.96 } },
 
   story: {
     victory: 'Three thrones, and the river between them. It took three generations of one family, and nearly all of their friends. Wu was the last of the three to have a crown, and it will be the last to lose it.',
@@ -336,7 +336,7 @@ export default {
     { id: 'crow_again', trigger: 'week', once: false, when: { flag: 'crow_fight' }, actions: [CROW_FIGHT] },
     {
       id: 'crow_battle', trigger: 'battle_start', once: false, when: { att: 'shamoke', def: 'ganning', flag: 'crow_fight' },
-      actions: [{ do: 'battle', endure: 60, hunt: true, hero: BELLS, foePower: 2.1, time: 'dusk', place: 'river', weather: 'leaves', loseFate: 'fled', title: 'The Crows at Fuchi', titleZh: '富池神鴉', music: 'duel',
+      actions: [{ do: 'battle', endure: 60, hunt: true, hero: BELLS, foePower: 2.1, time: 'dusk', place: 'river', weather: 'leaves', loseFate: 'fled', quiet: true, title: 'The Crows at Fuchi', titleZh: '富池神鴉', music: 'duel',
         held: { gen: 0.25, zh: '鈴聲', en: 'THE BELLS ARE STILL GOING', zh1: '鈴', done: 'He has turned them back', line: 'Shamoke\'s men are going back over the ford. Behind them the bells have not stopped.', log: 'Gan Ning turned Shamoke back at the ford.',
           msg: '<b>Hold the ford.</b> Gan Ning is a sick man on a good horse. Keep him in the saddle until the clock runs out.' } }],
     },
@@ -370,7 +370,7 @@ export default {
         { do: 'dialogue', place: 'yidao', lines: [
           ['narrator', 'Ling Tong has come up the river with five hundred men. He sits down under the tree. The crows look at him, and let him stay.'],
           ['lingtong', 'He shot my father at Xiakou. I was fifteen. I used to go to sleep thinking about how I would do it.', { mood: 'grave' }],
-          ['lingtong', 'And some barbarian does it, with one arrow, while he has a stomach ache. ...You could have waited for me, you old pirate.', { mood: 'grief' }],
+          ['lingtong', 'And a king out of the hills does it, with one arrow, while he has a stomach ache. ...You could have waited for me, you old pirate.', { mood: 'grief' }],
         ] },
         { do: 'level', officer: 'lingtong', add: 1 },
         { do: 'toast', text: 'Ling Tong takes over Gan Ning\'s boats, and ties the bells to his own bow.' },
@@ -397,7 +397,7 @@ export default {
     { id: 'blade_again', trigger: 'week', once: false, when: { flag: 'blade_fight' }, actions: [BLADE_FIGHT] },
     {
       id: 'blade_battle', trigger: 'battle_start', once: false, when: { att: 'guanxing', def: 'panzhang', flag: 'blade_fight' },
-      actions: [{ do: 'battle', duel: true, left: 'panzhang', hero: SPOILS, time: 'dusk', place: 'camp', fate: 'fled', loseFate: 'fled', title: 'The Blade Comes Home', titleZh: '青龍歸主', music: 'duel',
+      actions: [{ do: 'battle', duel: true, left: 'panzhang', hero: SPOILS, time: 'dusk', place: 'camp', fate: 'fled', loseFate: 'fled', quiet: true, title: 'The Blade Comes Home', titleZh: '青龍歸主', music: 'duel',
         note: 'Guan Xing wants the Green Dragon back. If Pan Zhang loses, he loses it, and his life.' }],
     },
     {
@@ -568,7 +568,7 @@ export default {
           ['luxun', 'After him.', { mood: 'grave' }],
         ] },
         { do: 'effects', list: [{ deed: ['luxun', 'Waited half a year, and burned seven hundred li of camps in a night.'] }, { annal: 'In the summer of 222 Lu Xun burned forty camps of Shu in a single night. The old generals of Wu asked if he had any further orders.' }] },
-        { do: 'objective', text: 'The west is open. Take the Long Camp and Zigui before Liu Bei can stop running.' },
+        { do: 'objective', text: 'The west is open. Take the Long Camp and Zigui before Liu Bei can stop running.', towns: ['longcamp', 'zigui'], then: 'The Long Camp and Zigui are yours. Lu Xun is still riding west.' },
         { do: 'toast', text: '<b>Seven hundred li of camps are on fire.</b> The roads west are open.' },
       ],
     },

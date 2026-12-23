@@ -206,7 +206,7 @@ export default {
       { type: 'deadline', week: 24, text: 'The snow has melted in the gorges, and Liu Bei\'s army is coming down them. The door that Lü Meng looked at for so long is shut again.' },
     ],
   },
-  difficulty: { easy: { enemyPower: 0.85, enemyRecruit: 0.85 }, normal: { enemyPower: 1.3, enemyRecruit: 1.3 }, hard: { enemyPower: 1.37, enemyRecruit: 1.38 } },
+  difficulty: { easy: { enemyPower: 0.85, enemyRecruit: 0.85 }, normal: { enemyPower: 1.25, enemyRecruit: 1.3 }, hard: { enemyPower: 1.37, enemyRecruit: 1.38 } },
 
   story: {
     victory: 'All of Jing is Wu\'s, from the gorges to the lakes. Lü Meng read every book there was on how to win it. On what it costs there was one line, near the end, and he had marked the page.',
@@ -511,7 +511,7 @@ export default {
           ['lumeng', 'You have thought about how he will leave.', { mood: 'grave' }],
           ['luxun', 'I wrote to him for a month, sir. One gets to know a man.', { mood: 'grave' }],
         ] },
-        { do: 'objective', text: 'Take Yiling, to shut the gorges, and Linju, to shut the hill road. Hold Jiangling against Guan Yu.' },
+        { do: 'objective', text: 'Take Yiling, to shut the gorges, and Linju, to shut the hill road. Hold Jiangling against Guan Yu.', towns: ['yiling', 'linju'], then: 'Yiling and Linju are yours, and both roads west are shut. Hold Jiangling against Guan Yu.', hold: ['jiangling'] },
       ],
     },
     {
@@ -558,7 +558,7 @@ export default {
         { do: 'relation', a: 'wu', b: 'shu', rel: 'hostile' },
         { do: 'move', officers: JING_ARMY, city: 'maicheng' },
         { do: 'ai', faction: 'shu', aggression: 0.8, graceWeeks: 0 },
-        { do: 'objective', text: 'Guan Yu is coming home. Hold Jiangling. Take Yiling and Linju behind him.' },
+        { do: 'objective', text: 'Guan Yu is coming home. Hold Jiangling. Take Yiling and Linju behind him.', towns: ['yiling', 'linju'], then: 'Guan Yu is coming home, and every road behind him is shut. Hold Jiangling.', hold: ['jiangling'] },
         { do: 'toast', text: '<b>Guan Yu has turned round.</b> His army is at Maicheng, and it wants Jiangling back.' },
       ],
     },
@@ -586,7 +586,7 @@ export default {
         { do: 'dialogue', place: 'maicheng', lines: [
           ['narrator', 'Dusk, on the Jiangling road. Jiang Qin stands across it with three thousand men. Guan Yu lifts his blade and comes on.'],
           ['jiangqin', 'Yunchang! Give it up!'],
-          ['guanyu', 'I am a general of the Han. I do not give things up to pirates.', { mood: 'angry' }],
+          ['guanyu', 'I am a general of the Han. I do not give things up.', { mood: 'angry' }],
           ['narrator', 'Then the hills begin to call. Old men, women, children, on every slope, with lanterns. Third Son! Ah Niu! It is your mother! Come home!'],
           ['jiangqin', 'Do not chase the ones who run. Only hold this road, and let them hear it.', { mood: 'grave' }],
         ] },
@@ -725,7 +725,7 @@ export default {
           ['narrator', 'They bring him in at first light. He is fifty-eight years old, and will not kneel, and after a time they stop asking him.'],
           ['sunquan', 'I have admired you since I was a boy, General. I wanted our two houses to be one. You used to think that there was nobody like you.'],
           ['sunquan', 'How is it that you are here?', { mood: 'grave' }],
-          ['guanyu', 'Green-eyed child. Purple-bearded rat. I swore an oath in a peach garden, to hold up the Han. What have I to say to a thief?', { mood: 'angry' }],
+          ['guanyu', 'Green eyes, and a purple beard. So you are Sun Quan. I swore an oath in a peach garden, to hold up the Han. What have I to say to you?', { mood: 'angry' }],
           ['guanyu', 'I have fallen into a trap, and there is only dying left. You need not make a speech about it.', { mood: 'grave' }],
           ['narrator', 'Sun Quan looks round at his officers. He is a hero of this age, he says. I would like to treat him well, and keep him. How would that be?'],
           ['luxun', 'Cao Cao had him, my lord. A marquis\'s seal. A feast every three days. Gold when he mounted, silver when he got down.', { mood: 'grave' }],

@@ -355,7 +355,7 @@ export const GENERALS = [
     ['Blue-Eyed Command', '碧眼號令', 'rally', 1.0],
     { hair: '#6a2a1a', beard: 'short', weapon: 'sword', cape: true },
     'Wu will endure!'),
-  o('lumeng', 'Lu Meng', '呂蒙', 'wu', 'wu', 7, 80, 82, 84, ['sword', 'archer'],
+  o('lumeng', 'Lü Meng', '呂蒙', 'wu', 'wu', 7, 80, 82, 84, ['sword', 'archer'],
     ['White-Robed Crossing', '白衣渡江', 'sweep', 1.05],
     { weapon: 'sword', beard: 'short' },
     "A scholar's mind, a soldier's arm!"),
@@ -418,7 +418,7 @@ export const GENERALS = [
     { weapon: 'spear', beard: 'short' },
     'You walked right into my trap.'),
   o('fanchou', 'Fan Chou', '樊稠', 'dong', 'hulao', 5, 75, 58, 28, ['cavalry', 'spear'],
-    ['Reckless Charge', '猪突猛進', 'stampede', 0.9],
+    ['Reckless Charge', '豬突猛進', 'stampede', 0.9],
     { weapon: 'axe', beard: 'full' },
     "Charge! Don't stop for anything!"),
 
