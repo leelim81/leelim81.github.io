@@ -9,7 +9,7 @@ void main(){
   vec4 mv = modelViewMatrix * vec4(position,1.0);
   gl_Position = projectionMatrix * mv;
   gl_PointSize = aSize * uScale / max(0.1, -mv.z);
-  vAlpha = aAlpha; vColor = aColor;
+  vAlpha = aAlpha * smoothstep(0.8, 5.0, -mv.z); vColor = aColor; // (a spark on the lens is a white disc over everything)
 }`;
 const PFRAG_ADD = `
 varying float vAlpha; varying vec3 vColor;

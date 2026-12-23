@@ -13,12 +13,12 @@
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/icon-180.png">
 <link rel="preload" href="assets/art/chronicle.webp" as="image" fetchpriority="high">
-<link rel="preload" href="assets/fonts/mashanzheng400.woff2?v=d8c5306c" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/fonts.css?v=a201879c">
-<link rel="stylesheet" href="css/style.css?v=d8d5a407">
-<link rel="stylesheet" href="css/campaign.css?v=a6d2859b">
-<link rel="stylesheet" href="css/dialogue.css?v=d3ee0c46">
-<link rel="stylesheet" href="css/techniques.css?v=813dff91">
+<link rel="preload" href="assets/fonts/mashanzheng400.woff2?v=61dadbfc" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css?v=3ffca9ab">
+<link rel="stylesheet" href="css/style.css?v=1817b73b">
+<link rel="stylesheet" href="css/campaign.css?v=77ac6511">
+<link rel="stylesheet" href="css/dialogue.css?v=04fa28b6">
+<link rel="stylesheet" href="css/techniques.css?v=52d11526">
 <link rel="stylesheet" href="css/night.css?v=96b8a476">
 <link rel="stylesheet" href="css/controls.css?v=ce000b3b">
 <script type="importmap">
@@ -26,72 +26,91 @@
   "imports": {
     "three": "./vendor/three/three.module.min.js",
     "three/addons/": "./vendor/three/addons/",
-    "./content/index.js": "./content/index.js?v=a2342251",
-    "./content/scenarios/wei_01_hulao.js": "./content/scenarios/wei_01_hulao.js?v=21c94b19",
-    "./content/scenarios/wei_02_puyang.js": "./content/scenarios/wei_02_puyang.js?v=0dbad47b",
-    "./content/scenarios/wei_03_wancheng.js": "./content/scenarios/wei_03_wancheng.js?v=31a2a487",
-    "./content/scenarios/wei_04_xiapi.js": "./content/scenarios/wei_04_xiapi.js?v=30897ad3",
-    "./content/scenarios/wei_05_guandu.js": "./content/scenarios/wei_05_guandu.js?v=487eed71",
-    "./content/scenarios/wei_06_chibi.js": "./content/scenarios/wei_06_chibi.js?v=fa9066e7",
-    "./content/scenarios/wei_07_tongguan.js": "./content/scenarios/wei_07_tongguan.js?v=a8fddccb",
-    "./content/scenarios/wei_08_fancheng.js": "./content/scenarios/wei_08_fancheng.js?v=f1f52097",
+    "./content/cast.js": "./content/cast.js?v=00bd4daf",
+    "./content/index.js": "./content/index.js?v=e4e13eeb",
+    "./content/scenarios/shu_01_taoyuan.js": "./content/scenarios/shu_01_taoyuan.js?v=9894c4af",
+    "./content/scenarios/shu_02_xuzhou.js": "./content/scenarios/shu_02_xuzhou.js?v=765b70ea",
+    "./content/scenarios/shu_03_longzhong.js": "./content/scenarios/shu_03_longzhong.js?v=6b13d8c7",
+    "./content/scenarios/shu_04_changban.js": "./content/scenarios/shu_04_changban.js?v=0524fe4b",
+    "./content/scenarios/shu_05_luofeng.js": "./content/scenarios/shu_05_luofeng.js?v=8a323411",
+    "./content/scenarios/shu_06_dingjun.js": "./content/scenarios/shu_06_dingjun.js?v=a29ea023",
+    "./content/scenarios/shu_07_baidi.js": "./content/scenarios/shu_07_baidi.js?v=656f9ea0",
+    "./content/scenarios/shu_08_wuzhang.js": "./content/scenarios/shu_08_wuzhang.js?v=945ffd98",
+    "./content/scenarios/wei_01_hulao.js": "./content/scenarios/wei_01_hulao.js?v=f15acaa7",
+    "./content/scenarios/wei_02_puyang.js": "./content/scenarios/wei_02_puyang.js?v=ebba7a72",
+    "./content/scenarios/wei_03_wancheng.js": "./content/scenarios/wei_03_wancheng.js?v=26a27dac",
+    "./content/scenarios/wei_04_xiapi.js": "./content/scenarios/wei_04_xiapi.js?v=533989da",
+    "./content/scenarios/wei_05_guandu.js": "./content/scenarios/wei_05_guandu.js?v=6e722100",
+    "./content/scenarios/wei_06_chibi.js": "./content/scenarios/wei_06_chibi.js?v=469f9d96",
+    "./content/scenarios/wei_07_tongguan.js": "./content/scenarios/wei_07_tongguan.js?v=b1c248b2",
+    "./content/scenarios/wei_08_fancheng.js": "./content/scenarios/wei_08_fancheng.js?v=b05b7bcb",
+    "./content/scenarios/wei_08_xiaoyao.js": "./content/scenarios/wei_08_xiaoyao.js?v=19827b5f",
+    "./content/scenarios/wu_01_sishui.js": "./content/scenarios/wu_01_sishui.js?v=000226b1",
+    "./content/scenarios/wu_02_xiangyang.js": "./content/scenarios/wu_02_xiangyang.js?v=d137d711",
+    "./content/scenarios/wu_03_jiangdong.js": "./content/scenarios/wu_03_jiangdong.js?v=7e948a57",
+    "./content/scenarios/wu_04_jiangxia.js": "./content/scenarios/wu_04_jiangxia.js?v=f3129b6b",
+    "./content/scenarios/wu_05_chibi.js": "./content/scenarios/wu_05_chibi.js?v=e1c4c986",
+    "./content/scenarios/wu_06_hefei.js": "./content/scenarios/wu_06_hefei.js?v=04c5af21",
+    "./content/scenarios/wu_07_jingzhou.js": "./content/scenarios/wu_07_jingzhou.js?v=65c56a96",
+    "./content/scenarios/wu_08_yiling.js": "./content/scenarios/wu_08_yiling.js?v=f9bff11d",
     "./js/affairs.js": "./js/affairs.js?v=8629468d",
-    "./js/app.js": "./js/app.js?v=08bcf42b",
+    "./js/app.js": "./js/app.js?v=2f5771aa",
     "./js/appkeys.js": "./js/appkeys.js?v=2a42d901",
-    "./js/arts.js": "./js/arts.js?v=84d03643",
+    "./js/arts.js": "./js/arts.js?v=15d9b7bf",
     "./js/assets.js": "./js/assets.js?v=8388f106",
     "./js/audio.js": "./js/audio.js?v=0c939bdc",
-    "./js/aura.js": "./js/aura.js?v=64729a66",
+    "./js/aura.js": "./js/aura.js?v=9642183c",
     "./js/awakelook.js": "./js/awakelook.js?v=74dd069b",
     "./js/awaken.js": "./js/awaken.js?v=2ac7d4bb",
     "./js/backdrop.js": "./js/backdrop.js?v=2dd4f42a",
     "./js/banter.js": "./js/banter.js?v=becbef33",
-    "./js/battle.js": "./js/battle.js?v=57a21650",
-    "./js/brushfx.js": "./js/brushfx.js?v=551f85bb",
+    "./js/battle.js": "./js/battle.js?v=3754fb97",
+    "./js/brushfx.js": "./js/brushfx.js?v=09f56d78",
     "./js/chars.js": "./js/chars.js?v=0a604bac",
     "./js/citybuild.js": "./js/citybuild.js?v=43ead4f1",
-    "./js/classes.js": "./js/classes.js?v=f3bfea70",
+    "./js/classes.js": "./js/classes.js?v=f92b932e",
     "./js/content.js": "./js/content.js?v=153b7a1d",
     "./js/coop.js": "./js/coop.js?v=238344bc",
     "./js/council.js": "./js/council.js?v=155513e4",
     "./js/court.js": "./js/court.js?v=46824be8",
     "./js/data.js": "./js/data.js?v=5931d3f7",
-    "./js/demo.js": "./js/demo.js?v=249deb18",
-    "./js/dialogue.js": "./js/dialogue.js?v=916e05d4",
+    "./js/demo.js": "./js/demo.js?v=912b819e",
+    "./js/dialogue.js": "./js/dialogue.js?v=f0f39f06",
     "./js/duel.js": "./js/duel.js?v=05123b1e",
     "./js/economy.js": "./js/economy.js?v=66fa237a",
-    "./js/edition.js": "./js/edition.js?v=6b5845a0",
+    "./js/edition.js": "./js/edition.js?v=ba418af1",
     "./js/elephant.js": "./js/elephant.js?v=f139c2e6",
-    "./js/engine.js": "./js/engine.js?v=793a2a4d",
-    "./js/events.js": "./js/events.js?v=a87cc110",
+    "./js/engine.js": "./js/engine.js?v=334d0c10",
+    "./js/events.js": "./js/events.js?v=2fa159a0",
     "./js/factionart.js": "./js/factionart.js?v=df53f392",
     "./js/field.js": "./js/field.js?v=a8d50f50",
     "./js/formations.js": "./js/formations.js?v=184b367f",
-    "./js/fx.js": "./js/fx.js?v=d11cd60f",
-    "./js/game.js": "./js/game.js?v=f345f0ef",
+    "./js/fx.js": "./js/fx.js?v=bdb31fd9",
+    "./js/game.js": "./js/game.js?v=d3a400c2",
     "./js/geo.js": "./js/geo.js?v=711a4094",
-    "./js/glyphs.js": "./js/glyphs.js?v=2e760050",
+    "./js/glyphs.js": "./js/glyphs.js?v=e35587fd",
     "./js/hall.js": "./js/hall.js?v=37012a5c",
     "./js/hanchar.js": "./js/hanchar.js?v=2b730652",
     "./js/hudlayout.js": "./js/hudlayout.js?v=78425488",
     "./js/keys.js": "./js/keys.js?v=9dd30643",
     "./js/lords.js": "./js/lords.js?v=5a68476d",
-    "./js/mapscene.js": "./js/mapscene.js?v=4d306de4",
+    "./js/mapscene.js": "./js/mapscene.js?v=f973403b",
     "./js/materials.js": "./js/materials.js?v=819d0ecc",
-    "./js/models.js": "./js/models.js?v=7573c348",
-    "./js/musoudrama.js": "./js/musoudrama.js?v=2712af16",
-    "./js/naval.js": "./js/naval.js?v=6ab960e1",
-    "./js/paintings.js": "./js/paintings.js?v=750577e2",
+    "./js/models.js": "./js/models.js?v=44cdbf4e",
+    "./js/musoudrama.js": "./js/musoudrama.js?v=92c15a58",
+    "./js/musoufin.js": "./js/musoufin.js?v=eae4cd00",
+    "./js/naval.js": "./js/naval.js?v=9348c5dd",
+    "./js/paintings.js": "./js/paintings.js?v=23ecc87b",
     "./js/pathdraw.js": "./js/pathdraw.js?v=ae265465",
     "./js/performance.js": "./js/performance.js?v=dfc60abf",
-    "./js/persona.js": "./js/persona.js?v=90ed5681",
+    "./js/persona.js": "./js/persona.js?v=dcbd48b3",
     "./js/plan.js": "./js/plan.js?v=4447e61d",
     "./js/portraits.js": "./js/portraits.js?v=ce9b3012",
     "./js/profile.js": "./js/profile.js?v=f6b5039e",
     "./js/regalia.js": "./js/regalia.js?v=236c34b2",
-    "./js/storyrules.js": "./js/storyrules.js?v=55d53b18",
-    "./js/storyui.js": "./js/storyui.js?v=dd7df3b3",
-    "./js/supers.js": "./js/supers.js?v=c9852c21",
+    "./js/storyrules.js": "./js/storyrules.js?v=70ba66c2",
+    "./js/storyui.js": "./js/storyui.js?v=825301c5",
+    "./js/supers.js": "./js/supers.js?v=d00ba9bd",
     "./js/textures.js": "./js/textures.js?v=6b6b5c3e",
     "./js/tips.js": "./js/tips.js?v=4b920afb",
     "./js/troops.js": "./js/troops.js?v=4399991d",
@@ -99,7 +118,8 @@
     "./js/uiscale.js": "./js/uiscale.js?v=7763bd7b",
     "./js/util.js": "./js/util.js?v=79d5723e",
     "./js/versus.js": "./js/versus.js?v=ba2c3cfe",
-    "./js/versusmode.js": "./js/versusmode.js?v=35a306a7"
+    "./js/versusmode.js": "./js/versusmode.js?v=35a306a7",
+    "./js/vistas.js": "./js/vistas.js?v=85c6f309"
   }
 }
 </script>
@@ -139,6 +159,6 @@
   }, 2000);
 })();
 </script>
-<script type="module" src="js/main.js?v=10f25ab8" onerror="__bootFail('The game could not be loaded. Check the connection and try again.')"></script>
+<script type="module" src="js/main.js?v=ebc15d89" onerror="__bootFail('The game could not be loaded. Check the connection and try again.')"></script>
 </body>
 </html>

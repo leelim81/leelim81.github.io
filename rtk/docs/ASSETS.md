@@ -89,6 +89,28 @@ Generated from `assets/credits.json`, which the in-game **Credits** screen also 
 | sfx | Woodblock clack 醒木 of the Storyteller's chapter card | none: synthesized at run time by `woodblock` in `js/audio.js` | no file, nothing to credit | none | none |
 | code | three.js r170 (incl. GLTFLoader, RGBELoader, SkeletonUtils, meshopt decoder) | three.js authors | MIT | `vendor/three/` | https://threejs.org |
 
+### The game's own paintings (not third-party files)
+
+These pictures belong to the game, so they have no row in `assets/credits.json`. The first group came with the owner's
+site changes of December 2026: AI paintings, made for this game. Everything in the second group is worked up from the
+first by the scripts in `tools/faces/`, on this machine, with Pillow, OpenCV, and SciPy. No outside picture and no
+image service goes into them.
+
+| Files (`assets/art/`) | What they are | Made by |
+|---|---|---|
+| `chronicle.webp`, `campaigns.webp`, tiles 1 and 2 of `campaigns-b.webp`, `officers-*.webp`, `spirits.webp`, `dialogue/cast-1.webp` to `cast-12.webp`, `dialogue/cast-xuhuang.webp`, `dialogue/crests.webp`, `dialogue/regalia.webp`, `dialogue/scenes.webp` | Title and chapter paintings, busts for dialogue and cards, regalia, and three wide backdrops | The owner's AI paintings |
+| `campaigns-b.webp`, tile 3 | The chapter picture of `wei_08_xiaoyao`: a camp at first light | `chapters.py wei` |
+| `campaigns-wu.webp`, `campaigns-shu.webp` | Eight chapter pictures for each path | `chapters.py wu shu` (run `rects.mjs` first) |
+| `dialogue/cast-13.webp`, `cast-14.webp` | 53 officers and townspeople of the Wu and Shu paths. The first cell of each is a child | `cast.py` (with `cousins.py`), `child.py` for the boy |
+| `dialogue/cast-15.webp`, `cast-16.webp` | 40 smaller parts, and Sun Ce when he is not laughing | `cast.py`, `grave.py`, and `monk.py` for Pujing |
+| `dialogue/cast-17.webp`, `cast-18.webp`, `cast-19.webp` | The last 77: everybody else who has a line, a card, or a place in the line of battle | `cast.py cast-17 cast-18 cast-19` |
+| `dialogue/scenes-2.webp` | Eight more places for the story to stand in (`js/vistas.js`) | `scenes.py` |
+
+**A new officer without a picture.** Add a row to a list in `tools/faces/cast.py`: the bust to start from, whether to
+mirror it, the cloth to dye, the proportions of the face, and the hair. Run it for that sheet, look at
+`build/faces/cast-NN_v.png`, and register the cell in `js/paintings.js`. A `*` after the name means that he looks left. An officer
+who has no cell gets a drawn portrait from `js/portraits.js`, which looks out of place beside the paintings.
+
 ### Required attribution text (CC BY / CC BY-SA)
 
 - Copyright (C) Wildfire Games, from 0 A.D., licensed CC BY-SA 3.0 (https://creativecommons.org/licenses/by-sa/3.0/). Converted from DAE to GLB for this project; the converted files remain CC BY-SA 3.0. (https://play0ad.com and https://www.wildfiregames.com/)

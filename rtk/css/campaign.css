@@ -78,12 +78,30 @@ button { font-variant-numeric:tabular-nums }
 .path-title:after { content:""; height:1px; background:var(--trim); flex:auto }
 .path-title small { font:500 calc(15px * var(--k)) var(--ui); color:var(--muted); order:2 }
 .path-title .pt-name, .path-title small { white-space:nowrap }
-.volumes { display:grid; gap:1vw; grid-template-columns:repeat(6,1fr); padding:4px 2px 10px }
+.volumes { display:grid; gap:1vw; grid-template-columns:repeat(var(--cols,6),1fr); padding:4px 2px 10px } /* --cols: a long path stands in two even rows (js/app.js) */
 .volume { min-width:0; overflow:hidden; position:relative; isolation:isolate; display:flex; flex-direction:column; text-align:left; padding:clamp(8px,1vw,28px); height:min(51vh,28vw); border:1px solid #c4b08470; transition:border-color .2s; background:#0a121a; animation:fadein .6s }
 .scene-paint { position:absolute; inset:0; background:url('../assets/art/campaigns.webp') var(--tile) /300% 200% no-repeat; transition:scale .6s; z-index:-2 }
-.scene-paint.b { background-image:url('../assets/art/campaigns-b.webp'); background-size:200% 100% }
+.scene-paint.b { background-image:url('../assets/art/campaigns-b.webp'); background-size:300% 100% }
+.scene-paint.p { background-size:400% 200% }
+.scene-paint.wu { background-image:url('../assets/art/campaigns-wu.webp') }
+.scene-paint.shu { background-image:url('../assets/art/campaigns-shu.webp') }
+/* the story paths: the light moves from tab to tab, the tabs stay where they are */
+.paths { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,calc(250px * var(--k))); gap:calc(10px * var(--k)); flex:none; margin:0 0 2vh }
+.path-tab { display:flex; align-items:center; gap:.6em; min-height:max(44px,calc(46px * var(--k))); padding:0 .8em; border:1px solid #c4b08455; background:#0a121ab8; color:var(--muted); font-size:calc(16px * var(--k)); text-align:left; transition:border-color .2s,background .2s,color .2s }
+.path-tab b { font:700 1.06em var(--disp); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0 }
+.path-tab small { margin-left:auto; font:500 .86em var(--ui); white-space:nowrap; font-variant-numeric:tabular-nums }
+.path-tab small .zh { color:var(--gold2); font-size:1.35em }
+.path-tab .seal { flex:none; opacity:.72 }
+.path-tab:hover { border-color:#e8d9b0aa; color:var(--paper) }
+.path-tab.on { border-color:var(--gold); color:var(--gold2); background:linear-gradient(90deg,color-mix(in srgb,var(--pc) 42%,#0a121a),#0a121ad0); box-shadow:inset 0 -3px var(--pc) }
+.path-tab.on .seal { opacity:1 }
 /* more than six chapters: two rows that both fit a wide screen (a landscape phone keeps one row and scrolls sideways) */
 .volumes.many .volume { height:min(calc(35.2vh - .5vw - 5px),28vw) } /* measured: the grid starts 23.5% down the screen at every desktop size and the page keeps 5% clear at the foot */
+/* with the tabs above them the two rows take what height is left */
+@media(min-width:981px) and (min-height:561px){
+ .chronicle:has(.paths) header { margin-bottom:3vh }
+ .paths ~ .volumes { flex:0 1 auto } .paths ~ .volumes.many { flex:1 1 0; min-height:0; max-height:58vw; grid-auto-rows:minmax(0,1fr) } .paths ~ .volumes.many .volume { height:auto; min-height:0 }
+}
 .path-title .path-done { order:3; display:inline-flex; align-items:center; gap:.4em; padding:.15em .7em; border:1px solid var(--trim); font:600 calc(12px * var(--k)) var(--ui); letter-spacing:.16em; text-transform:uppercase; color:var(--gold2); background:#5a17128c; white-space:nowrap }
 .path-title .path-done .zh { font-size:1.35em; letter-spacing:0; color:var(--paper) }
 .volume:before { content:""; z-index:-1; position:absolute; inset:0; background:linear-gradient(180deg,#000b,transparent 25%,#060e1830 38%,#080f19eb 70%,#080e15 98%) }
@@ -117,14 +135,19 @@ button { font-variant-numeric:tabular-nums }
  .path-title{font-size:15px;margin:0 0 1vh}.path-title .seal{width:25px;height:25px;font-size:18px}
  .volumes{grid-template-columns:repeat(6,minmax(140px,1fr));gap:10px}
  .volumes.many{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(140px,1fr)}
+ .paths{margin:0 0 1vh;gap:8px}.path-tab{min-height:40px;font-size:14px}.path-tab .seal{width:25px;height:25px;font-size:18px}
+ .chronicle:has(.paths) .volume,.chronicle:has(.paths) .volumes.many .volume{height:calc(100dvh - 136px - var(--sat) - var(--sab))}
  .volume,.volumes.many .volume{height:calc(100dvh - 118px - var(--sat) - var(--sab)); min-height:180px}
  .chapter-preview .modal {padding:14px}.chapter-preview .modal p{font-size:15px}.chapter-preview h2{font-size:18px}
  .chapter-preview h2 .zh {display:none}.preview-art{width:27%}.chapter-preview .set-row{padding:4px 0}
+ .chapter-preview .modal p{margin:7px 0;line-height:1.35}.chapter-preview .set-rows{display:flex;gap:22px}.chapter-preview .set-rows .set-row{flex:0 1 auto;gap:10px}.chapter-preview .set-rows .set-row:last-child{margin-left:auto}
 }
 @media(max-width:620px) and (orientation:portrait){
  .chronicle{padding:calc(14px + var(--sat)) 12px calc(8px + var(--sab))}.chronicle header{margin:0 0 12px}
  .chronicle h1{font-size:17px;letter-spacing:.05em}.chronicle header .btn{font-size:13px;min-height:42px;padding:6px 9px}
  .volumes{grid-template-columns:repeat(2,1fr);gap:10px}.volume,.volumes.many .volume{height:max(200px,27vh);padding:10px}.path-title{font-size:16px}.path-title.done small{display:none}
+ .paths{grid-auto-columns:1fr;gap:6px;margin-bottom:10px}.path-tab{padding:0 8px;font-size:14px;gap:6px}.path-tab .seal{width:26px;height:26px;font-size:18px}.path-tab b{font-size:14px}
+ .path-tab:not(.on) small{display:none}
  .chapter-preview{flex-direction:column}.preview-art{width:100%;height:21vh;flex:none}.preview-art .scene-paint{height:135vw;top:-30vw}
  .chapter-preview .modal{padding:16px;flex:1 1 auto}.chapter-preview h2{font-size:19px}
 }
@@ -282,4 +305,8 @@ button { font-variant-numeric:tabular-nums }
  .glints,.ord.on:before {display:none}
  .boot .tap,.front-menu button,.volumes .volume,.chapter-preview,.bar.hp.low i,.decrees,.forecast,.target,.council .repbar,.receipt.updated {animation:none}
  .scene-paint,.front-menu button,.ocard,.dlg-por {transition:none}
+}
+/* a short phone held upright: the chapter card gives up picture, never the Begin button */
+@media(max-width:620px) and (max-height:700px) and (orientation:portrait){
+ .chapter-preview .preview-art{height:92px}.chapter-preview h2 .zh{display:none}.chapter-preview .modal p{margin:9px 0;line-height:1.4}
 }
