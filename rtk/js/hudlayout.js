@@ -274,7 +274,9 @@ export function layoutBattleHUD(o) {
       ord: lay.ord.length ? enFit([...lay.ordWords, ...(lay.manual ? MANUAL_WORDS : [])], Math.min(...lay.ord.map((b) => b.w)) - EN_STYLE.ord.pad, small ? EN_ORD : EN_ORD_BIG, EN_STYLE.ord) : EN_ORD,
     };
     if (lay.coop) lay.en.coop = lay.coop.tight ? 0 : enFit(lay.ordWords, lay.coop.ord[0].w - EN_STYLE.ord.pad, small ? 14 : 16, EN_STYLE.ord);
-    lay.rotateHint = box(W / 2 - Math.min(150, (W - 20) / 2), T + 40, Math.min(300, W - 20), 26);
+    // (over the pads, in the grass: under the bars it lay behind the news of the battle's first moments)
+    const low = Math.min(B, ...[lay.map, ...(lay.recentre ? [lay.recentre].flat() : []), ...lay.util, ...lay.ord, ...lay.chips, lay.manual, lay.hint, lay.musou].filter((b) => b && b.y > H * 0.4).map((b) => b.y));
+    lay.rotateHint = box(W / 2 - Math.min(150, (W - 20) / 2), low - 34, Math.min(300, W - 20), 26);
     lay.arrangement = { util: ua, cols, chips: ca, scale };
     lay.ok = !!((lay.map || noMap) && lay.recentre && (!o.coop || o.spectate || lay.coop) && checkLayout(lay).length === 0);
     return { ok: lay.ok, lay };

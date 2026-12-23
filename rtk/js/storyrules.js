@@ -99,7 +99,7 @@ export const MEMORY_FLAGS = {
   zilong_gate: { by: 'shu_06_dingjun', line: 'Zhao Yun opened the gate of an empty camp, and stood in it by himself' },
   tiger_bowed: { by: 'shu_06_dingjun', line: 'Fei Shi told Guan Yu that he and the king were one man, and Guan Yu took the seal' },
   tiger_tassel: { by: 'shu_06_dingjun', line: 'Fei Shi asked Guan Yu who had cut the tassel off his helmet, and Guan Yu took the seal' },
-  tiger_daughter: { by: 'shu_07_baidi', line: 'Guan Yu asked if a tiger\'s daughter was to marry the son of a dog' },
+  tiger_daughter: { by: 'shu_07_baidi', line: 'Guan Yu asked if a tiger\'s daughter was to marry a boy from Wu' },
   zhao_begged: { by: 'shu_07_baidi', line: 'Zhao Yun begged on his knees for Wei, and not Wu, and was left behind with the grain' },
   zhao_heeded: { by: 'shu_07_baidi', line: 'Liu Bei went to Wu, and left Zhao Yun a third of the army, because he had asked' },
   fei_letter: { by: 'shu_07_baidi', line: '"Yes, Brother. From tomorrow." It was written on the back of a letter' },

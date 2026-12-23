@@ -48,6 +48,10 @@ html[lang='zh-Hans'] .vs .ob-side.foe::before { content: '敌'; }
 html[lang^='zh'] .bhud.dueling .bh-side.dl-you .bh-por::after { content: '我'; }
 html[lang^='zh'] .vsr.lend .vsr-side .tally::after { content: ' 城'; }
 
+/* ---------- an officer's name in battle: narrow screens keep the English one alone, and here that one is gone ---------- */
+html[lang^='zh'] .bh-name .zh { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 740px) { html[lang^='zh'] .bh-name .zh { font-size: 15px; } }
+
 /* ---------- the place of a scene, once its English twin is gone ---------- */
 html[lang^='zh'] .conversation .where .zh { border-right: 0; padding-right: 0; }
 

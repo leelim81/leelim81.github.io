@@ -77,6 +77,12 @@ const POOL = {
     wise: ['I… miscalculated.', 'Guards! To me!', 'This is… inconvenient.'],
     steady: ['I can still fight!', 'Not yet… not yet!', 'I won\'t fall here!'],
   },
+  // his men are all gone, and he fights on
+  alone: {
+    fierce: ['I need no army! Come on!', 'One of me will do!'],
+    wise: ['So it comes down to me.', 'No men left to send. Then I go myself.'],
+    steady: ['They did all they could. Now it is my turn.', 'I am still standing!', 'I will not turn back now!'],
+  },
   kill: {
     fierce: ['Next!', 'Ha! Another one!', 'Who\'s next?!'],
     wise: ['One fewer.', 'As foreseen.', 'Keep it up.'],
@@ -180,14 +186,23 @@ const SPECIAL = {
 
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 
-export function line(gen, ctx, foe, water = false) {
+// Words said to one's own men: an officer with none left does not say them.
+const TO_MEN = /\b(?:men|guards|everyone|together|lads|ranks|all of you|cut (?:them|him) down)\b/i;
+
+/** What `gen` shouts for `ctx` (null: nothing). `water`: on ships. `alone`: he has no men left. */
+export function line(gen, ctx, foe, water = false, alone = false) {
+  if (alone) {
+    if (/^(?:order_|rout$)/.test(ctx)) return null;
+    if (/^(?:start|idle|winning|losing)$/.test(ctx)) ctx = 'alone';
+  }
   const sp = SPECIAL[gen.id];
   const t = temper(gen);
   const pool = POOL[ctx]?.[t === 'proud' ? 'fierce' : t] || POOL[ctx]?.steady;
   // named officers mostly use their own lines, with the shared pool for variety
   // (on the water an officer may have his own lines for it: `startW`, `idleW`)
   const own = (water && sp?.[ctx + 'W']) || sp?.[ctx];
-  const src = own && (Math.random() < 0.7 || !pool) ? own : pool;
-  if (!src) return null;
+  let src = own && (Math.random() < 0.7 || !pool) ? own : pool;
+  if (alone) src = src?.filter((t) => !TO_MEN.test(t));
+  if (!src?.length) return null;
   return pick(src).replace(/\{foe\}/g, foe?.name || 'you');
 }

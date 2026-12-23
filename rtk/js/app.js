@@ -1651,13 +1651,15 @@ export class App {
   // info(c) may return { off, text } to grey a city out or replace its second line
   pickGen(title, list, vsType, tag) {
     return new Promise((res) => {
-      const m = this.modal(`<h2>${title}</h2><div class="pickgrid scroll"></div><div class="row"><button class="btn ghost">Cancel</button></div>`);
+      const m = this.modal(`<h2>${title}</h2><div class="pickgrid scroll"></div><div class="row"><button class="btn ghost">Cancel</button></div>`, 'picker');
+      m.style.setProperty('--n', list.length);
       const grid = m.querySelector('.pickgrid');
       for (const id of list) {
         const card = this.ocard(id, () => { m.close(); res(id); });
         if (vsType) {
           const adv = advantageText(game.st(id).type, vsType);
-          card.insertAdjacentHTML('beforeend', `<span class="vtag ${adv.c}" title="${TROOPS[game.st(id).type].name} vs ${TROOPS[vsType].name}">vs ${TROOPS[vsType].zh[0]} · ${adv.t}</span>`);
+          const arm = TROOPS[vsType].zh[0], say = { good: `Strong vs ${arm}`, bad: `Weak vs ${arm}`, even: `Even vs ${arm}` }[adv.c]; // (short: the card is narrow)
+          card.insertAdjacentHTML('beforeend', `<span class="vtag ${adv.c}" title="${TROOPS[game.st(id).type].name} vs ${TROOPS[vsType].name}">${say}</span>`);
         }
         const t = tag?.(id);
         if (t) card.insertAdjacentHTML('beforeend', t);

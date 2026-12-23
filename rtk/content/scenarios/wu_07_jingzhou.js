@@ -1,5 +1,5 @@
 // Chronicle, Wu path, Chapter 7: "White-Robed Crossing" (219 AD, autumn and winter).
-// Guan Yu calls Sun Quan's son a dog's son, and goes north to Fan with every man he can find. Lü Meng falls ill of
+// Guan Yu will not have a boy from Wu for his daughter, and goes north to Fan with every man he can find. Lü Meng falls ill of
 // a line of beacon towers. A young man nobody has heard of prescribes a letter. Soldiers cross the river in the
 // white robes of merchants; two gates open from the inside; a man is put to death for a straw hat. Guan Yu turns
 // for home, and home calls to his soldiers by name from the hills. Maicheng, the rope at Linju, and a feast at which
@@ -233,7 +233,7 @@ export default {
         ] },
         { do: 'dialogue', place: 'jiangling', lines: [
           ['zhugejin', 'My lord has a son, General, and hears that you have a daughter. Two houses, one family. And then we might all go and see Cao Cao together.'],
-          ['guanyu', 'My tiger\'s daughter, for the son of a dog?', { mood: 'angry' }],
+          ['guanyu', 'My tiger\'s daughter, for a boy from Wu?', { mood: 'angry' }],
           ['zhugejin', 'I will find some other way of putting that, General.'],
           ['guanyu', 'If your brother were not your brother, you would be going home without a head. Put that some other way as well.', { mood: 'angry' }],
         ] },
@@ -243,10 +243,10 @@ export default {
           ['narrator', 'So he says it. The lord of Wu does not break anything. He puts down his brush, very straight, along the edge of the paper.'],
         ] },
         { do: 'choice', id: 'insult', kind: 'decision', place: 'lukou',
-          prompt: 'Guan Yu has called Sun Quan\'s son the son of a dog. The whole of Wu will have heard it by the end of the week. What does Sun Quan do?',
+          prompt: 'Guan Yu has said that no boy in Wu is fit for his daughter. All of Wu will have heard it by the end of the week. What does Sun Quan do?',
           options: [
             { label: 'Send him a warm reply', zh: '忍', set: 'insult_swallowed', history: true, counsel: ['zhangzhao', 'Thank him for his candour, my lord. A man who is never answered back begins to think that nobody is there.'],
-              effects: [{ rep: { virtue: 2 } }, { annal: 'Guan Yu refused a marriage and called Sun Quan\'s son the son of a dog. Sun Quan sent him wine, and a very friendly letter.' }],
+              effects: [{ rep: { virtue: 2 } }, { annal: 'Guan Yu refused a marriage, and said that no boy in Wu was fit for his daughter. Sun Quan sent him wine, and a very friendly letter.' }],
               actions: [
                 { do: 'losses', officers: ['wangfu', 'mifang', 'fushiren'], troops: 0.85 },
                 { do: 'dialogue', place: 'lukou', lines: [
