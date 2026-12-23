@@ -66,6 +66,10 @@ MOVES = [
          avoid="Retelling the case in the order you worked through it."),
 ]
 
+SHORT = {"C": 2, "R": 3, "A": 4.5, "F": 4.5, "T": 4.5, "E": 4.5, "D": 4.5, "S": 2.5}  # the 30-minute budget
+for _m in MOVES:
+    _m["mins"] = {"40": _m["minutes"], "30": SHORT[_m["key"]]}
+
 PATTERNS = [
     ("Who will do it", "Churn, default, response", "Probability per customer over a set window",
      "Today's rule and logistic regression, then boosted trees", "Lift and recall in the list you can act on, and calibration",
@@ -100,11 +104,11 @@ PATTERNS = [
 ]
 
 FORMAT = {
-    "checked": "18 December 2026",
+    "checked": "23 December 2026",
     "first": [
         ("Background", "5 to 10 minutes", "Your introduction and one or two questions about your experience."),
         ("Live coding", "About 15 minutes", "Two data tasks in Python with pandas, and sometimes a short piece of code to read and fix. Looking up syntax is allowed. AI tools are not."),
-        ("Technical case", "30 to 40 minutes", "A fictional client problem, discussed, with no code. You design a data or AI solution and defend it."),
+        ("Technical case", "25 to 40 minutes", "A fictional client problem, discussed, with no code. You design a data or AI solution and defend it."),
         ("Your questions", "A few minutes", "Have two ready."),
     ],
     "finals": [
@@ -148,6 +152,7 @@ SENIOR = [
     "Talk about the team and the plan when asked how you would deliver: who you need, in what order, with which client owner.",
     "Expect pushback from a senior client in the case. Hold your position when the reasoning is sound, and change it openly when you learn something new.",
     "Be exact about your own past work. Say what you decided and built, and what your team did.",
+    "Be ready for a talk-through with no fixed questions: how you would run the project, who you would staff, and whom you would meet first.",
 ]
 
 LIVE = {

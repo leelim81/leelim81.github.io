@@ -8,6 +8,8 @@ export const LESSONS = index(CONTENT.lessons);
 export const BUGS = index(CONTENT.bugs);
 export const STORIES = index(CONTENT.stories);
 export const SPRINTS = index(CONTENT.sprints);
+export const SHEETS = index(CONTENT.sheets.flatMap((g) => g.items));
+export const VIDEOS = index(CONTENT.videos.flatMap((g) => g.items));
 export const MOVES = Object.fromEntries(CONTENT.moves.map((m) => [m.key, m]));
 
 export const pctText = (x) => `${Math.round(x * 100)}%`;
@@ -19,13 +21,13 @@ function itemView(it, ordinal) {
     const les = LESSONS[it.id];
     return { title: les.title, meta: `Method, ${les.minutes} min`, minutes: les.minutes, href: `#/method/${les.id}`, verb: "Read the lesson", state: state.lessons[les.id] ? "done" : "todo", detail: "" };
   }
-  if (it.kind === "case" || it.kind === "mock") {
+  if (it.kind === "case" || it.kind === "mock" || it.kind === "open") {
     const c = CASES[it.id];
-    const timed = it.kind === "mock";
-    const best = bestRun(c.id, timed ? "mock" : null);
+    const timed = it.kind !== "case";
+    const best = bestRun(c.id, timed ? it.kind : null);
     const live = state.current?.id === c.id;
     return {
-      title: c.title, meta: `${timed ? "Timed mock" : "Guided case"}, ${state.settings.minutes} min`, minutes: state.settings.minutes, href: `#/case/${c.id}`,
+      title: c.title, meta: `${it.kind === "open" ? "A case you lead" : timed ? "Timed mock" : "Guided case"}, ${state.settings.minutes} min`, minutes: state.settings.minutes, href: `#/case/${c.id}`,
       verb: timed ? "Open the mock" : "Open the case", state: best ? "done" : live ? "doing" : "todo", detail: best ? `Best ${pctText(best.coverage)}` : live ? "In progress" : "",
     };
   }
@@ -43,6 +45,15 @@ function itemView(it, ordinal) {
   if (it.kind === "sprint") {
     const s = SPRINTS[it.id];
     return { title: `Live coding: ${s.title}`, meta: `Sprint, ${s.minutes} min`, minutes: s.minutes, href: `#/drills/sprint/${s.id}`, verb: "Open the sprint", state: state.sprints[s.id] ? "done" : "todo", detail: "" };
+  }
+  if (it.kind === "sheet") {
+    const s = SHEETS[it.id];
+    const rec = state.sheets[s.id];
+    return { title: s.title, meta: `Exercise, ${s.minutes} min`, minutes: s.minutes, href: `#/drills/sheet/${s.id}`, verb: "Open the exercise", state: rec ? "done" : "todo", detail: rec ? `${rec.best} of ${rec.of} points` : "" };
+  }
+  if (it.kind === "video") {
+    const v = VIDEOS[it.id];
+    return { title: v.title, meta: `Video${v.len ? `, ${v.len}` : ""}`, minutes: v.minutes, href: `#/videos/${v.id}`, verb: "Open the video", state: state.videos[v.id] ? "done" : "todo", detail: state.videos[v.id] ? "Watched" : "" };
   }
   const s = STORIES[it.id];
   return { title: s.title, meta: `Story, ${M.story} min`, minutes: M.story, href: `#/stories/${s.id}`, verb: "Draft the story", state: (state.stories[s.id] || "").trim() ? "done" : "todo", detail: "" };

@@ -1,0 +1,35 @@
+"""The words of the site that are not lessons, cases, or drills. The front end in src/ is shared with the business case site."""
+
+SITE = dict(
+    name="Forty", slug="forty", pdfName="technical-case-cheatsheet.pdf", pdfTitle="Technical case interview: cheatsheet",
+    lengths=[[40, "40 minutes"], [30, "30 minutes"]],
+    lengthNote="40 minutes is the case in the first interview. 30 minutes is the pace of the final rounds.",
+    home=dict(
+        headline="Forty minutes, eight moves",
+        intro="A technical case is a client problem you solve aloud: the goal, the data, a model, proof, money, and rollout.",
+        bar="Eight moves, the same in every case. The letters spell CRAFTED, and S is the close.",
+        day=["The first interview is about an hour: a short introduction, about 15 minutes of live coding, then a case of about 30 minutes with no code.",
+             "The final rounds are two more technical cases and a business case, 45 to 60 minutes each, and each opens with your background.",
+             "At principal level, expect a looser prompt, harder pushback, and questions on scope, team, and client."],
+        lessons="how the interview runs, the eight moves, live coding, and what changes at principal level",
+        links=[["../bcgx4/", "Thirty", "the business case, the other half of the final round"], ["../bcgx2/", "Ninety", "the coding test, with a Python notebook"]]),
+    methodIntro="How the interview runs, one route through any technical case, the live coding that comes before it, and what a principal does differently. Each one ends with the lines to keep.",
+    casesIntro="Fifteen cases, eight questions each. Answer each question aloud, then compare with a strong answer and tick the points you covered. Guided shows the answer after each question. A timed mock holds the answers back until the end. Lead it yourself gives you the prompt alone, as a senior interview does.",
+    groupNotes={
+        "Predict and act": "A score per customer, transfer, or machine, and an action that follows it.",
+        "Forecast and optimise": "The output is a quantity or a plan, and the economics decide where to aim.",
+        "Prove it": "Did it work, and why did a model that passed validation go wrong?",
+        "Generative AI": "Language models that answer, read, and act, and how to test and contain them.",
+        "Final-round altitude": "Broader and less technical: find where the money went before proposing a model.",
+        "Principal level": "Take over, set prices, and govern: you also scope the work, staff it, and face a skeptical executive.",
+    },
+    brief="You are a senior interviewer at a consulting firm's technology build unit. Run a technical case interview with me as the candidate. The role is a principal, client-facing AI scientist who leads teams and client relationships as well as the technical work. Hold me to that level.",
+    drillsIntro="Short rounds for the parts of a case that go wrong under pressure: the second question, the arithmetic, the project plan, and code on a shared screen. Each takes 4 to 15 minutes. Use them as a warm-up, or to work on a weak spot that a debrief showed.",
+    sumsNote="Break-evens, sample sizes, paybacks, and units. Work on paper as you would in the interview, and say the steps aloud. An answer within about 2% counts as right.",
+    cheatIntro="What to remember for a technical case: how the interview runs, the eight moves and their minutes, the ten kinds of case, the sums, short answers for the follow-up questions, and what changes at principal level.",
+    storiesIntro="Every interview opens with your background, and the final rounds ask about past work. Draft each answer as key points, then say it aloud against the clock until it runs to about two minutes. The last four are the ones a principal is asked.",
+    videosIntro="Twenty-five videos for this interview, grouped by what they help with. Watch with a pen: each one has something to do while it plays. The six marked 'Start here' come first if you are short of time.",
+    videosNote="Picked on 23 December 2026 from titles, descriptions, and channels, not from a full viewing, so leave any that does not earn its time. Lengths and ages are from that day. Some channels sell courses. Nothing here needs a purchase.",
+    about=["Forty is a personal practice tool for technical case interviews. The format notes come from public candidate reports and interview guides. Every client, case, and number on this site is invented, and nothing here comes from a real interview.",
+           "It looks and works like Ninety, the practice site for the coding test, and the live coding sprints open their tasks there. Thirty, next door, is for the business case."],
+)

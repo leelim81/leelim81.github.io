@@ -1,5 +1,6 @@
 """The method as short lessons, the eight-session plan, and the live coding sprints."""
 import method
+import principal
 
 KEYS = {
     "C": ["Restate the problem and get the goal as a number with a date.", "Ask what happens today before you propose anything.", "Four to six questions, then move."],
@@ -16,6 +17,7 @@ PARTS = [
     dict(id=1, title="The interview", blurb="What the rounds hold, what is scored, and what changes at a senior level."),
     dict(id=2, title="The eight moves", blurb="One route through any technical case. The letters spell CRAFTED, and S is the close."),
     dict(id=3, title="Live coding", blurb="The quarter of an hour of Python on a shared screen that opens the first interview."),
+    dict(id=4, title="At principal level", blurb="Leading the case, planning and staffing the work, holding your ground, and depth when asked."),
 ]
 
 
@@ -70,6 +72,7 @@ def lessons():
             dict(p="Practise both halves: the live coding sprints in Drills run two hands-on tasks against a 15-minute clock, and the code reads train you to find bugs in code you did not write."),
         ],
         keys=["Say the plan before you type.", "Check the row count after every step.", "Name one edge case at the end."]))
+    out += [dict(les, part=4) for les in principal.LESSONS]
     for n, les in enumerate(out, 1):
         les["n"] = n
     return out
@@ -99,6 +102,18 @@ def sprint(i):
     return dict(kind="sprint", id=i)
 
 
+def lead(i):
+    return dict(kind="open", id=i)
+
+
+def sheet(i):
+    return dict(kind="sheet", id=i)
+
+
+def video(i):
+    return dict(kind="video", id=i)
+
+
 PROBES, SUMS = dict(kind="probes"), dict(kind="sums")
 
 SESSIONS = [
@@ -118,6 +133,12 @@ SESSIONS = [
          items=[lesson("senior"), mock("trucks"), mock("recs"), sprint("s2"), code("b-rate"), code("b-split"), code("b-filter"), story("project")]),
     dict(title="Final-round pace", goal="A broader case, a repeat at speed, and the stories that open every interview.",
          items=[mock("hospital"), mock("churn"), sprint("s3"), code("b-metric"), code("b-roll"), code("b-latest"), story("why"), story("handson"), dict(PROBES)]),
+    dict(title="Scope and staff", goal="The project behind the model: a plan, a team, and a stalled project to take over.",
+         items=[lesson("lead"), lesson("scope"), sheet("sc-twelve"), sheet("sc-team"), case("rescue"), video("rGBE-noOcIA"), story("team")]),
+    dict(title="Hold the room", goal="Pushback, bad news, and depth two levels down.",
+         items=[lesson("room"), lesson("depth"), case("markdown"), sheet("sc-cut"), sheet("sc-slip"), dict(PROBES), story("news"), story("depth")]),
+    dict(title="Lead it yourself", goal="Three cases with the prompt alone. You decide what to cover, ask for the data, and close.",
+         items=[lead("platform"), lead("credit"), lead("claims"), sheet("sc-meet"), sheet("sc-propose"), video("D7_ipDqhtwk"), story("origin")]),
 ]
 
 # Pairs of hands-on drills in the notebook site next door, to run against a 15-minute clock.

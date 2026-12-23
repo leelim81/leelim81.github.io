@@ -12,6 +12,8 @@ table is wider than its column.
 """
 import functools
 import http.server
+import json
+import re
 import socketserver
 import threading
 from pathlib import Path
@@ -19,9 +21,9 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 from pypdf import PdfReader
 
-SITE = Path(__file__).resolve().parent.parent
+SITE = Path.cwd()  # run from the site's folder: this script serves both case sites
 OUT = SITE / "cheatsheet.pdf"
-TITLE = "Technical case interview: cheatsheet"
+TITLE = json.loads(re.search(r'"pdfTitle":("[^"]+")', (SITE / "src" / "content.js").read_text(encoding="utf-8")).group(1))
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):

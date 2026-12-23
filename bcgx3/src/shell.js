@@ -1,4 +1,5 @@
 // The page header and the theme.
+import { CONTENT } from "./content.js";
 import { add, clear, h, icon } from "./dom.js";
 import { state, save } from "./store.js";
 
@@ -30,7 +31,7 @@ export function themeButton() {
   return btn;
 }
 
-const TABS = [["#/", "Plan"], ["#/method", "Method"], ["#/cases", "Cases"], ["#/drills", "Drills"], ["#/cheatsheet", "Cheatsheet"], ["#/stories", "Stories"], ["#/settings", "Settings"]];
+const TABS = [["#/", "Plan"], ["#/method", "Method"], ["#/cases", "Cases"], ["#/drills", "Drills"], ["#/cheatsheet", "Cheatsheet"], ["#/videos", "Videos"], ["#/stories", "Stories"], ["#/settings", "Settings"]];
 
 export function renderHeader(el) {
   const here = location.hash || "#/";
@@ -38,7 +39,7 @@ export function renderHeader(el) {
   clear(el);
   add(
     el,
-    h("a", { class: "brand", href: "#/", "aria-label": "Forty, home" }, h("span", { class: "brand-mark" }, "Forty")),
+    h("a", { class: "brand", href: "#/", "aria-label": `${CONTENT.site.name}, home` }, h("span", { class: "brand-mark" }, CONTENT.site.name)),
     h("nav", { class: "nav", "aria-label": "Main" }, TABS.map(([href, text]) => h("a", { href, class: "nav-link", "aria-current": on(href) ? "page" : null }, text))),
     h("div", { class: "top-end" }, themeButton()),
   );
