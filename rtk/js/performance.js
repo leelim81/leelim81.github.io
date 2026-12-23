@@ -1,5 +1,6 @@
 // Presentation only. A chapter can rename a move without changing its rules.
 // Every opening is paired with a recovery or a second attack on the original rig.
+import { tr } from './lang.js';
 const beats = {
   chengyi: ['stab','chop'], liangxing:['sweep','spin'], yanxing:['chop','stab'],
   niujin:['chop','spin'], lvchang:['spin','chop'], mifang:['raise','sweep'], fushiren:['sweep','stab'],
@@ -50,7 +51,8 @@ const byKind = {stampede:'charge', arrows:'volley', quake:'quake', dragon:'drago
 export function officerTechnique(gen, technique, palette) {
   const {id,special,quote} = gen;
   const arche = forms[id] || byKind[special.kind] || technique.arche;
-  const short = quote?.match(/^.{5,58}?[.!?](?= |$)/)?.[0];
+  // (the first sentence of what he says, cut from the language it is read in)
+  const said = tr(quote || ''), short = (said.match(/^.{5,58}?[.!?](?= |$)/) || said.match(/^.{3,26}?[。！？]/))?.[0];
   return { ...technique, id, own:true, arche, en:titles[id] || special.name,
     zh:special.zh, col:colors[id] || palette[arche], line:verse[id] || short || technique.line };
 }

@@ -185,7 +185,8 @@ export default {
     normal: { enemyPower: 0.95, enemyRecruit: 1.15 },
     // (December 16: 1.16 gave a Musou player 36% and a good one 69%. 1.13 gives 47% and 76% in the sim, and Zhang Xiu's
     // second wind takes a little more from the good player in a real battle than the sim counts.)
-    hard: { enemyPower: 1.13 },
+    // (December 23: his captains no longer fall into Zhang Xiu's hands with lines still to speak: 1.13 gave 95%.)
+    hard: { enemyPower: 1.32 },
   },
 
   story: {
@@ -769,7 +770,7 @@ export default {
         { do: 'ai', faction: 'liubiao', aggression: 0.6 },
         { do: 'march', officer: 'wenpin', dest: 'wan' },
         { do: 'march', officer: 'dengji', dest: 'wan' },
-        { do: 'objective', text: 'Hold Wan while the engineers bridge the Tuan river: the season waits for them. Then take Rang.' },
+        { do: 'objective', text: 'Hold Wan while the engineers bridge the Tuan river: the season waits for them. Then take Rang.', hold: ['wan'] },
         { do: 'toast', text: 'The bridges to Rang are burnt: two weeks to mend, and the season waits for them. Liu Biao sends Wen Pin for Wan: keep a garrison there.' },
       ],
     },

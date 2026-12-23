@@ -114,7 +114,7 @@
 .mu-tally.l { left: 9%; }
 .mu-tally.r { right: 9%; }
 .mu-tally b { grid-row: span 2; font-size: clamp(34px, min(7vw, 10vh), 76px); line-height: .9; font-weight: 900; font-variant-numeric: tabular-nums; }
-.mu-tally .zh { font-family: 'Ma Shan Zheng', 'Noto Serif TC', serif; font-size: clamp(18px, min(3.4vw, 5vh), 38px); line-height: 1; color: #ffd98c; }
+.mu-tally .zh { font-family: var(--zh); font-size: clamp(18px, min(3.4vw, 5vh), 38px); line-height: 1; color: #ffd98c; }
 .mu-tally .en { font-size: clamp(10px, min(1.7vw, 2.4vh), 17px); letter-spacing: .18em; text-transform: uppercase; opacity: .9; }
 .mu-tally.out { animation: ink-close .45s ease-in both; }
 @keyframes mu-tally { from { opacity: 0; transform: scale(1.9) rotate(-4deg); } }

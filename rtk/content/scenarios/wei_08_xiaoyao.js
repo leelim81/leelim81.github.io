@@ -55,7 +55,7 @@ const FAST = { at: 0.5, heal: 0.2, atk: 1.25, def: 1.15, secs: 28, zh: '虎步�
 const YANMEN = { at: 0.55, heal: 0.3, atk: 1.45, def: 1.3, secs: 34, zh: '張遼在此', en: 'ZHANG LIAO OF YANMEN', line: 'Zhang Liao of Yanmen! Which of you is Sun Quan?' };
 const THREE = { at: 0.55, heal: 0.3, atk: 1.4, def: 1.35, secs: 32, zh: '還我眾人', en: 'ALL OF THEM', line: 'I brought eight hundred. I am going home with everyone who is still breathing. Move.' };
 const NIGHTS = { at: 0.5, heal: 0.25, atk: 1.4, def: 1.25, secs: 32, zh: '江東小兒', en: 'THAT IS ENOUGH CRYING', line: 'Take up the bridge.' };
-const FENCE = { at: 0.55, heal: 0.2, atk: 1.35, def: 1.25, secs: 28, zh: '白地將軍', en: 'FOUR HUNDRED MEN AND A FENCE', line: 'You old GOAT! You have been looking at me since BREAKFAST!' };
+const FENCE = { at: 0.55, heal: 0.2, atk: 1.35, def: 1.25, secs: 28, zh: '白地將軍', en: 'FOUR HUNDRED MEN AND A FENCE', line: 'You with the big AXE! You have been looking at me since BREAKFAST!' };
 const RAT = { at: 0.5, heal: 0.25, atk: 1.3, def: 1.35, secs: 30, zh: '天命在此', en: 'MIND THE KING', line: 'I have been shot by better men than you! Not in the TEETH, I grant you!' };
 
 const STAY = { do: 'choice', id: 'left', kind: 'decision', place: 'hefei',
@@ -109,7 +109,7 @@ const EVENTS = [
   { id: 'opening', trigger: 'start', actions: [
     view('river', { zh: '濡須口', en: 'The mouth of the Ruxu' },
       ['narrator', '213. The new duke goes down to the Yangzi to frighten Sun Quan, and finds a fleet drawn up like a drawing of a fleet, with a band playing.'],
-      ['caocao', 'Look at that. If one has to have sons, let them be like Sun Zhongmou. Liu Biao\'s were pigs.', WRY],
+      ['caocao', 'Look at that. If one has to have sons, let them be like Sun Zhongmou. Liu Biao\'s could not keep one province.', WRY],
       ['narrator', 'Sun Quan sends him a note. "The spring floods are coming. You had better go home."'],
       ['narrator', 'There is a second sheet. "I shall not sleep until you are dead."'],
       ['caocao', 'He is quite right, on both sheets. Pack.', WRY],
@@ -158,7 +158,7 @@ const EVENTS = [
     ...fight('deer', 1, 0.9),
   ] },
   again('deer'),
-  stage('deer', { hero: FAST, foePower: 0.9, retreatAt: 0.3, time: 'night', place: 'camp', title: 'Several Thousand Deer', titleZh: '夜鹿衝營',
+  stage('deer', { hero: FAST, foePower: 0.9, retreatAt: 0.3, time: 'night', place: 'camp', fate: 'slain', title: 'Several Thousand Deer', titleZh: '夜鹿衝營',
     note: '<b>The wrong camp.</b> The deer have been through it first. Hit them before they find their boots.' }),
   ended('deer_lost', 'deer', { winner: 'zhangwei' }, view('nightcamp', 'chencang',
     ['caocao', 'You were in their CAMP? In the dark? With deer?'],
@@ -433,7 +433,7 @@ const EVENTS = [
     ...fight('noon', 0.65, 1),
   ] },
   again('noon'),
-  ...[['half', 0.72, 3], ['whole', 0.85, 2.8]].map(([k, myPower, foePower]) => stage('noon', { endure: 60, hunt: true, hero: FENCE, myPower, foePower, time: 'day', place: 'pass', title: 'Noon at Mount Dingjun', titleZh: '定軍山',
+  ...[['half', 0.72, 3], ['whole', 0.85, 2.8]].map(([k, myPower, foePower]) => stage('noon', { endure: 60, hunt: true, hero: FENCE, myPower, foePower, time: 'day', place: 'pass', quiet: true, title: 'Noon at Mount Dingjun', titleZh: '定軍山',
     note: '<b>Four hundred men and a fence.</b> The army is going down the east side of the hill behind you. Give it as long as you can.',
     held: { gen: 1, zh: '全軍', en: 'THE ARMY IS AWAY', zh1: '走', done: 'Down the east side', line: 'The army is off the hill. Xiahou Yuan has not looked round to see.', log: 'Xiahou Yuan held the hill until the army was off it',
       msg: '<b>They are away.</b> He should go too. He has seen the old man\'s horse stumble.' } }, { choice: { fence: k === 'half' ? 0 : 1 } }, `_${k}`)),

@@ -290,7 +290,7 @@ export default {
       ],
     },
     {
-      id: 'sun_repelled', trigger: 'ai_battle', when: { att: 'sunjian', city: 'sishui' },
+      id: 'sun_repelled', trigger: 'ai_battle', when: { att: 'sunjian', city: 'sishui', notFlag: 'sun_repelled', status: { huaxiong: 'active' } },
       actions: [
         { do: 'battle', winner: 1, fate: 'fled' },
         { do: 'flag', set: 'sun_repelled' },
@@ -298,6 +298,17 @@ export default {
           ['narrator', 'Starved of grain, Sun Jian\'s army breaks against Sishui Gate.'],
           ['huaxiong', 'Ha! Is this the famous Tiger? Run home to Changsha, kitten!', { pose: 'taunt' }],
           ['sunjian', 'Zu Mao wore my helmet and drew them off… I will not forget this, Hua Xiong.', { pose: 'loss' }],
+        ] },
+      ],
+    },
+    { // (Guan Yu was there first: the man on the wall is not Hua Xiong, whose head is in Yuan Shao's tent)
+      id: 'sun_starved', trigger: 'ai_battle', when: { att: 'sunjian', city: 'sishui', notFlag: 'sun_repelled', status: { huaxiong: 'dead' } },
+      actions: [
+        { do: 'battle', winner: 1, fate: 'fled' },
+        { do: 'flag', set: 'sun_repelled' },
+        { do: 'dialogue', place: 'sishui', lines: [
+          ['narrator', 'Hua Xiong is dead, and the gate still stands. Starved of grain, Sun Jian\'s army breaks against it.'],
+          ['sunjian', 'My men have boiled their belts, and Yuan Shu writes that the carts are on the road. I will not forget this road.', { pose: 'loss' }],
         ] },
       ],
     },

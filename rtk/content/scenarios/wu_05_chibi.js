@@ -244,7 +244,7 @@ export default {
           ['narrator', 'Morning. The scholars stand on the left, and the generals on the right, and there is a good deal of floor between them.'],
           ['zhouyu', 'He has Ma Chao at his back. He has put horsemen into boats. He marches in winter, with no grass, and brings northern men to southern water.'],
           ['zhouyu', 'Any one of those will lose a war, and he has done all four. And it is not eight hundred thousand men. It is two, and they are tired.'],
-          ['sunquan', 'The old thief has wanted the throne for years, and was afraid of five men. Two Yuans, Lu Bu, Liu Biao, and me. He has seen to four.'],
+          ['sunquan', 'Cao Cao has wanted the throne for years, and was afraid of five men. Two Yuans, Lu Bu, Liu Biao, and me. He has seen to four.'],
         ] },
         { do: 'choice', id: 'desk', kind: 'decision', place: 'chaisang',
           prompt: 'Half the hall wants to kneel, and all of it is looking at Sun Quan. He has his brother\'s sword on his belt, and a desk in front of him.',
@@ -274,7 +274,7 @@ export default {
               ] },
           ] },
         { do: 'flag', set: 'war_on' },
-        { do: 'objective', text: 'It is war. Drive Cao Cao\'s vanguard off the south bank: take Baqiu, then Gong\'an, before the winter. Zhou Yu is watching the river.' },
+        { do: 'objective', text: 'It is war. Drive Cao Cao\'s vanguard off the south bank: take Baqiu, then Gong\'an, before the winter. Zhou Yu is watching the river.', towns: ['baqiu', 'gongan'], then: 'The south bank is yours. Hold it, and fill the ranks at Red Cliffs. Zhou Yu is watching the river.' },
       ],
     },
 
@@ -647,7 +647,7 @@ export default {
         { do: 'status', officer: 'xuchu', status: 'reserve' },
         { do: 'succeed', faction: 'wei', ruler: 'caoren', name: 'Cao Ren' },
         { do: 'ai', faction: 'wei', aggression: 0.55, graceWeeks: 0 },
-        { do: 'objective', text: 'Cao Cao has gone north, and Cao Ren holds Nan Commandery. Take Huarong and Yiling, and shut him up in it.' },
+        { do: 'objective', text: 'Cao Cao has gone north, and Cao Ren holds Nan Commandery. Take Huarong and Yiling, and shut him up in it.', towns: ['huarong', 'yiling'], then: 'Huarong and Yiling are yours, and Cao Ren is walled up in Nan Commandery.' },
       ],
     },
     {

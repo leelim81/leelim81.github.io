@@ -353,6 +353,8 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
 .ub.spd.on { border-color: #ffc34a; box-shadow: 0 0 calc(8px * var(--k)) rgba(255, 195, 74, .5); }
 .bhud.spectate .bh-orders, .bhud.spectate .bh-musou, .bhud.spectate .duel, .bhud.spectate .wd, .bhud.spectate .bh-manual { display: none !important; }
 .bhud.dueling .bh-orders, .bhud.dueling .bh-musou, .bhud.dueling .bh-util, .bhud.dueling .bh-manual { opacity: 0; pointer-events: none; }
+/* a story duel has no armies to order, not even while the two ride out */
+.bhud.duelonly :is(.bh-orders, .bh-musou, .bh-util, .bh-manual, .bh-map, .ord-hint) { opacity: 0; pointer-events: none; }
 /* 行軍 Manual: a command, so it sits with the orders (placed by js/hudlayout.js) and looks like them, with a gold edge */
 .bh-manual { position: absolute; left: calc(10px * var(--k) + var(--sal)); bottom: calc(90px * var(--k) + var(--sab)); width: calc(74px * var(--k)); height: calc(70px * var(--k)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(2px * var(--k)); border-radius: calc(6px * var(--k));
   background: linear-gradient(180deg, rgba(56, 42, 18, .92), rgba(22, 15, 8, .92)); border: 1px solid rgba(255, 216, 102, .7); box-shadow: 0 calc(4px * var(--k)) calc(12px * var(--k)) rgba(0, 0, 0, .5); color: var(--gold2); transition: transform .1s, box-shadow .2s; }
@@ -365,10 +367,13 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
 .bmsg.good { border-color: rgba(127, 220, 138, .6); }
 .bmsg.bad { border-color: rgba(255, 106, 90, .6); }
 .bmsg .mv { color: var(--gold2); font-weight: 700; }
-.bh-stamp { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%) scale(2.2); opacity: 0; text-align: center; pointer-events: none; transition: none; }
+.bh-stamp { position: absolute; left: 50%; top: 42%; width: max-content; max-width: 96vw; transform: translate(-50%, -50%) scale(2.2); opacity: 0; text-align: center; pointer-events: none; transition: none; }
 .bh-stamp.show { animation: stamp 2.2s cubic-bezier(.2, .8, .2, 1) forwards; }
-.bh-stamp .zh { font-size: clamp(70px * var(--k), 14vw, 150px * var(--k)); color: #fff4dc; text-shadow: 0 0 calc(30px * var(--k)) rgba(255, 140, 50, .8), 0 calc(6px * var(--k)) 0 #6e1210, 0 calc(8px * var(--k)) calc(30px * var(--k)) #000; line-height: 1; }
-.bh-stamp .en { font-family: var(--disp); font-weight: 900; letter-spacing: .4em; color: var(--gold2); font-size: clamp(16px * var(--k), 3vw, 28px * var(--k)); text-shadow: 0 calc(2px * var(--k)) calc(8px * var(--k)) #000; padding-left: .4em; }
+.bh-stamp .zh { white-space: nowrap; font-size: min(clamp(70px * var(--k), 14vw, 150px * var(--k)), 88vw / var(--n, 2), 25vh); color: #fff4dc; text-shadow: 0 0 calc(30px * var(--k)) rgba(255, 140, 50, .8), 0 calc(6px * var(--k)) 0 #6e1210, 0 calc(8px * var(--k)) calc(30px * var(--k)) #000; line-height: 1; }
+.bh-stamp .en { font-family: var(--disp); font-weight: 900; letter-spacing: .4em; color: var(--gold2); font-size: clamp(16px * var(--k), 3vw, 28px * var(--k)); text-shadow: 0 calc(2px * var(--k)) calc(8px * var(--k)) #000; padding-left: .4em; text-wrap: balance; }
+.bhud:has(.bh-stamp.show) .gbubble { visibility: hidden; }
+.bmsg.out.cut { transition-duration: .15s; }
+@media (orientation: portrait) { .bh-stamp .en { letter-spacing: .22em; padding-left: .22em; } }
 .bh-stamp.win .zh { color: #ffe08a; }
 .bh-stamp.lose .zh { color: #ff8a7a; text-shadow: 0 0 calc(30px * var(--k)) rgba(255, 40, 30, .6), 0 calc(6px * var(--k)) 0 #301010; }
 @keyframes stamp { 0% { opacity: 0; transform: translate(-50%, -50%) scale(2.4) } 12% { opacity: 1; transform: translate(-50%, -50%) scale(1) } 80% { opacity: 1; transform: translate(-50%, -50%) scale(1.03) } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.06) } }
@@ -987,6 +992,9 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
   .results .rs-por { width: calc(64px * var(--k)); height: calc(80px * var(--k)); }
   .results .lines { grid-area: lines; margin-top: 0; font-size: calc(14px * var(--k)); line-height: 1.45; align-self: center; }
   .results .row { grid-area: row; justify-content: flex-end !important; margin-top: calc(8px * var(--k)); }
+  /* nothing to report: one column, in the middle */
+  .modal.results.bare { width: min(calc(440px * var(--k)), 100%); grid-template-columns: minmax(0, 1fr); grid-template-rows: none; grid-template-areas: "big" "h2" "vs" "row"; }
+  .results.bare .lines { display: none; } .results.bare .row { justify-content: center !important; }
 }
 .rs-side em { font-style: normal; font-size: calc(11px * var(--k)); letter-spacing: .08em; text-transform: uppercase; color: #ff9a8a; }
 .rs-side em.ok { color: #9ef0a8; }
@@ -1151,6 +1159,10 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
 /* ---- order of battle before a fight: the armies each side brings and where yours form up ---- */
 .vs .oob { display: grid; grid-template-columns: 1fr 1fr; gap: calc(6px * var(--k)) calc(14px * var(--k)); margin: calc(10px * var(--k)) 0 calc(2px * var(--k)); }
 .vs .ob-side { display: flex; flex-direction: column; gap: calc(4px * var(--k)); min-width: 0; }
+/* a fingertip apart: each of your armies has a button for its place in the line */
+.vs .ob-side:not(.foe) .ob { min-height: calc(36px * var(--k)); }
+.vs .ob-acts { display: flex; gap: calc(6px * var(--k)); }
+.vs .ob-acts > button { flex: 1 1 0; min-width: 0; min-height: calc(40px * var(--k)); line-height: 1.15; text-wrap: balance; }
 .vs .ob { display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: calc(6px * var(--k)); padding: calc(4px * var(--k)) calc(6px * var(--k)); border: 1px solid rgba(255, 255, 255, .14); border-radius: calc(4px * var(--k)); background: rgba(0, 0, 0, .28); font-size: calc(13px * var(--k)); min-width: 0; }
 .vs .ob .zh { font-family: var(--disp); font-size: calc(17px * var(--k)); color: var(--gold2); width: 1.2em; text-align: center; }
 .vs .ob b { min-width: 2.2em; text-align: right; font-variant-numeric: tabular-nums; }
@@ -1190,6 +1202,11 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
   .vs .row .btn { padding-left: calc(10px * var(--k)); padding-right: calc(10px * var(--k)); min-width: 0; white-space: nowrap; font-size: calc(13px * var(--k)); letter-spacing: .08em; }
   .vs .oob { grid-template-columns: 1fr; }
   .vs .ob-side.foe::before { content: 'Enemy'; font-size: calc(11px * var(--k)); letter-spacing: .12em; text-transform: uppercase; color: #d98; }
+  /* what the enemy brings, on one line: yours need the room for their buttons */
+  .vs .ob-side.foe { flex-direction: row; flex-wrap: wrap; align-items: center; gap: calc(3px * var(--k)) calc(6px * var(--k)); }
+  .vs .ob-side.foe .ob { flex: 0 1 auto; width: auto; gap: calc(5px * var(--k)); padding: calc(1px * var(--k)) calc(7px * var(--k)); font-size: calc(13px * var(--k)); }
+  .vs .ob-side.foe .ob b { min-width: 0; }
+  .vs .ob-side.foe .ob small, .vs .ob-side.foe .obl { display: none; }
 }
 /* wide screens (an open foldable, a desktop): the same two halves at full size, so the scouts' report is not under the buttons */
 @media (min-width: 1000px) and (min-aspect-ratio: 1/1) {
@@ -1403,7 +1420,7 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
 @media (max-height: 460px) { .dom .opts { grid-template-columns: repeat(4, 1fr); gap: calc(6px * var(--k)); margin-top: calc(6px * var(--k)); } .dom .opt { min-height: calc(60px * var(--k)); padding: calc(4px * var(--k)); } .dom .opt .zh { font-size: calc(24px * var(--k)); } .dom .opt small { display: none; } .dom .repbar .rt small { display: none; } }
 .vs .hunger { margin: calc(6px * var(--k)) 0 0; text-align: center; font-size: calc(13px * var(--k)); }
 .vs .hunger.bad { color: #ffb08a; } .vs .hunger.good { color: #a9d59a; }
-.vs .hunger .zh { font-size: calc(16px * var(--k)); }
+.vs .hunger .zh { font-size: calc(16px * var(--k)); margin-right: .35em; }
 .noway { color: #ffb08a; text-align: center; } /* no road home: Retreat is not offered, and the panel says why */
 
 /* court: the captive's mood, nature, and what stands for or against */
@@ -1437,8 +1454,8 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
   .bh-side.right .bh-ord, .bhud.dl-swap .bh-side.left .bh-ord { margin-left: 0; margin-right: calc(-52px * var(--k)); }
   .bhud.dl-swap .bh-side.right .bh-ord { margin-left: calc(-52px * var(--k)); margin-right: 0; }
 }
-/* The log is read before the labels on the field: it draws over them. */
-.bh-msgs { z-index: 2; }
+/* The log is read before the labels on the field and the officers' cries: it draws over them. */
+.bh-msgs { z-index: 9; }
 /* The plan card never hides its own button: a long card scrolls, the button stays at its foot. */
 .plan-card { overflow: hidden auto; scrollbar-width: none; }
 .plan-card > * { flex: none; }
@@ -1458,8 +1475,13 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
 #ui button:not(:disabled) { transition-property: scale, filter, transform, box-shadow, background, border-color, opacity; }
 /* buttons drawn smaller than a fingertip get an invisible hit area of at least 44 px */
 .pc-x::after, .bh-recentre::after, .vs .obl::after, .vs .obs::after, .tut-row button::after, .btn.sm::after, .cchip::after, .ub::after, .dlg-skip::after {
-  content: ''; position: absolute; inset: calc(-8px * var(--k)); }
+  content: ''; position: absolute; inset: min(-8px, -8px * var(--k)); }
 .vs .obl, .vs .obs, .tut-row button, .btn.sm, .ub { position: relative; }
+.vs .obl::after { inset: min((100% - 40px * var(--k)) / 2, (100% - 2.5rem) / 2) -5px; } /* (one row's height, so that two rows do not share a strip) */
+/* (on a phone --k is under 1, so a 44 px button is drawn at 36: a few pixels all round bring it back over 40) */
+.council nav button::after, .council .exchange button::after, .council .done::after, .vs .vs-help::after, .vs .forms .fm::after { content: ''; position: absolute; inset: -4px; }
+.vs .vs-help::after { inset: -7px; }
+.council .exchange button, .council .done, .vs .forms .fm { position: relative; }
 .pc-x::after { inset: calc(-10px * var(--k)); }
 /* no text under 11 px on a phone */
 .bh-tag { font-size: calc(11px * var(--k)); }
@@ -1568,6 +1590,7 @@ input.vol:focus-visible { outline: calc(2px * var(--k)) solid var(--gold2); outl
   .ending { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 5vw; align-content: safe center; justify-content: center; text-align: left; }
   .ending > * { grid-column: 2; }
   .ending .zh { grid-column: 1; grid-row: 1 / span 5; align-self: center; font-size: clamp(48px * var(--k), 20vh, 96px * var(--k)); }
+  .ending .zh.long { font-size: clamp(40px * var(--k), 15vh, 72px * var(--k)); }
   .ending p { margin: calc(4px * var(--k)) 0; font-size: calc(14px * var(--k)); line-height: 1.45; }
   .ending .end-stats { justify-content: flex-start; margin: calc(8px * var(--k)) 0 0; gap: calc(8px * var(--k)); }
   .ending .end-stats span { min-width: calc(64px * var(--k)); padding: calc(4px * var(--k)) calc(10px * var(--k)); }
@@ -1619,6 +1642,7 @@ input.vol:focus-visible { outline: calc(2px * var(--k)) solid var(--gold2); outl
 .tz-listen .zh { font-size: clamp(24px * var(--k), 4.6vh, 36px * var(--k)); color: var(--paper); letter-spacing: .1em; text-shadow: 0 0 calc(18px * var(--k)) rgba(214, 60, 40, .45); }
 .tz-next { padding: calc(10px * var(--k)) calc(22px * var(--k)); border-top: 1px solid rgba(214, 176, 90, .4); border-bottom: 1px solid rgba(214, 176, 90, .4); animation: fadein 1s 1.4s both; }
 .tz-next .zh { font-size: clamp(18px * var(--k), 3.4vh, 26px * var(--k)); color: var(--gold2); }
+.tz-next .zh > span { display: inline-block; } /* (a narrow screen breaks the couplet between its halves) */
 .tz-next small { display: block; color: var(--muted); font-size: calc(12px * var(--k)); letter-spacing: .1em; margin-top: calc(4px * var(--k)); }
 .chcard.teaser.told .tz-listen .zh { animation: inkin 1.1s .8s cubic-bezier(.2, .8, .2, 1) both; }
 @media (max-height: 480px) and (orientation: landscape) {
@@ -1674,7 +1698,7 @@ input.vol:focus-visible { outline: calc(2px * var(--k)) solid var(--gold2); outl
   .ch-zh { font-size: calc(20px * var(--k)); }
   .ch-label { font-size: calc(13px * var(--k)); }
   .ch-counsel { font-size: calc(12.5px * var(--k)); }
-  .ch-counsel > span:last-child { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .ch-counsel > span:last-child { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
   .ch-por { width: calc(30px * var(--k)); height: calc(36px * var(--k)); }
   .ch-stamp { width: calc(36px * var(--k)); height: calc(36px * var(--k)); font-size: calc(24px * var(--k)); }
   .ch-hint { font-size: calc(11px * var(--k)); }

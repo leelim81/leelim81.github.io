@@ -187,7 +187,7 @@ export default {
     ],
   },
 
-  difficulty: { easy: { enemyPower: 1 }, normal: { enemyPower: 1.38, enemyRecruit: 1.38 }, hard: { enemyPower: 1.43, enemyRecruit: 1.43 } },
+  difficulty: { easy: { enemyPower: 1 }, normal: { enemyPower: 1.5, enemyRecruit: 1.38 }, hard: { enemyPower: 1.57, enemyRecruit: 1.43 } },
 
   story: {
     victory: 'Six commanderies in four years. In the villages they have stopped barring the doors when they hear his horse, and come out instead to look at him. They call him the Little Conqueror. He pretends not to like it.',
@@ -270,7 +270,7 @@ export default {
           ['zhouyu', 'It is a little more than that. There are two men called Zhang living near here who will not answer letters. You will need them both.'],
         ] },
         { do: 'effects', list: [{ bond: ['sunce', 'zhouyu', 'friend'] }, { annal: 'Zhou Yu met Sun Ce on the road to Liyang with men, grain, and his uncle\'s boats.' }] },
-        { do: 'objective', text: 'The boats are here. Cross to Niuzhu, then take Moling and Qu\'e.' },
+        { do: 'objective', text: 'The boats are here. Cross to Niuzhu, then take Moling and Qu\'e.', towns: ['niuzhu', 'jianye', 'qua'], then: 'The south bank is yours, from Niuzhu to Qu\'e. Liu Yao\'s last men have gone up into the hills with Taishi Ci.' },
       ],
     },
     {
@@ -651,7 +651,7 @@ export default {
                 ] },
               ] },
           ] },
-        { do: 'objective', text: 'Liu Yao is gone. Next is Wu, where the White Tiger is, and then Kuaiji.' },
+        { do: 'objective', text: 'Liu Yao is gone. Next is Wu, where the White Tiger is, and then Kuaiji.', towns: ['wujun', 'kuaiji'], then: 'Wu and Kuaiji are yours. Rest the men, and keep an eye on Shouchun.' },
       ],
     },
     {
@@ -794,7 +794,7 @@ export default {
         { do: 'narrate', lines: ['Yuan Shu has had the stone on his table for two years. He has read every prophecy with his name in it, and had a few more written.'] },
         { do: 'dialogue', place: 'shouchun', lines: [
           ['yuanshu', 'The Han is finished. My family has had four generations in the three highest seats. There is only the one seat left. I have measured it.'],
-          ['jiling', 'My lord, Cao Cao holds the Emperor, Lü Bu holds Xu, and there has been no rice in the south since spring.'],
+          ['jiling', 'My lord, Cao Cao holds the Emperor, Lu Bu holds Xu, and there has been no rice in the south since spring.'],
           ['yuanshu', 'Your Majesty, Ji Ling.'],
           ['jiling', 'My...? ...Your Majesty.', { mood: 'grief' }],
           ['yuanshu', 'And write to Sun Lang. Tell him to bring his army and kneel. He is practically my son. I shall make him a duke of something.'],
@@ -807,7 +807,7 @@ export default {
               actions: [
                 { do: 'dialogue', place: 'qua', lines: [
                   ['sunce', '"My father bled to put the Han back on its feet. You are sitting on its neck. I owe you for some soldiers. I enclose a receipt."'],
-                  ['zhangzhao', 'I would strike out the receipt, my lord.'],
+                  ['zhanghong', 'I would strike out the receipt, my lord.'],
                   ['sunce', 'I would sooner strike out the rest.', { mood: 'wry' }],
                 ] },
                 { do: 'rally', in: ['qua', 'jianye', 'niuzhu'], faction: 'wu', troops: 0.4 },
@@ -826,7 +826,7 @@ export default {
           ] },
         { do: 'relation', a: 'wu', b: 'yuanshu', rel: 'hostile' },
         { do: 'ai', faction: 'yuanshu', aggression: 0.6 },
-        { do: 'objective', text: 'Take Wu and Kuaiji, and watch Liyang: the road to Shouchun is open, and Ji Ling is on it.' },
+        { do: 'objective', text: 'Take Wu and Kuaiji, and watch Liyang: the road to Shouchun is open, and Ji Ling is on it.', towns: ['wujun', 'kuaiji'], then: 'Wu and Kuaiji are yours. Watch Liyang: the road to Shouchun is open, and Ji Ling is on it.', hold: ['liyang'] },
       ],
     },
     {
@@ -915,7 +915,7 @@ export default {
       ],
     },
     {
-      id: 'night_scholar', trigger: 'week', when: { weekGte: 16, serves: { zhangzhao: 'wu', chengpu: 'wu' } },
+      id: 'night_scholar', trigger: 'week', when: { weekGte: 10, serves: { zhangzhao: 'wu', chengpu: 'wu' } },
       actions: [
         { do: 'nighttalk', city: 'qua', pair: ['zhangzhao', 'chengpu'], title: 'The Second Paragraph', effects: [{ bond: ['zhangzhao', 'chengpu', 'friend'] }], lines: [
           ['zhangzhao', 'The letters from the north all praise me. "Zhang Zhao governs, and Sun Ce rides about." I have not shown them to him.'],
@@ -926,7 +926,7 @@ export default {
     },
     {
       id: 'deadline_warning', trigger: 'week', when: { week: 26, notFlag: 'jiangdong_won' },
-      actions: [{ do: 'dialogue', lines: [['zhangzhao', 'My lord, the great families dine at one another\'s houses every night now, and stop talking when I come in. Finish this in five weeks.']] }],
+      actions: [{ do: 'dialogue', lines: [['zhanghong', 'My lord, the great families dine at one another\'s houses every night now, and stop talking when I come in. Finish this in five weeks.']] }],
     },
   ],
 };

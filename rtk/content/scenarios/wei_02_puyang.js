@@ -280,7 +280,7 @@ export default {
           ['chengyu', 'Fan and Dong\'e will hold. I told their magistrates what Lu Bu does with men who open gates for him.'],
           ['caoren', 'Send a rider to Lord Cao. Tell him to come home before there is no home to come to.'],
         ] },
-        { do: 'objective', text: 'Hold Juancheng, Fan and Dong\'e. Retake Puyang, Dingtao and Chenliu before week 30.' },
+        { do: 'objective', text: 'Hold Juancheng, Fan and Dong\'e. Retake Puyang, Dingtao and Chenliu before week 30.', hold: ['juancheng', 'fanxian', 'donge'] },
         { do: 'toast', text: 'Lu Bu has barred the roads into Puyang. Take Dingtao and Chenliu while his riders hold them.' },
       ],
     },

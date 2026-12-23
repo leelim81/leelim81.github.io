@@ -12,6 +12,7 @@ import { game, indexContent } from './game.js';
 import { useScenario } from './content.js';
 import { DEFAULT_SCENARIO } from '../content/index.js';
 import { sleep } from './util.js';
+import { setLang, startLang, langRow, currentLang } from './lang.js';
 import { installTips } from './tips.js';
 import { installUiScale } from './uiscale.js';
 import { installKeys, screenKey } from './keys.js';
@@ -36,9 +37,9 @@ const fontsIn = () => bootEl.classList.add('fonts');
 const FONT_FACES = ['64px "Ma Shan Zheng"', ...[500, 700, 900].map((w) => `${w} 22px Cinzel`), ...[400, 500, 600, 700].map((w) => `${w} 16px "Barlow Condensed"`)];
 function loadFonts() {
   const fonts = document.fonts;
-  if (!fonts?.load) { fontsIn(); return Promise.resolve(); }
+  if (!fonts?.load) return Promise.resolve();
   const boot = Promise.all(FONT_FACES.map((f) => fonts.load(f, f.includes('Ma Shan') ? '三國天下魏蜀吳虎牢關' : 'THREE KINGDOMS FORCE Tap to begin'))).catch(() => {});
-  return Promise.race([boot, sleep(3000)]).then(fontsIn);
+  return Promise.race([boot, sleep(3000)]);
 }
 // After the boot, fetch the brush-font glyphs for every Chinese character the game can show, in the
 // background, so a name or a seal never appears in a fallback font first.
@@ -57,14 +58,24 @@ function hasWebGL() {
   }
 }
 
+// The name of the game in the language chosen (index.html holds it in English).
+const MARK = bootEl.querySelector('.wordmark'), MARK_EN = MARK.innerHTML;
+const wordmark = () => { MARK.innerHTML = MARK_EN; };
+// (the row of languages marks the one in use)
+const redoRow = () => bootEl.querySelectorAll('.boot-lang button').forEach((b) => { const on = b.dataset.lang === currentLang(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+
 async function main() {
   if (!hasWebGL()) {
     fontsIn();
     msg.textContent = 'This device does not support WebGL.';
     return;
   }
-  progress(0.02, 'Grinding ink…');
+  // the language first: from here on every word enters the page in it (js/lang.js)
   const fontsReady = loadFonts();
+  await setLang(startLang(), { keep: false }).catch((e) => console.warn('language', e)); // (the book did not arrive: English)
+  wordmark();
+  fontsReady.then(fontsIn);
+  progress(0.02, 'Grinding ink…');
   const portraitsReady = loadPortraits();
   useScenario(DEFAULT_SCENARIO);
   indexContent();
@@ -124,7 +135,9 @@ async function main() {
   bootEl.classList.add('ready');
   warmGlyphs();
   // Keep the first gesture for the audio unlock on iOS. Also accept keyboard activation.
-  msg.innerHTML = '<button type="button" class="tap">Enter the realm</button>';
+  const enter = () => { msg.innerHTML = '<button type="button" class="tap">Enter the realm</button>'; };
+  enter();
+  msg.after(langRow(() => { wordmark(); enter(); redoRow(); }, 'boot-lang'));
   await new Promise((res) => bootEl.addEventListener('click', res, { once: true }));
   Audio.init();
   // Recorded score (CC0 / CC-BY, see assets/credits.json); the synth score stays as fallback.
