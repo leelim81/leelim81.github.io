@@ -738,7 +738,7 @@ export default {
     {
       id: 'wine_battle', trigger: 'battle_start', once: false, when: { ...WINE, flag: 'wine_fight' },
       actions: [{ do: 'battle', endure: 70, hunt: true, hero: SOBER, foePower: 1.2, time: 'night', place: 'walls', weather: 'embers', loseFate: 'fled', title: 'The Night of the Wine', titleZh: '酒失徐州', music: 'battle',
-        held: { gen: 0.6, zh: '出東門', en: 'OUT BY THE EAST GATE', zh1: '出', done: 'He has cut his way out', line: 'Zhang Fei is through the east gate. He is quite sober now. The ladies are still inside.', log: 'Zhang Fei cut his way out of Xiapi.',
+        held: { gen: 0.32, zh: '出東門', en: 'OUT BY THE EAST GATE', zh1: '出', done: 'He has cut his way out', line: 'Zhang Fei is through the east gate. He is quite sober now. The ladies are still inside.', log: 'Zhang Fei cut his way out of Xiapi.',
           msg: '<b>The town is gone.</b> Zhang Fei can hardly find his stirrups, and Lü Bu is behind him. Stay alive until the east gate is open.' } }],
     },
     {
