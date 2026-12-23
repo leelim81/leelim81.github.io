@@ -337,7 +337,7 @@ export default {
     {
       id: 'crow_battle', trigger: 'battle_start', once: false, when: { att: 'shamoke', def: 'ganning', flag: 'crow_fight' },
       actions: [{ do: 'battle', endure: 60, hunt: true, hero: BELLS, foePower: 2.1, time: 'dusk', place: 'river', weather: 'leaves', loseFate: 'fled', title: 'The Crows at Fuchi', titleZh: '富池神鴉', music: 'duel',
-        held: { gen: 0.7, zh: '鈴聲', en: 'THE BELLS ARE STILL GOING', zh1: '鈴', done: 'He has turned them back', line: 'Shamoke\'s men are going back over the ford. Behind them the bells have not stopped.', log: 'Gan Ning turned Shamoke back at the ford.',
+        held: { gen: 0.25, zh: '鈴聲', en: 'THE BELLS ARE STILL GOING', zh1: '鈴', done: 'He has turned them back', line: 'Shamoke\'s men are going back over the ford. Behind them the bells have not stopped.', log: 'Gan Ning turned Shamoke back at the ford.',
           msg: '<b>Hold the ford.</b> Gan Ning is a sick man on a good horse. Keep him in the saddle until the clock runs out.' } }],
     },
     {
@@ -602,7 +602,7 @@ export default {
     {
       id: 'white_battle', trigger: 'battle_start', once: false, when: { att: 'zhaoyun', def: 'zhoutai', flag: 'white_fight' },
       actions: [{ do: 'battle', endure: 60, hunt: true, hero: OAK, boss: CHANGSHAN, foePower: 2.1, time: 'dusk', weather: 'embers', place: 'pass', loseFate: 'fled', title: 'The Man in White', titleZh: '趙雲救主', music: 'duel',
-        held: { gen: 0.65, zh: '不讓', en: 'THE ROAD IS HELD', zh1: '守', done: 'He has gone round', line: 'Zhao Yun looks at Zhou Tai for a moment, and touches his helmet, and takes the old man out over the hill.', log: 'Zhou Tai held the Zigui road against Zhao Yun.',
+        held: { gen: 0.25, zh: '不讓', en: 'THE ROAD IS HELD', zh1: '守', done: 'He has gone round', line: 'Zhao Yun looks at Zhou Tai for a moment, and touches his helmet, and takes the old man out over the hill.', log: 'Zhou Tai held the Zigui road against Zhao Yun.',
           msg: '<b>Stand up to him.</b> Nobody expects you to beat Zhao Yun. Be on your feet when the clock runs out.' } }],
     },
     {
@@ -701,7 +701,7 @@ export default {
     {
       id: 'wall_battle', trigger: 'battle_start', once: false, when: { att: 'caozhen', def: 'zhuran', flag: 'wall_fight' },
       actions: [{ do: 'battle', endure: 75, hunt: true, hero: STONE, foePower: 1.8, time: 'day', place: 'pass', loseFate: 'fled', title: 'Half a Year on the Wall', titleZh: '朱然守江陵', music: 'duel',
-        held: { gen: 0.7, zh: '堅守', en: 'STILL HERE', zh1: '守', done: 'The wall is held', line: 'Cao Zhen\'s towers are burning. On the wall Zhu Ran has asked for some more rice.', log: 'Zhu Ran held Jiangling against Cao Zhen.',
+        held: { gen: 0.25, zh: '堅守', en: 'STILL HERE', zh1: '守', done: 'The wall is held', line: 'Cao Zhen\'s towers are burning. On the wall Zhu Ran has asked for some more rice.', log: 'Zhu Ran held Jiangling against Cao Zhen.',
           msg: '<b>Hold the wall.</b> Five thousand men against the whole of the north. Zhu Ran has to be standing when the clock runs out.' } }],
     },
     {
