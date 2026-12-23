@@ -1,4 +1,4 @@
-import { Engine, shakeMode, setShakeMode, hapticsOn, setHaptics } from './engine.js';
+import { Engine, shakeMode, setShakeMode, hapticsOn, setHaptics, closeUpMode, setCloseUp } from './engine.js';
 import { langRow, isChinese, currentLang } from './lang.js';
 import { textSize, setTextSize, uiScale } from './uiscale.js';
 import { classBadge, classInfo, CLASSES } from './classes.js';
@@ -2137,6 +2137,7 @@ export class App {
       <div class="set-row lang-set"><span>Language</span></div>
       <div class="set-row">Text size${seg('t', textSize(), [['normal', 'Normal'], ['large', 'Large'], ['larger', 'Larger']])}</div>
       <div class="set-row">Camera shake${seg('s', shakeMode(), [['full', 'Full'], ['less', 'Less'], ['off', 'Off']])}</div>
+      <div class="set-row">Musou close-up${seg('cu', closeUpMode(), [['first', 'First use'], ['always', 'Always'], ['off', 'Off']])}</div>
       ${buzz ? `<div class="set-row">Vibration${seg('h', hapticsOn() ? '1' : '0', [['1', 'On'], ['0', 'Off']])}</div>` : ''}
       ${pc ? `<div class="set-row">Display${seg('fs', pc.isFullscreen() ? '1' : '0', [['1', 'Full screen'], ['0', 'Window']])}</div>` : ''}
       </div><div class="set-col">
@@ -2160,6 +2161,7 @@ export class App {
     pick1('q', (v) => { Engine.setQuality(v); Audio.sfx('click'); });
     pick1('t', (v) => { setTextSize(v); Audio.sfx('click'); });
     pick1('s', (v) => { setShakeMode(v); Audio.sfx('click'); if (v !== 'off') Engine.addShake?.(0.5); });
+    pick1('cu', (v) => { setCloseUp(v); Audio.sfx('click'); });
     pick1('h', (v) => { setHaptics(v === '1'); Audio.sfx('click'); Engine.haptic(20); });
     pick1('m', (v) => Audio.setMuted(v === '1'));
     pick1('fs', (v) => { pc?.setFullscreen(v === '1'); Audio.sfx('click'); });

@@ -11,6 +11,10 @@
 // (js/engine.js GradeShader: uInk, uLines, uRush, uShock, uChroma). clearDrama() puts every one of them back to
 // 0; the battle calls it whenever a Musou ends, is cut short, or the battle is torn down.
 //
+// All of that is for the first time an officer calls on it in a battle, and for a blow that can end the battle
+// (battle.js musouBig, and the player's own choice in Settings). After that it is the quick opening: under half as long,
+// the ink and the lines faint, his name flicked past in a small banner, and the camera left where it is.
+//
 // Comfort: with reduced motion there is no rush, no speed lines, no shockwave and no colour split (the ink and the
 // banner stay, still). The camera shake setting scales the moving parts ('less' about half, 'off' none).
 import * as THREE from 'three';
@@ -19,6 +23,8 @@ import { Audio } from './audio.js';
 
 /** Real seconds from the press to the release. */
 export const MUSOU_OPEN = 1.35;
+/** The same for the quick opening. */
+export const QUICK_OPEN = 0.55;
 /** When the banner arrives (real seconds after the press). */
 export const BAND_IN = 0.42;
 
@@ -141,21 +147,21 @@ function gather(fx, G, col, dt, rate) {
 
 // ---- the opening ----
 /**
- * Start the opening of army a's Musou. hue: the move's colour. Returns the record the battle keeps as bs.drama:
- * update(rawDt) every frame, release() at MUSOU_OPEN, stop() whenever it has to end.
+ * Start the opening of army a's Musou. hue: the move's colour. quick: the short one. Returns the record the battle keeps as bs.drama:
+ * update(rawDt) every frame, release() after `open` seconds, stop() whenever it has to end.
  */
-export function musouDrama(bs, a, hue, zh) {
+export function musouDrama(bs, a, hue, zh, quick = false) {
   const G = a.G, col = new THREE.Color(hue);
-  const still = REDUCED_MOTION();
-  const k = still ? 0 : MOTION_K[shakeMode()] ?? 1;
+  const still = REDUCED_MOTION(), open = quick ? QUICK_OPEN : MUSOU_OPEN, q = quick ? 0.4 : 1;
+  const k = still ? 0 : (MOTION_K[shakeMode()] ?? 1) * q, dark = (still ? 0.6 : 0.84) * (quick ? 0.5 : 1);
   const u = Engine.grade?.uniforms;
-  const D = { t: 0, rt: 0, live: true, released: false, a };
+  const D = { t: 0, rt: 0, live: true, released: false, a, open, quick };
   // the ink keeps only light, tinted toward his colour (a pale colour stays readable, a dark one is lifted)
   if (u?.uInkTint) u.uInkTint.value.copy(col).lerp(new THREE.Color(1, 0.95, 0.85), 0.35);
   const items = [];
   if (!still) {
-    items.push(pillar(bs.fx, G, col, MUSOU_OPEN + 0.25));
-    items.push(seal(bs.fx, G, zh || '無', col, MUSOU_OPEN + 0.1));
+    items.push(pillar(bs.fx, G, col, open + 0.25));
+    items.push(seal(bs.fx, G, zh || '無', col, open + 0.1));
   }
   // where he is on the screen (kept inside it: an enemy off the edge pulls the effects to that edge)
   const center = () => {
@@ -164,8 +170,8 @@ export function musouDrama(bs, a, hue, zh) {
     const behind = v3.z > 1;
     return [clamp((behind ? -v3.x : v3.x) * 0.5 + 0.5, 0.06, 0.94), clamp(v3.y * 0.5 + 0.5, 0.08, 0.92)];
   };
-  Audio.sfx('musou', { part: 'rise', len: MUSOU_OPEN, pan: a.side ? 0.22 : -0.22 });
-  Engine.flash(col.getHex(), 0.3 * (still ? 0.5 : 1), 0.0008);
+  Audio.sfx('musou', { part: 'rise', len: open, vol: quick ? 0.7 : 1, pan: a.side ? 0.22 : -0.22 });
+  Engine.flash(col.getHex(), 0.3 * (still ? 0.5 : q), 0.0008);
 
   D.update = (rawDt) => {
     if (!D.live || !u?.uInk) return;
@@ -174,14 +180,14 @@ export function musouDrama(bs, a, hue, zh) {
     u.uCenter.value.set(cx, cy);
     if (!D.released) {
       const t = D.t, up = Math.min(1, t / 0.14);
-      u.uInk.value = (still ? 0.6 : 0.84) * up;
-      u.uLines.value = k * up * (t < MUSOU_OPEN - 0.08 ? 1 : 0);
+      u.uInk.value = dark * up;
+      u.uLines.value = k * up * (t < open - 0.08 ? 1 : 0);
       u.uRush.value = k * (0.95 * Math.exp(-t * 5.5) + 0.1) * up;
       u.uChroma.value = k * 0.004 * up;
-      if (!still && t < MUSOU_OPEN - 0.1) gather(bs.fx, G, col, rawDt, t < BAND_IN ? 260 : 120);
+      if (!still && t < open - 0.1) gather(bs.fx, G, col, rawDt, t < BAND_IN ? 260 : 120);
     } else {
       const r = (D.rt += rawDt);
-      u.uInk.value = Math.max(0, (still ? 0.6 : 0.84) * (1 - r / 0.24));
+      u.uInk.value = Math.max(0, dark * (1 - r / 0.24));
       u.uLines.value = 0;
       u.uRush.value = k * Math.max(0, 0.35 * (1 - r / 0.25));
       u.uShock.value = 0.05 + r * 2.6;
@@ -197,11 +203,11 @@ export function musouDrama(bs, a, hue, zh) {
     if (!D.live || D.released) return;
     D.released = true;
     D.rt = 0;
-    Engine.flash(0xffffff, still ? 0.3 : 0.5, 0.0000004);
-    Engine.addShake(1.1);
-    Engine.punch(0.09);
+    Engine.flash(0xffffff, still ? 0.3 : quick ? 0.16 : 0.5, 0.0000004);
+    Engine.addShake(quick ? 0.6 : 1.1);
+    Engine.punch(quick ? 0.03 : 0.09);
     Engine.haptic([25, 30, 70]);
-    Audio.sfx('musou', { part: 'hit', pan: a.side ? 0.22 : -0.22 });
+    Audio.sfx('musou', { part: 'hit', vol: quick ? 0.75 : 1, pan: a.side ? 0.22 : -0.22 });
     Audio.sfx('boom', { vol: 0.75, pan: a.side ? 0.22 : -0.22 });
     const fx = bs.fx;
     fx.ring(G.x, G.z, 1, 16, col.getHex(), 0.7, 0.2, 2.6);

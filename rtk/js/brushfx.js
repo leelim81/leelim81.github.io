@@ -150,7 +150,8 @@ function mask(index, reverse) {
   return masks.get(id);
 }
 
-export function spiritFace(kind, color, size) {
+// side: which way it will cross the screen, -1 left or 1 right (battle.js crosses); 0 lets it judge by the camera as it is.
+export function spiritFace(kind, color, size, side = 0) {
   const index = quadrants[kind];
   if (!atlas || index == null) return null;
   const mat = new THREE.SpriteMaterial({map:mask(index,false), color:new THREE.Color(color).lerp(new THREE.Color(0xfff6d7),.23).multiplyScalar(1.32),
@@ -161,9 +162,12 @@ export function spiritFace(kind, color, size) {
   face.renderOrder = 13;
   face.scale.setScalar(size);
   const dir = new THREE.Vector3();
+  let left = null;
+  if (side) { left = side<0; mat.map = mask(index,left); }
   face.onBeforeRender = (renderer,scene,camera) => {
     dir.setFromMatrixColumn(face.parent.matrixWorld,2).transformDirection(camera.matrixWorldInverse);
-    if (Math.abs(dir.x)>.14) mat.map = mask(index,dir.x<0);
+    // it turns to face the other way only when it has plainly turned round (flying at or from the lens it keeps its side)
+    if (left===null || !side && (dir.x<0)!==left && Math.abs(dir.x)>.42) { left = dir.x<0; mat.map = mask(index,left); }
     mat.rotation = Math.atan2(dir.y,Math.max(.28,Math.abs(dir.x))) * (mat.map.repeat.x<0?-1:1) * .69;
   };
   return face;
@@ -171,11 +175,11 @@ export function spiritFace(kind, color, size) {
 
 // The stampede advances at the same speed as the hit checks. Keep the three
 // apparitions staggered in depth so the herd reads from the side of the field.
-export function herd(fx,x,z,ux,uz,len,lanes,color) {
+export function herd(fx,x,z,ux,uz,len,lanes,color,side = 0) {
   if (!atlas) return;
   const pack = new THREE.Group(), riders = [];
   for (const flank of [-1,1,0]) {
-    const mount = new THREE.Group(), face = spiritFace('horse',color,flank ? 3.5 : 4.7);
+    const mount = new THREE.Group(), face = spiritFace('horse',color,flank ? 3.5 : 4.7,side);
     const mist = wake(color,flank ? 0.85:1.1,6);
     mount.add(mist,face);
     pack.add(mount); riders.push({mount,face,mist,flank});
