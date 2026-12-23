@@ -3,6 +3,7 @@
 // they fell. None of it touches the simulation: it only draws.
 import * as THREE from 'three';
 import { Engine } from './engine.js';
+import { WEBKIT } from './upload.js';
 
 const TREAD = [98, 78, 52], BLOOD = [118, 18, 12], SCORCH = [26, 21, 17], MUD = [72, 56, 38];
 
@@ -69,7 +70,7 @@ export class Battlefield {
     const W = low ? 512 : Engine.qualityName === 'high' ? 2048 : 1024;
     this.cv = document.createElement('canvas');
     this.cv.width = W; this.cv.height = W / 2;
-    this.g = this.cv.getContext('2d');
+    this.g = this.cv.getContext('2d', { willReadFrequently: WEBKIT }); // (it is sent again and again, and read first there: js/upload.js)
     this.kx = W / (2 * hx); this.kz = (W / 2) / (2 * hz);
     this.tex = new THREE.CanvasTexture(this.cv);
     this.tex.colorSpace = THREE.SRGBColorSpace;
