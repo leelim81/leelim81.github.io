@@ -138,28 +138,27 @@ export class MapScene {
   }
 
   buildClouds() {
-    const c = document.createElement('canvas');
-    c.width = 256;
-    c.height = 128;
-    const g = c.getContext('2d');
-    const rnd = mulberry32(5);
+    // Soft white puffs, worked out number by number: a canvas would come back from an iPad full of rainbow specks (js/upload.js).
+    const W = 256, H = 128, rnd = mulberry32(5), clear = new Float32Array(W * H).fill(1), px = new Uint8Array(W * H * 4);
     for (let i = 0; i < 26; i++) {
       const x = 40 + rnd() * 176, y = 40 + rnd() * 50, r = 18 + rnd() * 34;
-      const gr = g.createRadialGradient(x, y, 0, x, y, r);
-      gr.addColorStop(0, 'rgba(255,255,255,0.55)');
-      gr.addColorStop(1, 'rgba(255,255,255,0)');
-      g.fillStyle = gr;
-      g.fillRect(0, 0, 256, 128);
+      for (let v = Math.max(0, Math.floor(y - r)); v < Math.min(H, y + r); v++) {
+        for (let u = Math.max(0, Math.floor(x - r)); u < Math.min(W, x + r); u++) clear[v * W + u] *= 1 - 0.55 * Math.max(0, 1 - Math.hypot(u + 0.5 - x, v + 0.5 - y) / r);
+      }
     }
-    const tex = new THREE.CanvasTexture(c);
+    for (let k = 0; k < W * H; k++) { px.fill(255, k * 4, k * 4 + 3); px[k * 4 + 3] = Math.round(255 * (1 - clear[k]) * smoothstep(0, 34, Math.min(k % W, W - 1 - k % W, k / W | 0, H - 1 - (k / W | 0)))); } // (gone before the picture's edge)
+    const tex = new THREE.DataTexture(px, W, H);
     tex.colorSpace = THREE.SRGBColorSpace;
+    tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.generateMipmaps = true;
+    tex.needsUpdate = true;
     this.clouds = [];
+    // one to a square of the map, so that they never pile up over a lord's towns (they drift together, and keep apart)
     for (let i = 0; i < 16; i++) {
-      const m = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.5, depthWrite: false, color: 0xfff6ea });
+      const m = new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0.3, depthWrite: false, color: 0xfff6ea });
       const sp = new THREE.Sprite(m);
-      const w = 50 + rnd() * 50;
+      const w = 50 + rnd() * 36, row = i >> 2;
       sp.scale.set(w, w * 0.45, 1);
-      sp.position.set(-160 + rnd() * 320, 34 + rnd() * 14, -150 + rnd() * 300);
+      sp.position.set(-170 + ((i % 4) + (row % 2) * 0.5 + 0.15 + rnd() * 0.3) * 85, 34 + rnd() * 14, -150 + (row + 0.2 + rnd() * 0.6) * 75);
       sp.renderOrder = 20;
       this.scene.add(sp);
       this.clouds.push(sp);
@@ -918,6 +917,14 @@ export class MapScene {
     }
   }
 
+  // Every name on the map again: the language has changed (js/lang.js).
+  relabel() {
+    for (const ct of Object.values(this.cities)) { ct.label?.remove(); ct.owner = undefined; }
+    this.buildLabels();
+    this.refreshOwners();
+    for (const tk of this.tokens.values()) if (tk.a) tk.lab.lastElementChild.textContent = GEN[tk.a.gen]?.name || '';
+  }
+
   // A Night Talk lantern hangs over one city's label (docs/STORY_ENGINE.md §6). null takes it down.
   setLantern(id, open) {
     this.lanternPin?.remove();
@@ -1260,7 +1267,7 @@ export class MapScene {
     }
     this.fx?.update(dt);
     if (this.clouds) {
-      const op = smoothstep(55, 150, c.d) * 0.55;
+      const op = smoothstep(55, 150, c.d) * 0.36; // (a town is always seen through them)
       for (const cl of this.clouds) {
         cl.position.x += rawDt * 1.4;
         if (cl.position.x > 170) cl.position.x = -170;
