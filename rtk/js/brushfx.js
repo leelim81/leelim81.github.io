@@ -9,6 +9,7 @@ const vert = `
   attribute float phase;
   varying vec2 stroke;
   varying float seed;
+  varying float clear;
   uniform float time;
   void main(){
     vec4 p = modelViewMatrix * vec4(position, 1.);
@@ -18,12 +19,14 @@ const vert = `
     float flow = sin(uv.x*15.+phase-time*10.) + .4*sin(uv.x*32.-time*13.);
     p.xy += across * width * (uv.y+.09*flow);
     gl_Position = projectionMatrix * p;
+    clear = smoothstep(4., 17., -p.z); // (a streak that passes the lens must not white out the picture)
     stroke = uv;
     seed = phase;
   }`;
 const frag = `
   varying vec2 stroke;
   varying float seed;
+  varying float clear;
   uniform float time, fade;
   uniform vec3 pigment;
   void main(){
@@ -35,7 +38,7 @@ const frag = `
     float body = pow(max(0.,1.-b),1.9)*(.46+.5*fibre);
     float edge = 1.-smoothstep(.015,.13,b);
     float fine = .45*(1.-smoothstep(.01,.055,abs(b-.48-.12*sin(t*.43))));
-    float a = (body+edge*.72+fine)*smoothstep(0.,.2,u)*(1.-smoothstep(.83,1.,u))*fade;
+    float a = (body+edge*.72+fine)*smoothstep(0.,.2,u)*(1.-smoothstep(.83,1.,u))*fade*clear;
     gl_FragColor = vec4(mix(pigment*1.35,vec3(1.,.97,.83),edge*.68),min(a,1.));
   }`;
 
@@ -93,7 +96,7 @@ export function fountain(fx, x, z, height, radius, color, life, close = 0, count
     const r = close ? Math.min(1,(1-k)/(1-close)) : .65 + k;
     o.scale.set(r,Math.min(1,k*6),r);
     o.rotation.y = -k*(close ? 1.65 : 3.1);
-    flow(o,t,close ? Math.min(1,(1-k)*7) : .69*(1-k*k));
+    flow(o,t,close ? Math.min(.5,(1-k)*7) : .69*(1-k*k));
   });
 }
 
@@ -256,7 +259,7 @@ export function descend(fx,x,z,color,shape,len,fall,stay,onImpact,lean=0) {
     o.position.y = 45-(45+depth)*Math.min(1,t/fall)**2-f*f*len*.55;
     o.material.opacity = .99*(1-f)**1.32;
     silk.rotation.y = -t*5;
-    flow(silk,t,1-f);
+    flow(silk,t,.62*(1-f));
     if (!hit && t>=fall) {
       hit = true;
       onImpact?.();

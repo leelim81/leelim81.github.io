@@ -95,4 +95,51 @@ sheet(6,[0,625,1254],[0,618,1245],`
   gaoshun huaxiong_taunt
   caocao_wry* sunjian_loss`);
 
+// People of the Wu and Shu paths who had no picture: painted from the sheets above (mirrored, re-dyed, re-proportioned,
+// re-haired; docs/ASSETS.md). The first cell of each is a child: Sun Quan at nine, and Zhuge Liang's boy at the gate.
+sheet(13,[0,300,600,900,1200,1500],[0,300,600,900,1200,1500],`
+  sunquan_boy zumao* zhuzhi* huanjie* zhangzhao
+  jiangqin* lugong* liuyao* yanbaihu* wanglang*
+  lingcao* lingtong* xusheng* dingfeng* zhugejin*
+  panzhang zhuran* wuguotai* yuji* qiaoguolao*
+  dongxi* sunhuan* zhanghong sufei* xuke*`);
+sheet(14,[0,300,600,900,1200,1500],[0,300,600,900,1200,1500,1800],`
+  tongzi mifuren* ganfuren* sunqian* jianyong*
+  yiji* liuqi* liuzhang* zhangren* yanyan*
+  mengda* liufeng* wangping* masu maliang*
+  guanxing* zhangbao2 shamoke* caozhen* haozhao*
+  guohuai* liushan* luzhi* wangyun* xiandi
+  boshe* dongcheng* fanqiang*`);
+
+// Sun Ce when he is not laughing (`mood: 'grief'`, `'angry'`, or `'grave'`), and the smaller parts of both paths.
+sheet(15,[0,300,600,900,1200,1500],[0,300,600,900,1200],`
+  sunce_grave kuailiang* sunben* wujing* chenwu*
+  lvfan* xugong* zhangying* liuyan* zoujing*
+  chengyuanzhi* dengmao* duyou* zhangshiping* simahui*
+  huangchengyan* puqing* huban* kongxiu* hanfu2*`);
+sheet(16,[0,300,600,900,1200,1500],[0,300,600,900,1200],`
+  mengtan* bianxi* wangzhi* qinqi* caiyang*
+  yangyi* feiyi* jiangwan* wuyi* wuban*
+  zhangni* xiangchong* xiahouba* simashi* simazhao*
+  wangshuang* fengxi* zhangnan* chengji* dongyun*`);
+// Everybody else in the three paths who has a line, a card, or a place in the line of battle.
+sheet(17,[0,300,600,900,1200,1500],[0,300,600,900,1200,1500],`
+  yufan* zhangshuo* huangquan* mazhong* wangfu
+  chezhou* yangxiu* zhangsong* feishi* ladyxu*
+  dengzhi* liyan* zhaofan xumu* zhouxin
+  menke* menke2* lishu* chenjiu guilan
+  zhaolei* kanze* zhaozi xingzhen zuofeng`);
+sheet(18,[0,300,600,900,1200,1500],[0,300,600,900,1200,1500],`
+  zhoushan* lihui zhangyi2* zhangda* caobao*
+  liudai* liucong zhugejun mengjie* jiangmu*
+  zerong* yanyu* hongming* panjun xiahoushang
+  futong* wangzhong caifuren lvkuang* cuizhouping*
+  hande* yangren doumao* chensheng zhanghu*`);
+sheet(19,[0,300,600,900,1200,1500,1800],[0,300,600,900,1200,1500],`
+  fanneng* xueli zulang* xuzhao* menke3 penghu*
+  huangshe liupan denglong* jiaochu zhuguang xieqi
+  zhuling* fanyou zhanyan* chenying liugui lengbao*
+  dengxian leitong hanhao* xiahoucun liyi xiejing*
+  lvxiang hanying miheng*`);
+
 for (const [id, part] of paintings) cast.set(id, part);

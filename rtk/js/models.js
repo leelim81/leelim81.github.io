@@ -86,6 +86,9 @@ export function flagMaterial(color, tex) {
        transformed.z += sin(ph) * 0.18 * fx * (1.0 + position.x * 0.2);
        transformed.y += cos(ph * 0.7) * 0.05 * fx;`
     );
+    // the name on a flag reads the right way round from both sides
+    if (tex) sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>',
+      'vec2 flagUv = gl_FrontFacing ? vMapUv : vec2(1.0 - vMapUv.x, vMapUv.y);\n' + THREE.ShaderChunk.map_fragment.replaceAll('vMapUv', 'flagUv'));
   };
   return m;
 }

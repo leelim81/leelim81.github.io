@@ -2,6 +2,8 @@
 // This is the vertical-slice chapter. Schema: see docs/TECH.md ("Scenario schema").
 // Coordinates are stylised (spread out) so nine castles read clearly on the map.
 
+import { who } from '../cast.js';
+
 const W = { armor: '#2f6fd6', trim: '#d8b45a', cloth: '#1c3f7a' };
 
 export default {
@@ -82,6 +84,8 @@ export default {
     { id: 'liubei', faction: null, status: 'reserve', city: 'suanzao', lv: 7 },
     { id: 'guanyu', faction: null, status: 'reserve', city: 'suanzao', lv: 8 },
     { id: 'zhangfei', faction: null, status: 'reserve', city: 'suanzao', lv: 8 },
+    // (Chen Gong speaks before the Coalition, and is not seen again until Puyang)
+    { id: 'chengong', faction: null, status: 'reserve', city: 'chenliu', lv: 6 },
     // Coalition command (ally, passive)
     { id: 'yuanshao', faction: 'coalition_yuan', city: 'suanzao', lv: 9 },
     { id: 'yanliang', faction: 'coalition_yuan', city: 'suanzao', lv: 7 },
@@ -154,14 +158,92 @@ export default {
     { id: 'affairs', text: 'Between battles, open <b>政 Affairs</b> to set each city\'s work and keep the granaries full.', target: '.aff', until: 'affairs', on: 'afterBattle' },
   ],
 
+  // People who speak and do not fight here.
+  npcs: [who('wangyun'), who('boshe')],
+
   events: [
+    // Before the Coalition: the blade with seven stars on it, and the house of Lü Boshe (novel chapter 4; STORY_BIBLE §2.4: told, not
+    // chosen). The player chooses what he does afterwards. `boshe_buried` is remembered at White Gate Tower.
+    {
+      id: 'blade', trigger: 'start',
+      actions: [
+        { do: 'narrate', scene: 'moon', lines: [
+          '189. Dong Zhuo has the Emperor, and the city of Luoyang, and sleeps in the palace with his boots on.',
+          'Minister Wang Yun gives a birthday dinner for a few old friends. It is not his birthday.',
+        ] },
+        { do: 'dialogue', scene: 'moon', where: { zh: '王允府', en: 'Wang Yun\'s house, Luoyang' }, lines: [
+          ['wangyun', 'Four hundred years of the Han, and I am to be the one who sees the end of it. I could not say so in the street.', { mood: 'grief' }],
+          ['narrator', 'The whole table weeps, with feeling. At the far end of it somebody laughs.'],
+          ['caocao', 'If you all weep until morning, and then weep until night, will Dong Zhuo die of it?', { mood: 'wry' }],
+          ['wangyun', 'You have eaten the Han\'s rice as we have, Mengde. What is there to laugh at?', { mood: 'angry' }],
+          ['caocao', 'So many of us, and not one plan. He trusts me. I have seen to that. They say you own a blade with seven stars on it.'],
+          ['narrator', 'Wang Yun fetches it himself. It goes through his iron lamp-stand as if the iron were a radish.'],
+        ] },
+        { do: 'dialogue', scene: 'gate', where: { zh: '相府', en: 'The Chancellor\'s house' }, lines: [
+          ['dongzhuo', 'You are late, Mengde.'],
+          ['caocao', 'My horse is thin, Chancellor. He does what he can.'],
+          ['dongzhuo', 'Fengxian! Go and find him one of the good ones from Xiliang.'],
+          ['narrator', 'Lu Bu goes out. Dong Zhuo is a heavy man, and lies down, with his face to the wall. There is a mirror on the wall.'],
+          ['dongzhuo', 'Mengde. What are you doing behind me?', { mood: 'angry' }],
+          ['narrator', 'The blade is out. Cao Cao has about as long as it takes to kneel.'],
+          ['caocao', 'I have a treasure here, Chancellor. I wished to give it to you with both hands.'],
+          ['dongzhuo', 'Hm! It is a pretty thing. Where is the sheath?'],
+          ['caocao', 'On my saddle. I will go and get it. ...And I might try the new horse, while I am there?'],
+          ['narrator', 'He tries it once round the courtyard, then out of the south-east gate, and then for a hundred li.'],
+          ['liru', 'He has your horse, Chancellor, and he still has the knife. I do not believe that he was giving you anything.'],
+        ] },
+        { do: 'dialogue', scene: 'nightcamp', where: { zh: '中牟縣', en: 'The jail at Zhongmu' }, lines: [
+          ['narrator', 'His face is on every gate from Luoyang to the sea. At Zhongmu the magistrate looks at the picture, and then at him.'],
+          ['chengong', 'It says here that you sell cloth. You have not got any cloth.'],
+          ['caocao', 'I sold it.', { mood: 'wry' }],
+          ['chengong', 'They say that the Chancellor was good to you. Why did you do it?'],
+          ['caocao', 'How should a sparrow know where the swan is going? You have caught me. Send me in, and buy yourself a hat.'],
+          ['chengong', 'I am asking you where the swan is going.', { mood: 'grave' }],
+          ['caocao', 'Home. To write to every lord in the country. And then back here, with all of them.'],
+          ['narrator', 'Chen Gong unlocks the door. Then he takes off his seal of office, leaves it on the table, and goes too.'],
+        ] },
+        { do: 'dialogue', scene: 'moon', where: { zh: '呂伯奢家', en: 'Lü Boshe\'s house' }, lines: [
+          ['narrator', 'On the third night they stop with Lü Boshe, his father\'s sworn brother. The old man rides out on his donkey for better wine.'],
+          ['narrator', 'Behind the house somebody is sharpening a knife. A voice says: "Tie him up first, and then kill him?"'],
+          ['caocao', 'You heard that. If we do not strike first, we are dead.', { mood: 'angry' }],
+          ['narrator', 'They kill all eight people in the house. Then they come to the kitchen. There is a pig in it, tied up.'],
+          ['chengong', 'Mengde. They were making us dinner.', { mood: 'grief' }],
+          ['narrator', 'They ride. A little way down the road they meet the old man coming home, with two jars and some fruit.'],
+          ['boshe', 'Going already? But I told them to kill the pig! Come back, nephew. One night! What harm could it do?'],
+          ['caocao', 'A man with a price on him should not stay anywhere, Uncle. ...Who is that, behind you?'],
+          ['narrator', 'The old man turns round to look.'],
+          ['chengong', 'In the house it was a mistake. What was that?', { mood: 'grief' }],
+          ['caocao', 'He would have gone in and found them. He would have brought half the county after us.'],
+          ['chengong', 'You knew what he was, and you did it. That is a great wrong.', { mood: 'grave' }],
+          ['caocao', 'Better that I wrong the world, than let the world wrong me.', { mood: 'grave' }],
+        ] },
+        { do: 'choice', id: 'boshe_road', kind: 'reaction', scene: 'moon',
+          prompt: 'The old man is lying in the road, and the wine is running into the ditch. What does Cao Cao do now?',
+          options: [
+            { label: 'Ride on', zh: '走', history: true, counsel: ['caocao', 'There will be soldiers on this road by daylight. He is past minding that. We are not.'],
+              effects: [{ flag: 'boshe_left' }, { rep: { dread: 3 } }, { annal: 'On the road from Luoyang, Cao Cao killed Lü Boshe, who had gone out to buy him wine. He did not look back.' }] },
+            { label: 'Turn back and bury them', zh: '葬', counsel: ['chengong', 'Nine graves, two men, and one spade. I do not know what it would mend. I should like to see you do it.'],
+              effects: [{ flag: 'boshe_dug' }, { remember: 'boshe_buried' }, { rep: { virtue: 2 } }, { annal: 'Cao Cao killed Lü Boshe, who had gone out to buy him wine. Then he went back, and dug nine graves by lantern light.' }],
+              actions: [{ do: 'dialogue', scene: 'moon', where: { zh: '呂伯奢家', en: 'Lü Boshe\'s house' }, lines: [
+                ['narrator', 'They dig until the moon goes down. Neither of them says anything. Chen Gong lets the pig go.'],
+                ['caocao', 'I said it, and I meant it. It does not make him any less dead. ...Give me the spade. You are too slow.', { mood: 'grave' }],
+              ] }] },
+          ] },
+        { do: 'dialogue', scene: 'nightcamp', where: { zh: '客店', en: 'An inn on the Chenliu road' }, lines: [
+          ['narrator', 'That night Chen Gong stands over him with a drawn sword for a long time. He is asleep, or he looks it.'],
+          ['chengong', 'I gave up my office to follow a man who would save the world. ...And if I kill him, who will?', { mood: 'grave' }],
+          ['narrator', 'In the morning Chen Gong is gone. He has paid for the room.'],
+          ['caocao', 'He could have done it, and he did not. He will think about that for the rest of his life. ...So shall I.', { mood: 'grave' }],
+        ] },
+      ],
+    },
     {
       id: 'opening', trigger: 'start',
       actions: [
         { do: 'narrate', lines: [
-          '190 AD. The tyrant Dong Zhuo holds the child emperor captive in Luoyang.',
-          'From Chenliu, Cao Cao sends a forged imperial edict across the land, calling every lord to arms.',
-          'Eighteen warlords answer. At Suanzao they gather beneath a single banner: the Coalition.',
+          '190. At Chenliu, Cao Cao sells everything his father owns, buys armour with it, and writes a letter in the Emperor\'s name.',
+          'The Emperor has not seen it. It calls every lord in the land to arms against Dong Zhuo.',
+          'Eighteen of them answer. At Suanzao they gather beneath a single banner: the Coalition.',
         ] },
         { do: 'camera', city: 'suanzao', distance: 40 },
         { do: 'dialogue', place: 'suanzao', lines: [

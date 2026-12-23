@@ -1,4 +1,4 @@
-// Chronicle, Wei path, Chapter 8: "The Flood at Fan Castle" (219 AD), with the epilogue of the path (220 AD).
+// Chronicle, Wei path, Chapter 9: "The Flood at Fan Castle" (219 AD), with the epilogue of the path (220 AD).
 // Beats follow docs/WEI_PLAN.md §3.4 and the map of docs/CONTENT_PLAN.md §2.8, with these changes, made so the
 // chapter plays well:
 //  - Coordinates are stylised. Xuchang and Wan are in the north; the seven armies camp in the low ground at Zengkou,
@@ -80,7 +80,7 @@ const SAY = (when, text) => ({ when, text });
 export default {
   id: 'wei_08_fancheng',
   path: 'wei',
-  chapter: 8,
+  chapter: 9,
   title: 'The Flood at Fan Castle',
   zh: '樊城之戰',
   year: 219,
@@ -160,6 +160,8 @@ export default {
     huarong_blood: { line: ['caocao', 'At Huarong I cut my way through him, and nothing has been owed since. He comes north as a stranger. So be it.'] },
     chained: { line: ['yujin', 'At Red Cliffs we chained the ships, my lord, and they burned together. I keep my seven camps close together still. It is how I was taught.'] },
     unchained: { line: ['yujin', 'At Red Cliffs we kept the ships free and still lost the river, my lord. The north fights on dry ground. I have camped on dry ground.'] },
+    went_back: { line: ['caocao', 'At Hefei, Wenyuan had cut his way out, and went back in for three hundred men. If I have to send for somebody, I shall send for him.'] },
+    xunyu_visited: { line: ['caocao', 'I took Wenruo some soup, at the end. He asked me a question. I have had seven years to think of an answer.'] },
     pangde_seen: { effects: [{ loyalty: ['pangde', 5] }], line: ['caocao', 'I marked Pang De at the Wei river eight years ago, on that white horse. I do not need a coffin to tell me what he is.'] },
     hansui_turned: { line: ['xiahoudun', 'Han Sui came over to us at Tong Pass and never looked back, my lord. The men of the west keep a bargain. Pang De will keep his.'] },
     ang_lives: { effects: [{ loyalty: ['caopi', -5] }], line: ['caoang', 'Father, let me go to Wan with the relief. I have stood in your councils for twenty years. I would like to stand in a line again.'] },
@@ -270,6 +272,9 @@ export default {
       [SAY({ memory: 'huarong_debt' }, 'At Huarong, Guan Yu looked at twenty-seven beaten men and turned his horse aside. The debt was paid, and both of them knew it.'),
         SAY({ memory: 'huarong_blood' }, 'At Huarong he cut his way through the one man he had ever let go. Nothing was owed after that, on either side.')],
       [SAY({ memory: 'hansui_turned' }, 'At Tong Pass a letter with blots on it turned Han Sui, and the west did not rise again while he lived.')],
+      [SAY({ memory: 'xunyu_visited' }, 'He sat with Xun Yu for an evening, at Shouchun, with some soup between them, and did not answer the question. He had never been so sorry to be right.'),
+        SAY({ memory: 'box_empty' }, 'He sent his oldest friend a box with nothing in it. Nobody ever saw him pack another.')],
+      [SAY({ memory: 'went_back' }, 'At Hefei, Zhang Liao cut his way out of a hundred thousand men. Somebody called to him, and he went back in.')],
       [SAY({ flag: 'pangde_saved' }, 'At Fan the rain came for him as it had once come for Lu Bu. One coffin went home empty, and that was his doing.'),
         SAY({ flag: 'yujin_yielded' }, 'At Fan the rain came for him as it had once come for Lu Bu. Yu Jin knelt, Pang De would not, and seven armies went under the Han.'),
         SAY({}, 'At Fan the rain came for him as it had once come for Lu Bu, and he learned what he had taught.')],
@@ -1080,7 +1085,21 @@ export default {
         { do: 'flag', set: 'han_closed' },
         { do: 'narrate', lines: [
           'On the twenty-third day of the first month, at Luoyang, Cao Cao died. He was sixty-six. He never took the throne he had stood beside.',
-          'Within the year his son Cao Pi took it for him, and the Han, which had lasted four hundred years, was over. The new house was called Wei.',
+        ] },
+        // (novel chapters 79 and 80: seven paces, and the third refusal)
+        { do: 'dialogue', scene: 'moon', where: { zh: '鄴宮', en: 'The palace at Ye' }, lines: [
+          ['narrator', 'Cao Zhi does not come to the funeral. His brother sends for him, with Xu Chu to do the asking.'],
+          ['caopi', 'Father used to say that you made verses as other men breathe. Walk seven paces. If there is no poem by then, there will be no poet.', { mood: 'angry' }],
+          ['caopi', 'It is to be about brothers. And you may not use the word.'],
+          ['narrator', 'Cao Zhi walks.'],
+          ['caozhi', '"They boil the beans, and burn the stalks to do it. The beans are weeping in the pot."', { mood: 'grief' }],
+          ['caozhi', '"We grew up from the one root, you and I. Why are you in such a hurry to see me cooked?"', { mood: 'grief' }],
+          ['narrator', 'It is seven paces. Cao Pi looks out of the window for some time. He sends his brother to a small town, and later to a smaller one.'],
+        ] },
+        { do: 'dialogue', scene: 'gate', where: { zh: '受禪臺', en: 'The altar outside Xuchang' }, lines: [
+          ['narrator', 'In the tenth month the last Emperor of the Han gives up his throne. He has to offer it three times, so that it can be refused twice.'],
+          ['caopi', 'So that is how it was done, in the days of the sage kings. I have often wondered.', { mood: 'wry' }],
+          ['narrator', 'The Han had lasted four hundred years. The new house is called Wei. The first thing it does is to find its father a better title.'],
         ] },
         { do: 'effects', list: [{ annal: '220. Cao Cao died at Luoyang, aged sixty-six. Within the year Cao Pi ended the Han and founded Wei.' }] },
       ],

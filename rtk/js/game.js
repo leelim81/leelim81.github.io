@@ -115,6 +115,7 @@ class Game {
   newGame(player) {
     const sc = C.scenario;
     this.restoreLooks();
+    this.restoreRulers();
     const s = { v: 5, scenario: sc?.id || null, player, gold: sc?.resources?.gold ?? START_RES.gold, food: sc?.resources?.food ?? START_RES.food, cut: {}, day: 0, week: 1, year: C.START_YEAR, cities: {}, gens: {}, armies: [], nextId: 1, treasury: [...(sc?.treasury || [])], over: null, overText: '', orders: 0, domesticWeek: 0, stats: { battles: 0, wins: 0, captured: 0 }, rep: { ...REP0 }, flags: {}, fired: {}, rel: {}, burning: {}, formHist: {}, choices: {}, bonds: {}, odds: {}, lantern: null, talkWeek: -99 };
     for (const c of C.CITIES) s.cities[c.id] = { owner: c.owner, fort: c.fort ?? (c.size === 3 ? 2 : 1), ...cityStart(c) };
     for (const g of C.GENERALS) {
@@ -148,6 +149,9 @@ class Game {
     // what the story did to an officer's look (Xiahou Dun's eye at Xiapi) is worn again
     this.restoreLooks();
     for (const [id, ch] of Object.entries(s.looks || {})) this.wearLook(id, ch);
+    // and a house whose lord has died is led by his heir (Sun Ce after Mount Xian)
+    this.restoreRulers();
+    for (const [f, r] of Object.entries(s.rulers || {})) this.seat(f, r.id, r.name);
     // saves from before cities had roles and the realm had gold and food
     const sc = C.scenario;
     s.gold ??= sc?.resources?.gold ?? START_RES.gold;
@@ -236,6 +240,25 @@ class Game {
     if (ch.special) g.special = ch.special;
     if (ch.quote) g.quote = ch.quote;
   }
+  // The heir takes the banner: `id` leads side `f` from now on, under a new name for the house if one is given. The
+  // chapter's sides are shared between games, so what is changed here is put back when another game begins.
+  seat(f, id, name) {
+    const F = C.FACTIONS[f];
+    if (!F || !GEN[id]) return false;
+    F.was ||= { ruler: F.ruler, name: F.name };
+    F.ruler = id;
+    if (name) F.name = name;
+    return true;
+  }
+  succeed(f, id, name) {
+    if (!this.seat(f, id, name)) return false;
+    (this.s.rulers ||= {})[f] = { id, ...(name ? { name } : {}) };
+    this.emit('ruler', f, id);
+    return true;
+  }
+  restoreRulers() {
+    for (const F of Object.values(C.FACTIONS)) if (F.was) { Object.assign(F, F.was); delete F.was; }
+  }
   restoreLooks() {
     for (const [id, o] of LOOK0) if (GEN[id]) Object.assign(GEN[id], o);
     LOOK0.clear();
@@ -322,7 +345,14 @@ class Game {
   hostile(a, b) { return this.rel(a, b) === 'hostile'; }
   friendly(a, b) { const r = this.rel(a, b); return r === 'self' || r === 'ally'; }
   // A chapter may open in another season (scenario `season: 'Autumn'`): its week 1 is the first week of that season.
-  seasonShift() { return Math.max(0, SEASONS.indexOf(C.scenario?.season)) * 12; }
+  // (`s.shift`: the story has skipped ahead since, see setDate)
+  seasonShift() { return this.s?.shift ?? Math.max(0, SEASONS.indexOf(C.scenario?.season)) * 12; }
+  // The story skips ahead (event action `date`): the calendar reads this year from now on, and the season named begins this week.
+  setDate(year, season) {
+    const i = SEASONS.indexOf(season);
+    if (i >= 0) this.s.shift = ((i * 12 - (this.s.week - 1)) % 48 + 48) % 48;
+    if (year) this.s.year = year;
+  }
   date() {
     const w = this.s.week - 1 + this.seasonShift();
     return { year: this.s.year, season: SEASONS[Math.floor((w % 48) / 12)], week: (w % 12) + 1, day: Math.floor(this.s.day % WEEK_DAYS) + 1 };
@@ -1159,7 +1189,7 @@ class Game {
     if (!ob || s.over) return;
     // (a week limit is judged when a week ends, not in the middle of one: a clock that starts again mid-week,
     // as Xiapi's does when a dyke is lost after the thaw, leaves the rest of that week to put things right)
-    const lost = (ob.lose || []).find((o) => (o.type !== 'deadline' || this.weekTurn) && this.objectiveMet(o));
+    const lost = (ob.lose || []).find((o) => !(o.notFlag && s.flags[o.notFlag]) && (o.type !== 'deadline' || this.weekTurn) && this.objectiveMet(o)); // (`notFlag`: a rule the story has switched off)
     if (lost) { s.over = 'defeat'; s.overText = lost.text || ''; this.emit('over', 'defeat'); return; }
     if ((ob.win || []).length && ob.win.every((o) => this.objectiveMet(o))) { s.over = 'victory'; s.overText = ''; this.emit('over', 'victory'); }
   }
@@ -1381,7 +1411,7 @@ class Game {
     if (!this.canAct()) return NO_ORDERS();
     this.spend();
     const s = this.s;
-    const hidden = Object.keys(s.gens).filter((id) => s.gens[id].status === 'hidden' && s.gens[id].city === c);
+    const hidden = Object.keys(s.gens).filter((id) => s.gens[id].status === 'hidden' && s.gens[id].city === c && GEN[id].find !== 'story'); // ('story': an event brings him)
     const sure = hidden.find((id) => GEN[id].find === 'always');
     if (sure || (hidden.length && chance(0.7))) {
       const id = sure || pick(hidden);
@@ -1408,7 +1438,7 @@ class Game {
       });
       return { ok: true, vol, msg: `Volunteers in ${CITY[c].name} flock to your banner: ${vol.map((v) => `${GEN[v.id].name} +${v.to - v.from}`).join(', ')} troops.` };
     }
-    const rumors = Object.keys(s.gens).filter((id) => s.gens[id].status === 'hidden');
+    const rumors = Object.keys(s.gens).filter((id) => s.gens[id].status === 'hidden' && GEN[id].find !== 'story');
     if (rumors.length && chance(0.6)) {
       const id = pick(rumors);
       return { ok: true, rumour: id, msg: `Nothing found. Rumour says ${GEN[id].name} wanders near ${CITY[s.gens[id].city].name}.` };

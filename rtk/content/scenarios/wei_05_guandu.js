@@ -15,6 +15,8 @@
 //    three weeks without grain breaks (lose objective `hungry`). Xu You's news ends it.
 //  - The answer to Xu You's question is three answers, not four (a choice has at most three options).
 
+import { who } from '../cast.js';
+
 const WEI = { armor: '#2a5cb0', trim: '#d4af37', cloth: '#1d2f55', plume: '#8fb6ff' };
 const YUAN = { armor: '#b8892a', trim: '#f5e1a0', cloth: '#5a3e10', plume: '#f5d77a' };
 
@@ -99,6 +101,7 @@ export default {
 
   // Dialogue-only speakers.
   npcs: [
+    who('xiandi'), who('dongcheng'), who('miheng'), who('kongrong'),
     { id: 'caoang', name: 'Cao Ang', zh: '曹昂', faction: 'wei', look: { body: 'slim', skin: '#e8bc94', ...WEI, helm: 'topknot', hair: '#1a1410', beard: 'none', weapon: 'spear', mount: 'horse', horse: '#8a6a48', cape: false } },
   ],
 
@@ -216,6 +219,82 @@ export default {
 
   events: [
     // 1. Opening: the proclamation, the council, and the guest's three conditions.
+    // The year before (novel chapters 20 to 25): the hunt at Xutian, green plums and warm wine, the letter in the belt, and the
+    // hill outside Xiapi. The one choice is what Cao Cao makes of a pair of chopsticks; `plum_seen` is remembered at Changban.
+    {
+      id: 'hunt', trigger: 'start',
+      actions: [
+        { do: 'narrate', scene: 'garden', lines: ['199. Cao Cao takes the Emperor hunting at Xutian, with a hundred thousand men to watch.'] },
+        { do: 'dialogue', scene: 'garden', where: { zh: '許田', en: 'The hunt at Xutian' }, lines: [
+          ['narrator', 'A stag breaks out of the thorns. The Emperor shoots at it three times, and misses it three times.'],
+          ['xiandi', 'You try, Duke Cao.'],
+          ['narrator', 'Cao Cao asks for the Emperor\'s own bow, and one of his gold arrows. The stag goes down with it in its back.'],
+          ['narrator', 'The army sees a gold arrow, and shouts for the Emperor. Cao Cao rides out in front of him, and takes the cheer himself.'],
+          ['guanyu', 'He is standing in front of the Son of Heaven. Brother. Give me leave.', { mood: 'angry' }],
+          ['liubei', 'You could reach him. You could not reach him without hitting the Emperor. Put it down, Yunchang.'],
+          ['narrator', 'Cao Cao hangs the bow on his own saddle, and forgets to give it back.'],
+        ] },
+        { do: 'dialogue', scene: 'garden', where: { zh: '青梅亭', en: 'The plum arbour, Xuchang' }, lines: [
+          ['narrator', 'Liu Bei has taken up vegetables. Cao Cao sends for him one afternoon, away from his cabbages.'],
+          ['caocao', 'The plums are green, and the wine is warm. You have been about the world, Xuande. Tell me who its heroes are.'],
+          ['liubei', 'Yuan Shu, of Huainan? He has men, and grain.'],
+          ['caocao', 'Dry bones. I shall have him in a box by winter.'],
+          ['liubei', 'Yuan Shao, then. Liu Biao. Sun Ce. ...Liu Zhang, in the west?'],
+          ['caocao', 'One plans and cannot decide. One has a name and nothing under it. One has his father\'s. And the last is a house-dog.', { mood: 'wry' }],
+          ['liubei', 'Then I do not know who is left.'],
+          ['caocao', 'There are only two heroes in the world. There is you. And there is me.', { mood: 'grave' }],
+          ['narrator', 'Liu Bei drops his chopsticks. In the same breath there is a great clap of thunder.'],
+          ['liubei', '...What a noise! It quite frightened me.', { mood: 'wry' }],
+        ] },
+        { do: 'choice', id: 'plum', kind: 'reaction', scene: 'garden',
+          prompt: 'A man who has fought Lu Bu is under the table looking for his chopsticks. What does Cao Cao make of it?',
+          options: [
+            { label: 'Laugh at him', zh: '笑', history: true, counsel: ['caocao', 'Afraid of thunder! Even a hero? Well, well. Pour him another.'],
+              effects: [{ flag: 'plum_laughed' }, { annal: 'Over green plums and warm wine, Cao Cao told Liu Bei that there were two heroes in the world. Liu Bei blamed the thunder.' }] },
+            { label: 'See it, and say nothing', zh: '察', counsel: ['caocao', 'He dropped them BEFORE the thunder. ...I do not think that I have been so happy in ten years. Pour him another.'],
+              effects: [{ flag: 'plum_noticed' }, { remember: 'plum_seen' }, { rep: { virtue: 1 } }, { annal: 'Over green plums, Liu Bei dropped his chopsticks a moment before the thunder. Cao Cao saw it, and let him finish his wine.' }] },
+          ] },
+        { do: 'dialogue', scene: 'gate', where: { zh: '許昌', en: 'Xuchang' }, lines: [
+          ['liubei', 'Yuan Shu is going north to his cousin with the Seal. Lend me fifty thousand men, and I will stop him on the road.'],
+          ['narrator', 'He has it signed by noon, and is through the gate by one. Guan Yu asks him what the hurry is.'],
+          ['liubei', 'I was a bird in a cage, and a fish in a net. Ride.'],
+          ['guojia', 'Who let him go? My lord! That was a dragon, and you have put him back in the sea!', { mood: 'angry' }],
+          ['caocao', '...He took his cabbages up first. I ought to have thought of that.', { mood: 'wry' }],
+        ] },
+      ],
+    },
+    {
+      id: 'girdle', trigger: 'start',
+      actions: [
+        { do: 'dialogue', scene: 'moon', where: { zh: '許昌宮', en: 'The palace, Xuchang' }, lines: [
+          ['narrator', 'The new year. A servant has been caught with another man\'s concubine, and has something to sell for his life. It is a list.'],
+          ['caocao', 'A belt, with a letter sewn in it, in the Emperor\'s blood. Dong Cheng, and five more. And the seventh is Liu Bei.', { mood: 'grave' }],
+          ['dongcheng', 'There were to be ten of us. You will have to go on being afraid of the other three.', { mood: 'angry' }],
+          ['narrator', 'Seven hundred people are killed for it, in one day. That leaves the Lady Dong, who is with the Emperor, and is five months gone.'],
+          ['xiandi', 'Let it be born first. Then do as you like. We ask you, Duke Cao. We have never asked you for anything.', { mood: 'grief' }],
+          ['caocao', 'So that it can grow up, and avenge its mother?', { mood: 'grave' }],
+          ['narrator', 'He gives her a silk cord instead of a sword, and thinks that this is a kindness. Xun Yu stands by the door, and does not speak.'],
+        ] },
+        { do: 'dialogue', scene: 'nightcamp', where: { zh: '下邳城外土山', en: 'A bare hill outside Xiapi' }, lines: [
+          ['narrator', 'Then he goes after the seventh. Liu Bei is beaten in a night, and runs north alone. Guan Yu is on a hill, with the ladies cut off below.'],
+          ['zhangliao', 'I have not come to fight you, Yunchang. I have come to sit down.'],
+          ['guanyu', 'Then you have come to talk me round. I look on death as going home. Go back down the hill.'],
+          ['zhangliao', 'You swore to die on the same day as him, and he is not dead. Who looks after his wives tomorrow? You had not thought of that.'],
+          ['guanyu', '...I have three conditions. I surrender to the Han, and not to Cao Cao. No one goes near the ladies\' door.', { mood: 'grave' }],
+          ['guanyu', 'And when I learn where my brother is, I go to him, if it is a thousand li or ten thousand.', { mood: 'grave' }],
+          ['caocao', 'I AM the Han, so he may have the first. The second is only manners. But the third! What should I be feeding him for?'],
+          ['zhangliao', 'Liu Bei was kind to him, my lord. Nothing more than that. You could be kinder.'],
+        ] },
+        { do: 'dialogue', scene: 'gate', where: { zh: '許昌', en: 'Xuchang' }, lines: [
+          ['narrator', 'A feast every third day. Gold, silk, and ten girls, whom he sends in to wait on the ladies. He thanks Cao Cao for none of it.'],
+          ['caocao', 'Your horse is thin, Yunchang. Do you know this one?'],
+          ['guanyu', 'Lu Bu\'s! ...I thank you, my lord. I thank you with all my heart.'],
+          ['caocao', 'Twice! You never bowed to me once for the girls. Is a horse worth more than a person?'],
+          ['guanyu', 'He does a thousand li in a day. When I hear where my brother is, I could be with him by evening.'],
+          ['caocao', '...Ah.', { mood: 'grave' }],
+        ] },
+      ],
+    },
     {
       id: 'opening', trigger: 'start',
       actions: [
@@ -392,6 +471,40 @@ export default {
         ['caoang', 'General Zhang. The last time we met, you were chasing me to a river.'],
         ['zhangxiu', 'And you outran me. I find I am glad of it.'],
       ] }],
+    },
+
+    // 3b. A drummer (novel chapter 23): Jia Xu wants somebody to talk Liu Biao round, and Kong Rong knows just the man.
+    {
+      id: 'drummer', trigger: 'week', when: { since: { xiu_here: 1 }, notFlag: 'drum_done' },
+      actions: [
+        { do: 'flag', set: 'drum_done' },
+        { do: 'dialogue', scene: 'moon', where: { zh: '許昌相府', en: 'The Chancellor\'s hall, Xuchang' }, lines: [
+          ['jiaxu', 'That leaves Liu Biao at our back, my lord. He likes a famous writer. Send him one.'],
+          ['kongrong', 'Mi Heng, my lord. He is twenty-four, and has read everything. He has not yet met anybody whom he agrees with.'],
+          ['narrator', 'Nobody offers Mi Heng a chair. He looks at the ceiling, and all round the hall.'],
+          ['miheng', 'What a big place it is. And not a soul in it.', { mood: 'grave' }],
+          ['caocao', 'I have Xun Yu in it, and Guo Jia, and Zhang Liao, and Xu Chu.'],
+          ['miheng', 'Xun Yu has a nice sad face. Send him to funerals. Xu Chu could mind cows, if they were quiet ones.', { mood: 'wry' }],
+          ['caocao', 'And what can YOU do?', { mood: 'angry' }],
+          ['miheng', 'Everything. I do not expect that you will need it.'],
+          ['caocao', 'I am short of a drummer. There is a dinner tomorrow.', { mood: 'wry' }],
+        ] },
+        { do: 'dialogue', scene: 'moon', where: { zh: '許昌相府', en: 'The next evening' }, lines: [
+          ['narrator', 'He comes in his old coat. A steward says that drummers have to change. So he changes there, in front of all the guests, and takes his time.'],
+          ['caocao', 'Have you no shame, in my hall?', { mood: 'angry' }],
+          ['miheng', 'I am showing them something clean. I thought that they might like to see it once.', { mood: 'grave' }],
+          ['narrator', 'Then he plays. It is about a man who is owed something, and will not be paid. Half the hall are in tears, and could not say why.'],
+          ['caocao', 'I meant to shame him. It appears to have gone the other way.', { mood: 'wry' }],
+        ] },
+        { do: 'choice', id: 'drummer', kind: 'reaction', scene: 'moon',
+          prompt: 'Zhang Liao has his hand on his sword. The whole hall is waiting to see what Cao Cao will do.',
+          options: [
+            { label: 'Send him to Liu Biao', zh: '遣', history: true, counsel: ['xunyu', 'Liu Biao is proud of his patience, my lord. I should like to know how much of it there is.'],
+              effects: [{ flag: 'drum_sent' }, { rep: { dread: 1 } }, { annal: 'Cao Cao sent Mi Heng to Liu Biao, who sent him on to Huang Zu, who killed him over dinner. Nobody else had wanted to be the one.' }] },
+            { label: 'Give him the drum, and a coat', zh: '釋', counsel: ['kongrong', 'He will say something dreadful about the coat, my lord. He will wear it, though.'],
+              effects: [{ flag: 'drum_freed' }, { rep: { virtue: 2 } }, { annal: 'Mi Heng called Cao Cao\'s hall empty, to his face. Cao Cao gave him the drum, and a warm coat, and let him go home.' }] },
+          ] },
+      ],
     },
 
     // 4. Yan Ford: Xun You's bait, and Wen Chou (week 4 or later).

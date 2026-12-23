@@ -2,8 +2,6 @@ import * as THREE from 'three';
 import { Engine } from './engine.js';
 import { COAST, ISLANDS, RIVERS, LAKES, RIDGES, REGION_LABELS, toX, toZ, toLon, toLat } from './geo.js';
 import { C } from './content.js';
-import * as FULL from './data.js';
-import { SCENARIOS } from '../content/index.js';
 import { game, CITY, GEN, fac, roadKey, roadLen } from './game.js';
 import { makeFlag, flagMaterial, WIND, treeGeos, mat, buildGeneral, animateGeneral, bakeModel, castleParts, CASTLE_MATS, merge, cyl } from './models.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -174,71 +172,15 @@ export class MapScene {
     const W = 300, H = 300;
     const geo = new THREE.PlaneGeometry(W, H, seg, seg);
     geo.rotateX(-Math.PI / 2);
-    const pos = geo.attributes.position;
-    const cols = new Float32Array(pos.count * 3);
-    const hs = new Float32Array(pos.count);
-    const all = [...FULL.CITIES, ...Object.values(SCENARIOS).flatMap((sc) => sc.cities)];
-    const flat = all.map((c) => ({ x: toX(c.lon), z: toZ(c.lat), h: Math.max(0.35, heightAt(c.lon, c.lat)) }));
-    this._flat = flat;
     this._terr = { hs: null, seg, W, H };
-    const info = [];
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i), z = pos.getZ(i);
-      const lon = toLon(x), lat = toLat(z);
-      const li = landInfo(lon, lat);
-      let h = heightAt(lon, lat, li);
-      for (const f of flat) {
-        const dd = Math.hypot(x - f.x, z - f.z);
-        if (dd < 7) h = lerp(f.h, h, smoothstep(4.2, 7, dd));
-      }
-      hs[i] = h;
-      info.push(li);
-      pos.setY(i, h);
-    }
-    this._terr.hs = hs;
-    const cut = this.carveRivers(pos, hs, flat);
-    geo.computeVertexNormals();
-    const nrm = geo.attributes.normal;
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i), z = pos.getZ(i);
-      const lon = toLon(x), lat = toLat(z);
-      const h = hs[i];
-      const { land, d } = info[i];
-      const slope = 1 - nrm.getY(i);
-      const v = fbm(N4, lon * 2.2, lat * 2.2, 3);
-      let c;
-      if (!land) {
-        c = lerpC(COL.sand, lerpC(COL.shallow, COL.deep, smoothstep(0.2, 1.4, d)), smoothstep(0.02, 0.25, d));
-      } else {
-        const latK = smoothstep(27, 36, lat);
-        let base = latK < 0.5 ? lerpC(COL.south, COL.mid, latK * 2) : lerpC(COL.mid, COL.north, (latK - 0.5) * 2);
-        const loess = smoothstep(103.5, 106, lon) * smoothstep(113, 110.5, lon) * smoothstep(34.5, 36.2, lat);
-        base = lerpC(base, COL.loess, loess * 0.8);
-        base = lerpC(base, COL.steppe, smoothstep(40.2, 42, lat) * 0.7);
-        const arid = smoothstep(106, 101, lon) * smoothstep(33, 37, lat);
-        base = lerpC(base, COL.loess, arid * 0.7);
-        const forestN = fbm(N3, lon * 0.8, lat * 0.8, 3);
-        base = lerpC(base, COL.forest, smoothstep(0.1, 0.4, forestN) * 0.45 * (1 - loess));
-        if (d < 0.12 && h < 0.5) base = lerpC(base, COL.sand, 1 - d / 0.12);
-        base = lerpC(base, COL.hill, smoothstep(1.0, 2.6, h) * 0.6);
-        base = lerpC(base, COL.rock, clamp(smoothstep(0.25, 0.55, slope) + smoothstep(3.2, 5.5, h) * 0.6, 0, 1));
-        base = lerpC(base, COL.high, smoothstep(5.0, 6.5, h) * 0.7);
-        base = lerpC(base, COL.snow, smoothstep(7.0 + v * 0.8, 7.8 + v * 0.8, h) * smoothstep(104.5, 101.5, lon) * (1 - smoothstep(0.55, 0.8, slope) * 0.5));
-        // a river's banks, where the channel was cut: damp earth and reeds, so the cut reads as a shore
-        if (cut[i] > 0.01) base = lerpC(base, COL.bank, Math.min(0.55, cut[i] * 2.2));
-        c = base;
-      }
-      const k = 0.86 + v * 0.22;
-      cols[i * 3] = c[0] * k;
-      cols[i * 3 + 1] = c[1] * k;
-      cols[i * 3 + 2] = c[2] * k;
-    }
-    geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+    this._terrGeo = geo;
+    this.shapeGround();
     // territory texture
     this.terrCanvas = document.createElement('canvas');
     this.terrCanvas.width = this.terrCanvas.height = 512;
     this.terrTex = new THREE.CanvasTexture(this.terrCanvas);
     this.terrTex.colorSpace = THREE.SRGBColorSpace;
+    this.terrTex.flipY = false; // paintTerritory paints north (z = -150) in row 0, and the shader reads v = 0 there
     const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });
     this.terrU = { uBreeze: { value: 0 }, uFill: { value: 1 }, uBorder: { value: 1 }, uRegion: { value: new THREE.Vector4(-999, -999, 999, 999) }, uShroud: { value: 0 } };
     m.onBeforeCompile = (sh) => {
@@ -285,6 +227,83 @@ export class MapScene {
     this.terrainMat = m;
   }
 
+  // The ground as drawn: the hills, levelled where this map's towns stand, with channels cut for its rivers and lakes.
+  // It is shaped again when a chapter with other towns opens. (Levelled once for the towns of every chapter, it had
+  // bare platforms in its hills, and a bite out of the lake, where this map has no town.)
+  groundKey() { return `${C.scenario?.castleScale ?? 1}:${C.CITIES.map((c) => `${c.lon},${c.lat}`).join(' ')}`; }
+  groundFor() {
+    if (!this._terrGeo || this.groundKey() === this._groundKey) return;
+    this.shapeGround();
+    this.buildRivers();
+  }
+  shapeGround() {
+    const geo = this._terrGeo, pos = geo.attributes.position;
+    const cols = geo.attributes.color?.array || new Float32Array(pos.count * 3);
+    const hs = new Float32Array(pos.count);
+    const ks = C.scenario?.castleScale ?? 1;
+    // (r: how far round its middle the castle needs the ground left whole: a chapter draws its castles smaller)
+    const flat = C.CITIES.map((c) => ({ x: toX(c.lon), z: toZ(c.lat), h: Math.max(0.35, heightAt(c.lon, c.lat)), r: 3.8 * ks }));
+    this._flat = flat;
+    this._groundKey = this.groundKey();
+    // the hills themselves never change: they are worked out once
+    const raw = (this._raw ||= { info: null, h: new Float32Array(pos.count) }), first = !raw.info;
+    if (first) raw.info = [];
+    const info = raw.info;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), z = pos.getZ(i);
+      const lon = toLon(x), lat = toLat(z);
+      if (first) { const li = landInfo(lon, lat); info.push(li); raw.h[i] = heightAt(lon, lat, li); }
+      let h = raw.h[i];
+      for (const f of flat) {
+        const dd = Math.hypot(x - f.x, z - f.z);
+        if (dd < 7) h = lerp(f.h, h, smoothstep(4.2, 7, dd));
+      }
+      hs[i] = h;
+      pos.setY(i, h);
+    }
+    this._terr.hs = hs;
+    const cut = this.carveRivers(pos, hs, flat);
+    geo.computeVertexNormals();
+    const nrm = geo.attributes.normal;
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), z = pos.getZ(i);
+      const lon = toLon(x), lat = toLat(z);
+      const h = hs[i];
+      const { land, d } = info[i];
+      const slope = 1 - nrm.getY(i);
+      const v = fbm(N4, lon * 2.2, lat * 2.2, 3);
+      let c;
+      if (!land) {
+        c = lerpC(COL.sand, lerpC(COL.shallow, COL.deep, smoothstep(0.2, 1.4, d)), smoothstep(0.02, 0.25, d));
+      } else {
+        const latK = smoothstep(27, 36, lat);
+        let base = latK < 0.5 ? lerpC(COL.south, COL.mid, latK * 2) : lerpC(COL.mid, COL.north, (latK - 0.5) * 2);
+        const loess = smoothstep(103.5, 106, lon) * smoothstep(113, 110.5, lon) * smoothstep(34.5, 36.2, lat);
+        base = lerpC(base, COL.loess, loess * 0.8);
+        base = lerpC(base, COL.steppe, smoothstep(40.2, 42, lat) * 0.7);
+        const arid = smoothstep(106, 101, lon) * smoothstep(33, 37, lat);
+        base = lerpC(base, COL.loess, arid * 0.7);
+        const forestN = fbm(N3, lon * 0.8, lat * 0.8, 3);
+        base = lerpC(base, COL.forest, smoothstep(0.1, 0.4, forestN) * 0.45 * (1 - loess));
+        if (d < 0.12 && h < 0.5) base = lerpC(base, COL.sand, 1 - d / 0.12);
+        base = lerpC(base, COL.hill, smoothstep(1.0, 2.6, h) * 0.6);
+        base = lerpC(base, COL.rock, clamp(smoothstep(0.25, 0.55, slope) + smoothstep(3.2, 5.5, h) * 0.6, 0, 1));
+        base = lerpC(base, COL.high, smoothstep(5.0, 6.5, h) * 0.7);
+        base = lerpC(base, COL.snow, smoothstep(7.0 + v * 0.8, 7.8 + v * 0.8, h) * smoothstep(104.5, 101.5, lon) * (1 - smoothstep(0.55, 0.8, slope) * 0.5));
+        // a river's banks, where the channel was cut: damp earth and reeds, so the cut reads as a shore
+        if (cut[i] > 0.01) base = lerpC(base, COL.bank, Math.min(0.55, cut[i] * 2.2));
+        c = base;
+      }
+      const k = 0.86 + v * 0.22;
+      cols[i * 3] = c[0] * k;
+      cols[i * 3 + 1] = c[1] * k;
+      cols[i * 3 + 2] = c[2] * k;
+    }
+    if (!geo.attributes.color) geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+    geo.attributes.color.needsUpdate = pos.needsUpdate = nrm.needsUpdate = true;
+    geo.computeBoundingSphere();
+  }
+
   // Rivers and lakes lie in channels cut into the ground as drawn. The drawn terrain is a grid of 1 to 2 map units
   // a side (by graphics setting) and the rivers are 0.5 to 1.2 units wide, so its triangles bridge the valleys:
   // laid on the ground, a river sank under it in pieces; forced downhill (the old way), it hung in sheets up to six
@@ -326,7 +345,7 @@ export class MapScene {
     }));
     const cut = new Float32Array(pos.count);
     const flatTo = cell * 1.15, reach = flatTo + cell * 1.5, span = Math.ceil((1.25 + reach) / G);
-    const core = (x, z) => flat.some((f) => Math.abs(x - f.x) < 3.8 && Math.abs(z - f.z) < 3.8 && Math.hypot(x - f.x, z - f.z) < 3.8);
+    const core = (x, z) => flat.some((f) => Math.abs(x - f.x) < f.r && Math.abs(z - f.z) < f.r && Math.hypot(x - f.x, z - f.z) < f.r);
     for (let v = 0; v < pos.count; v++) {
       const x = pos.getX(v), z = pos.getZ(v), cx = Math.floor(x / G), cz = Math.floor(z / G);
       let tgt = Infinity;
@@ -486,6 +505,9 @@ export class MapScene {
   }
 
   buildRivers() {
+    const out = this.riverGroup ||= new THREE.Group();
+    for (const o of [...out.children]) { out.remove(o); o.geometry.dispose(); }
+    if (!out.parent) this.scene.add(out);
     const rgeos = [];
     for (const P of this._rivers || []) {
       const pts = P.pts.map((p, i) => new THREE.Vector3(p.x, P.L[i], p.z));
@@ -505,14 +527,14 @@ export class MapScene {
     }
     const rm = new THREE.Mesh(mergeGeometries(rgeos), this.riverMat);
     rm.receiveShadow = true;
-    this.scene.add(rm);
+    out.add(rm);
     for (const lk of this._lakes || []) {
       const g = new THREE.CircleGeometry(1, 28);
       g.rotateX(-Math.PI / 2);
       const m = new THREE.Mesh(g, this.riverMat);
       m.position.set(lk.x, lk.level + 0.12, lk.z);
       m.scale.set(lk.rx, 1, lk.rz);
-      this.scene.add(m);
+      out.add(m);
     }
   }
 
@@ -782,6 +804,7 @@ export class MapScene {
   // (Re)build everything that depends on the active content: roads, castles, flags, forests, labels.
   loadContent() {
     this.clearTokens?.();
+    this.groundFor();
     for (const o of [...this.content.children]) {
       this.content.remove(o);
       if (o.isInstancedMesh || o.isMesh) o.geometry.dispose();
