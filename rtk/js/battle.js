@@ -2,7 +2,7 @@ import { choreography } from './performance.js';
 import { tr, isChinese } from './lang.js';
 import { flourish, petals, piercingWind } from './brushfx.js';
 import * as THREE from 'three';
-import { Engine, REDUCED_MOTION } from './engine.js';
+import { Engine, REDUCED_MOTION, closeUpMode } from './engine.js';
 import { ArmyMesh, buildGeneral, animateGeneral, makeFlag, flagMaterial, WIND, buildCastle, treeGeos, mat, merge, cone, bakeModel } from './models.js';
 import { Lib, VatArmy, VAT_TYPES } from './chars.js';
 import { Env, groundMaterial, paintedSky, triplanar } from './materials.js';
@@ -17,10 +17,10 @@ import { Audio } from './audio.js';
 import { HeroAura, AuraRing, ClassKit } from './aura.js';
 import { CLASSES, classEdge, FRAGILE, classBadge, battleLook } from './classes.js';
 import { artOf, artName } from './arts.js';
-import { musouDrama, clearDrama, MUSOU_OPEN, BAND_IN, chestY } from './musoudrama.js';
+import { musouDrama, clearDrama, MUSOU_OPEN, QUICK_OPEN, BAND_IN, chestY } from './musoudrama.js';
 import { musouFinish, finCam, moveCam, FIN_LEAD, QUIET } from './musoufin.js';
 import { Naval, waterTroops, shipOf, ROW_GAP, navalPlace } from './naval.js';
-import { SUPERS, hitStop, launch, aimSpecial, specialAim, selfMove, strikeSpot, shockDome, crescentWave, dragonSpirit, roarRing, FIELD_X as FX_X, FIELD_Z as FX_Z } from './supers.js';
+import { SUPERS, hitStop, launch, heading, aimSpecial, specialAim, selfMove, strikeSpot, shockDome, crescentWave, dragonSpirit, roarRing, FIELD_X as FX_X, FIELD_Z as FX_Z } from './supers.js';
 import { form, formMult, slots, defaultForm, scoutAccuracy } from './formations.js';
 import { line as banterLine, duelStyle } from './banter.js';
 import { MOVE, BASIC, COUNTER, SPIRIT_MAX, SPIRIT_GAIN, outcome as duelOutcome, WEATHER, WEATHER_PIERCE, comboMult, comboHits, splitHits, signatureOf, swingClip, HIT_CLIPS, pickVariant, duelAI as duelPick, handHTML, EFFECTS as SIG_EFFECTS, RIDE_TECH, SIG_RIDE, rideString, techClip, weaponFam } from './duel.js';
@@ -509,6 +509,7 @@ export class BattleScene {
     // each side's Musou pressed while another move was playing (answered when it ends): the seconds the wish still
     // holds, counted in frames like the move it waits for (a slow phone must not let it lapse), and who pressed first
     this._musouWant = [0, 0];
+    this._musouSeen = new Set();
     this._musouOrd = [0, 0];
     this.events = [];
     this.realEvents = [];
@@ -1959,11 +1960,12 @@ export class BattleScene {
 
   // The Musou banner (.mu): it arrives BAND_IN after the press, each character of the move's name slams down in
   // turn, and at the release it is cut away (css/techniques.css). It keeps to the real clock, as the opening does.
-  cutIn(army) {
+  // The quick one (.quick) is there at once, small and to his side, and stays a moment into the move.
+  cutIn(army, quick = false) {
     const awake = !!army.gs?.awake;
-    const c = el('div', 'cutin mu ' + (army.side === 0 ? 'l' : 'r') + (awake ? ' awake' : ''));
+    const c = el('div', 'cutin mu ' + (army.side === 0 ? 'l' : 'r') + (awake ? ' awake' : '') + (quick ? ' quick' : ''));
     c.style.setProperty('--fc', army.fac.color);
-    c.style.setProperty('--mu-in', `${BAND_IN}s`);
+    c.style.setProperty('--mu-in', `${quick ? 0.03 : BAND_IN}s`);
     artOf(army.gen);
     const sp = artName(army.gen, awake);
     const chars = [...(sp.zh || '無雙')].map((ch, i) => `<span style="--i:${i}">${esc(ch)}</span>`).join('');
@@ -1971,8 +1973,9 @@ export class BattleScene {
       <div class="ci-txt"><div class="zh">${chars}</div><div class="en">${esc(sp.name)}</div><div class="who">${esc(army.gen.name)}</div></div>`;
     this.hud.appendChild(c);
     battleBust(army.gen, c.querySelector('.ci-por'), c.classList.contains('l'), !!army.gs?.awake);
-    this.realEvents.push({ t: MUSOU_OPEN - 0.05, fn: () => c.classList.add('out') });
-    this.realEvents.push({ t: MUSOU_OPEN + 0.35, fn: () => c.remove() });
+    const end = quick ? QUICK_OPEN + 0.5 : MUSOU_OPEN - 0.05;
+    this.realEvents.push({ t: end, fn: () => c.classList.add('out') });
+    this.realEvents.push({ t: end + 0.4, fn: () => c.remove() });
     return c;
   }
 
@@ -2390,8 +2393,7 @@ export class BattleScene {
       if (this.weather.kind === 'rain' && this.mode !== 'end' && (this._boltT -= rawDt) <= 0) {
         // distant lightning: a soft flash, then thunder rolling in a moment later
         this._boltT = rand(7, 16);
-        const fl = Engine.grade.uniforms.uFlash;
-        fl.value = Math.max(fl.value, 0.35);
+        Engine.flashNow(0xe6eeff, 0.35);
         this.realEvents.push({ t: rand(0.3, 1.1), fn: () => Audio.sfx('thunder', { vol: 0.45, pan: rand(-0.7, 0.7) }) });
       }
     }
@@ -4275,6 +4277,32 @@ export class BattleScene {
     this._musouWant[side] = 8;
   }
 
+  /** How thick an army's own elephants stand round its officer, 0 to 1: the close-up then looks over their backs. */
+  herd(a) {
+    let n = 0;
+    for (const u of a.units) if (u.c?.T.big && !u.dead && Math.hypot(u.x - a.G.x, u.z - a.G.z) < 11) n++;
+    return Math.min(1, n / 4);
+  }
+  // Does this Musou get the whole show (the long opening, the camera at his shoulder, the close-up on the last blow)?
+  // The first an officer calls on in a battle does, and one that can bring the enemy's commander down. The rest are quick
+  // ones: the camera stays on the field, so a battle with many of them is not a string of zooms. Settings can make it
+  // every time, or never.
+  musouBig(a) {
+    const key = `${a.side}:${a.gen.id}`, first = !this._musouSeen.has(key), how = closeUpMode();
+    this._musouSeen.add(key);
+    if (how !== 'first') return how === 'always';
+    return first || this.musouFells(a);
+  }
+  // Can this Musou bring the enemy's commander down? He must be in reach, with less left than one good blow of it takes.
+  musouFells(a) {
+    const G = a.G, e = a.enemy, E = e.G, gs = a.gs;
+    if (E.dead || this.cfg.endure?.side === e.side) return false;
+    const [reach, r] = specialAim(a.gen);
+    if (Math.hypot(E.x - G.x, E.z - G.z) > Math.max(12, reach) + r * 0.5) return false;
+    const blow = (50 + gs.war * 0.6 + gs.int * 0.5) * (a.gen.special?.power || 1) * (gs.awake ? AWAKE_ART.dmg : 1);
+    return E.hp < blow * classEdge(a.cls, e.cls) * a.buff.atk * a.power / (e.gs.def * e.buff.def * e.wall);
+  }
+
   triggerMusou(side) {
     const a = this.armies?.[side];
     if (!a || a.musou < 100 || a.G.dead || this.mode !== 'fight' || this.musouActive || this.result) return;
@@ -4291,27 +4319,30 @@ export class BattleScene {
       this.fx.aura(() => ({ x: G.x, z: G.z, y: (G.y || 0) + (G.gm.beast ? 4.26 : G.gm.mounted ? 2.6 : 1.5) }), hue, 1.05);
     }
     if (side === 0) this.signal?.('musou');
+    const big = this.musouBig(a), openT = big ? MUSOU_OPEN : QUICK_OPEN;
     G.special = 0;
     G.lock = true;
-    Engine.timeScale = 0.12;
-    Engine.grade.uniforms.uLetterbox.value = 1;
+    Engine.calm = !big;
+    Engine.timeScale = big ? 0.12 : 0.25;
+    Engine.grade.uniforms.uLetterbox.value = big ? 1 : 0;
     const voice = { sweep: 'crescent', pierce: 'flurry', arrows: 'volley', stampede: 'charge', tornado: 'feint' };
     const kind = a.gen.special?.kind;
     Audio.sfx('signature', { officer: a.gen.id, arche: voice[kind] || kind, pan: a.side ? .22 : -.22 });
     this.climax();
-    this.cutIn(a);
+    this.cutIn(a, !big);
     this.fx.ring(G.x, G.z, 1, 7, hue, 0.36, 0.2, 2.6);
     this.drama?.stop();
-    this.drama = musouDrama(this, a, hue, artOf(a.gen)?.zh1 || '無');
+    this.drama = musouDrama(this, a, hue, artOf(a.gen)?.zh1 || '無', !big);
     // One record per move. Every delayed step of it asks ok() first, so nothing more happens once the caster
     // is down, the battle is decided or a duel has begun; end() puts the officer and the scene back however
     // the move stops (cut = it was interrupted: he drops where he is, and the camera lets go).
     const mv = this._move = {
-      a, live: true, follow, hue,
+      a, live: true, follow, hue, big,
       ok: () => mv.live && !!this.armies && !this.result && !G.dead && this.mode !== 'duel',
       end: (cut) => {
         if (!mv.live) return;
         mv.live = false;
+        Engine.calm = false;
         if (mv.pose && G.act === mv.pose) G.act = null;
         if (cut) G.special = -1;
         G.lock = false;
@@ -4325,24 +4356,27 @@ export class BattleScene {
         this.superCam = null;
       },
     };
-    this.realEvents.push({ t: MUSOU_OPEN, fn: () => {
+    this.realEvents.push({ t: openT, fn: () => {
       if (!this.armies || !mv.live) return;
       // (had the battle been decided during the cut-in, the slow motion and the bars would be finish()'s by now)
       if (this.mode === 'musou') { this.mode = 'fight'; Engine.timeScale = 1; Engine.grade.uniforms.uLetterbox.value = 0; }
       if (!mv.ok()) { mv.end(true); return; }
       if (this.drama?.a === a) this.drama.release();
-      this.musouSlash(a);
+      if (big) this.musouSlash(a);
       const ko0 = this.kos[a.side];
       const dur = this.executeSpecial(a, mv) || 2.2;
       mv.endAt = this.time + dur;
       // The last blow (js/musoufin.js): as the art goes quiet he swings once more, and the finish holds the picture.
-      const film = a.side === 0 || this.armies[0].ai || !!this.versus;
+      const film = big && (a.side === 0 || this.armies[0].ai || !!this.versus);
       mv.busyT = this.time;
       let wound = false, done = false;
       const wind = () => {
         if (wound || REDUCED_MOTION() || !mv.ok() || G.air || (G.y || 0) > 0.05) return;
         wound = true;
         G.cheer = false;
+        // (he may have ended the move with his back to them: he strikes at where they stand)
+        const [hx, hz] = heading(a, G.x, G.z, Math.sin(G.yaw || 0), Math.cos(G.yaw || 0), 16, 5);
+        G.yaw = Math.atan2(hx, hz);
         this.duelAct(G, opening, 0.8);
         mv.pose = G.act;
       };
@@ -4604,8 +4638,7 @@ export class BattleScene {
     Engine.addShake(0.6);
     Engine.punch(0.06);
     Engine.haptic(40);
-    Engine.grade.uniforms.uFlash.value = 0.35;
-    Engine.grade.uniforms.uFlashColor.value.copy(c3);
+    Engine.flashNow(c3, 0.35);
     const ev = this.moveStep(mv, ok);
     // the crowd decides how far it reaches: past the move's own budget, every man pressing him may fall
     let crowd = 0;
@@ -4667,7 +4700,7 @@ export class BattleScene {
           this.fx.pillar(fx, fz, 10, 1.6, 0xff6a1a, 0.8);
           this.fx.fireBurst(fx, fz, 1.6);
           this.fx.ring(fx, fz, 1, 6, 0xff7a2a, 0.6);
-          this.damageArea(a, fx, fz, 3, tD * 0.7, gD * 0.75, 0.9, fx, fz, once, 1, 18);
+          this.damageArea(a, fx, fz, 3, tD * 0.66, gD * 0.71, 0.9, fx, fz, once, 1, 18);
           Engine.addShake(0.35);
           Audio.sfx('fire', { vol: 0.6 });
         });
@@ -4680,8 +4713,7 @@ export class BattleScene {
           const [tx, tz] = i % 4 === 0 && !e.G.dead && Math.hypot(e.G.x - cx, e.G.z - cz) < 12 ? [e.G.x, e.G.z] : strikeSpot(this, a, cx, cz, 10, spots, 3.2);
           this.fx.lightning(tx, tz, 26);
           this.damageArea(a, tx, tz, 2, tD * 0.6, gD * 0.26, 0.7, tx, tz, once, 3, 22);
-          Engine.grade.uniforms.uFlash.value = 0.25;
-          Engine.grade.uniforms.uFlashColor.value.set(0.7, 0.85, 1);
+          Engine.flashNow(0xdaedff, 0.25);
           Engine.addShake(0.3);
           Audio.sfx('thunder', { vol: 0.7 });
         });
@@ -5553,8 +5585,7 @@ export class BattleScene {
       if (!WG.gm.mounted) P.lean[w].push({ t0: D.t, a: 0.17, hold: 0.32, out: 0.3 });
       P.skid[l].push({ t0: D.t + 0.05, t1: D.t + 0.5 });
       D.focus = { a: w, v: l, dir, until: Engine.time + (ends ? 1.9 : 1.05) };
-      Engine.grade.uniforms.uFlash.value = fatal ? 0.26 : label === 'sig' ? 0.18 : 0.09;
-      Engine.grade.uniforms.uFlashColor.value.set(wc);
+      Engine.flashNow(wc, fatal ? 0.26 : label === 'sig' ? 0.18 : 0.09);
       Engine.addShake(fatal ? 1.1 : big ? 0.85 : 0.6);
       Engine.punch(fatal ? 0.09 : big ? 0.06 : 0.04);
       if (fatal) Engine.haptic([30, 40, 60]);
@@ -5823,8 +5854,7 @@ export class BattleScene {
         this.callout({ x, z, gm: A.G.gm }, '鬥', '', '#ffe9b0', 'even');
         this.duelBanner({ clash: d.map((v) => Math.round(v)), sub: big ? 'SPIRIT AGAINST SPIRIT · both are cut' : null });
         D.focus = { x, until: Engine.time + 0.7 };
-        Engine.grade.uniforms.uFlash.value = big ? 0.24 : 0.14;
-        Engine.grade.uniforms.uFlashColor.value.set('#fff3d0');
+        Engine.flashNow('#fff3d0', big ? 0.24 : 0.14);
         Engine.addShake(big ? 1.0 : 0.55);
         Audio.sfx('duelGuard', { vol: .87 });
         if (!big) Audio.sfx('hide', { vol: .67, rate: 1.12 });
@@ -6092,8 +6122,7 @@ export class BattleScene {
       Audio.sfx('signature', { officer: win.gen.id, arche: sg.arche, pan: S[w] * .28 });
       Engine.timeScale = 0.05;
       slow([[1.15, 1]]);
-      Engine.grade.uniforms.uFlash.value = 0.12;
-      Engine.grade.uniforms.uFlashColor.value.set(sg.col);
+      Engine.flashNow(sg.col, 0.12);
     });
     const LGx = () => lose.G.x, dir = -S[w];
     const ul = 0, reach = M ? 2.9 : gapFoot;
@@ -6299,6 +6328,7 @@ export class BattleScene {
     this.mode = 'end';
     this.duel = null;
     this._musouWant = [0, 0];
+    this._musouSeen = new Set();
     if (this.plan) this.endPlan();
     this.dropStroke();
     for (const a of this.armies) for (const c of a.corps) if (c.path) { c.path.mark.finish(1); c.path = null; }
@@ -6596,6 +6626,36 @@ export class BattleScene {
     return B;
   }
 
+  /** Is the camera at a caster's shoulder now (a full Musou, not a quick one)? */
+  moveShot() {
+    const M = this._move;
+    return !!(M?.live && M.big && this.mode === 'fight' && !this.result && !this.camState.manual && !REDUCED_MOTION() && (M.a.side === 0 || this.armies[0].ai || this.versus));
+  }
+  /** Which way something that flies along pts ([x, y, z] each) in `life` seconds will cross the screen, against the ground
+   *  behind it: -1 left, 1 right. The camera is taken from where it stands now to where the move is bringing it. */
+  crosses(pts, life = 1) {
+    const c = this.camState, asp = this._asp || 1.6, th = this._th || 0.36;
+    const now = { px: c.x, pz: c.z, tx: c.tx, tz: c.tz };
+    let then = now;
+    if (this.moveShot()) {
+      // (the same camera, settled on what it is following: with ux and uz left out, moveCam takes the aim at once)
+      const M = this._move, G = M.a.G, [fx, fz] = this.superCam ? this.superCam.fn() : [G.x, G.z];
+      then = moveCam({ side: M.cam?.side, phi: M.cam?.phi, t: M.cam?.t }, G, fx, fz, this._portrait, th, asp, life * 0.5, this.herd(M.a));
+    }
+    const mix = (a, b, k) => a + (b - a) * k, C = { px: 0, pz: 0, tx: 0, tz: 0 };
+    const seen = (p) => { const fx = C.tx - C.px, fz = C.tz - C.pz, L = Math.hypot(fx, fz) || 1, dx = p[0] - C.px, dz = p[2] - C.pz, d = (dx * fx + dz * fz) / L; return d < 1 ? null : (dz * fx - dx * fz) / L / d / (th * asp); };
+    let sum = 0, all = 0;
+    for (let i = 1; i < pts.length; i++) {
+      const k = 1 - Math.exp(-2.2 * life * (i - 0.5) / (pts.length - 1));
+      for (const q in C) C[q] = mix(now[q], then[q], k);
+      const a = seen(pts[i - 1]), b = seen(pts[i]);
+      if (a === null || b === null) continue;
+      all += b - a;
+      if (Math.abs(a) < 1.2 || Math.abs(b) < 1.2) sum += clamp(b, -1.4, 1.4) - clamp(a, -1.4, 1.4);
+    }
+    return (sum || all) < 0 ? -1 : 1;
+  }
+
   updateCamera(dt) {
     const c = this.camState;
     const [A, Bv] = this.armies || [];
@@ -6615,17 +6675,18 @@ export class BattleScene {
       px = lerp(A.G.x - 14, r.px, e); py = lerp(5, r.py, e); pz = lerp(14, r.pz, e);
       tx = lerp(A.G.x + 10, r.tx, e); ty = lerp(2.5, r.ty, e); tz = lerp(0, r.tz, e);
       k = 3;
-    } else if (this.mode === 'musou' && this.musouActive && (this.musouActive.side === 0 || A.ai || this.versus)) {
-      // The close-up belongs to the musou you call yourself; the enemy's is announced by its banner alone.
+    } else if (this.mode === 'musou' && this.musouActive && this._move?.big && (this.musouActive.side === 0 || A.ai || this.versus)) {
+      // The close-up belongs to the musou you call yourself, the first time he uses it (musouBig); the enemy's is announced by its banner alone.
       // It snaps in low in front of him, looking up, and swings slowly round him as the power gathers. When the
       // banner arrives across the lower part of the screen, the frame tilts so that he stands above it.
       const G = this.musouActive.G, side = this.musouActive.dir || 1;
       const t = this.drama?.a === this.musouActive ? this.drama.t : MUSOU_OPEN;
       const e = 1 - Math.pow(1 - clamp(t / MUSOU_OPEN, 0, 1), 2);
       const big = G.gm.beast ? 4 : G.gm.mounted ? 1.4 : 0;
-      const ang = 1.0 + 0.55 * e, dist = (portrait ? 10 : 8) - 1.8 * e + big;
+      const herd = this.herd(this.musouActive);
+      const ang = 1.0 + 0.55 * e, dist = (portrait ? 10 : 8) - 1.8 * e + big + herd * 5;
       const hy = chestY(G);
-      px = G.x + side * Math.cos(ang) * dist; pz = G.z + Math.sin(ang) * dist; py = Math.max(1.1, hy * 0.5 + 0.35 + big * 0.2);
+      px = G.x + side * Math.cos(ang) * dist; pz = G.z + Math.sin(ang) * dist; py = Math.max(1.1, hy * 0.5 + 0.35 + big * 0.2) + herd * 7;
       // clear of the banner: on a wide screen it runs low, so aim below him and he rises into the top of the frame;
       // on an upright one it runs high, so he sinks into the lower half
       const lift = clamp((t - BAND_IN + 0.1) / 0.3, 0, 1) * dist * this._th * (portrait ? -0.3 : 0.36);
@@ -6636,12 +6697,12 @@ export class BattleScene {
       ({ px, py, pz, tx, ty, tz } = finCam(this.fin, portrait, this._th, this._asp));
       k = 9;
       if (!this.fin.cut) { this.fin.cut = true; c.x = px; c.y = py; c.z = pz; c.tx = tx; c.ty = ty; c.tz = tz; }
-    } else if (this._move?.live && this.mode === 'fight' && !this.result && !c.manual && !REDUCED_MOTION() && (this._move.a.side === 0 || A.ai || this.versus)) {
+    } else if (this.moveShot()) {
       // while the move runs: low behind his shoulder, looking along the aim
       const M = this._move, G = M.a.G;
       if (this.superCam && this.superCam.t > 0) this.superCam.t -= dt;
       const [fx, fz] = this.superCam ? this.superCam.fn() : [G.x, G.z];
-      ({ px, py, pz, tx, ty, tz } = moveCam(M.cam || (M.cam = {}), G, fx, fz, portrait, this._th, this._asp, dt));
+      ({ px, py, pz, tx, ty, tz } = moveCam(M.cam || (M.cam = {}), G, fx, fz, portrait, this._th, this._asp, dt, this.herd(M.a)));
       k = 5;
       c.fr = null;
     } else if (this.mode === 'duel' && this.duel) {
@@ -6690,8 +6751,8 @@ export class BattleScene {
         want = c.man;
         want.tilt = this.plan ? 0.6 : 0;
         tau = 0.16;
-      } else if (this.superCam && this.superCam.t > 0 && (this.mode === 'fight' || this.mode === 'musou')) {
-        // a super move: lean in on it, from the same angle
+      } else if (this.superCam && this.superCam.t > 0 && (this.mode === 'fight' || this.mode === 'musou') && !(this._move?.live && !this._move.big)) {
+        // a super move: lean in on it, from the same angle (a quick one is watched from where the camera stands)
         const [fx, fz] = this.superCam.fn();
         const sc = 0.62 * this.superCam.d;
         want = this.camFit(around(fx, fz, 8, 5), 0, 0, S, sc, sc);

@@ -335,9 +335,13 @@ export class FX {
       this.add.emit({ x, y, z, vx: Math.cos(a) * spd * u, vy: Math.random() * spd * 0.8 + 1, vz: Math.sin(a) * spd * u, life: 0.25 + Math.random() * 0.3, size: 0.25, size1: 0.05, r: col[0] * 3, g: col[1] * 3, b: col[2] * 3, grav: 14, drag: 2 });
     }
   }
+  // (a big cloud is the same small puffs over more ground: large ones born on one spot run together into a solid white ball)
   dust(x, z, n = 4, col = [0.62, 0.55, 0.44], size = 1.6) {
+    const wide = Math.max(0, size - 1.4) * 1.7 + 0.5, out = 0.75 + wide * 0.8;
+    size = Math.min(size, 1.8);
     for (let i = 0; i < n; i++) {
-      this.smoke.emit({ x: x + (Math.random() - 0.5), y: 0.3, z: z + (Math.random() - 0.5), vx: (Math.random() - 0.5) * 1.5, vy: 0.4 + Math.random() * 0.6, vz: (Math.random() - 0.5) * 1.5, life: 1.2 + Math.random(), size, size1: size * 2.4, r: col[0], g: col[1], b: col[2], a: 0.35, drag: 1.2 });
+      const t = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()), c = Math.cos(t) * d, q = Math.sin(t) * d;
+      this.smoke.emit({ x: x + c * wide, y: 0.3, z: z + q * wide, vx: c * out, vy: 0.4 + Math.random() * 0.6, vz: q * out, life: 1.2 + Math.random(), size, size1: size * 2.4, r: col[0], g: col[1], b: col[2], a: 0.35, drag: 1.2 });
     }
   }
   blood(x, y, z) {

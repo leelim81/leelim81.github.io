@@ -69,18 +69,46 @@ export function aimSpecial(b, a, reach = 30, r = 8, genW = 20) {
   return out;
 }
 
+// How many of the enemy stand in a lane `len` metres long and `half` metres to either side, from (x, z) along
+// (ux, uz), clear of his own elbow (what he sends begins a step in front of him). Their officer counts for four.
+export function inLane(a, x, z, ux, uz, len, half, genW = 4) {
+  let n = 0;
+  const one = (o, w) => {
+    const dx = o.x - x, dz = o.z - z, f = dx * ux + dz * uz;
+    if (f > 1.5 && f < len && Math.abs(dx * uz - dz * ux) < half + 0.6) n += w;
+  };
+  for (const u of a.enemy.units) if (!u.dead) one(u, 1);
+  if (genW && !a.enemy.G.dead) one(a.enemy.G, genW);
+  return n;
+}
+// The way to send something from (x, z): the heading he already has, while enough of the enemy stand in its lane.
+// A move often carries him through them, and what he sends next must not run on into empty ground: then it is the
+// heading with the most of them in it.
+export function heading(a, x, z, ux, uz, len, half, keep = 0.55) {
+  let best = [ux, uz], n = 0;
+  // (men in the middle of the lane count twice over, so what he sends goes through the heart of them and not past their edge)
+  const worth = (dx, dz) => inLane(a, x, z, dx, dz, len, half) + inLane(a, x, z, dx, dz, len, half * 0.35, 0);
+  const now = worth(ux, uz);
+  for (let i = 0; i < 32; i++) {
+    const w = (i / 32) * Math.PI * 2, dx = Math.cos(w), dz = Math.sin(w), k = worth(dx, dz);
+    if (k > n) { n = k; best = [dx, dz]; }
+  }
+  return !n || (now >= 4 && now >= n * keep) ? [ux, uz] : best;
+}
+
 // The next point to strike within R of (x, z): on an enemy soldier who is on his feet, at least `gap` from the
 // points already used (prev). Scatter effects (bolts, pillars of fire) use it so they fall among the enemy and
 // not on the caster's own ranks. With no enemy there it scatters close around the target.
 export function strikeSpot(b, a, x, z, R, prev = [], gap = 3) {
-  let best = null, bs = -1, any = null, as = -1;
+  let best = null, bs = -1, any = null, as = -1, up = null;
   for (const u of a.enemy.units) {
-    if (u.dead || u.air || Math.hypot(u.x - x, u.z - z) > R) continue;
+    if (u.dead || Math.hypot(u.x - x, u.z - z) > R) continue;
+    if (u.air) { up = up || u; continue; } // (thrown, and coming down there: better than bare ground)
     const s = Math.random();
     if (s > as) { as = s; any = u; }
     if (s > bs && !prev.some((p) => Math.hypot(u.x - p[0], u.z - p[1]) < gap)) { bs = s; best = u; }
   }
-  const t = best || any;
+  const t = best || any || up;
   const p = t ? [t.x, t.z] : [clampX(x + rand(-R, R) * 0.45), clampZ(z + rand(-R, R) * 0.45)];
   prev.push(p);
   return p;
@@ -106,10 +134,11 @@ function ward(b, a, u) {
   u.wardT = b.time + 1.3;
   u.cheer = true;
   u.cheerT = 0;
-  const c = a._wardCol || (a._wardCol = new THREE.Color(a.fac?.color2 || a.fac?.color || '#ffffff'));
+  const c = a._wardCol || (a._wardCol = new THREE.Color(a.fac?.color || '#ffffff').lerp(new THREE.Color(1, 1, 1), 0.2));
   const glint = (v) => {
-    b.fx.add.emit({ x: v.x, y: 0.3, z: v.z, life: 0.5, size: 3, size1: 2.2, r: c.r * 1.3, g: c.g * 1.3, b: c.b * 1.3 });
-    b.fx.add.emit({ x: v.x, y: 1.2, z: v.z, vy: 4.5, life: 0.5, size: 1.1, size1: 0.1, r: c.r * 3 + 0.8, g: c.g * 3 + 0.8, b: c.b * 3 + 0.8 });
+    // (faint: eighty of them side by side must not white out the move itself)
+    b.fx.add.emit({ x: v.x, y: 0.3, z: v.z, life: 0.5, size: 2.2, size1: 1.6, r: c.r * 0.5, g: c.g * 0.5, b: c.b * 0.5 });
+    if (Math.random() < 0.4) b.fx.add.emit({ x: v.x, y: 1.2, z: v.z, vy: 4.5, life: 0.45, size: 0.7, size1: 0.1, r: c.r * 2 + 0.2, g: c.g * 2 + 0.2, b: c.b * 2 + 0.2 });
   };
   glint(u);
   const list = a._warded || (a._warded = []);
@@ -195,8 +224,7 @@ export function hitStop(b, dur = 0.12, scale = 0.06) {
   b.realEvents.push({ t: dur, fn: () => { if (b._hitStop === own && Engine.timeScale === scale) Engine.timeScale = 1; } });
 }
 export function flash(color, k = 0.45) {
-  Engine.grade.uniforms.uFlash.value = k;
-  Engine.grade.uniforms.uFlashColor.value.copy(new THREE.Color(color));
+  Engine.flashNow(color, k);
 }
 
 // ---------- VFX primitives ----------
@@ -244,6 +272,7 @@ export function crescentWave(b, x, z, ux, uz, color, { w = 10, h = 5, speed = 34
   m.rotation.y = Math.atan2(ux, uz);
   m.renderOrder = 12;
   m.frustumCulled = false;
+  b.flight?.('crescent', [[x, y, z], [x + ux * speed * life, y, z + uz * speed * life]], w / 2);
   let dist = 0;
   return b.fx.spawn(m, life, (k, o, dt) => {
     dist += speed * dt;
@@ -274,9 +303,12 @@ export function shockDome(b, x, z, R, color, life = 0.7) {
   });
 }
 
-// Glowing serpent of light that flies along a path, with a horned head.
+// Glowing serpent of light that flies along a path, with a horned head. It flies one way: with `on` it keeps its speed
+// to the end of the path and thins out as it goes (a spirit that passes through them and away), otherwise it arrives
+// at 0.7 of its life and pours itself into the point it struck.
 // head: 'dragon' (horns and whiskers), 'bird' (a beak and beating wings), 'beast' (ears and a broad jaw), 'none'.
-export function dragonSpirit(b, pts, color, { life = 1.2, radius = 1.1, tail = 0.45, head: headKind = 'dragon' } = {}) {
+export function dragonSpirit(b, pts, color, { life = 1.2, radius = 1.1, tail = 0.45, head: headKind = 'dragon', on = false, how = 'spirit' } = {}) {
+  b.flight?.(how, pts, radius * 2);
   const curve = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
   const geo = new THREE.TubeGeometry(curve, 120, radius, 10, false);
   const u = { uColor: { value: new THREE.Color(color) }, uHead: { value: 0 }, uTail: { value: tail }, uR: { value: radius }, uO: { value: 1 } };
@@ -305,31 +337,37 @@ export function dragonSpirit(b, pts, color, { life = 1.2, radius = 1.1, tail = 0
   m.frustumCulled = false;
   m.renderOrder = 12;
   const head = new THREE.Group();
-  const face = spiritFace(headKind,color,radius*(headKind==='bird'?6.1:5.6));
+  // (its head is a picture in profile: it must look the way it will cross the screen, or it seems to fly backwards)
+  const side = b.crosses?.(pts, on ? life : life * 0.7) || 0;
+  const face = spiritFace(headKind,color,radius*(headKind==='bird'?6.1:5.6),side);
   const mane = wake(color,radius*1.35,5.2);
   head.add(mane);
   if (face) head.add(face);
   m.add(head);
+  b.spirit?.(side, head, how);
   const tmp = new THREE.Vector3(), tan = new THREE.Vector3();
   return b.fx.spawn(m, life, (k, o, dt, t) => {
     mane.rotation.z = t * 4;
-    const h = Math.min(1, k / 0.7);
+    const h = on ? k : Math.min(1, k / 0.7), in1 = on ? 0 : Math.max(0, (k - 0.7) / 0.3);
     u.uHead.value = h * (1 + tail * 0.2);
+    u.uTail.value = tail * (1 - 0.92 * in1); // (the body follows the head into the ground)
     u.uO.value = k < 0.8 ? 1 : (1 - k) / 0.2;
     const hh = Math.min(0.999, h);
     curve.getPointAt(hh, tmp);
     curve.getTangentAt(hh, tan);
     head.position.copy(tmp);
     head.lookAt(tmp.clone().add(tan));
-    const opacity = Math.min(1,k*12,(1-k)*4);
+    const opacity = Math.min(1, k * 12, on ? (1 - k) * 4 : 1 - in1 * 3);
+    head.visible = opacity > 0;
     if (face) face.material.opacity = opacity;
     flow(mane,t,opacity*.75);
-    for (let i = 0; i < 3; i++) b.fx.add.emit({ x: tmp.x + rand(-1, 1), y: tmp.y + rand(-1, 1), z: tmp.z + rand(-1, 1), vx: rand(-2, 2), vy: rand(0, 2), vz: rand(-2, 2), life: 0.5, size: 1.1, size1: 0.1, r: u.uColor.value.r * 3, g: u.uColor.value.g * 3, b: u.uColor.value.b * 3 });
+    for (let i = 0; i < 3 && opacity > 0; i++) b.fx.add.emit({ x: tmp.x + rand(-1, 1), y: tmp.y + rand(-1, 1), z: tmp.z + rand(-1, 1), vx: rand(-2, 2), vy: rand(0, 2), vz: rand(-2, 2), life: 0.5, size: 1.1, size1: 0.1, r: u.uColor.value.r * 3, g: u.uColor.value.g * 3, b: u.uColor.value.b * 3 });
   });
 }
 
 // Colossal sword of light that falls from the sky and drives into the ground.
 export function skyBlade(b, x, z, color, { len = 16, fall = 0.4, stay = 1.2, onImpact = null } = {}) {
+  b.flight?.('fall', [[x, 0, z]], len * 0.5);
   return descend(b.fx,x,z,color,'sword',len,fall,stay,onImpact);
 }
 
@@ -337,6 +375,7 @@ export function roarRing(b, x, z, ux, uz, color, { speed = 26, life = 0.9, r0 = 
   const m = new THREE.Mesh(new THREE.TorusGeometry(1, 0.05, 6, 56), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(1.3), ...additive({ opacity: 0.85 }) }));
   m.rotation.y = Math.atan2(ux, uz);
   m.renderOrder = 12;
+  b.flight?.('roar', [[x, 1, z], [x + ux * speed * life, 1, z + uz * speed * life]], r1 * 0.7);
   let dist = 1;
   return b.fx.spawn(m, life, (k, o, dt) => {
     dist += speed * dt;
@@ -399,43 +438,49 @@ export function leapTo({ b, G, ok }, x, z, T, h, onLand) {
 // ---------- the signature moves ----------
 // run(ctx) may return how long the move lasts (seconds, default 2.2): the caster is locked until then.
 export const SUPERS = {
+  // The glaive comes down once, and the green dragon leaves it: straight through the thick of them, with the edge of the
+  // stroke running under its jaws, a burst where they stand thickest, and then up and away. It does not come back.
   guanyu: {
     zh: '青龍偃月斬', name: 'Green Dragon Crescent',
     run({ b, a, G, aim, tD, gD, ev }) {
-      const col = 0x3dff7a;
-      const ux = aim.ux, uz = aim.uz;
-      // the wave runs through the thick of them and a little beyond; the dragon dives where they stand thickest
-      const L = aim.found ? Math.min(42, Math.max(16, aim.d + 9)) : 18;
-      const dive = aim.found ? Math.max(5, aim.d) : L;
+      const col = 0x3dff7a, V = 30;
+      let ux = aim.ux, uz = aim.uz;
       G.yaw = Math.atan2(ux, uz);
       converge(b, G.x, G.z, col, 50);
       b.focusCam(() => [G.x + ux * 4, G.z + uz * 4], 0.7, 0.8);
       leap(G, 13);
       for (let i = 0; i < 3; i++) ev(0.08 + i * 0.12, () => { G.atk = 0; b.fx.slash(G.x, (G.y || 0) + 1.6, G.z, G.yaw + i * 2.1, 5, 0x55ff99, Math.PI * 1.7, 0.35, 0.5); Audio.sfx('whoosh', { rate: 0.9 + i * 0.12 }); });
       ev(0.45, () => { G.vy = -32; });
+      const L = aim.found ? Math.min(42, Math.max(18, aim.d + 9)) : 18;
+      const dive = aim.found ? Math.max(6, aim.d) : L - 4;
       ev(0.6, () => {
         const once = new Map();
         const x0 = G.x, z0 = G.z;
+        [ux, uz] = heading(a, x0, z0, ux, uz, L, 3, 0.6);
+        G.yaw = Math.atan2(ux, uz);
+        G.atk = 0;
         hitStop(b, 0.14);
         slam(b, x0, z0, col, 7, 1.3);
         launch(b, a, x0, z0, 4.5, tD * 0.7, gD * 0.3, { power: 1.1, once, fade: 15 });
-        const pts = [];
-        for (let i = 0; i <= 8; i++) {
-          const t = i / 8, px = x0 + ux * L * t, pz = z0 + uz * L * t, wob = Math.sin(t * Math.PI * 2.2) * 3;
-          pts.push([clampX(px - uz * wob), 2.5 + Math.sin(t * Math.PI) * 4 + Math.sin(t * 9) * 0.8, clampZ(pz + ux * wob)]);
+        // the dragon: off the blade, low over their heads, down on the thickest of them, and up into the sky beyond
+        const far = dive + 20, pts = [];
+        for (let i = 0; i <= 14; i++) {
+          const f = (i / 14) * far, past = Math.max(0, f - dive - 2) / 18;
+          pts.push([x0 + ux * f, f <= dive ? 2.8 + Math.sin((f / dive) * Math.PI) * 1.7 : 2.8 + past * past * 17, z0 + uz * f]);
         }
-        dragonSpirit(b, pts, col, { life: 1.3, radius: 1.3 });
+        dragonSpirit(b, pts, col, { life: far / V, radius: 1.35, tail: 0.5, on: true });
         Audio.sfx('dragon');
         let last = -9, wx = x0, wz = z0;
         b.focusCam(() => [wx, wz], 2.2, 1.05);
-        crescentWave(b, x0 + ux * 2, z0 + uz * 2, ux, uz, col, {
-          w: 11, h: 6, speed: 40, life: L / 40,
+        crescentWave(b, x0 + ux * 1.5, z0 + uz * 1.5, ux, uz, col, {
+          w: 11, h: 5, speed: V, life: L / V,
           onStep: (x, z, k, dist) => { wx = clampX(x); wz = clampZ(z); if (dist - last > 2.2) { last = dist; launch(b, a, x, z, 3.6, tD * 0.7, gD * 0.35, { power: 1.35, dir: [ux, uz], once, fade: 15 }); } },
         });
         Audio.sfx('wind');
         Audio.sfx('whoosh', { rate: 0.55, vol: 1.2 });
-        ev(dive / 40 + 0.05, () => { const ex = clampX(x0 + ux * dive), ez = clampZ(z0 + uz * dive); slam(b, ex, ez, col, 7, 0.9); launch(b, a, ex, ez, 5.5, tD * 0.6, gD * 0.3, { power: 1.2, fade: 9 }); });
+        ev(dive / V, () => { const ex = clampX(x0 + ux * dive), ez = clampZ(z0 + uz * dive); hitStop(b, 0.08); slam(b, ex, ez, col, 8, 1.1); launch(b, a, ex, ez, 5.5, tD * 0.6, gD * 0.3, { power: 1.2, fade: 9 }); });
       });
+      return Math.max(2.2, 1.0 + L / V);
     },
   },
 
@@ -463,7 +508,7 @@ export const SUPERS = {
         launch(b, a, G.x, G.z, 11, tD * 0.8, gD * 0.5, { power: 1.5, core: 6.5, graze: 0.2, once, fade: 20 });
         // crescent waves tear outward, only toward where the enemy stands
         const dirs = enemyDirs(a, G.x, G.z, 8, 6, 24);
-        const waves = dirs.filter((d, i) => i < 3 || d[2] >= 3).slice(0, 6);
+        const waves = dirs.filter((d, i) => !i || d[2] >= Math.max(2, dirs[0][2] * 0.25)).slice(0, 6);
         waves.forEach(([ux, uz], i) => {
           let last = -9;
           if (i % 2 === 0) Audio.sfx('whoosh', { rate: 0.7 + i * 0.05, vol: 0.8 });
@@ -480,7 +525,7 @@ export const SUPERS = {
     zh: '長坂咆哮', name: 'Roar of Changban',
     run({ b, a, G, aim, tD, gD, ev }) {
       const col = 0xff8a2a;
-      const ux = aim.ux, uz = aim.uz;
+      const [ux, uz] = heading(a, G.x, G.z, aim.ux, aim.uz, 18, 6);
       G.yaw = Math.atan2(ux, uz);
       G.cheer = true;
       converge(b, G.x, G.z, col, 40);
@@ -513,34 +558,48 @@ export const SUPERS = {
     },
   },
 
+  // In on one side, out on the other, and then straight down the middle: on the last ride the dragon runs with him, its
+  // head before the spear, and what is left of them is where the two of them stop.
   zhaoyun: {
     zh: '龍膽一閃', name: "Dragon's Courage",
     run({ b, a, G, aim, tD, gD, ev }) {
       const col = 0x9fd8ff;
       const fx0 = G.x, fz0 = G.z;
-      // three dashes through the knot of enemies (a short run toward them when none are in reach)
       const d = aim.found ? aim.d : 12;
       const ux = aim.ux, uz = aim.uz, px = -uz, pz = ux;
       const cx = fx0 + ux * d, cz = fz0 + uz * d;
-      const way = [[fx0, fz0], [cx + px * 6 - ux * 4, cz + pz * 6 - uz * 4], [cx - px * 6, cz - pz * 6], [cx + ux * 5, cz + uz * 5]].map(([x, z]) => [clampX(x), clampZ(z)]);
-      const trail = [], once = new Map();
-      b.focusCam(() => [G.x, G.z], 2.4, 1.0);
-      for (let s = 0; s < 3; s++) {
-        const [x0, z0] = way[s], [x1, z1] = way[s + 1];
+      // two slanting cuts past the knot of enemies, back to where a straight run takes him through the heart of it
+      const way = [[fx0, fz0], [cx + px * 6 - ux * 2, cz + pz * 6 - uz * 2], [cx - px * 6 - ux * 8, cz - pz * 6 - uz * 8]].map(([x, z]) => [clampX(x), clampZ(z)]);
+      const once = new Map();
+      b.focusCam(() => [G.x, G.z], 2.6, 1.0);
+      const ride = (t0, x0, z0, x1, z1, dur, n, q) => {
         const sx = x1 - x0, sz = z1 - z0, sl = Math.hypot(sx, sz) || 1;
-        for (let i = 0; i <= 8; i++) ev(s * 0.32 + i * 0.03, () => {
-          const t = i / 8;
+        for (let i = 0; i <= n; i++) ev(t0 + (i * dur) / n, () => {
+          const t = i / n;
           G.x = x0 + sx * t; G.z = z0 + sz * t; G.yaw = Math.atan2(sx, sz); G.moving = 1; G.walk += 1; G.atk = 0;
-          trail.push([G.x, 1.8 + Math.sin(trail.length * 0.6) * 1.2, G.z]);
-          launch(b, a, G.x, G.z, 3, tD * 0.55, gD * 0.45, { power: 1.25, dir: [sx / sl, sz / sl], once, fade: 16 });
+          launch(b, a, G.x, G.z, q.r, tD * 0.55, gD * 0.45, { power: q.power, dir: [sx / sl, sz / sl], once, fade: 16 });
           for (let k = 0; k < 6; k++) b.fx.add.emit({ x: G.x + rand(-0.6, 0.6), y: rand(0.5, 3), z: G.z + rand(-0.6, 0.6), vx: -sx / sl * 8, vy: rand(0, 2), vz: -sz / sl * 8, life: 0.45, size: 1.1, size1: 0.1, r: 2, g: 2.6, b: 3 });
-          if (i === 0) { b.fx.slash(G.x, 1.4, G.z, G.yaw, 4, 0xbfe8ff, Math.PI * 1.2, 0.3, 0); Audio.sfx('whoosh', { rate: 1.1 + s * 0.15 }); Audio.sfx('slash', { vol: 0.6 }); }
+          if (i === 0) { b.fx.slash(G.x, 1.4, G.z, G.yaw, 4, 0xbfe8ff, Math.PI * 1.2, 0.3, 0); Audio.sfx('whoosh', { rate: q.rate }); Audio.sfx('slash', { vol: 0.6 }); }
         });
-      }
-      ev(1.0, () => { if (trail.length > 3) dragonSpirit(b, trail, col, { life: 1.0, radius: 1.0, tail: 0.7 }); Audio.sfx('dragon', { rate: 1.25 }); leap(G, 12); });
-      ev(1.45, () => { G.vy = -30; });
-      // the landing clears the ground around him, so he does not finish buried in the press
-      ev(1.55, () => { hitStop(b, 0.12); slam(b, G.x, G.z, col, 8, 1.2); launch(b, a, G.x, G.z, 5.5, tD * 0.6, gD * 0.4, { power: 1.4, fade: 9 }); });
+      };
+      for (let s = 0; s < 2; s++) ride(s * 0.32, ...way[s], ...way[s + 1], 0.24, 8, { r: 3, power: 1.25, rate: 1.1 + s * 0.15 });
+      ev(0.62, () => converge(b, G.x, G.z, col, 40, 5));
+      ev(0.86, () => {
+        const x0 = G.x, z0 = G.z;
+        let dx = cx - x0, dz = cz - z0;
+        const l = Math.hypot(dx, dz) || 1;
+        [dx, dz] = heading(a, x0, z0, dx / l, dz / l, 20, 4, 0.6);
+        G.yaw = Math.atan2(dx, dz);
+        const run = 18, x1 = clampX(x0 + dx * run), z1 = clampZ(z0 + dz * run), pts = [];
+        for (let i = 0; i <= 10; i++) { const f = -3 + (i / 10) * (run + 4); pts.push([x0 + dx * f, 2.5 + Math.sin((i / 10) * Math.PI * 2) * 0.6, z0 + dz * f]); }
+        dragonSpirit(b, pts, col, { life: 0.48 / 0.7, radius: 1.25, tail: 0.85 });
+        Audio.sfx('dragon', { rate: 1.25 });
+        flash(col, 0.25);
+        ride(0, x0, z0, x1, z1, 0.48, 12, { r: 3.6, power: 1.4, rate: 0.8 });
+      });
+      // where they stop the ground breaks, so he does not finish buried in the press
+      ev(1.36, () => { hitStop(b, 0.12); slam(b, G.x, G.z, col, 8.5, 1.3); launch(b, a, G.x, G.z, 6, tD * 0.6, gD * 0.4, { power: 1.4, fade: 9 }); });
+      return 2.2;
     },
   },
 
