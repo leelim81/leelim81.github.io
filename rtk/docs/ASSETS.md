@@ -88,6 +88,11 @@ Generated from `assets/credits.json`, which the in-game **Credits** screen also 
 | sfx | Druid Spell Impacts: Earth and Wind (musou quake/wind) | lentikula (via the CC0 '150 game effect sounds' compilation) | CC0 1.0 | `assets/audio/sfx/quake/`, `assets/audio/sfx/wind/` | https://opengameart.org/node/195932 |
 | sfx | Woodblock clack 醒木 of the Storyteller's chapter card | none: synthesized at run time by `woodblock` in `js/audio.js` | no file, nothing to credit | none | none |
 | code | three.js r170 (incl. GLTFLoader, RGBELoader, SkeletonUtils, meshopt decoder) | three.js authors | MIT | `vendor/three/` | https://threejs.org |
+| font | Noto Serif SC, Noto Serif TC, Noto Sans SC, Noto Sans TC (subsets for the Chinese version) | Google and Adobe (the Noto CJK project) | SIL OFL 1.1 | `assets/fonts/songhans.woff2`, `assets/fonts/songhant.woff2`, `assets/fonts/heihans.woff2`, `assets/fonts/heihant.woff2` | https://fonts.google.com/noto |
+| font | Ma Shan Zheng (subset in simplified characters) | Ma ShanZheng | SIL OFL 1.1 | `assets/fonts/brushhans.woff2` | https://fonts.google.com/specimen/Ma+Shan+Zheng |
+| font | Yuji Boku (subset in traditional characters) | Kinuta Font Factory (the Yuji project) | SIL OFL 1.1 | `assets/fonts/brushhant.woff2` | https://fonts.google.com/specimen/Yuji+Boku |
+| font | LXGW WenKai TC (subset: characters Yuji Boku lacks) | The LXGW WenKai project | SIL OFL 1.1 | `assets/fonts/brushhantmore.woff2` | https://fonts.google.com/specimen/LXGW+WenKai+TC |
+| code | OpenCC character table (traditional to simplified; the pairs the game uses) | OpenCC contributors | Apache 2.0 | `content/zh/index.js`, `tools/t2s.txt` | https://github.com/BYVoid/OpenCC (npm opencc-data 1.0.5) |
 
 ### The game's own paintings (not third-party files)
 

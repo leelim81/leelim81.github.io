@@ -372,5 +372,59 @@
   "files": [
    "vendor/three/"
   ]
+ },
+ {
+  "kind": "font",
+  "name": "Noto Serif SC, Noto Serif TC, Noto Sans SC, Noto Sans TC (subsets for the Chinese version)",
+  "author": "Google and Adobe (the Noto CJK project)",
+  "license": "SIL OFL 1.1",
+  "source": "https://fonts.google.com/noto",
+  "files": [
+   "assets/fonts/songhans.woff2",
+   "assets/fonts/songhant.woff2",
+   "assets/fonts/heihans.woff2",
+   "assets/fonts/heihant.woff2"
+  ]
+ },
+ {
+  "kind": "font",
+  "name": "Ma Shan Zheng (subset in simplified characters)",
+  "author": "Ma ShanZheng",
+  "license": "SIL OFL 1.1",
+  "source": "https://fonts.google.com/specimen/Ma+Shan+Zheng",
+  "files": [
+   "assets/fonts/brushhans.woff2"
+  ]
+ },
+ {
+  "kind": "font",
+  "name": "Yuji Boku (subset in traditional characters)",
+  "author": "Kinuta Font Factory (the Yuji project)",
+  "license": "SIL OFL 1.1",
+  "source": "https://fonts.google.com/specimen/Yuji+Boku",
+  "files": [
+   "assets/fonts/brushhant.woff2"
+  ]
+ },
+ {
+  "kind": "font",
+  "name": "LXGW WenKai TC (subset: characters Yuji Boku lacks)",
+  "author": "The LXGW WenKai project",
+  "license": "SIL OFL 1.1",
+  "source": "https://fonts.google.com/specimen/LXGW+WenKai+TC",
+  "files": [
+   "assets/fonts/brushhantmore.woff2"
+  ]
+ },
+ {
+  "kind": "code",
+  "name": "OpenCC character table (traditional to simplified; the pairs the game uses)",
+  "author": "OpenCC contributors",
+  "license": "Apache 2.0",
+  "source": "https://github.com/BYVoid/OpenCC (npm opencc-data 1.0.5)",
+  "files": [
+   "content/zh/index.js",
+   "tools/t2s.txt"
+  ]
  }
 ]

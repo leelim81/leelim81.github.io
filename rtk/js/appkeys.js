@@ -12,6 +12,7 @@
 //   the story      Space or Enter the next line · Esc skips a scene · 1 to 4 pick an answer (again, or Enter, to seal)
 //   a panel        Enter its main button · Esc Back, Cancel, or Close when the panel has one
 //   the title      Enter the main entry · the arrows move through the menu
+import { tr } from './lang.js';
 import { Engine } from './engine.js';
 import { keyHeld, keysOn } from './keys.js';
 
@@ -22,6 +23,7 @@ const ENTER = (c) => c === 'Enter' || c === 'NumpadEnter';
 const digitOf = (c) => +(/^(?:Digit|Numpad)([1-9])$/.exec(c)?.[1] || 0);
 // a button that only leaves: what Esc may press (never Retreat, Quit, or an answer)
 const LEAVES = /^(back|cancel|close|done|resume)$/i;
+const leaves = (t) => LEAVES.test(t) || ['Back', 'Cancel', 'Close', 'Done', 'Resume'].some((w) => tr(w) === t); // (in the player's language)
 
 // What takes the screen now: the last thing laid over the game that has not begun to leave.
 const KINDS = [['modal-wrap', 'modal'], ['dlg', 'talk'], ['narr', 'narr'], ['choice', 'choice'], ['chcard', 'card'], ['title', 'title'],
@@ -53,7 +55,7 @@ function enter(root) {
 const said = (b) => [...b.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' ').trim();
 function leaveTarget(root) {
   const named = [...root.querySelectorAll('[data-esc], button.back, button.done')].filter(seen)[0];
-  return named || [...root.querySelectorAll('.btn, button.x')].filter(seen).find((x) => x.classList.contains('x') || LEAVES.test(said(x))) || null;
+  return named || [...root.querySelectorAll('.btn, button.x')].filter(seen).find((x) => x.classList.contains('x') || leaves(said(x))) || null;
 }
 function leave(root, wrap) {
   if (press(leaveTarget(root))) return true;

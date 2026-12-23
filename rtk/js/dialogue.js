@@ -1,4 +1,5 @@
 // Dialogue and battle cut-ins share the same painted clothing and pose.
+import { tr, isChinese } from './lang.js';
 import { Audio } from './audio.js';
 import { game, CITY } from './game.js';
 import { C } from './content.js';
@@ -196,13 +197,13 @@ export function conversation(app, lines, place, opts = {}) {
       } else {
         who.replaceChildren();
       }
-      full = text;
+      full = tr(text);
       measure.textContent = full;
       say(full, 0);
       words.scrollTop = 0;
       if (REDUCED_MOTION()) reveal();
       else {
-        const start = performance.now(), ms = line.mood === 'grief' ? 23 : 9;
+        const start = performance.now(), ms = (line.mood === 'grief' ? 23 : 9) * (isChinese() ? 2.4 : 1); // (a Chinese line has fewer, fuller characters)
         function type(now) {
           const count = Math.ceil((now - start)/ms);
           if (count >= full.length) return reveal();

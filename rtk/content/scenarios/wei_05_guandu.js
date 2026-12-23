@@ -31,7 +31,7 @@ const TEN_THOUSAND = { at: 0.6, heal: 0.25, atk: 1.55, def: 1.2, secs: 30, zh: '
 const HEBEI_PRIDE = { at: 0.5, heal: 0.2, atk: 1.25, def: 1.2, secs: 25, zh: '河北名將', en: 'PRIDE OF HEBEI', line: 'Yan Liang was my brother in arms. I will have the head of the man who took his.' };
 // The player's at the great camp: his grain is ash and his men are walking home.
 const CAMP_BREAKS = { at: 0.4, heal: 0.3, atk: 1.3, def: 1.3, secs: 30, zh: '破營', en: 'THE CAMP BREAKS', line: 'His grain is ash and his men are walking home. One more push!' };
-const FOUR_GEN = { at: 0.45, heal: 0.15, atk: 1.2, def: 1.25, secs: 25, zh: '四世三公', en: 'FOUR GENERATIONS, THREE DUKES', line: 'Four generations of my house have served as the Three Dukes. I will not run from a eunuch\'s grandson!' };
+const FOUR_GEN = { at: 0.45, heal: 0.15, atk: 1.2, def: 1.25, secs: 25, zh: '四世三公', en: 'FOUR GENERATIONS, THREE DUKES', line: 'Four generations of my house have served as the Three Dukes. I will not run from a boy I grew up with!' };
 
 const CAMPS_FACE = { flag: 'long_stand', notFlag: 'wuchao_burned' };
 // Grain from Xuchang each week (events `convoy`, `convoy_cut`): the army eats far more than Guandu grows.
@@ -697,7 +697,7 @@ export default {
           ['narrator', 'In the Guandu camp men go about under shields held over their heads. They no longer bother to curse the archers.'],
           ['caocao', 'He means to sit on top of us until we starve. Very well. Who among you has a way to bring a hill down?'],
         ] },
-        { do: 'objective', text: 'Hold Guandu. The towers on Yuan Shao\'s mounds cost the camp men every week, and his riders cut the grain carts.' },
+        { do: 'objective', text: 'Hold Guandu. The towers on Yuan Shao\'s mounds cost the camp men every week, and his riders cut the grain carts.', hold: ['guandu'] },
         { do: 'toast', text: 'The long stand: the arrow towers cost Guandu men every week, and Yuan Shao\'s riders cut most of the convoys from Xuchang. Keep food in hand.' },
       ],
     },

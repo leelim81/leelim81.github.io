@@ -377,3 +377,18 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+
+-----------------------------------------------------------
+The other fonts in this folder are under the same SIL Open Font License, Version 1.1, printed above
+-----------------------------------------------------------
+songhans.woff2, songhant.woff2, notoseriftc700.woff2 (subsets of Noto Serif SC and Noto Serif TC):
+  (c) 2017-2024 Adobe (http://www.adobe.com/).
+heihans.woff2, heihant.woff2 (subsets of Noto Sans SC and Noto Sans TC):
+  (c) 2014-2021 Adobe (http://www.adobe.com/), with Reserved Font Name 'Source'.
+brushhans.woff2, mashanzheng400.woff2 (subsets of Ma Shan Zheng):
+  Copyright 2018 The MaShanZheng Project Authors (https://github.com/googlefonts/mashanzheng)
+brushhant.woff2 (a subset of Yuji Boku):
+  Copyright 2021 The Yuji Project Authors (https://github.com/Kinutafontfactory/Yuji)
+brushhantmore.woff2 (a subset of LXGW WenKai TC):
+  Copyright 2024 The LXGW WenKai Project Authors (https://github.com/lxgw/LxgwWenkaiTC)

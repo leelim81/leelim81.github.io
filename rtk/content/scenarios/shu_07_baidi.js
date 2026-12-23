@@ -40,7 +40,7 @@ const stage = (k, o) => ({ id: `${k}_battle`, trigger: 'battle_start', once: fal
 const ended = (id, k, more, ...actions) => ({ id, trigger: 'battle_end', when: on(k, more), actions });
 const flag = (set) => ({ do: 'flag', set });
 const toast = (text) => ({ do: 'toast', text });
-const aim = (text) => ({ do: 'objective', text });
+const aim = (text, more = {}) => ({ do: 'objective', text, ...more }); // (`more`: { towns, then, hold }, see js/events.js)
 const fx = (...list) => ({ do: 'effects', list });
 const rally = (where, faction, troops) => ({ do: 'rally', in: where, faction, troops });
 // (a bare line is the narrator's)
@@ -94,7 +94,7 @@ const EVENTS = [
       ['maliang', 'Two gates, sir, and two men who cannot sit down. Is there nobody else?', GRAVE],
       ['guanyu', 'I have said it now, Jichang.'],
     ),
-    aim('Take Xiangyang from Cao Ren\'s captains. After that there is only Fan, across the river.'),
+    aim('Take Xiangyang from Cao Ren\'s captains. After that there is only Fan, across the river.', { towns: ['xiangyang'], then: 'Xiangyang is yours. There is only Fan left, across the river, and it has begun to rain.' }),
     toast('Guan Yu, Guan Ping, Zhou Cang, and Liao Hua are yours to lead in the east. The west is a long way off, and its road is <b>shut</b>.'),
   ] },
   week('daughter', { weekGte: 2, notFlag: 'robes' },
@@ -155,7 +155,7 @@ const EVENTS = [
     ...fight('flood', 1, 1),
   ),
   again('flood', rally('xiangyang', 'shu', 0.2)),
-  stage('flood', { hero: RIVER, foePower: 0.95, time: 'dawn', weather: 'rain', place: 'river', flood: true, naval: { dyke: 'foe', home: 'player', closeIn: 18 }, title: 'Seven Armies Under Water', titleZh: '水淹七軍',
+  stage('flood', { hero: RIVER, foePower: 0.95, time: 'dawn', weather: 'rain', place: 'river', flood: true, naval: { dyke: 'foe', home: 'player', closeIn: 18 }, quiet: true, title: 'Seven Armies Under Water', titleZh: '水淹七軍',
     note: '<b>The Han has burst its banks.</b> Seven camps are at the bottom of it. Pang De is on the last piece of dry ground, and he has not finished.' }),
   ended('flood_lost', 'flood', { winner: 'pangde' }, say('fancheng',
     ['pangde', 'Tomorrow again. The box is still empty!', ANGRY],
@@ -326,7 +326,7 @@ const EVENTS = [
     ...fight('path', 0.55, 1),
   ),
   again('path'),
-  stage('path', { endure: 75, hunt: true, hero: HARE, foePower: 1.5, time: 'night', weather: 'snow', place: 'pass', title: 'The Small Path', titleZh: '敗走麥城',
+  stage('path', { endure: 75, hunt: true, hero: HARE, foePower: 1.5, time: 'night', weather: 'snow', place: 'pass', quiet: true, title: 'The Small Path', titleZh: '敗走麥城',
     note: '<b>Linju is twenty li away.</b> There are too many of them to beat. Keep Red Hare moving, and keep your son in sight.',
     held: { gen: 0.4, zh: '赤兔', en: 'STILL IN THE SADDLE', zh1: '赤', done: 'He is through them', line: 'Guan Yu has gone through Pan Zhang\'s men like a door slamming. The road is white in front of him.', log: 'Guan Yu broke through Pan Zhang\'s men on the road to Linju.', msg: 'He is through! There is nobody in front of him. There is only the road.' } }),
   ended('path_held', 'path', { escaped: true },
@@ -590,7 +590,7 @@ const EVENTS = [
       ['liubei', 'I have let other people go first all my life, Gongheng. That is why there is only me.', GRIEF],
     ),
     fx({ bond: ['guanxing', 'zhangbao2', 'friend'] }, { annal: '221, autumn. The Emperor took the whole of Shu down the river, in white. Everybody who loved him had asked him not to.' }),
-    aim('Go down the gorges. Take Wu Gorge, then Zigui, then the landing at Ma\'an.'),
+    aim('Go down the gorges. Take Wu Gorge, then Zigui, then the landing at Ma\'an.', { towns: ['wuxia', 'zigui', 'longcamp'], then: 'The gorges are yours, and the landing at Ma\'an. Pan Zhang is at Xiaoting.' }),
     toast('Wu holds <b>Wu Gorge</b>, Zigui, and Ma\'an. Wu Gorge is the only road home. Do not let them have it back.'),
   ),
   week('march_third', { flag: 'third_kept', since: { march_on: 0 } },
@@ -641,7 +641,7 @@ const EVENTS = [
     ),
     ...fight('old', 0.9, 1),
   ),
-  stage('old', { hero: BOW, retreatAt: 0.4, foePower: 1, time: 'day', place: 'pass', title: 'The Old Man Goes Out', titleZh: '黃忠出陣',
+  stage('old', { hero: BOW, retreatAt: 0.4, foePower: 1, time: 'day', place: 'pass', quiet: true, title: 'The Old Man Goes Out', titleZh: '黃忠出陣',
     note: '<b>He is seventy-five, and he has not told anyone where he was going.</b> It is Pan Zhang in front of him, with somebody else\'s blade.' }),
   ended('old_won', 'old', { winnerSide: 'player' },
     fx({ deed: ['huangzhong', 'Was called old at dinner, and beat Pan Zhang before breakfast.'] }, { loyalty: ['guanxing', 3] }),
@@ -673,7 +673,7 @@ const EVENTS = [
     ),
     ...fight('thorns', 1, 0.8, { do: 'losses', officer: 'ganning', hp: 0.7 }),
   ),
-  stage('thorns', { hero: MACE, retreatAt: 0.35, foePower: 1.35, time: 'dusk', weather: 'leaves', place: 'river', title: 'Bells and Thorns', titleZh: '沙摩柯射甘寧',
+  stage('thorns', { hero: MACE, retreatAt: 0.35, foePower: 1.35, time: 'dusk', weather: 'leaves', place: 'river', quiet: true, title: 'Bells and Thorns', titleZh: '沙摩柯射甘寧',
     note: '<b>Gan Ning is ill, and ought to be in bed.</b> It makes him slower. It does not make him slow.' }),
   ended('thorns_won', 'thorns', { winnerSide: 'player' }, { do: 'losses', in: 'yiling', faction: 'wu', troops: 0.8 }, fx({ deed: ['shamoke', 'Came down from the hills with no shoes on, and stopped the bells.'] })),
   ended('thorns_lost', 'thorns', { winner: 'ganning' }, men(['shamoke'], 0.7), say('yiling',
@@ -688,7 +688,7 @@ const EVENTS = [
     ...put('dead', 'ganning'),
   ),
   { id: 'maan_in', trigger: 'capture', when: { city: 'longcamp', to: 'player', flag: 'march_on' }, actions: [
-    aim('Hold Wu Gorge, Zigui, and Ma\'an. Pan Zhang is at Xiaoting, and he has something that does not belong to him.'),
+    aim('Hold Wu Gorge, Zigui, and Ma\'an. Pan Zhang is at Xiaoting, and he has something that does not belong to him.', { hold: ['wuxia', 'zigui', 'longcamp'] }),
   ] },
   week('blade', { since: { thorns_over: 1 }, owner: { longcamp: 'player' }, notFlag: 'blade_over' },
     say('longcamp',
@@ -748,7 +748,7 @@ const EVENTS = [
       ['wuban', 'I have got sunburnt, Majesty. I do not think that we have got anything else.', WRY],
     ),
     { do: 'ai', faction: 'wu', aggression: 0.15, graceWeeks: 0, holds: ['luxun', 'zhoutai', 'handang', 'xusheng', 'dingfeng'] },
-    aim('Lu Xun will not come out. Hold Wu Gorge, Zigui, and Ma\'an, and wait for him.'),
+    aim('Lu Xun will not come out. Hold Wu Gorge, Zigui, and Ma\'an, and wait for him.', { hold: ['wuxia', 'zigui', 'longcamp'] }),
   ),
   week('shade', { since: { scholar_over: 1 }, notFlag: 'shade_over' },
     flag('shade_over'),
@@ -795,7 +795,7 @@ const EVENTS = [
     view('burning', 'longcamp',
       'By dawn it is one fire, seven hundred li long. The river is full of tents, and flags, and it is quite light enough to read by.',
       'Fu Tong holds the road behind him until there is nobody left to hold it with. Somebody calls out to him to give in.',
-      ['futong', 'Dogs of Wu! When did you ever hear of a general of Han who gave in?', ANGRY],
+      ['futong', 'Men of Wu! When did you ever hear of a general of Han who gave in?', ANGRY],
       'Cheng Ji is on the river, with the boats. His men beg him to get into a small one, and row.',
       ['chengji', 'In all my years with the army, I was never once taught how to run away.', GRAVE],
       'Feng Xi. Zhang Nan. King Shamoke, at a ford, with no shoes on. It is a long list, and the men who read it out are coughing.',
@@ -825,7 +825,7 @@ const EVENTS = [
   week('rescue', { since: { fire_done: 1 }, notFlag: 'rescue_over' },
     view('nightcamp', 'wuxia',
       'He has a hill, and a hundred men. They have piled up their armour on the road and set light to it, to keep the pursuit off.',
-      ['liubei', 'I have run away from Lü Bu, and Cao Cao, and Cao Cao, and Cao Cao. One gets to know about it. One is always looking for a river.', WRY],
+      ['liubei', 'I have run away from Lu Bu, and Cao Cao, and Cao Cao, and Cao Cao. One gets to know about it. One is always looking for a river.', WRY],
       ['zhangbao2', 'There is somebody coming, Uncle! From the west! He is coming straight through them!'],
       'It is one man, going in a straight line, the way that one walks through corn. He has a white horse.',
       ['liubei', '...I told him to see to the grain.', GRIEF],
@@ -1123,7 +1123,7 @@ export default {
       { type: 'deadline', week: 48, text: 'The cough gets worse in the second winter, on the river, in a tent. He dies facing the wrong way.' },
     ],
   },
-  difficulty: { easy: { enemyPower: 1 }, normal: { enemyPower: 1.32 }, hard: { enemyPower: 1.31 } },
+  difficulty: { easy: { enemyPower: 1 }, normal: { enemyPower: 1.27 }, hard: { enemyPower: 1.31 } },
 
   story: {
     victory: 'He was a seller of sandals, and then he was a great many other things, and then he was a man in a wooden house who wanted his brothers. He had asked the world for very little. It was only that he had asked it for two people in particular.',

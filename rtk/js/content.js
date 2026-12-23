@@ -1,6 +1,7 @@
 // Active content registry. Every module reads factions/cities/roads/officers through C so a
 // scenario (Chronicle chapter) or the full Conquest map can be swapped in at runtime.
 import * as FULL from './data.js';
+import { langChapter } from './lang.js';
 
 export const C = {
   FACTIONS: {},
@@ -29,6 +30,7 @@ function replace(target, src) {
 }
 
 export function useConquest() {
+  langChapter(null);
   replace(C.FACTIONS, FULL.FACTIONS);
   replace(C.CITIES, FULL.CITIES);
   replace(C.ROADS, FULL.ROADS);
@@ -76,6 +78,7 @@ export function resolveOfficer(o) {
 }
 
 export function useScenario(sc) {
+  langChapter(sc.id);
   replace(C.FACTIONS, sc.factions);
   replace(C.CITIES, sc.cities);
   replace(C.ROADS, sc.roads);

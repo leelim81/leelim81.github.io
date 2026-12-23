@@ -13,6 +13,23 @@ const TURBAN = { armor: '#8a6a2a', trim: '#e8c040', cloth: '#c89a1c' };
 
 // 1. Fifty thousand, and five hundred.
 const FIRST_FIGHT = { do: 'fight', att: 'chengyuanzhi', def: 'liubei', road: ['daxing', 'zhuo'], sup: { chengyuanzhi: ['dengmao'], liubei: ['guanyu', 'zhangfei'] } };
+const FIRST_WHEN = { notFlag: 'first_over', serves: { chengyuanzhi: 'yellow', liubei: 'shu' } };
+const FIRST = [
+  { do: 'flag', set: 'first_over' },
+  { do: 'dialogue', place: 'ji', lines: [
+    ['zoujing', 'Fifty thousand of them, Governor, on Mount Daxing. I have three thousand men, and two hundred of those have been missing since Tuesday.'],
+    ['liuyan', 'There is a man outside called Liu. He says that he is some sort of nephew of mine.'],
+    ['zoujing', 'How many has he got?'],
+    ['liuyan', 'Five hundred. He asks if he may go in front.', { mood: 'wry' }],
+  ] },
+  { do: 'dialogue', place: 'daxing', lines: [
+    ['liubei', 'You have turned your backs on your country! Get down off your horses, and go home to your fields!'],
+    ['chengyuanzhi', 'The blue sky is dead! Who is that? Is that a man with sandals round his neck? Deng Mao, go and get me his ears!', { mood: 'angry' }],
+    ['zhangfei', 'Mine! That one is mine! Get out of the way!'],
+  ] },
+  { do: 'flag', set: 'first_fight' },
+  FIRST_FIGHT,
+];
 // 2. Qingzhou, with or without the gongs.
 const QING_FIGHT = { do: 'fight', att: 'liubei', def: 'guanhai', road: ['pingyuan', 'qingzhou'], sup: { liubei: ['guanyu', 'zhangfei'] } };
 // 3. Somebody important is running away.
@@ -21,7 +38,7 @@ const JIAO_FIGHT = { do: 'fight', att: 'zhangjiao', def: 'guanyu', road: ['guang
 const PAPER_FIGHT = { do: 'fight', att: 'zhangfei', def: 'zhangbao', road: ['anxi', 'quyang'], sup: { zhangfei: ['liubei', 'guanyu'] } };
 // 5. A cup of wine.
 const WINE_FIGHT = { do: 'fight', att: 'guanyu', def: 'huaxiong', road: ['suanzao', 'hulao'], sup: {} };
-// 6. Three against one, and the one is Lü Bu.
+// 6. Three against one, and the one is Lu Bu.
 const THREE_FIGHT = { do: 'fight', att: 'zhangfei', def: 'lubu', road: ['suanzao', 'hulao'], sup: { zhangfei: ['guanyu', 'liubei'] } };
 
 // Wherever the war has left them (on a road, or in somebody's prison), the four are together again.
@@ -30,7 +47,7 @@ const HOME = (city) => ['liubei', 'guanyu', 'zhangfei', 'jianyong'].map((officer
 const OATH = { at: 0.45, heal: 0.25, atk: 1.3, def: 1.25, secs: 30, zh: '桃園之誓', en: 'THE SAME DAY OF THE SAME MONTH', line: 'Not today! We said the same day, and it is not today!' };
 const HEAVEN = { at: 0.75, heal: 0.15, atk: 1.2, def: 1.1, secs: 20, zh: '黃天當立', en: 'THE YELLOW SKY', line: 'The blue sky is dead! The yellow sky will rise!' };
 const PAPER = { at: 0.55, heal: 0.25, atk: 1.3, def: 1.2, secs: 25, zh: '黑風鬼兵', en: 'THE BLACK WIND', line: 'Come out of the dark, my children! Come out and eat!' };
-const RENZHONG = { at: 0.6, heal: 0.15, atk: 1.25, def: 1.2, secs: 30, zh: '人中呂布', en: 'AMONG MEN, LÜ BU', line: 'Three of you! Good! I was beginning to be bored!' };
+const RENZHONG = { at: 0.6, heal: 0.15, atk: 1.25, def: 1.2, secs: 30, zh: '人中呂布', en: 'AMONG MEN, LU BU', line: 'Three of you! Good! I was beginning to be bored!' };
 
 export default {
   id: 'shu_01_taoyuan',
@@ -193,29 +210,13 @@ export default {
       ],
     },
     // ───────── the first battle ─────────
-    {
-      id: 'first', trigger: 'week', when: { week: 2, serves: { chengyuanzhi: 'yellow', liubei: 'shu' } },
-      actions: [
-        { do: 'flag', set: 'first_over' },
-        { do: 'dialogue', place: 'ji', lines: [
-          ['zoujing', 'Fifty thousand of them, Governor, on Mount Daxing. I have three thousand men, and two hundred of those have been missing since Tuesday.'],
-          ['liuyan', 'There is a man outside called Liu. He says that he is some sort of nephew of mine.'],
-          ['zoujing', 'How many has he got?'],
-          ['liuyan', 'Five hundred. He asks if he may go in front.', { mood: 'wry' }],
-        ] },
-        { do: 'dialogue', place: 'daxing', lines: [
-          ['liubei', 'You have turned your backs on your country! Get down off your horses, and go home to your fields!'],
-          ['chengyuanzhi', 'The blue sky is dead! Who is that? Is that a man with sandals round his neck? Deng Mao, go and get me his ears!', { mood: 'angry' }],
-          ['zhangfei', 'Mine! That one is mine! Get out of the way!'],
-        ] },
-        { do: 'flag', set: 'first_fight' },
-        FIRST_FIGHT,
-      ],
-    },
+    // (it comes in week 2, or the moment the first of the three rides for the mountain: the mountain cannot be taken before it)
+    { id: 'first_march', trigger: 'march', when: { player: true, through: 'daxing', ...FIRST_WHEN }, actions: FIRST },
+    { id: 'first', trigger: 'week', when: { weekGte: 2, ...FIRST_WHEN }, actions: FIRST },
     { id: 'first_again', trigger: 'week', once: false, when: { flag: 'first_fight' }, actions: [FIRST_FIGHT] },
     {
       id: 'first_battle', trigger: 'battle_start', once: false, when: { att: 'chengyuanzhi', def: 'liubei', flag: 'first_fight' },
-      actions: [{ do: 'battle', hero: OATH, foePower: 0.75, time: 'day', place: 'pass', weather: 'leaves', fate: 'fled', loseFate: 'fled', title: 'Five Hundred against Fifty Thousand', titleZh: '初陣', music: 'duel' }],
+      actions: [{ do: 'battle', hero: OATH, foePower: 0.75, time: 'day', place: 'pass', weather: 'leaves', fate: 'slain', loseFate: 'fled', title: 'Five Hundred against Fifty Thousand', titleZh: '初陣', music: 'duel' }],
     },
     {
       id: 'first_won', trigger: 'battle_end', when: { att: 'chengyuanzhi', def: 'liubei', flag: 'first_fight', winnerSide: 'player' },
@@ -229,7 +230,7 @@ export default {
           ['zhangfei', 'Is that all? Is that all it is? Why does nobody do this?'],
           ['liubei', 'They are farmers, Yide. ...Let them go home. And give them something to eat first, or they will only have to come back.', { mood: 'grave' }],
         ] },
-        { do: 'objective', text: 'Take Anxi and Julu. A black wind lies on the Quyang road, and Lu Zhi\'s trench is all round Guangzong.' },
+        { do: 'objective', text: 'Take Anxi and Julu. A black wind lies on the Quyang road, and Lu Zhi\'s trench is all round Guangzong.', towns: ['anxi', 'julu'], then: 'A black wind lies on the Quyang road, and Lu Zhi\'s trench is all round Guangzong. Fill the ranks.' },
         { do: 'toast', text: 'Mount Daxing is yours, and the men there with it.' },
       ],
     },
@@ -471,7 +472,8 @@ export default {
         { do: 'status', officer: 'zhangjiao', status: 'dead' },
         { do: 'item', item: 'bookofpeace', take: true },
         { do: 'dialogue', place: 'guangzong', lines: [
-          ['narrator', 'In Zhang Jiao\'s house there is a coffin, a great many empty medicine jars, and a book in three volumes, wrapped in yellow silk.'],
+          ['narrator', 'Zhang Jiao is dead. The fever has done what the Han could not.'],
+          ['narrator', 'In his house there are a great many empty medicine jars, and a book in three volumes, wrapped in yellow silk.'],
           ['jianyong', '"The Essential Arts of Great Peace." It is mostly about drains, and being kind to one\'s neighbours. Then it gets rather odd.'],
         ] },
         { do: 'choice', id: 'book', kind: 'decision', place: 'guangzong',
@@ -532,7 +534,7 @@ export default {
           'Zhang Fei rides by. He has had a few cups. He asks them why they are crying.',
         ] },
         { do: 'dialogue', place: 'anxi', lines: [
-          ['zhangfei', 'Do you know me, you thief?', { mood: 'angry' }],
+          ['zhangfei', 'Look up, Inspector! Do you know me?', { mood: 'angry' }],
           ['narrator', 'He has the inspector out by the hair, and tied to the hitching post, and is breaking switches off a willow tree. He is on his tenth.'],
           ['duyou', 'Constable! Constable Liu! Save my life!', { mood: 'grief' }],
         ] },
@@ -593,7 +595,7 @@ export default {
     { id: 'wine_again', trigger: 'week', once: false, when: { flag: 'wine_fight' }, actions: [WINE_FIGHT] },
     {
       id: 'wine_battle', trigger: 'battle_start', once: false, when: { att: 'guanyu', def: 'huaxiong', flag: 'wine_fight' },
-      actions: [{ do: 'battle', duel: true, foePower: 0.8, time: 'day', place: 'pass', fate: 'fled', loseFate: 'fled', title: 'While the Wine Is Warm', titleZh: '溫酒斬華雄', music: 'duel' }],
+      actions: [{ do: 'battle', duel: true, foePower: 0.8, time: 'day', place: 'pass', fate: 'slain', loseFate: 'fled', title: 'While the Wine Is Warm', titleZh: '溫酒斬華雄', music: 'duel' }],
     },
     {
       id: 'wine_lost', trigger: 'battle_end', once: false, when: { att: 'guanyu', def: 'huaxiong', flag: 'wine_fight', winner: 'huaxiong' },
@@ -625,7 +627,7 @@ export default {
       id: 'three', trigger: 'week', when: { since: { wine_over: 1 }, notFlag: 'wine_fight', serves: { lubu: 'dong' } },
       actions: [
         { do: 'dialogue', place: 'hulao', lines: [
-          ['narrator', 'Then Lü Bu comes out of Hulao Gate, with two pheasant feathers in his crown, on a red horse. Eight lords go at him. Eight lords come back.'],
+          ['narrator', 'Then Lu Bu comes out of Hulao Gate, with two pheasant feathers in his crown, on a red horse. Eight lords go at him. Eight lords come back.'],
           ['narrator', 'Gongsun Zan goes himself. Now he is riding for his life, with the halberd a foot behind his back.'],
           ['zhangfei', 'You with your three surnames! Stand still! Zhang Fei of Yan is here!', { mood: 'angry' }],
           ['narrator', 'Fifty passes, and neither has the better of it. Then the Green Dragon comes in from the left. Thirty more, and they cannot bring him down.'],
@@ -638,14 +640,14 @@ export default {
     { id: 'three_again', trigger: 'week', once: false, when: { flag: 'three_fight' }, actions: [THREE_FIGHT] },
     {
       id: 'three_battle', trigger: 'battle_start', once: false, when: { att: 'zhangfei', def: 'lubu', flag: 'three_fight' },
-      actions: [{ do: 'battle', hero: OATH, boss: RENZHONG, foePower: 1.0, retreatAt: 0.35, time: 'day', place: 'pass', fate: 'fled', loseFate: 'fled', title: 'Three against Lü Bu', titleZh: '三英戰呂布', music: 'duel',
-        note: '<b>Nobody beats Lü Bu.</b> Keep all three brothers round him until he turns his horse.' }],
+      actions: [{ do: 'battle', hero: OATH, boss: RENZHONG, foePower: 1.0, retreatAt: 0.35, time: 'day', place: 'pass', fate: 'fled', loseFate: 'fled', title: 'Three against Lu Bu', titleZh: '三英戰呂布', music: 'duel',
+        note: '<b>Nobody beats Lu Bu.</b> Keep all three brothers round him until he turns his horse.' }],
     },
     {
       id: 'three_lost', trigger: 'battle_end', once: false, when: { att: 'zhangfei', def: 'lubu', flag: 'three_fight', winner: 'lubu' },
       actions: [
         { do: 'rally', in: 'suanzao', faction: 'shu', troops: 0.5 },
-        { do: 'toast', text: 'Lü Bu yawns, and rides back in. The lords lend you men. <b>Go out again.</b>' },
+        { do: 'toast', text: 'Lu Bu yawns, and rides back in. The lords lend you men. <b>Go out again.</b>' },
       ],
     },
     {
@@ -657,13 +659,13 @@ export default {
           ['narrator', 'They go round him like a lantern with horses painted on it. A hundred thousand men on both sides have forgotten that there is a war.'],
           ['lubu', 'You with the ears! And you two! Who are you? I have never heard of any of you!', { mood: 'angry' }],
           ['liubei', 'No. Nobody has.', { mood: 'wry' }],
-          ['narrator', 'Lü Bu feints at his face, and is through the gap, and gone, back to the gate, trailing his halberd. Zhang Fei chases him as far as the wall.'],
+          ['narrator', 'Lu Bu feints at his face, and is through the gap, and gone, back to the gate, trailing his halberd. Zhang Fei chases him as far as the wall.'],
           ['zhangfei', 'He ran! Did you see? You all saw! He ran!'],
           ['guanyu', 'It took three of us, Yide.', { mood: 'grave' }],
           ['zhangfei', 'Well, there are three of us!'],
         ] },
-        { do: 'effects', list: [{ deed: ['liubei', 'Rode in beside his brothers against Lü Bu, before Hulao Gate.'] }, { deed: ['zhangfei', 'Went out alone against Lü Bu, and held him for fifty passes.'] },
-          { annal: 'At Hulao Gate three men whom nobody had heard of fought Lü Bu, and he was the one who turned his horse. After that people had heard of them.' }] },
+        { do: 'effects', list: [{ deed: ['liubei', 'Rode in beside his brothers against Lu Bu, before Hulao Gate.'] }, { deed: ['zhangfei', 'Went out alone against Lu Bu, and held him for fifty passes.'] },
+          { annal: 'At Hulao Gate three men whom nobody had heard of fought Lu Bu, and he was the one who turned his horse. After that people had heard of them.' }] },
         { do: 'flag', set: 'hulao_won' },
       ],
     },
@@ -693,7 +695,7 @@ export default {
       ],
     },
     {
-      id: 'zhoucang', trigger: 'battle_end', when: { fights: 'zhoucang', winner: 'guanyu' },
+      id: 'zhoucang', trigger: 'battle_end', when: { fights: 'zhoucang', winner: 'guanyu', serves: { zhoucang: 'yellow', peiyuanshao: 'yellow' } },
       actions: [
         { do: 'dialogue', lines: [
           ['zhoucang', 'Who was that, with the beard?'],

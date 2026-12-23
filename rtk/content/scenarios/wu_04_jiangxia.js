@@ -178,6 +178,7 @@ export default {
     { id: 'jinfanbells', name: 'Brocade Sail Bells', zh: '錦帆鈴', stat: 'war', bonus: 5, desc: 'Gan Ning\'s bells. On the Yangtze, merchants who heard them used to begin at once to make a list.' }],
   treasury: [],
 
+  seats: ['chaisang'], // the court sits elsewhere if it falls (js/events.js `seat`)
   objectives: {
     text: 'Hold what Sun Ce won. Then go up the river for Huang Zu.',
     win: [
@@ -190,7 +191,7 @@ export default {
     ],
   },
 
-  difficulty: { easy: { enemyPower: 1.0 }, normal: { enemyPower: 1.6, enemyRecruit: 1.6 }, hard: { enemyPower: 1.62, enemyRecruit: 1.62 } },
+  difficulty: { easy: { enemyPower: 1.0 }, normal: { enemyPower: 1.6, enemyRecruit: 1.6 }, hard: { enemyPower: 1.7, enemyRecruit: 1.62 } },
 
   story: {
     victory: 'On the bank at Xiakou there is a table with three cups on it: for a father, for a brother, and for a man who always took the first boat. The door of the river is shut, and Sun Quan is inside it.',

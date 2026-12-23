@@ -169,7 +169,7 @@ export default {
 
   // (Wu brings seventeen officers to nine towns, and none of the great ones can be taken: Wei's garrisons need the
   // weight. The story battles set it off again with `foePower`)
-  difficulty: { easy: { enemyPower: 1.0 }, normal: { enemyPower: 1.78, enemyRecruit: 1.9 }, hard: { enemyPower: 1.82, enemyRecruit: 1.85 } },
+  difficulty: { easy: { enemyPower: 1.0 }, normal: { enemyPower: 1.78, enemyRecruit: 1.9 }, hard: { enemyPower: 1.9, enemyRecruit: 1.85 } },
 
   story: {
     victory: 'Sun Quan has lost a siege, a bridge, two captains, three hundred men whose names he knows, and Lu Su. He still has the river. Two men who used to sit at opposite ends of his table have moved their chairs.',
@@ -253,7 +253,7 @@ export default {
     { id: 'storm_again', trigger: 'week', once: false, when: { flag: 'storm_fight' }, actions: [STORM_FIGHT] },
     {
       id: 'storm_battle', trigger: 'battle_start', once: false, when: { att: 'caoren', def: 'dongxi', flag: 'storm_fight' },
-      actions: [{ do: 'battle', endure: 58, hunt: true, hero: POST, foePower: 0.95, time: 'storm', weather: 'rain', place: 'fleet', loseFate: 'fled', title: 'Dong Xi\'s Ship', titleZh: '董襲守船', music: 'duel',
+      actions: [{ do: 'battle', endure: 58, hunt: true, hero: POST, foePower: 0.95, time: 'storm', weather: 'rain', place: 'fleet', loseFate: 'fled', quiet: true, title: 'Dong Xi\'s Ship', titleZh: '董襲守船', music: 'duel',
         naval: { home: 'player' },
         held: { gen: 0.8, zh: '不離', en: 'HE DID NOT LEAVE', zh1: '守', done: 'The small boats are clear', line: 'The last of the small boats is clear of the ship.', log: 'Dong Xi held his ship until the small boats were clear.',
           msg: '<b>Night, and a storm.</b> Hold the great ship until the small boats are away. Dong Xi does not mean to be in one of them.' } }],
@@ -330,7 +330,7 @@ export default {
           ['caocao', 'Whose ship was that?'],
           ['xiahoudun', 'Sun Quan\'s. He came to look at us himself, Mengde.'],
           ['caocao', 'And look at them. Not an oar out of its place, not a flag hung crooked. How old is he? Thirty?'],
-          ['caocao', 'A man should have a son like Sun Zhongmou. Liu Biao\'s boys were pigs and dogs beside him.', { mood: 'grave' }],
+          ['caocao', 'A man should have a son like Sun Zhongmou. Liu Biao\'s boys could not keep one province.', { mood: 'grave' }],
           ['xiahoudun', 'You have sons, Mengde.'],
           ['caocao', 'I shall tell them I said so. It may do them good.', { mood: 'wry' }],
           ['caocao', 'I knew that boy\'s father, Yuanrang. I still owe him two cups of wine.', { mood: 'grief' }],

@@ -9,6 +9,8 @@ import { maxTroops, genStats } from './troops.js';
 import { LIMITS, BONDS, REP_SIDES, EFFECT_KEYS, MEMORY_FLAGS, TALK_GAP } from './storyrules.js';
 import { remember, recalls, addDeed, addAnnal, markTalk, forgetChapter } from './profile.js';
 
+const STAGE_HP = 0.6; // the least health, of a full bar, an officer named by a set-piece battle brings to it
+
 const PRESENT = new Set(['dialogue', 'narrate', 'camera', 'toast', 'tutorial']);
 const clampN = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const nameOf = (id) => GEN[id]?.name || id;
@@ -277,7 +279,7 @@ export class EventSystem {
     if (w.loser && ctx.loser !== w.loser) return false;
     if (w.winner && ctx.winner !== w.winner) return false;
     if (w.winnerSide && (w.winnerSide === 'player') !== (ctx.winnerFac === p)) return false;
-    if (w.fate && ctx.fate !== w.fate && !(w.fate === 'captured' && ctx.fate === 'surrendered') && !(w.fate === 'slain' && ctx.fate === 'defiant')) return false;
+    if (w.fate && ctx.fate !== w.fate && !(w.fate === 'captured' && ctx.fate === 'surrendered') && !(w.fate === 'slain' && ctx.fate === 'defiant') && !(w.fate === 'fled' && ctx.fate === 'gone')) return false;
     if (w.to && !facIs(w.to, ctx.to)) return false;
     if (w.memory && !recalls(w.memory)) return false;
     if (w.notMemory && recalls(w.notMemory)) return false;
@@ -465,6 +467,8 @@ export class EventSystem {
           rest.tag = rest.tag.filter((id) => s.gens[id]?.status === 'active' && s.gens[id]?.faction === s.player);
           if (!rest.tag.length) { delete rest.tag; delete rest.duel; delete rest.retreatAt; delete rest.fate; }
         }
+        // whoever the story itself calls out stands fit to fight (Lu Bu, beaten in the field that same week, met the fire at Puyang on 1 HP)
+        for (const id of [rest.att, rest.def]) { const st = s.gens[id]; if (st?.status === 'active' && GEN[id]) st.hp = Math.max(st.hp, Math.round(genStats(GEN[id], st).maxhp * STAGE_HP)); }
         Object.assign(override, rest);
         break;
       }
@@ -510,8 +514,11 @@ export class EventSystem {
         s.orders = Math.max(0, (s.orders || 0) + (a.add || 0));
         break;
       case 'objective':
-        s.objective = a.text;
-        pres.push({ do: 'toast', text: `<b>Objective</b> · ${a.text}`, objective: true });
+        // { text, towns?: [ids], then?, hold?: [ids] }: once every town in `towns` is the player's the line becomes `then`
+        // (and goes back if one is lost); a town in `hold` that has fallen is named in front of it (Game.goalLine)
+        s.goal = a.towns || a.hold ? { text: a.text, towns: a.towns, then: a.then, hold: a.hold } : null;
+        s.objective = game.goalLine() ?? a.text;
+        pres.push({ do: 'toast', text: `<b>Objective</b> · ${s.objective}`, objective: true });
         break;
       case 'end':
         s.over = a.result;
@@ -538,6 +545,14 @@ export class EventSystem {
     game.encounter({ kind: 'field', att: a.att, def: a.def, road: a.road, forced: true, sup, armyA: game.armyOf(a.att)?.id, armyB: game.armyOf(a.def)?.id });
   }
 
+  // A council is held where the lord can sit: a town named in the chapter's `seats` that has fallen gives way to the
+  // largest town still held (Wu's fourth chapter held court in Chaisang while Huang Zu had it).
+  seat(place) {
+    const s = game.s, sc = C.scenario;
+    if (!place || !s || !(sc?.seats || []).includes(place) || s.cities[place]?.owner === s.player) return place;
+    const own = Object.keys(s.cities).filter((c) => s.cities[c].owner === s.player).sort((a, b) => (CITY[b]?.size || 0) - (CITY[a]?.size || 0));
+    return own[0] || place;
+  }
   async play(list) {
     const app = this.app;
     for (const a of list) {
@@ -545,9 +560,9 @@ export class EventSystem {
       if ((a.do === 'dialogue' || a.do === 'narrate') && game.s) game.s.storyWeek = game.s.week; // no lantern in a week with a story scene
       switch (a.do) {
         case 'narrate': await app.narrate(a.lines, a.scene); break;
-        case 'dialogue': await app.dialogue(a.lines, a.place, { ...(a.scene ? { scene: a.scene } : {}), ...(a.where ? { where: a.where } : {}) }); break; // (where: { zh, en }, a place that is not on the map)
+        case 'dialogue': await app.dialogue(a.lines, this.seat(a.place), { ...(a.scene ? { scene: a.scene } : {}), ...(a.where ? { where: a.where } : {}) }); break; // (where: { zh, en }, a place that is not on the map)
         case 'choice': {
-          const i = await app.choice(a.a);
+          const at = this.seat(a.a.place), i = await app.choice(at === a.a.place ? a.a : { ...a.a, place: at });
           const sub = [];
           this.choose(a.a, i, a.ev, sub);
           await this.play(sub);

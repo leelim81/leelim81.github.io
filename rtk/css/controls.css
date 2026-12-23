@@ -766,6 +766,7 @@ html.keys .mh-ctl .ic.endturn[data-kc]::before { left: 50%; }
 .vmo-off .por { flex: 1; width: 100%; background: center bottom / contain no-repeat; filter: drop-shadow(0 0 calc(6px * var(--k)) var(--fc)); }
 .vmo-off.p1 .por { transform: scaleX(-1); }
 .vmo-off b {
+  position: relative; z-index: 1; /* (over the portrait: its glow and its flip put it in front) */
   flex: none; margin-top: calc(-6px * var(--k)); padding: 0 calc(8px * var(--k)); border-radius: 2px; white-space: nowrap;
   font: 700 calc(11px * var(--k))/1.6 var(--ui); letter-spacing: .06em; color: #fff; background: var(--fc);
 }

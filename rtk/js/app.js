@@ -1,4 +1,5 @@
 import { Engine, shakeMode, setShakeMode, hapticsOn, setHaptics } from './engine.js';
+import { langRow, isChinese, currentLang } from './lang.js';
 import { textSize, setTextSize, uiScale } from './uiscale.js';
 import { classBadge, classInfo, CLASSES } from './classes.js';
 import { Audio } from './audio.js';
@@ -113,13 +114,10 @@ const CHAPTERS = [
 function progress() {
   try { return JSON.parse(localStorage.getItem('rtk.progress') || '{}'); } catch (e) { return {}; }
 }
-// What a stand or a break-out asked of the player, said back to him when he has done it: the bold first words of
-// the battle's own order ('<b>Reach the far bank.</b> Hold out ...'), or the plain break-out words.
-function goalMet(held) {
-  const m = /<b>([^<]+)<\/b>/.exec(held?.msg || '');
-  const t = m ? m[1].trim().replace(/\.$/, '') : '';
-  return t ? `${t[0].toLowerCase()}${t.slice(1)}. Held until the clock ran out.` : 'break out. The enemy could not stop him.';
-}
+// What a stand or a break-out asked of the player, said back to him when he has done it (a stand's battle speaks
+// first, held.msg; a break-out does not). The order itself is not repeated: some open on a name or a scene
+// ('Zhou Yu has landed ...'), which read wrongly here.
+const goalMet = (held) => (held?.msg ? 'you held until the clock ran out.' : 'he broke out, and the enemy could not stop him.');
 function markCleared(id) {
   try { const p = progress(); p[id] = 'cleared'; localStorage.setItem('rtk.progress', JSON.stringify(p)); } catch (e) { /* ignore */ }
 }
@@ -210,6 +208,7 @@ export class App {
     });
     game.on('flag', () => this.map.refreshLocks()); // story flags can open locked roads
     game.on('roster', () => { this.refreshSheet(); this.updateHud(true); });
+    game.on('goal', (line) => { this.updateHud(true); this.queue(() => { if (game.s?.objective === line && !game.s.over) this.toast(`<b>Objective</b> · ${esc(line)}`, 4200); }); }); // the towns it asked for are taken, or one it holds is lost
     game.on('log', (m, cls, f) => this.feed(m, f));
     game.on('city', (c, old, nw) => {
       map.refreshOwners();
@@ -372,17 +371,21 @@ export class App {
     this.seatToasts();
   }
   // the notes come up under the top bar. Where the gold and food or the objective box hang there too (an upright
-  // phone, or a long note on a narrow screen), the notes go below them and cover neither
+  // phone, or a long note on a narrow screen), or a tutorial bubble, the notes go below them and cover none
   seatToasts() {
     const a = this.toasts;
     a.style.top = '';
     const r = a.getBoundingClientRect();
     if (!r.height) return;
     let top = r.top;
-    const boxes = [...document.querySelectorAll('.mhud .mh-res, .mhud .mh-obj')].map((n) => [n, n.getBoundingClientRect()])
-      .filter(([, q]) => q.width && q.height).sort((x, y) => x[1].top - y[1].top); // (a box hidden for the moment counts: the march banner hides the objective, and the note outlives the banner)
+    const boxes = [...document.querySelectorAll('.mhud .mh-res, .mhud .mh-obj, #ui > .tut')].map((n) => [n, n.getBoundingClientRect()])
+      .filter(([n, q]) => q.width && q.height && n.style.visibility !== 'hidden').sort((x, y) => x[1].top - y[1].top); // (a box hidden for the moment counts: the march banner hides the objective, and the note outlives the banner)
     for (const [, q] of boxes) if (q.left < r.right && q.right > r.left && q.top < top + r.height && q.bottom > top) top = q.bottom + 6;
-    if (top > r.top + 1 && top + r.height < window.innerHeight * 0.6) a.style.top = Math.round(top) + 'px';
+    if (top <= r.top + 1) return;
+    // (on a phone held sideways there is room for two or three; under a tutorial bubble for fewer, and the oldest goes)
+    const floor = window.innerHeight * (boxes.some(([n]) => n.classList.contains('tut')) ? 0.88 : 0.82);
+    while (a.children.length > 1 && top + a.offsetHeight > floor) a.firstChild.remove();
+    if (top + a.offsetHeight <= floor) a.style.top = Math.round(top) + 'px';
   }
   feed(msg, f) {
     if (!this.feedEl) return;
@@ -458,6 +461,7 @@ export class App {
       if (a === 'quit') globalThis.desktop?.quit();
     }));
     this.layer.appendChild(t);
+    t.appendChild(langRow(() => this.title()));
   }
   clearLayer() {
     this.layer.innerHTML = '';
@@ -588,7 +592,7 @@ export class App {
     const saves = Game.listSaves();
     const name = (s) => (s.scenario ? (SCENARIOS[s.scenario]?.title || s.scenario) : 'Conquest');
     const m = this.modal(`<h2><span class="zh">續</span>Continue</h2>
-      <div class="citypick scroll">${saves.map((s) => `<button data-s="${s.slot}"><b>${s.slot === 'auto' ? 'Autosave' : 'Slot ' + s.slot}: ${esc(name(s))}</b><small>Week ${s.week} · ${s.year} AD${s.savedAt ? ' · ' + esc(new Date(s.savedAt).toLocaleString()) : ''}${s.over ? ' · ' + s.over : ''}</small></button>`).join('') || '<p>No saved games.</p>'}</div>
+      <div class="citypick scroll">${saves.map((s) => `<button data-s="${s.slot}"><b>${s.slot === 'auto' ? 'Autosave' : 'Slot ' + s.slot}: ${esc(name(s))}</b><small>Week ${s.week} · ${s.year} AD${s.savedAt ? ' · ' + esc(new Date(s.savedAt).toLocaleString(isChinese() ? currentLang() : undefined)) : ''}${s.over ? ' · ' + s.over : ''}</small></button>`).join('') || '<p>No saved games.</p>'}</div>
       <div class="row"><button class="btn ghost">Back</button></div>`, '', { dismiss: true });
     m.querySelectorAll('[data-s]').forEach((b) => b.addEventListener('click', () => { m.close(); this.loadSlot(b.dataset.s); }));
     m.querySelector('.row .btn').addEventListener('click', () => m.close());
@@ -662,7 +666,7 @@ export class App {
   saveMenu() {
     const saves = Object.fromEntries(Game.listSaves().map((s) => [s.slot, s]));
     const m = this.modal(`<h2><span class="zh">存</span>Save Game</h2>
-      <div class="citypick">${['1', '2', '3'].map((k) => `<button data-s="${k}"><b>Slot ${k}</b><small>${saves[k] ? `Week ${saves[k].week} · ${esc(new Date(saves[k].savedAt || Date.now()).toLocaleString())}` : 'Empty'}</small></button>`).join('')}</div>
+      <div class="citypick">${['1', '2', '3'].map((k) => `<button data-s="${k}"><b>Slot ${k}</b><small>${saves[k] ? `Week ${saves[k].week} · ${esc(new Date(saves[k].savedAt || Date.now()).toLocaleString(isChinese() ? currentLang() : undefined))}` : 'Empty'}</small></button>`).join('')}</div>
       <div class="row"><button class="btn ghost">Cancel</button></div>`, '', { dismiss: true });
     m.querySelectorAll('[data-s]').forEach((b) => b.addEventListener('click', () => {
       m.close();
@@ -687,7 +691,7 @@ export class App {
         line.textContent = lines[i++];
         if (i === 1 && !this.storyClacked && C.scenario) { this.storyClacked = true; Audio.sfx('woodblock'); } // the Storyteller's first word of a chapter
         else Audio.sfx(i === 1 ? 'gong' : 'drum', { vol: 0.5 });
-        timer = setTimeout(next, Math.max(4200, 1600 + line.textContent.length * 58)); // a long line stays long enough to be read
+        timer = setTimeout(next, Math.max(4200, 1600 + line.textContent.length * (isChinese() ? 140 : 58))); // a long line stays long enough to be read
       };
       n.addEventListener('click', (e) => { if (e.target.classList.contains('skip')) return; clearTimeout(timer); next(); });
       n.querySelector('.skip').addEventListener('click', finish);
@@ -714,7 +718,7 @@ export class App {
       <div class="scroll credits" style="max-height:60vh">
         <p><b>Three Kingdoms Force</b> is an original strategy game. Its people and story come from Luo Guanzhong's 14th-century novel <i>Romance of the Three Kingdoms</i>.</p>
         <p>The title painting, chapter illustrations, portraits and dialogue scenes were created with generative AI. The council theme, <i>Lanterns at Dusk</i>, plays live using synthesised instruments.</p>
-        <p>Built with <b>three.js</b> (MIT). Cinzel, Barlow Condensed, Ma Shan Zheng and Noto Serif TC are distributed under the SIL Open Font License.</p>
+        <p>Built with <b>three.js</b> (MIT). Cinzel, Barlow Condensed, Ma Shan Zheng, Yuji Boku, LXGW WenKai, Noto Serif, and Noto Sans are distributed under the SIL Open Font License. The table of simplified characters comes from OpenCC (Apache License 2.0).</p>
         ${rows ? `<h3>Third-party assets</h3>${rows}` : ''}
       </div>
       <div class="row"><button class="btn primary">Close</button></div>`, '', { dismiss: true });
@@ -1751,7 +1755,7 @@ export class App {
       const opts = coopChoices(myCorps);
       if (p2 !== null && !opts.some((c) => String(c.key) === String(p2))) p2 = this.coopOn && opts.length ? opts[0].key : null;
       const two = opts.length ? `<button class="obp${p2 !== null ? ' on' : ''}" data-p2 title="A second player commands one army from a pad of their own">${p2 !== null ? `${ally ? 'Ally' : 'Player 2'} commands` : addP2}</button>` : '';
-      return `<div class="ob-side">${myCorps.map((c) => obRow(c, true)).join('')}${split}${two}</div><div class="ob-side foe">${foeCorps.map((c) => obRow(c, false)).join('')}</div>`;
+      return `<div class="ob-side">${myCorps.map((c) => obRow(c, true)).join('')}${split || two ? `<div class="ob-acts">${split}${two}</div>` : ''}</div><div class="ob-side foe">${foeCorps.map((c) => obRow(c, false)).join('')}</div>`;
     };
     // formations: the enemy commits first; a clever officer can read it
     let myForm = game.formOf(L.gen.id);
@@ -1771,7 +1775,7 @@ export class App {
       if (ov.duel) return '';
       const a = classInfo(L.gen), b = classInfo(R.gen);
       const cc = a.beats.includes(b.id) ? 'good' : b.beats.includes(a.id) ? 'bad' : 'even';
-      return `<div class="edges">${chip('兵', 'Troops', adv.c)}${chip(a.zh, `${a.name === b.name ? 'Officer class' : a.name + ' vs ' + b.name}`, cc)}<span class="edge-f">${chip('陣', 'Formation', formAdvantage(myForm, seen).c)}</span>${e.kind === 'siege' ? `<span class="edge"><b class="zh">城</b>Walls ${'★'.repeat(game.s.cities[e.city].fort)}</span>` : ''}</div>`;
+      return `<div class="edges">${chip('兵', 'Troops', adv.c)}${chip(a.zh, `${a.name === b.name ? 'Officer class' : a.name + ' vs ' + b.name}`, cc)}<span class="edge-f">${chip('陣', 'Formation', formAdvantage(myForm, seen).c)}</span>${e.kind === 'siege' && game.s.cities[e.city].fort > 0 ? `<span class="edge"><b class="zh">城</b>Walls ${'★'.repeat(game.s.cities[e.city].fort)}</span>` : ''}</div>`;
     };
     const title = ov.titleZh || (e.kind === 'siege' ? `${where.zh}之戰` : '遭遇戰');
     const sub = ov.title || (e.kind === 'siege' ? `${playerAtt ? 'Siege of' : 'Defence of'} ${where.name}` : 'Field Battle');
@@ -1793,7 +1797,7 @@ export class App {
         <p><b>Lines</b>: tap 前 Front, 中 Middle or 後 Rear to place each army. A line never passes the one ahead, so shields in front screen bowmen behind.</p>
         <p><b>Scouts</b>: right ${Math.round(acc * 100)}% of the time. ${recall}</p>
         <p><b>Two players</b>: with two armies or more, ${addP2} hands one to a friend, who commands it from a pad of their own. Tap again for the next army, or to take it back.</p>
-        <p class="guide-row"><b>Field guide</b>: every counter on one page. ${GUIDE_LINK}</p></div>`;
+        <p class="guide-row"><b>Field guide</b>: every counter on one page. ${guideLink()}</p></div>`;
     };
     const hunger = () => (ov.duel ? '' : [[L, 'Your men are starving.'], [R, e.kind === 'siege' && R.gen.id === e.def ? `${esc(where.name)} is cut off: its garrison starts weaker.` : 'Their men are starving.']].filter(([sd]) => game.starving(sd.gen.id, e)).map(([sd, t]) => `<p class="hunger ${sd === L ? 'bad' : 'good'}"><b class="zh">飢</b> ${t}</p>`).join(''));
     // Stepping back from a fight: only when there is a road home (game.canWithdraw). A battle the story started is
@@ -1806,7 +1810,7 @@ export class App {
     const foeFac = playerAtt ? e.defFac : e.attFac;
     const foeCut = !ov.duel && !e.forced && !(e.kind === 'siege' && playerAtt) && !!game.armyOf(foeId) && game.tooFew(foeId, e) && !game.canWithdraw(e, foeFac);
     const choice = await new Promise((res) => {
-      const m = this.modal(`<div class="vs-l"><div class="title2"><span class="zh">${esc(title)}</span>${esc(sub)}${ov.duel ? '' : '<button class="vs-help" aria-label="Battle tips" title="Battle tips">?</button>'}</div>
+      const m = this.modal(`<div class="vs-l"><div class="title2"${ov.title ? ' data-story' : ''}><span class="zh">${esc(title)}</span>${esc(sub)}${ov.duel ? '' : '<button class="vs-help" aria-label="Battle tips" title="Battle tips">?</button>'}</div>
         <div class="sides">${side(L, ov.tag)}<div class="mid">VS</div>${side(R)}</div>
         ${hunger()}${trapped ? '<p class="hunger bad noway">No road home from here: this army must fight.</p>' : ''}${foeCut ? `<p class="hunger good noway">${esc(R.gen.name)} is cut off from his own towns and must fight.</p>` : ''}
         ${ov.duel ? '' : `<div class="oob">${oob()}</div>`}</div>
@@ -1871,6 +1875,7 @@ export class App {
     else if (ov.loseFate && !playerWon) result.fate = ov.loseFate; // the story decides what a lost story battle costs
     // an escape won is not a city won: the column gets out with what it has left, and the gate stays theirs
     if (ov.endure && playerWon) result = { ...result, winner: playerAtt ? 1 : 0, fate: 'fled', withdraw: true, escaped: true, heldLine: ov.held?.line, heldLog: ov.held?.log };
+    if (ov.quiet) result.quiet = true; // what became of the loser is told by the scene that follows, not by the card
     game.pending = null;
     const res = game.applyResult(e, result);
     if (result.escaped) { res.escaped = true; res.held = ov.held || null; }
@@ -2027,18 +2032,18 @@ export class App {
       const card = (id, i) => {
         const g = GEN[id], st = game.st(id), sd = res.r?.sides?.[i] || {}, w = id === res.W;
         if (!g) return '';
-        const fate = !w && res.fate ? (res.escaped ? res.held?.done || 'Escaped' : { slain: 'Slain', defiant: 'Died fighting', captured: 'Captured', surrendered: 'Surrendered', fled: 'Fled' }[res.fate]) || '' : '';
+        const fate = !w && res.fate && !(res.r?.quiet && !res.escaped) ? (res.escaped ? res.held?.done || 'Escaped' : { slain: 'Slain', defiant: 'Died fighting', captured: 'Captured', surrendered: 'Surrendered', gone: 'Got away', fled: 'Fled' }[res.fate]) || '' : '';
         const out = !w && res.escaped; // the officer who broke out of an escape lost the field, not himself
         const checked = w && res.escaped && res.held; // a stand that held: the side that came for him did not win
         return `<div class="rs-side ${(w && !checked) || out ? 'w' : 'l'}"><div class="rs-por" style="background-image:url(${portrait(g, fac(i === 0 ? res.e.attFac : res.e.defFac))})"><span class="zh">${out ? res.held?.zh1 || '脫' : w && !checked ? '勝' : '敗'}</span></div>
           <b>${esc(g.name)}</b><small>${sd.troops ?? Math.round(st?.troops || 0)} troops left${sd.kos ? ` · ${sd.kos} KO` : ''}</small>${fate ? `<em${out ? ' class="ok"' : ''}>${fate}</em>` : ''}</div>`;
       };
-      const vs = res.e ? `<div class="rs-vs">${card(res.e.att, 0)}<i>VS</i>${card(res.e.def, 1)}</div>` : '';
+      const vs = res.e ? `<div class="rs-vs">${(playerAtt ? [card(res.e.att, 0), card(res.e.def, 1)] : [card(res.e.def, 1), card(res.e.att, 0)]).join('<i>VS</i>')}</div>` : '';
       const m = this.modal(`<div class="big ${won ? 'win' : 'lose'}">${res.escaped ? res.held?.zh1 || '脫' : won ? '勝' : '敗'}</div>
         <h2 style="justify-content:center">${res.escaped ? `Victory: ${esc(res.held?.done || 'Escaped')}` : won ? 'Victory' : 'Defeat'}</h2>
         ${vs}
         <div class="lines">${res.escaped ? `<div class="goal" style="--i:0"><b>Objective met:</b> ${esc(goalMet(res.held))}</div>` : ''}${lines}</div>
-        <div class="row" style="justify-content:center"><button class="btn primary">Continue</button></div>`, 'results');
+        <div class="row" style="justify-content:center"><button class="btn primary">Continue</button></div>`, `results${lines || res.escaped ? '' : ' bare'}`);
       Audio.sfx(won ? 'victory' : 'defeat'); // skipped by the audio engine if the battle scene has just played it
       setTimeout(() => m.isConnected && Audio.sfx('stamp'), 250);
       // each LEVEL UP line chimes as it slides in (the rows are staggered 0.55 s + 0.16 s apart in style.css)
@@ -2089,11 +2094,11 @@ export class App {
     // Scenario ending: big glyphs + camera target come from data (sc.ending) or the first capture objective.
     const winCity = sc?.objectives?.win?.flatMap((o) => (o.type === 'capture' ? [o.city] : o.towns || []))[0];
     const big = sc?.ending?.[kind]?.zh || (kind === 'victory' ? (sc ? (CITY[winCity]?.zh || '勝利') : '天下統一') : '敗走');
-    const e = el('div', 'ending', `<div class="zh">${big}</div>
+    const e = el('div', 'ending', `<div class="zh${[...big].length > 4 ? ' long' : ''}">${big}</div>
       ${sc ? `<p style="font-size:calc(15px * var(--k));letter-spacing:.2em;color:var(--gold2)">${kind === 'victory' ? 'CHAPTER COMPLETE' : 'CHAPTER FAILED'} · ${esc(sc.title.toUpperCase())}</p>` : ''}
       <p>${esc(text)}</p>
       <div class="end-stats"><span><b>${game.s.week}</b>weeks</span><span><b>${st.battles}</b>battles</span><span><b>${st.wins}</b>won</span><span><b>${st.captured}</b>captured</span></div>
-      <div class="row">${kind !== 'victory' && sc ? '<button class="btn" data-a="retry">Try Again</button>' : ''}${kind === 'victory' && (sc?.story?.teaser || sc?.finale) ? '<button class="btn primary" data-a="next">Continue</button>' : '<button class="btn primary" data-a="title">Return to Title</button>'}</div>`);
+      <div class="row">${kind !== 'victory' && sc ? '<button class="btn primary" data-a="retry">Try Again</button>' : ''}${kind === 'victory' && (sc?.story?.teaser || sc?.finale) ? '<button class="btn primary" data-a="next">Continue</button>' : `<button class="btn${kind !== 'victory' && sc ? '' : ' primary'}" data-a="title">Return to Title</button>`}</div>`);
     this.layer.appendChild(e);
     const city = sc ? (sc.ending?.[kind]?.city || (kind === 'victory' ? winCity : sc.camera?.city)) : C.FACTIONS[p].capital;
     if (city && CITY[city]) this.map.flyToCity(city, 90, 3);
@@ -2127,6 +2132,7 @@ export class App {
       <div class="set-grid">
       <div class="set-col">
       <div class="set-row">Graphics${seg('q', q, [['low', 'low'], ['medium', 'medium'], ['high', 'high']])}</div>
+      <div class="set-row lang-set"><span>Language</span></div>
       <div class="set-row">Text size${seg('t', textSize(), [['normal', 'Normal'], ['large', 'Large'], ['larger', 'Larger']])}</div>
       <div class="set-row">Camera shake${seg('s', shakeMode(), [['full', 'Full'], ['less', 'Less'], ['off', 'Off']])}</div>
       ${buzz ? `<div class="set-row">Vibration${seg('h', hapticsOn() ? '1' : '0', [['1', 'On'], ['0', 'Off']])}</div>` : ''}
@@ -2135,9 +2141,15 @@ export class App {
       <div class="set-row">Music<input class="vol" type="range" min="0" max="1" step="0.05" value="${Audio.musicVolume ?? 0.7}" data-v="music" aria-label="Music volume"></div>
       <div class="set-row">Effects<input class="vol" type="range" min="0" max="1" step="0.05" value="${Audio.sfxVolume ?? 0.8}" data-v="sfx" aria-label="Effects volume"></div>
       <div class="set-row">Sound${seg('m', Audio.muted ? '1' : '0', [['0', 'On'], ['1', 'Off']])}</div>
-      <div class="set-row">Field guide${GUIDE_LINK}</div>
+      <div class="set-row">Field guide${guideLink()}</div>
       </div></div>
       <div class="set-foot"><p class="set-note">Some graphics changes need a reload. Less camera shake also softens the flashes of light.</p><button class="btn primary">Done</button></div>`, 'settings', { dismiss: true });
+    // the language changes at once: what is showing is built again in it, and Settings opened over it
+    m.querySelector('.lang-set').appendChild(langRow(() => {
+      if (this.mode === 'map' && this.hud) { this.map.relabel(); this.enterMap(); if (game.s.lords) resumeLords(this); } else this.title();
+      if (this.tutorial.bubble) this.tutorial.render(); // the lesson on screen is said again too
+      this.settings();
+    }, 'seg'));
     // one choice of a row: mark it, then do it
     const pick1 = (key, fn) => m.querySelectorAll(`[data-${key}]`).forEach((b) => b.addEventListener('click', () => {
       m.querySelectorAll(`[data-${key}]`).forEach((x) => x.classList.toggle('on', x === b));
@@ -2159,7 +2171,7 @@ export class App {
 }
 
 // the one-page field guide (docs/field-guide.pdf): how to play, who beats whom, formations, orders and the duel
-const GUIDE_LINK = '<a class="guide-link" href="docs/field-guide.pdf" target="_blank" rel="noopener"><span class="zh">兵法</span>&nbsp;Open PDF</a>';
+const guideLink = () => `<a class="guide-link" href="docs/field-guide${isChinese() ? '-' + currentLang() : ''}.pdf" target="_blank" rel="noopener"><span class="zh">兵法</span>&nbsp;Open PDF</a>`;
 
 export function toggleFullscreen() {
   const d = document;

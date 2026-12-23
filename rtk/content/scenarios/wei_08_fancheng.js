@@ -16,7 +16,7 @@
 //    (as Guandu was); Fan given up on Man Chong's choice is not stormed, but the siege must then be broken and
 //    the city won back before week 18 ends, not week 24 (a second deadline that runs on the flag `fan_given`).
 //    Wan is the last wall before the capital: lose it and the chapter is lost.
-//  - Lu Meng's white robes come in week 15 (week 13 if Sun Quan's letter was kept secret), or the week after the
+//  - Lü Meng's white robes come in week 15 (week 13 if Sun Quan's letter was kept secret), or the week after the
 //    siege is broken. When the siege is broken and Jing has fallen, the story runs out by itself: Maicheng, the
 //    head, and the epilogue of 220. The week limit stops counting once the siege is broken (`unless`).
 //  - Guan Yu and his officers are `elusive`: the story needs them at Maicheng. Wu never marches on its own.
@@ -524,7 +524,7 @@ export default {
     { id: 'dyke_again', trigger: 'week', once: false, when: { flag: 'dyke_fight', notFlag: 'dyke_over' }, actions: [DYKE_FIGHT] },
     {
       id: 'dyke_battle', trigger: 'battle_start', once: false, when: { att: 'guanyu', def: 'pangde', flag: 'dyke_fight' },
-      actions: [{ do: 'battle', endure: 80, hunt: true, hero: COFFIN, flood: true, time: 'dawn', weather: 'rain', place: 'river', loseFate: 'fled', title: 'The Dyke', titleZh: '堤上死戰', music: 'duel',
+      actions: [{ do: 'battle', endure: 80, hunt: true, hero: COFFIN, flood: true, time: 'dawn', weather: 'rain', place: 'river', loseFate: 'fled', quiet: true, title: 'The Dyke', titleZh: '堤上死戰', music: 'duel',
         naval: { dyke: 'player', home: 'foe', closeIn: 18 }, // Pang De on the last spur of the dyke; Guan Yu's boats already close
         foePower: 1.15, // (the bank is a strong place to stand: Guan Yu's boatmen are the river's own)
         held: { gen: 0.45, zh: '死戰', en: 'TO THE LAST ARROW', zh1: '戰', done: 'The dyke held till noon', line: 'Pang De held the dyke from dawn until past noon.', log: 'Pang De held the dyke at Zengkou from dawn until past noon.', msg: '<b>Hold the dyke.</b> The water is rising and Guan Yu\'s boats are all round. Last until the clock runs out.' } }],
@@ -727,7 +727,7 @@ export default {
       id: 'sun_letter', trigger: 'week', when: { weekGte: 10, flag: 'wu_asked' },
       actions: [
         { do: 'dialogue', place: 'xuchang', lines: [
-          ['narrator', 'Sun Quan\'s answer comes up the river in a sealed tube. He will send Lu Meng against Guan Yu\'s rear, and he asks one thing.'],
+          ['narrator', 'Sun Quan\'s answer comes up the river in a sealed tube. He will send Lü Meng against Guan Yu\'s rear, and he asks one thing.'],
           ['sunquan', 'Let it be kept secret, so that Guan Yu makes no preparation. Your servant Quan will take Jing and offer it as his service.'],
         ] },
         { do: 'choice', id: 'letter', kind: 'decision', place: 'xuchang',
@@ -743,7 +743,7 @@ export default {
                 ] },
                 { do: 'toast', text: '<b>The letter is out.</b> Fan takes heart, and Guan Yu will not lead the next assault himself.' },
               ] },
-            { label: 'Keep his secret', zh: '密', counsel: ['xiahoudun', 'He asked for silence, my lord. Keep it, and Lu Meng lands on a shore with nobody watching. The sooner he lands, the sooner it ends.'],
+            { label: 'Keep his secret', zh: '密', counsel: ['xiahoudun', 'He asked for silence, my lord. Keep it, and Lü Meng lands on a shore with nobody watching. The sooner he lands, the sooner it ends.'],
               effects: [{ flag: 'letter_kept' }, { rep: { virtue: 1 } },
                 { annal: 'Cao Cao kept Sun Quan\'s letter secret, as it asked, and Guan Yu learned nothing until Jiangling had fallen.' }],
               actions: [{ do: 'toast', text: '<b>The secret is kept.</b> Wu will cross the river sooner for the silence.' }] },
@@ -894,7 +894,7 @@ export default {
       id: 'white_robes', trigger: 'week', when: ROBES,
       actions: [
         { do: 'narrate', lines: [
-          'Lu Meng had given out that he was sick, and a young scholar named Lu Xun wrote Guan Yu humble letters. Guan Yu moved his river guard north.',
+          'Lü Meng had given out that he was sick, and a young scholar named Lu Xun wrote Guan Yu humble letters. Guan Yu moved his river guard north.',
           'Then the best soldiers of Wu lay down in the holds of merchant barges, and the men at the oars wore the white robes of traders.',
           'They took the beacon towers one by one in the dark, and no fire was lit. Mi Fang at Jiangling and Fu Shiren at Gong\'an opened their gates.',
         ] },
@@ -912,7 +912,7 @@ export default {
           ['lumeng', 'No man of mine takes so much as a rain hat from a house in Jiangling. The families of Guan Yu\'s soldiers are to be fed, and visited.'],
           ['narrator', 'Word of it goes north faster than any army. Guan Yu\'s men learn that their homes are safe and in other hands, and they begin to go home.'],
         ] },
-        { do: 'effects', list: [{ annal: 'In white robes, Lu Meng crossed the river and took Jing behind Guan Yu without a battle.' }] },
+        { do: 'effects', list: [{ annal: 'In white robes, Lü Meng crossed the river and took Jing behind Guan Yu without a battle.' }] },
         { do: 'toast', text: '<b>Jing has fallen to Wu.</b> Guan Yu\'s army is cut off: it gets no more men, fights hungry, and melts each week.' },
       ],
     },
@@ -941,7 +941,7 @@ export default {
         { do: 'owner', city: 'yancheng', faction: 'player' },
         { do: 'owner', city: 'zengkou', faction: 'player' },
         { do: 'narrate', lines: [
-          'Guan Yu turns south for Jiangling and finds Wu on its walls. His army goes home a company at a time, to families Lu Meng has fed.',
+          'Guan Yu turns south for Jiangling and finds Wu on its walls. His army goes home a company at a time, to families Lü Meng has fed.',
           'With three hundred men he shuts himself in Maicheng, a town with a mud wall. Liao Hua rides west to beg for help that does not come.',
         ] },
         { do: 'dialogue', place: 'maicheng', lines: [
