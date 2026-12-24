@@ -6,6 +6,7 @@ import { TROOPS, mult, genStats, maxTroops, power, manWorth, defaultLine, AWAKE_
 import { toX, toZ } from './geo.js';
 import { formMult, defaultForm, aiForm, historyDepth, habit } from './formations.js';
 import { rand, chance, pick, clamp } from './util.js';
+import { councilOfWar } from './strategy.js';
 import { roleOf, roleId, cityStart, devCap, foodOf, goldOf, recruitOf, plunder, buildCost, UPKEEP, FIELD_UPKEEP, HUNGER_DESERT, CUT_DESERT, CONSCRIPT_GOLD, LEVY_SHARE, REWARD_GOLD, BANQUET_GOLD, TRADE, START_RES, HUNGER_POWER } from './economy.js';
 
 export const DAY_SEC = 2.0;
@@ -2088,81 +2089,7 @@ class Game {
     const aggr = Math.min(0.95, (F.aggression ?? 0.4) * dk);
     if (s.week < Math.round((F.graceWeeks ?? 3) / dk) && F.major) return;
     if (!F.major && !chance(0.25 + aggr * 0.5)) return;
-    const own = this.citiesOf(f);
-    if (!own.length) return;
-    const threat = {};
-    for (const c of own) {
-      let t = 0;
-      for (const n of ADJ[c]) if (s.cities[n].owner && this.hostile(s.cities[n].owner, f) && this.roadOpen(n, c, s.cities[n].owner)) t = Math.max(t, this.cityPower(n));
-      for (const a of s.armies) if (this.hostile(a.fac, f) && a.dest === c) t += this.power(a.gen);
-      threat[c] = t;
-    }
-    const free = {};
-    for (const c of own) {
-      const list = this.gensIn(c, f).sort((a, b) => this.power(b) - this.power(a));
-      if (F.rulerRides && list.includes(F.ruler)) list.push(list.splice(list.indexOf(F.ruler), 1)[0]); // he will not sit behind a wall
-      let keepP = threat[c] * (F.major ? 0.4 : 0.7);
-      const keep = [];
-      const rest = [];
-      for (const id of list) {
-        if (threat[c] > 0 && (keep.length === 0 || keepP > 0)) { keep.push(id); keepP -= this.power(id); }
-        else rest.push(id);
-      }
-      // the ruler prefers to stay home unless the faction is small
-      free[c] = rest.filter((id) => !GEN[id].hold && !F.holds?.includes(id) && s.gens[id].troops > this.maxTroops(id) * 0.45 && s.gens[id].hp > this.stats(id).maxhp * 0.5 && !(F.ruler === id && !F.rulerRides && own.length > 2 && chance(0.6)));
-    }
-    const targets = [...new Set(own.flatMap((c) => ADJ[c].filter((n) => this.hostile(s.cities[n].owner, f) && this.roadOpen(c, n, f))))];
-    const maxAttacks = F.maxPlans ?? 1 + Math.round(aggr * 2);
-    const maxSend = F.maxAttackers ?? 3;
-    // A held town is judged twice. As before, all the side has in reach must outweigh all that holds the town
-    // (a siege is every defender in turn). And the fight at the gate itself must be worth offering: the column
-    // it would send, from one town (bestColumn), must have the chance the side asks for. The bolder the side, the
-    // less it asks: 0.6 for one that only strikes when sure, about 0.3 for the rashest.
-    // (Before, only the first test: three could be sent of ten counted, from three towns, each at his own pace,
-    // and those who fight are one commander and two supporters. Two of every five attacks were at under 15%.)
-    const ask = clamp(AI_ASK - aggr * 0.3, 0.25, AI_ASK);
-    const plans = [];
-    for (const t of targets) {
-      if (s.armies.some((a) => a.fac === f && a.dest === t)) continue;
-      if ((s.aiWary?.[`${f}|${t}`] ?? 0) > s.week) continue; // it turned back from that gate a week ago
-      const owner = s.cities[t].owner;
-      const from = ADJ[t].filter((c) => s.cities[c].owner === f && this.roadOpen(c, t, f) && free[c].length);
-      if (!from.length) continue;
-      if (!this.gensIn(t).length) {
-        // an empty town wants one officer, and the least of those at hand will do
-        const id = from.flatMap((c) => free[c]).sort((a, b) => this.power(a) - this.power(b))[0];
-        plans.push({ t, send: [id], why: 'take', score: 2 * (owner ? 1.2 : 1) * rand(0.8, 1.2) });
-        continue;
-      }
-      // first, as before: all it has in reach must outweigh all that holds the town (a siege is every defender in turn)
-      const vsPlayer = this.isHuman(owner);
-      const dp = this.cityPower(t), ap = from.flatMap((c) => free[c]).reduce((n, id) => n + this.power(id), 0);
-      if (ap <= dp * (1.12 - aggr * 0.4) * (vsPlayer && s.week < 5 ? 1.4 : 1)) continue;
-      // then the fight at the gate itself: the column it would send must have the chance it asks for
-      let best = null;
-      for (const c of from) { const col = this.bestColumn(free[c], t, maxSend); if (col && (!best || col.odds > best.odds)) best = col; }
-      if (!best || best.odds < ask) continue;
-      plans.push({ t, send: best.send, why: 'attack', score: (ap / (dp + 50)) * (owner ? 1.2 : 1) * rand(0.8, 1.2) });
-    }
-    plans.sort((a, b) => b.score - a.score);
-    let launched = 0;
-    const used = new Set();
-    for (const p of plans) {
-      if (launched >= maxAttacks) break;
-      if (p.send.some((id) => used.has(id) || s.gens[id].army)) continue;
-      const out = this.marchTogether(p.send, p.t);
-      for (const a of out) { used.add(a.gen); a.plan = p.why; }
-      if (out.length) launched++;
-    }
-    // shift idle officers from safe interior cities toward the most threatened border
-    const borders = own.filter((c) => threat[c] > 0).sort((a, b) => threat[b] / (this.cityPower(b) + 1) - threat[a] / (this.cityPower(a) + 1));
-    if (borders.length) {
-      for (const c of own) {
-        if (threat[c] > 0) continue;
-        const idle = free[c].filter((id) => !used.has(id) && !s.gens[id].army && F.ruler !== id && !GEN[id].hold);
-        if (idle.length && chance(0.6)) { const a = this.march(idle[0], borders[0]); if (a) a.plan = 'shift'; }
-      }
-    }
+    if (this.citiesOf(f).length) councilOfWar(this, f, F, aggr); // (js/strategy.js)
   }
 }
 
