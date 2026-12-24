@@ -182,7 +182,7 @@ class Game {
     return s;
   }
   save(slot = 'auto') {
-    if (!this.s) return false;
+    if (!this.s || this.s.lordsCfg?.online) return false; // (an online game lives in its room, js/online.js)
     if (this.s.lords) {
       if (this.s.over) return false; // (a finished game of Warlords leaves nothing to continue)
       slot = lordsSlot(slot); // (Warlords keeps its games in slots of its own)
@@ -197,6 +197,7 @@ class Game {
   static writeSave(slot, json) {
     try {
       const o = JSON.parse(json);
+      if (o.lordsCfg?.online) return false;
       if (o.lords) slot = lordsSlot(slot);
       o.savedAt = new Date().toISOString();
       localStorage.setItem(SAVE_PREFIX + slot, JSON.stringify(o));
@@ -277,7 +278,8 @@ class Game {
   // none of this changes it. A seat whose house has fallen keeps its ledger and is marked: `fell` (the week) and
   // `out` (the order of falling: 1 for the first to go).
   /** Does a person lead side `f`? */
-  isHuman(f) { return !!f && (f === this.s.player || !!this.s.lords?.some((L) => L.fac === f)); }
+  // (online, a lord whose player has gone is the computer's to mind until they are back: `away`, js/online.js)
+  isHuman(f) { const s = this.s; return !!f && (s.lords ? s.lords.some((L) => L.fac === f && !L.away) : f === s.player); }
   /** The seat of side `f` (0 to 3), or -1. */
   seatOf(f) { return this.s.lords ? this.s.lords.findIndex((L) => L.fac === f) : -1; }
   /** The ledger of side `f` when a person leads it: `s` for the lord seated now, their seat for another. */

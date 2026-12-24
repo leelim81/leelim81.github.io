@@ -25,12 +25,17 @@
 // The engine side is in js/game.js (seats: Game.sit, isHuman, ledgerOf, seatLords, seatsAlive): the ledger of the
 // lord whose turn it is lives in the game state and `s.player` is their side, so every campaign screen serves
 // whoever is seated. The game is kept in a slot of its own (LORDS_SLOT) and never touches a campaign save.
+//
+// Online (js/online.js) the same game is played with every lord on a device of their own: the councils are held at the
+// same time, and the players go by their user names. `LD.net` is then set, and takes over where the game on one device
+// would pass the device round. While it tells this device what has already happened on another (`LD.echo`), what is
+// shown is shown and nothing of the game's state is touched.
 import { Engine } from './engine.js';
 import { Audio } from './audio.js';
 import { C } from './content.js';
 import * as FULL from './data.js';
 import { game, Game, GEN, CITY, fac, LORDS_SLOT, LORDS_SLOTS, WALL_DEF, DRILL } from './game.js';
-import { el, esc, sealHTML } from './util.js';
+import { el, esc, sealHTML, countDown } from './util.js';
 import { portrait } from './portraits.js';
 import { TROOPS } from './troops.js';
 import { FORMATIONS, FORM_IDS, FORM_FX, historyDepth } from './formations.js';
@@ -58,7 +63,7 @@ export const LORD_SEATS = [VS_SIDES[0], VS_SIDES[1], { color: '#b07a16', color2:
 const STORE = 'rtk.lords';
 // what the session holds: the app, who has the device, whether a council is open, and the setup screen's picks
 // (`n` lords at the table, the first `p` of them players and the rest the computer's)
-const LD = { app: null, wired: false, holder: -1, council: false, ending: false, n: 2, p: 2, picks: [null, null, null, null], weeks: 12, clock: 0, home: null, tickT: null };
+const LD = { app: null, wired: false, holder: -1, council: false, ending: false, n: 2, p: 2, picks: [null, null, null, null], weeks: 12, clock: 0, home: null, tickT: null, net: null, echo: false };
 /** For tests. */
 export const lordsSession = LD;
 
@@ -66,7 +71,7 @@ const seatStyle = (i) => `--fc:${LORD_SEATS[i].color};--fc2:${LORD_SEATS[i].colo
 const kbd = (code) => (keysOn() ? ` <kbd>${keyName(code)}</kbd>` : '');
 const lordOf = (f) => GEN[C.FACTIONS[f]?.ruler];
 const seals = (f) => sealHTML(fac(f).zh, fac(f).color);
-const who = (i) => `Player ${i + 1}`;
+const who = (i) => LD.net?.name(i) || `Player ${i + 1}`; // (online: a user name, which holds nothing a page would read as markup)
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 /**
  * Everyone at the table, the players' seats first, then the computer's lords:
@@ -80,7 +85,7 @@ const standing = () => table().filter((X) => !X.fell).length;
 const menOf = (f) => game.gensOf(f).reduce((n, id) => n + Math.round(game.st(id).troops), 0);
 // who must not see what the player in seat `i` is about to do: nobody (alone), the other player, or the whole table
 // (`foe`: the one seat it matters most to, when there are just two of them at the table)
-const lookAway = (i, foe = 1 - i) => { const n = game.s.lords.length; return n < 2 ? '' : n === 2 ? `${who(foe)}, look away.` : 'Everyone else, look away.'; };
+const lookAway = (i, foe = 1 - i) => { const n = game.s.lords.length; return n < 2 || LD.net ? '' : n === 2 ? `${who(foe)}, look away.` : 'Everyone else, look away.'; };
 
 /** "Player 1" for a side a person leads, or ''. */
 export function lordTag(f) {
@@ -149,14 +154,14 @@ function wire(app) {
   const note = (L, t) => { (L.news ||= []).push(t); if (L.news.length > 6) L.news.shift(); };
   game.on('econ', (ec) => {
     const s = game.s;
-    if (!s?.lords) return;
+    if (!s?.lords || LD.echo) return;
     const L = s.lords[s.seat];
     note(L, `Taxes +${ec.gold} gold. Harvest ${ec.food}, the soldiers ate ${ec.upkeep}: food ${ec.net >= 0 ? '+' : '−'}${Math.abs(ec.net)}.`);
     if (ec.hungry) note(L, 'The granaries are empty: no replacements arrive, and soldiers are deserting.');
   });
   game.on('city', (c, old, nw) => {
     const s = game.s;
-    if (!s?.lords) return;
+    if (!s?.lords || LD.echo) return;
     for (const L of s.lords) {
       if (nw === L.fac) note(L, `${CITY[c].name} is taken${old ? ` from ${fac(old).name}` : ''}.`);
       else if (old === L.fac) note(L, `${CITY[c].name} is lost to ${fac(nw).name}.`);
@@ -170,18 +175,18 @@ function wire(app) {
     // (set here, inside the week's turnover, so the autosave that follows already holds the new round)
     newRound();
     LD.app.hold = true;
-    LD.app.queue(() => council(LD.app));
+    if (LD.net) LD.net.week(); else LD.app.queue(() => council(LD.app));
   });
   // a lord's last town has fallen: with others still standing the game goes on, and the table is told
   game.on('lordfall', (i) => {
     const s = game.s, L = s.lords[i], g = lordOf(L.fac);
-    for (const X of s.lords) if (X !== L && !X.fell) note(X, `${g.name}'s house has fallen: ${who(i)} is out of the game.`);
+    if (!LD.echo) for (const X of s.lords) if (X !== L && !X.fell) note(X, `${g.name}'s house has fallen: ${who(i)} is out of the game.`);
     LD.app.queue(() => fallCard(LD.app, i));
   });
   // so has a computer lord's
   game.on('rivalfall', (r) => {
     const s = game.s, R = s.rivals[r], g = lordOf(R.fac);
-    for (const X of s.lords) if (!X.fell) note(X, `${g.name}'s house has fallen: the computer's lord is out of the game.`);
+    if (!LD.echo) for (const X of s.lords) if (!X.fell) note(X, `${g.name}'s house has fallen: the computer's lord is out of the game.`);
     LD.app.queue(() => fallCard(LD.app, s.lords.length + r));
   });
   game.on('over', (k) => { if (k === 'lords') LD.app.queue(() => lordsEnd(LD.app)); });
@@ -197,8 +202,8 @@ function fallCard(app, i) {
   return app.ask(`${seals(X.fac)}${X.cpu ? `${esc(g.name)} is out` : `${who(i)} is out`}`,
     `<p><b>${esc(g.name)}</b>'s last town has fallen in week ${s.week}. ${plural(left, 'lord')} of the table still ${left === 1 ? 'stands' : 'stand'}, and the game goes on.</p>
      <p class="lc-pass">${X.cpu ? 'The computer\'s lord can no longer win. Its officers who still live take service elsewhere or go home.'
-    : `${who(i)} gives no more orders, and may still join another lord's battle against the computer as a second commander.`}</p>`,
-    [{ label: 'Continue', v: 1, cls: 'primary' }]);
+    : LD.net ? `${who(i)} gives no more orders, and may stay to watch and talk.` : `${who(i)} gives no more orders, and may still join another lord's battle against the computer as a second commander.`}</p>`,
+    [{ label: 'Continue', v: 1, cls: 'primary' }], LD.net ? 12 : 0);
 }
 /** A desertion or a betrayal in a lord's court is told to that lord, when their council opens. */
 export function lordsDrama(d) {
@@ -439,11 +444,34 @@ export function resumeLords(app) {
   LD.council = false;
   LD.ending = false;
   app.hold = true;
+  if (LD.net) { if (!s.lt) newRound(); dress(app); LD.net.resume(); return; }
   if (s.over) { app.queue(() => lordsEnd(app)); return; }
   if (!s.lt) newRound();
   dress(app);
   if (s.lt.phase === 'plan') app.queue(() => council(app));
   else play(app, true);
+}
+
+/** Open the council of the lord in `seat` on this device (online, where every lord's opens at once): their news, then
+ *  the map is theirs. `left`: the seconds they have, when the councils are timed. */
+export async function openCouncil(app, seat, left) {
+  const s = game.s, lt = s.lt, L = s.lords[seat];
+  LD.council = false;
+  app.closeSheet();
+  game.sit(seat);
+  app.reseat();
+  dress(app);
+  const cap = C.FACTIONS[L.fac].capital, home = s.cities[cap]?.owner === L.fac ? cap : game.citiesOf(L.fac)[0];
+  if (home) app.map.flyToCity(home, 60, 1.2);
+  lt.base ||= s.armies.filter((a) => a.fac === L.fac).map((a) => a.id);
+  lt.left ??= left ?? null;
+  LD.holder = seat;
+  await coverCard(app, seat);
+  if (game.s !== s) return;
+  LD.council = true;
+  dress(app);
+  for (const d of (L.inbox || []).splice(0)) await app.drama(d);
+  lordsHud(app);
 }
 
 // The lord whose turn it is takes the device, and their council opens.
@@ -531,17 +559,18 @@ function endTurn(app) {
 }
 async function endTurnNow(app, s, lt) {
   if (!LD.council || game.s !== s || s.lt !== lt || lt.phase !== 'plan') return;
-  const seat = lt.order[lt.k];
+  const seat = LD.net ? s.seat : lt.order[lt.k];
   const n = fresh(seat).filter((a) => a.i === 0 && a.t === 0).length;
   const next = lt.order.slice(lt.k + 1).find((i) => !s.lords[i].fell), last = next === undefined, seats = s.lords.length;
-  const ok = await app.ask(`End ${who(seat)}'s turn?`,
+  const ok = await app.ask(LD.net ? 'End your turn?' : `End ${who(seat)}'s turn?`,
     `<p>${n ? `${plural(n, 'officer')} will march when the week begins.` : 'No army is ordered to march this week.'}${s.orders > 0 ? ` ${plural(s.orders, 'order')} of the court ${s.orders === 1 ? 'is' : 'are'} unspent and will keep.` : ''}</p>
-     <p>${seats === 1 ? 'The week then plays out.' : last ? `${seats === 2 ? 'Both lords have' : 'Every lord has'} then given their orders, and the week plays out.` : `Then pass the device to ${who(next)}.`}</p>`,
+     <p>${LD.net ? LD.net.endWords() : seats === 1 ? 'The week then plays out.' : last ? `${seats === 2 ? 'Both lords have' : 'Every lord has'} then given their orders, and the week plays out.` : `Then pass the device to ${who(next)}.`}</p>`,
     [{ label: 'Back', v: false, cls: 'ghost' }, { label: 'End turn', v: true, cls: 'primary' }]);
-  if (!ok) return;
+  if (!ok || !LD.council) return;
   LD.council = false;
   app.closeSheet();
   sealOrders(seat);
+  if (LD.net) { app.map.updateRoutes(); dress(app); LD.net.sealed(seat); return; }
   await nextCouncil(app, lt);
 }
 // the next lord's council, or the week when every lord has given orders
@@ -557,12 +586,12 @@ async function nextCouncil(app, lt) {
 // ---- the council's clock (s.lordsCfg.clock): it runs while a council is open and the page is on screen ----
 function tick() {
   const app = LD.app, s = game.s, lt = s?.lt, clk = s?.lordsCfg?.clock;
-  if (!app || !s?.lords || !clk || s.over || !LD.council || lt?.phase !== 'plan' || lt.left == null) { LD.tickT = null; showClock(); return; }
-  const now = performance.now(), dt = LD.tickT == null || document.hidden ? 0 : Math.min(0.5, (now - LD.tickT) / 1000);
+  if (!app || !s?.lords || !clk || s.over || !(LD.council || LD.net?.opening) || lt?.phase !== 'plan' || lt.left == null) { LD.tickT = null; showClock(); return; }
+  const now = performance.now(), dt = LD.tickT == null || (document.hidden && !LD.net) ? 0 : Math.min(LD.net ? 60 : 0.5, (now - LD.tickT) / 1000); // (online the others are waiting: the time runs on)
   LD.tickT = now;
   const was = lt.left;
   lt.left = Math.max(0, lt.left - dt);
-  if (was > 30 && lt.left <= 30) { Audio.sfx('drum'); app.toast(`<b>${who(s.seat)}</b>: 30 seconds left in this council.`, 2500); }
+  if (was > 30 && lt.left <= 30) { Audio.sfx('drum'); app.toast(LD.net ? '30 seconds left in your council.' : `<b>${who(s.seat)}</b>: 30 seconds left in this council.`, 2500); }
   else if (was > 10 && lt.left <= 10) Audio.sfx('drum');
   showClock();
   // (time is up: the turn ends as soon as no panel or story scene is open, with what has been ordered)
@@ -572,7 +601,7 @@ function showClock() {
   const ob = LD.app?.hud?.querySelector('.mh-obj.lords');
   if (!ob) return;
   let c = ob.querySelector('.lclk');
-  const lt = game.s?.lt, on = !!(game.s?.lordsCfg?.clock && LD.council && lt?.phase === 'plan' && lt.left != null);
+  const lt = game.s?.lt, on = !!(game.s?.lordsCfg?.clock && (LD.council || LD.net?.opening) && lt?.phase === 'plan' && lt.left != null);
   if (!c) { if (!on) return; c = el('b', 'lclk', '<span class="zh">時</span><span class="v"></span>'); c.setAttribute('role', 'timer'); ob.appendChild(c); }
   c.hidden = !on;
   if (!on) return;
@@ -590,7 +619,7 @@ function timeUp(app) {
 }
 async function timeUpNow(app, s, lt) {
   if (!LD.council || game.s !== s || s.lt !== lt || lt.phase !== 'plan') return;
-  const seat = lt.order[lt.k];
+  const seat = LD.net ? s.seat : lt.order[lt.k];
   if (app.marching) app.endMarchMode(); // (a march half ordered, its town not yet chosen, is not sent)
   LD.council = false;
   app.closeSheet();
@@ -598,6 +627,7 @@ async function timeUpNow(app, s, lt) {
   const n = sealOrders(seat);
   const next = lt.order.slice(lt.k + 1).find((i) => !s.lords[i].fell), seats = s.lords.length;
   Audio.sfx('gong');
+  if (LD.net) { app.toast(`<b>Time is up.</b> ${n ? `${plural(n, 'officer')} will march when the week begins.` : 'No army was ordered to march this week.'}`); app.map.updateRoutes(); dress(app); LD.net.sealed(seat); return; }
   await app.ask(`Time is up for ${who(seat)}`,
     `<p>${n ? `${plural(n, 'officer')} will march when the week begins.` : 'No army was ordered to march this week.'}</p>
      <p>${seats === 1 || next === undefined ? 'The week now plays out.' : `Pass the device to ${who(next)}.`}</p>`,
@@ -605,8 +635,8 @@ async function timeUpNow(app, s, lt) {
   await nextCouncil(app, lt);
 }
 
-// Every lord has planned: the sealed orders go out together and the clock runs to the end of the week.
-function play(app, resumed = false) {
+/** Every lord has planned: the sealed orders go out together and the clock runs to the end of the week. */
+export function play(app, resumed = false) {
   const s = game.s, lt = s.lt;
   LD.council = false;
   if (!resumed) {
@@ -627,12 +657,14 @@ function play(app, resumed = false) {
 
 // ---------------------------------------------------------------------------------------------------------------
 // the map HUD of a game of Warlords: the score in the objective's place, and End turn where the clock's buttons were
-function dress(app) {
+export function dress(app) {
   const h = app.hud;
   if (!h) return;
   const phase = game.s.lt?.phase === 'plan' ? (LD.council ? 'lplan' : 'lwait') : 'lplay';
   h.classList.add('lords');
   for (const c of ['lplan', 'lwait', 'lplay']) h.classList.toggle(c, c === phase);
+  h.classList.toggle('onl', !!LD.net); // (online nobody stops the clock, and the host alone sets its pace)
+  h.classList.toggle('guest', !!LD.net && !LD.net.iHost);
   if (!h.querySelector('[data-a=endturn]')) {
     const b = el('button', 'ic endturn', '<span class="zh">畢</span>End turn');
     b.dataset.a = 'endturn';
@@ -659,7 +691,7 @@ export function lordsHud(app) {
   // (the whole line is written here each time: this is called both as the HUD refreshes and as the phase changes)
   // (no longer than the campaign's own line, or End turn is pushed off a narrow screen; the towns are in the score)
   const sub = h.querySelector('.mh-fac .sub');
-  if (sub) sub.textContent = `${who(s.seat)} · ${plural(game.gensOf(s.player).length, 'officer')}`;
+  if (sub) sub.textContent = `${LD.net ? who(LD.net.seat) : who(s.seat)} · ${plural(game.gensOf(s.player).length, 'officer')}`;
   showClock();
 }
 
@@ -672,6 +704,7 @@ const menIn = (list) => list.reduce((n, c) => n + c.troops, 0);
 export async function lordsEncounter(app, e) {
   const s = game.s;
   if (!s || s.over) { game.pending = null; return; }
+  if (LD.net) return LD.net.encounter(e);
   const a = game.seatOf(e.attFac), d = game.seatOf(e.defFac);
   if (a >= 0 && d >= 0) return lordsBattle(app, e);
   // against a computer lord: the campaign's own battle, for the lord it concerns
@@ -734,16 +767,20 @@ async function lordsBattle(app, e) {
   app.map.refreshOwners();
   await resultCard(app, res);
   if (res.nextDefender && !s.over && s.cities[e.city]?.owner === e.defFac) {
-    const back = { kind: 'siege', att: res.W, attFac: e.attFac, city: e.city, defFac: e.defFac };
-    const can = game.canWithdraw(back, e.attFac);
-    const ws = game.st(res.W), men = menIn(game.battleCorps(res.W, e).filter((c) => c.troops > 0));
-    const go = await app.ask(`${seals(e.attFac)}${who(game.seatOf(e.attFac))}: the siege continues`,
-      `<p><b>${esc(GEN[res.nextDefender].name)}</b> rides out to defend ${esc(CITY[e.city].name)}. ${esc(GEN[res.W].name)} has ${plural(men, 'man', 'men')} and ${Math.ceil(Math.max(0, ws.hp))} HP left.</p>${can ? '' : '<p class="hunger bad noway">No road home from here: this army must fight on.</p>'}`,
-      [...(can ? [{ label: 'Retreat', v: false, cls: 'ghost' }] : []), { label: 'Press on', v: true, cls: 'primary' }]);
-    if (go) game.continueSiege(res);
-    else { game.withdraw(back, e.attFac); app.map.updateRoutes(); }
+    if (await askSiege(app, e, res.W, res.nextDefender)) game.continueSiege(res);
+    else { game.withdraw(siegeBack(e, res.W), e.attFac); app.map.updateRoutes(); }
   }
   app.updateHud(true);
+}
+/** The siege of `e` as it stands for its winner `W`, who may step back from it (Game.withdraw). */
+export const siegeBack = (e, W) => ({ kind: 'siege', att: W, attFac: e.attFac, city: e.city, defFac: e.defFac });
+/** The next defender rides out: does the attacker press on? */
+export function askSiege(app, e, W, next, secs = 0) {
+  const can = game.canWithdraw(siegeBack(e, W), e.attFac);
+  const ws = game.st(W), men = menIn(game.battleCorps(W, e).filter((c) => c.troops > 0));
+  return app.ask(`${seals(e.attFac)}${who(game.seatOf(e.attFac))}: the siege continues`,
+    `<p><b>${esc(GEN[next].name)}</b> rides out to defend ${esc(CITY[e.city].name)}. ${esc(GEN[W].name)} has ${plural(men, 'man', 'men')} and ${Math.ceil(Math.max(0, ws.hp))} HP left.</p>${can ? '' : '<p class="hunger bad noway">No road home from here: this army must fight on.</p>'}`,
+    [...(can ? [{ label: 'Retreat', v: false, cls: 'ghost' }] : []), { label: 'Press on', v: true, cls: 'primary' }], secs);
 }
 
 /** Who takes which pad: the lower seat has the left one (Player 1 against anyone; Player 3 against Player 4). */
@@ -761,7 +798,8 @@ export function lordsResult(r, order) {
 }
 
 // One lord's plan for a battle against the other, behind a card that hands the device over.
-async function planCard(app, e, k) {
+// (`secs`, online: the plan as it stands is taken after so long, with the other player waiting for it)
+export async function planCard(app, e, k, secs = 0) {
   const s = game.s, f = k === 0 ? e.attFac : e.defFac, seat = game.seatOf(f), where = e.kind === 'siege' ? CITY[e.city] : CITY[e.road?.[0]];
   const title = e.kind === 'siege' ? `${k === 0 ? 'Siege of' : 'Defence of'} ${esc(where?.name || '')}` : `Field battle${where ? ` near ${esc(where.name)}` : ''}`;
   if (LD.holder !== seat) {
@@ -823,7 +861,9 @@ async function planCard(app, e, k) {
       Audio.sfx('select');
       draw();
     });
+    const stop = secs ? countDown(m.querySelector('[data-v=ready]'), secs) : null;
     m.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => {
+      stop?.();
       Audio.sfx('confirm');
       m.close();
       res({ lead: mine, form, retreat: b.dataset.v === 'retreat' });
@@ -834,13 +874,13 @@ async function planCard(app, e, k) {
 }
 
 // The battle itself: a Versus battle with the campaign's armies, the lower seat on the left whoever attacks.
-export function lordsBattleConfig(app, e, order) {
+// (`field`: how the field looks, when that has been settled already: online, the same for everyone)
+export function lordsBattleConfig(app, e, order, field = app.fieldOf(e)) {
   const pair = game.battleSides(e), ids = [e.att, e.def], forms = [e.formA, e.formD];
   const side = (k) => {
     const X = pair[k], id = ids[k];
     return { gen: X.gen, fac: X.fac, troops: X.troops, type: X.type, hp: X.hp, state: X.state, ai: false, power: 1, hungry: game.starving(id, e), form: forms[k] || undefined, drill: X.state?.drilled ? DRILL : 1, corps: manned(game.battleCorps(id, e)) };
   };
-  const field = app.fieldOf(e);
   const holder = order.indexOf(1); // the battle side that holds the walls
   const seats = [game.seatOf(e.attFac), game.seatOf(e.defFac)];
   return {
@@ -852,8 +892,9 @@ export function lordsBattleConfig(app, e, order) {
     title: null,
   };
 }
-async function fight(app, e, order) {
-  const cfg = lordsBattleConfig(app, e, order);
+// (`net`: js/netbattle.js, when the two players are on two devices)
+export async function fight(app, e, order, net = null) {
+  const cfg = net ? net.config : lordsBattleConfig(app, e, order);
   await app.fade(true);
   app.mode = 'battle';
   app.map.setLabelsVisible(false);
@@ -864,7 +905,9 @@ async function fight(app, e, order) {
   Engine.tintTarget.setRGB(1, 1, 1);
   Engine.tint.setRGB(1, 1, 1);
   const p = app.battle.start(cfg);
+  net?.begin(app.battle);
   await Engine.warm?.(app.battle);
+  await net?.ready(); // (the other device may still be loading)
   await app.fade(false);
   const r = await p;
   await app.fade(true);
@@ -880,9 +923,9 @@ async function fight(app, e, order) {
   return r;
 }
 
-// Who won, said to both.
-function resultCard(app, res) {
-  const e = res.e, wf = game.st(res.W).faction || (res.W === e.att ? e.attFac : e.defFac);
+// Who won, said to both. (`secs`, online: it closes itself after so long)
+export function resultCard(app, res, secs = 0) {
+  const e = res.e, wf = res.W === e.att ? e.attFac : e.defFac;
   const card = (id, i) => {
     const g = GEN[id], st = game.st(id), sd = res.r?.sides?.[i] || {}, w = id === res.W, f = i === 0 ? e.attFac : e.defFac;
     const fate = !w && res.fate ? { slain: 'Slain', defiant: 'Died fighting', captured: 'Captured', surrendered: 'Surrendered', fled: 'Fled' }[res.fate] || '' : '';
@@ -898,7 +941,8 @@ function resultCard(app, res) {
       <div class="row" style="justify-content:center"><button class="btn primary">Continue</button></div>`, 'results');
     Audio.sfx('victory');
     setTimeout(() => m.isConnected && Audio.sfx('stamp'), 250);
-    m.querySelector('.btn').addEventListener('click', () => { Audio.sfx('click'); m.close(); done(); });
+    const stop = secs ? countDown(m.querySelector('.btn'), secs) : null;
+    m.querySelector('.btn').addEventListener('click', () => { stop?.(); Audio.sfx('click'); m.close(); done(); });
   });
 }
 
@@ -972,7 +1016,7 @@ async function lordsEnd(app) {
   app.closeSheet();
   bump('lords');
   noteBadges();
-  Game.deleteSave(LORDS_SLOT);
+  if (!LD.net) Game.deleteSave(LORDS_SLOT);
   Audio.music('victory', 'title');
   const side = (cls, style, whoIs, F, sc, lines, place) => {
     const g = GEN[F.ruler];
@@ -1007,8 +1051,8 @@ async function lordsEnd(app) {
       <p class="vsr-series">Warlords · ${s.rivals ? `${plural(n, 'lord')}, ${plural(p, 'player')}` : plural(n, 'player')} · ${plural(Math.max(1, s.week - 1), 'week')} · towns held</p>
       <div class="vsr-sides">${cards}</div>
       <div class="row">
-        <button class="btn ghost" data-a="title">Title</button>
-        <button class="btn primary" data-a="again">New game${kbd('Enter')}</button>
+        <button class="btn ghost" data-a="title">${LD.net ? 'Leave the room' : 'Title'}</button>
+        <button class="btn primary" data-a="again">${LD.net ? 'Back to the room' : 'New game'}${kbd('Enter')}</button>
       </div>
     </div>`);
   // the week's news is done with: no note stays over the verdict, and none waits to come up after it
@@ -1024,6 +1068,7 @@ async function lordsEnd(app) {
     Audio.sfx('confirm');
     screenKeys(null);
     app.hold = false;
+    if (LD.net) { LD.net.after(a); return; }
     if (a === 'again') lordsScreen(app, LD.home || (() => app.title()));
     else app.title();
   };

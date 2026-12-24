@@ -206,6 +206,21 @@ export function esc(s) {
 
 // Roll a number shown in `node` from what it shows now to `to` (an integer), so gold, food and tallies count up
 // and down instead of jumping, with a brief green or red pulse. Instant under reduced motion or on first show.
+/** A button that presses itself after `secs`, the seconds left shown in it. Returns the way to stop it. */
+export function countDown(b, secs, press = () => b.click()) {
+  const n = document.createElement('i'), end = performance.now() + secs * 1000;
+  n.className = 'cdown';
+  b.appendChild(n);
+  const show = () => {
+    const left = Math.ceil((end - performance.now()) / 1000);
+    if (!b.isConnected && left < secs - 1) { clearInterval(t); return; }
+    n.textContent = String(Math.max(0, left));
+    if (left <= 0) { clearInterval(t); press(); }
+  };
+  const t = setInterval(show, 250);
+  show();
+  return () => { clearInterval(t); n.remove(); };
+}
 export function countTo(node, to, ms = 600) {
   to = Math.round(to);
   const st = node._ct || (node._ct = { v: null, raf: 0 });

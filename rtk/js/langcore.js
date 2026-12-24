@@ -104,7 +104,7 @@ function sentence(run, one, listing) {
 const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const layer = () => ({ words: new Map(), low: new Map(), pats: [] });
 export class Book {
-  constructor() { this.all = {}; this.order = []; this.memo = new Map(); this.part = new Map(); this.steps = 0; this.missing = null; }
+  constructor() { this.own = new Set(); this.all = {}; this.order = []; this.memo = new Map(); this.part = new Map(); this.steps = 0; this.missing = null; }
   // one dictionary (`ui`, or a chapter's id): English to Chinese
   add(id, dict) {
     const L = (this.all[id] ||= layer());
@@ -138,7 +138,10 @@ export class Book {
     this.memo.set(at, r);
     return r;
   }
+  // words that stand as they are: the names people chose for themselves (one called March is not told to march)
+  keep(words) { const n = this.own.size; for (const w of words) this.own.add(w); if (this.own.size !== n) this.memo.clear(); }
   word(s) {
+    if (this.own.size && this.own.has(s)) return s;
     for (const L of this.order) { const v = L.words.get(s); if (v !== undefined) return v; }
     const l = s.toLowerCase();
     for (const L of this.order) { const v = L.low.get(l); if (v !== undefined) return v; }
@@ -267,7 +270,7 @@ export class Book {
     if (/<\/?\d+>/.test(s)) {
       const whole = this.shifted(s, depth, 2) ?? this.shifted(s, depth);
       if (whole != null) return lead + whole + tail;
-      const bits = s.split(/(<\/?\d+>)/).map((x) => (/^<\/?\d+>$/.test(x) ? x : this.arg(x, depth)));
+      const bits = s.split(/(<\/?\d+>)/).map((x) => (/^<\/?\d+>$/.test(x) ? x : /^,? and $/.test(x) ? '與' : x === ', ' ? '、' : this.arg(x, depth)));
       return bits.every((x) => x != null) ? lead + bits.join('') + tail : null;
     }
     const v = this.look(s, depth);

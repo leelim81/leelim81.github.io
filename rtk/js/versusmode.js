@@ -40,6 +40,7 @@ import { DEMO } from './edition.js';
 import { fullGameCard } from './demo.js';
 import { bump, see } from './career.js';
 import { noteBadges } from './record.js';
+import { onlineOn, onlineScreen } from './onlineui.js';
 
 const KINGDOMS = [['all', '', 'All'], ['wei', '魏', 'Wei'], ['shu', '蜀', 'Shu'], ['wu', '吳', 'Wu'], ['other', '群', 'Others']];
 const kingdomOf = (g) => (g.faction === 'wei' || g.faction === 'shu' || g.faction === 'wu' ? g.faction : 'other');
@@ -240,7 +241,7 @@ export function versusModes(app, back) {
   load();
   quickOff();
   VS.series = null;
-  const home = () => versusModes(app, back);
+  const home = () => versusModes(app, back), online = onlineOn();
   VS.home = home;
   const m = el('div', 'vsetup vmodes', `
     <div class="vsu-top">
@@ -260,7 +261,8 @@ export function versusModes(app, back) {
           <li>March on towns; armies meet in battle</li>
           <li>The computer can take empty seats</li>
         </ul>
-        <button class="btn primary vmo-go" data-a="lords"><span class="zh">群</span> Warlords${kbd('KeyL')}</button>
+        <button class="btn primary vmo-go" data-a="lords"><span class="zh">群</span> ${online ? 'On this device' : 'Warlords'}${kbd('KeyL')}</button>
+        ${online ? `<button class="btn ghost vmo-custom" data-a="online" title="Up to four players, each on a device of their own"><span class="zh">線上</span>Play online${kbd('KeyO')}</button>` : ''}
         </div>
       </section>
       <section class="vmo-card" data-m="quick">
@@ -278,7 +280,7 @@ export function versusModes(app, back) {
         </div>
       </section>
     </div>
-    <p class="vmo-foot">Players share this device. On a battle, Player 1 sits on the left and Player 2 on the right.</p>`);
+    <p class="vmo-foot">${online ? 'Players share this device, or play Warlords online, each on their own.' : 'Players share this device. On a battle, Player 1 sits on the left and Player 2 on the right.'}</p>`);
   const cards = [...m.querySelectorAll('.vmo-card')];
   let lit = VS.mode === 'quick' ? 1 : 0;
   const light = (i) => { lit = i; cards.forEach((c, j) => c.classList.toggle('on', j === i)); };
@@ -294,14 +296,16 @@ export function versusModes(app, back) {
     c.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') light(i); });
     c.addEventListener('click', (e) => { if (!e.target.closest('.vmo-custom')) go[i](); });
   });
-  m.querySelector('.vmo-custom').addEventListener('click', custom);
+  m.querySelector('[data-a=custom]').addEventListener('click', custom);
+  const net = () => { if (!online) return; VS.mode = 'lords'; Audio.sfx('confirm'); onlineScreen(app, home); };
+  m.querySelector('[data-a=online]')?.addEventListener('click', net);
   m.querySelector('.back').addEventListener('click', out);
   m.querySelector('.vsu-score').innerHTML = scoreHTML();
   const step = (d) => { light((lit + d + 2) % 2); Audio.sfx('select'); };
   show(app, m, {
     ArrowLeft: () => step(-1), ArrowRight: () => step(1), KeyA: () => step(-1), KeyD: () => step(1),
     Enter: () => go[lit](), NumpadEnter: () => go[lit](), Space: () => go[lit](),
-    KeyL: lords, KeyQ: quick, KeyC: custom, Escape: out,
+    KeyL: lords, KeyO: net, KeyQ: quick, KeyC: custom, Escape: out,
   });
   light(lit);
 }

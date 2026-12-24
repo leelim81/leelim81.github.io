@@ -4,6 +4,7 @@ import { MapScene } from './mapscene.js';
 import { BattleScene } from './battle.js';
 import { Audio } from './audio.js';
 import { App } from './app.js';
+import { onlineOn, onlineScreen, roomInvite } from './onlineui.js';
 import { loadLibrary, CharRig } from './chars.js';
 import { loadEnvironment, rebuildEnvironment, Env, triplanar } from './materials.js';
 import { setCastleTextures } from './models.js';
@@ -138,6 +139,7 @@ async function main() {
   const enter = () => { msg.innerHTML = '<button type="button" class="tap">Enter the realm</button>'; };
   enter();
   msg.after(langRow(() => { wordmark(); enter(); redoRow(); }, 'boot-lang'));
+  const invite = roomInvite();
   await new Promise((res) => bootEl.addEventListener('click', res, { once: true }));
   Audio.init();
   // Recorded score (CC0 / CC-BY, see assets/credits.json); the synth score stays as fallback.
@@ -150,6 +152,8 @@ async function main() {
   bootEl.classList.add('done');
   setTimeout(() => bootEl.remove(), 900);
   app.title();
+  // (a friend's link into their room: js/onlineui.js)
+  if (invite && onlineOn()) onlineScreen(app, () => app.title(), invite);
 }
 
 main().catch((e) => {
