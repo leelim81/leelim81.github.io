@@ -340,7 +340,7 @@ export function annalsScreen(app, paths, back) {
   m.querySelector('.back').addEventListener('click', () => { Audio.sfx('cancel'); back(); });
   m.querySelectorAll('.forget').forEach((b) => b.addEventListener('click', async () => {
     const p = paths.find((x) => x.id === b.dataset.p);
-    const ok = await app.ask('Forget this path?', `<p>Later chapters will no longer remember what you did on the ${esc(p.name)}: its choices, its Annals, and the deeds and Night Talks earned on it. Chapters you cleared stay cleared.</p>`, [{ label: 'Keep it', v: false, cls: 'ghost' }, { label: 'Forget', v: true, cls: 'primary' }]);
+    const ok = await app.ask('Forget this path?', `<p>Later chapters will no longer remember what you did on the ${esc(p.name)}: its choices, its Annals, and the deeds and Night Talks earned on it. Its officers lose their stars, and its kept treasures go. Chapters you cleared, seals, badges, and rank stay.</p>`, [{ label: 'Keep it', v: false, cls: 'ghost' }, { label: 'Forget', v: true, cls: 'primary' }]);
     if (!ok) return;
     forgetPath(p.id);
     annalsScreen(app, paths, back);

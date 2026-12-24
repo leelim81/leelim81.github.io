@@ -1120,10 +1120,10 @@ export default {
       { type: 'lose_city', city: 'baidi', text: 'Baidi has fallen. They find a letter on the table, to somebody\'s sons. It says not to do a bad thing because it is small. It stops there.' },
       { type: 'lose_city', city: 'jiangling', notFlag: 'robes', text: 'Jiangling is lost, and nobody even had to dress up as a merchant to do it. Guan Yu reads the eight words again. They still say the same thing.' },
       { type: 'flag', flag: 'gorge_lost', city: 'wuxia', text: 'Wu has Wu Gorge, and it is shut behind them. Huang Quan had said that the river only goes one way. He is kind enough not to say it again.' },
-      { type: 'deadline', week: 48, text: 'The cough gets worse in the second winter, on the river, in a tent. He dies facing the wrong way.' },
+      { type: 'deadline', week: 48, unless: 'fire_done', text: 'The cough gets worse in the second winter, on the river, in a tent. He dies facing the wrong way.' },
     ],
   },
-  difficulty: { easy: { enemyPower: 1 }, normal: { enemyPower: 1.27 }, hard: { enemyPower: 1.31 } },
+  difficulty: { easy: { enemyPower: 1 }, normal: { enemyPower: 1.2, enemyRecruit: 0.7 }, hard: { enemyPower: 1.31 } }, // (played, December 24: three officers at a time against the gorge and Zigui, whose men were back at 300 two weeks after each assault: lost twice in week 49)
 
   story: {
     victory: 'He was a seller of sandals, and then he was a great many other things, and then he was a man in a wooden house who wanted his brothers. He had asked the world for very little. It was only that he had asked it for two people in particular.',

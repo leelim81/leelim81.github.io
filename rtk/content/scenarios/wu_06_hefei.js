@@ -169,7 +169,7 @@ export default {
 
   // (Wu brings seventeen officers to nine towns, and none of the great ones can be taken: Wei's garrisons need the
   // weight. The story battles set it off again with `foePower`)
-  difficulty: { easy: { enemyPower: 1.0 }, normal: { enemyPower: 1.78, enemyRecruit: 1.9 }, hard: { enemyPower: 1.9, enemyRecruit: 1.85 } },
+  difficulty: { easy: { enemyPower: 1.0 }, normal: { enemyPower: 1.2, enemyRecruit: 1 }, hard: { enemyPower: 1.45, enemyRecruit: 1.25 } },
 
   story: {
     victory: 'Sun Quan has lost a siege, a bridge, two captains, three hundred men whose names he knows, and Lu Su. He still has the river. Two men who used to sit at opposite ends of his table have moved their chairs.',

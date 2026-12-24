@@ -101,7 +101,7 @@ export default {
     { id: 'hulao', name: 'Hulao Gate', zh: '虎牢關', lon: 113.35, lat: 34.3, size: 3, kind: 'gate', owner: 'dong', fort: 4 },
     { id: 'yanshi', name: 'Yanshi', zh: '偃師', lon: 112.1, lat: 34.55, size: 1, kind: 'city', role: 'farm', owner: 'dong', fort: 2 },
     { id: 'yangren', name: 'Yangren', zh: '陽人', lon: 112.4, lat: 33.3, size: 1, kind: 'city', role: 'farm', owner: 'dong', fort: 2 },
-    { id: 'dagu', name: 'Dagu Pass', zh: '大谷關', lon: 111.4, lat: 33.35, size: 2, kind: 'gate', owner: 'dong', fort: 3 },
+    { id: 'dagu', name: 'Dagu Pass', zh: '大谷關', lon: 111.4, lat: 33.35, size: 2, kind: 'gate', owner: 'dong', fort: 2 },
     { id: 'luoyang', name: 'Luoyang', zh: '洛陽', lon: 110.9, lat: 34.25, size: 3, kind: 'city', role: 'metro', owner: 'dong', fort: 5 },
   ],
   roads: [
@@ -172,7 +172,8 @@ export default {
   },
 
   difficulty: {
-    hard: { enemyPower: 1.07, enemyRecruit: 1.2 },
+    normal: { enemyPower: 0.9, enemyRecruit: 0.8 },
+    hard: { enemyPower: 1.0, enemyRecruit: 0.9 },
   },
 
   story: {

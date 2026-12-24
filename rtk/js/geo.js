@@ -42,6 +42,12 @@ export const LAKES = [
   { lon: 120.2, lat: 31.2, r: 0.3, rz: 0.28 },
   { lon: 117.5, lat: 31.6, r: 0.25, rz: 0.15 },
 ];
+/** A lake's shore is no ellipse: how far out it lies in direction `a` (radians), as a share of the lake's radius.
+    Bays and points of its own for each lake, the same every time. */
+export function lakeShore(lk, a) {
+  const f = lk.lon * 7.3 + lk.lat * 3.1;
+  return 0.83 + 0.1 * Math.sin(2 * a + f) + 0.08 * Math.sin(3 * a + f * 1.7) + 0.055 * Math.sin(5 * a + f * 2.9) + 0.03 * Math.sin(9 * a + f * 4.3);
+}
 
 // Ridges: polyline in lon/lat, width in degrees, height in world units
 export const RIDGES = [

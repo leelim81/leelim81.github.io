@@ -27,7 +27,8 @@ const leaves = (t) => LEAVES.test(t) || ['Back', 'Cancel', 'Close', 'Done', 'Res
 
 // What takes the screen now: the last thing laid over the game that has not begun to leave.
 const KINDS = [['modal-wrap', 'modal'], ['dlg', 'talk'], ['narr', 'narr'], ['choice', 'choice'], ['chcard', 'card'], ['title', 'title'],
-  ['chronicle', 'screen'], ['chintro', 'screen'], ['hall', 'screen'], ['annals', 'screen'], ['ending', 'screen']];
+  ['chronicle', 'screen'], ['chintro', 'screen'], ['hall', 'screen'], ['annals', 'screen'], ['ending', 'screen'],
+  ['record', 'screen'], ['prep', 'screen'], ['merits', 'screen']];
 export function topOf(app) {
   const list = app.layer ? [...app.layer.children] : [];
   for (let i = list.length - 1; i >= 0; i--) {

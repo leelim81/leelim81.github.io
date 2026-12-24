@@ -164,7 +164,7 @@ export default {
     ],
   },
 
-  difficulty: { easy: { enemyPower: 0.95 }, normal: { enemyPower: 1.45, enemyRecruit: 1.3 }, hard: { enemyPower: 1.5, enemyRecruit: 1.45 } },
+  difficulty: { easy: { enemyPower: 0.95 }, normal: { enemyPower: 1.15, enemyRecruit: 1 }, hard: { enemyPower: 1.35, enemyRecruit: 1.25 } },
 
   story: {
     victory: 'Wu has the river. Cao Cao will never again come down it and be sure of the wind. And Zhou Yu goes home to Chaisang by water. Somewhere a zither is playing, and nobody turns his head at the wrong note.',

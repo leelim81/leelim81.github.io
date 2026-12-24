@@ -163,7 +163,7 @@ export default {
     lose: [
       { type: 'lose_city', city: 'jiangling', text: 'Jiangling has fallen. Everything Lü Meng spent his life on is gone, and the river below it is wide, and quiet, and open all the way to Jianye.' },
       { type: 'lose_city', city: 'xiaoting', notFlag: 'fire_done', text: 'The line is broken at Xiaoting. The old man in white rides through the gap, and behind him are seven hundred li of tents that nobody ever set light to.' },
-      { type: 'deadline', week: 36, text: 'Cao Pi has grown tired of waiting to see which of them is left. The north is over the river by all three roads, and there is nobody to meet it.' },
+      { type: 'deadline', week: 36, unless: 'wall_over', text: 'Cao Pi has grown tired of waiting to see which of them is left. The north is over the river by all three roads, and there is nobody to meet it.' },
     ],
   },
   difficulty: { easy: { enemyPower: 0.9 }, normal: { enemyPower: 1.04 }, hard: { enemyPower: 0.96 } },
@@ -730,7 +730,7 @@ export default {
       ],
     },
     {
-      id: 'north_goes', trigger: 'week', when: { since: { wall_over: 4 }, owner: { jiangling: 'player' } },
+      id: 'north_goes', trigger: 'week', when: { since: { wall_over: 2 }, owner: { jiangling: 'player' } },
       actions: [
         { do: 'flag', set: 'north_gone' },
         { do: 'ai', faction: 'wei', aggression: 0, graceWeeks: 99 },

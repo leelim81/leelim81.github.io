@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Engine } from './engine.js';
-import { COAST, ISLANDS, RIVERS, LAKES, RIDGES, REGION_LABELS, toX, toZ, toLon, toLat } from './geo.js';
+import { COAST, ISLANDS, RIVERS, LAKES, RIDGES, lakeShore, REGION_LABELS, toX, toZ, toLon, toLat } from './geo.js';
 import { C } from './content.js';
 import { game, CITY, GEN, fac, roadKey, roadLen } from './game.js';
 import { makeFlag, flagMaterial, WIND, treeGeos, mat, buildGeneral, animateGeneral, bakeModel, castleParts, CASTLE_MATS, merge, cyl } from './models.js';
@@ -333,7 +333,9 @@ export class MapScene {
       const x = toX(lk.lon), z = toZ(lk.lat), rx = lk.r * 10, rz = lk.rz * 11.5;
       let s = 0, n = 0;
       for (let k = 0; k < 16; k++) { const a = (k / 16) * Math.PI * 2; s += this.terrainAt(x + Math.cos(a) * rx * 0.5, z + Math.sin(a) * rz * 0.5); n++; }
-      return { x, z, rx, rz, level: Math.max(0.03, Math.min(s / n, this.terrainAt(x, z)) - 0.05) };
+      // (how far out a point lies: 0 in the middle, 1 on the shore)
+      const at = (px, pz) => { const u = (px - x) / rx, w = (pz - z) / rz; return Math.hypot(u, w) / lakeShore(lk, Math.atan2(w, u)); };
+      return { lk, at, x, z, rx, rz, level: Math.max(0.03, Math.min(s / n, this.terrainAt(x, z)) - 0.05) };
     });
     // the river samples in a coarse grid, to find the water near each vertex quickly
     const G = 4, grid = new Map(), gk = (a, b) => a * 4096 + b;
@@ -364,7 +366,7 @@ export class MapScene {
       }
       for (const [r, o] of near) tgt = Math.min(tgt, o.L - 0.08 + Math.max(0, o.d - paths[r].hw * 0.5 - flatTo) * 0.5);
       for (const lk of lakes) {
-        const e = Math.hypot((x - lk.x) / lk.rx, (z - lk.z) / lk.rz);
+        const e = lk.at(x, z);
         if (e < 1 + reach / Math.min(lk.rx, lk.rz)) tgt = Math.min(tgt, lk.level - 0.08 + Math.max(0, e - 0.85) * Math.min(lk.rx, lk.rz) * 0.45);
       }
       if (tgt < hs[v] && !core(x, z)) { cut[v] = hs[v] - tgt; hs[v] = tgt; pos.setY(v, tgt); }
@@ -395,7 +397,7 @@ export class MapScene {
       }
     }
     for (const lk of this._lakes || []) {
-      const e = Math.hypot((x - lk.x) / lk.rx, (z - lk.z) / lk.rz);
+      const e = lk.at(x, z);
       if (e < 1 + reach / Math.min(lk.rx, lk.rz) && (!best || e < best.e)) best = { e, d: 0, hw: Math.min(lk.rx, lk.rz), level: lk.level + 0.12, lake: true };
     }
     return best;
@@ -455,9 +457,10 @@ export class MapScene {
     water.rotation.x = -Math.PI / 2;
     water.position.y = 0;
     water.receiveShadow = true;
+    water.renderOrder = -2; // (the sea, then the rivers and lakes on it, then the rings and lines on the ground)
     this.scene.add(water);
     this.water = water;
-    this.riverMat = new THREE.MeshStandardMaterial({ color: 0x327485, roughness: 0.1, metalness: 0.15, normalMap: nt, normalScale: new THREE.Vector2(0.25, 0.25), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+    this.riverMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, transparent: true, depthWrite: false, roughness: 0.16, metalness: 0.12, normalMap: nt, normalScale: new THREE.Vector2(0.45, 0.45), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   }
 
   // edges: optional [left, right] heights for each point (a road banked across a slope), used in place of the point's own,
@@ -503,12 +506,67 @@ export class MapScene {
     return m;
   }
 
+  // The water of one river: deep in the middle and pale over the shallows, its banks in and out a little on either
+  // side, and thinning to nothing at the very edge, at its spring, and where it runs out over the sea. (A plain strip
+  // of one colour read as a painted line on the map.) The Yellow River carries its silt.
+  riverStrip(pts, hw, k) {
+    const AT = [-1, -0.8, -0.3, 0.3, 0.8, 1], n = pts.length, m = AT.length, noise = this._riverNoise ||= makeNoise2D(41);
+    const silt = k === 0 ? 0.24 : k === 3 ? 0.12 : 0, mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+    const deep = mix([0.02, 0.135, 0.185], [0.21, 0.2, 0.1], silt), shoal = mix([0.085, 0.27, 0.29], [0.4, 0.36, 0.2], silt);
+    const pos = new Float32Array(n * m * 3), uv = new Float32Array(n * m * 2), col = new Float32Array(n * m * 4), idx = [];
+    let acc = 0;
+    // (over the sea bed: the mouth, faded over a few points so no end shows)
+    const out = pts.map((p) => 1 - smoothstep(0.1, 0.4, -this.terrainAt(p.x, p.z)));
+    for (let i = 0; i < n; i++) {
+      const p = pts[i], q = pts[Math.min(n - 1, i + 1)], r = pts[Math.max(0, i - 1)], l = Math.hypot(q.x - r.x, q.z - r.z) || 1;
+      const dx = (q.x - r.x) / l, dz = (q.z - r.z) / l, w = hw * (smoothstep(0, 0.25, i / n) * 0.7 + 0.3), y = Math.max(p.y, 0) + 0.12;
+      if (i) acc += Math.hypot(p.x - pts[i - 1].x, p.z - pts[i - 1].z);
+      let o = Math.min(1, i / 5); for (let j = -2; j <= 2; j++) o = Math.min(o, out[clamp(i + j, 0, n - 1)] + Math.abs(j) * 0.2);
+      const strand = 0.92 + 0.16 * fbm(noise, acc * 0.5, k * 9, 2);
+      AT.forEach((a, j) => {
+        const side = Math.sign(a), wide = Math.abs(a) < 0.5 ? 1 : 1.04 + 0.26 * fbm(noise, acc * 0.33 + side * 40, k * 7 + 3, 2);
+        const c = Math.abs(a) > 0.5 ? shoal : deep, v = (i * m + j);
+        pos.set([p.x - dz * w * a * wide, y, p.z + dx * w * a * wide], v * 3);
+        uv.set([acc * 0.2, (a + 1) / 2], v * 2);
+        col.set([c[0] * strand, c[1] * strand, c[2] * strand, o * (Math.abs(a) === 1 ? 0 : Math.abs(a) > 0.5 ? 0.86 : 0.96)], v * 4);
+        if (i < n - 1 && j < m - 1) idx.push(v, v + 1, v + m, v + 1, v + m + 1, v + m);
+      });
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    g.setAttribute('color', new THREE.BufferAttribute(col, 4));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  }
+
+  // ... and of a lake: rings of water out to its shore, pale at the edge
+  lakeSheet(lk) {
+    const RINGS = [[0, 0.96], [0.62, 0.96], [0.9, 0.88], [1.02, 0]], N = 84, deep = [0.02, 0.135, 0.185], shoal = [0.085, 0.27, 0.29];
+    const pos = [], uv = [], col = [], idx = [];
+    RINGS.forEach(([r, a], k) => {
+      for (let i = 0; i <= N; i++) {
+        const t = (i / N) * Math.PI * 2, d = r * lakeShore(lk, t), x = Math.cos(t) * d, z = Math.sin(t) * d, c = k > 1 ? shoal : deep;
+        pos.push(x, 0, z); uv.push(x * 0.9, z * 0.9); col.push(...c, a);
+        if (k && i < N) { const v = k * (N + 1) + i, u = v - N - 1; idx.push(u, u + 1, v, u + 1, v + 1, v); }
+      }
+    });
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  }
+
   buildRivers() {
     const out = this.riverGroup ||= new THREE.Group();
     for (const o of [...out.children]) { out.remove(o); o.geometry.dispose(); }
     if (!out.parent) this.scene.add(out);
     const rgeos = [];
-    for (const P of this._rivers || []) {
+    (this._rivers || []).forEach((P, k) => {
       const pts = P.pts.map((p, i) => new THREE.Vector3(p.x, P.L[i], p.z));
       // where the channel could not be cut (a city's core), the water rises over the ground instead, the rise
       // spread along the river so it never steps
@@ -522,17 +580,18 @@ export class MapScene {
       for (let i = up.length - 2; i >= 0; i--) up[i] = Math.max(up[i], up[i + 1] - 0.04);
       pts.forEach((p, i) => { p.y += up[i]; });
       P.wy = pts.map((p) => p.y + 0.12);
-      rgeos.push(this.ribbon(pts, P.hw * 2, null, 0.12, 0.25, true));
-    }
+      rgeos.push(this.riverStrip(pts, P.hw, k));
+    });
     const rm = new THREE.Mesh(mergeGeometries(rgeos), this.riverMat);
     rm.receiveShadow = true;
+    rm.renderOrder = -1;
     out.add(rm);
     for (const lk of this._lakes || []) {
-      const g = new THREE.CircleGeometry(1, 28);
-      g.rotateX(-Math.PI / 2);
+      const g = this.lakeSheet(lk.lk);
       const m = new THREE.Mesh(g, this.riverMat);
       m.position.set(lk.x, lk.level + 0.12, lk.z);
       m.scale.set(lk.rx, 1, lk.rz);
+      m.renderOrder = -1;
       out.add(m);
     }
   }
@@ -839,7 +898,7 @@ export class MapScene {
       });
       for (const lk of LAKES) {
         const x = toX(lk.lon), z = toZ(lk.lat), pts = [];
-        for (let i = 0; i <= 24; i++) { const a = (i / 24) * Math.PI * 2; pts.push([x + Math.cos(a) * lk.r * 10, z + Math.sin(a) * lk.rz * 11.5]); }
+        for (let i = 0; i <= 24; i++) { const a = (i / 24) * Math.PI * 2; const k = lakeShore(lk, a); pts.push([x + Math.cos(a) * k * lk.r * 10, z + Math.sin(a) * k * lk.rz * 11.5]); }
         this._riverLines.push({ pts, hw: 0.3 });
       }
     }

@@ -191,7 +191,7 @@ export default {
     ],
   },
 
-  difficulty: { easy: { enemyPower: 1.0 }, normal: { enemyPower: 1.6, enemyRecruit: 1.6 }, hard: { enemyPower: 1.7, enemyRecruit: 1.62 } },
+  difficulty: { easy: { enemyPower: 1.0 }, normal: { enemyPower: 1.2, enemyRecruit: 1.05 }, hard: { enemyPower: 1.5, enemyRecruit: 1.4 } },
 
   story: {
     victory: 'On the bank at Xiakou there is a table with three cups on it: for a father, for a brother, and for a man who always took the first boat. The door of the river is shut, and Sun Quan is inside it.',

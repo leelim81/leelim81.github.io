@@ -1011,10 +1011,10 @@ export default {
     lose: [
       { type: 'lose_city', city: 'xinye', notFlag: 'river_over', text: 'Xinye has fallen, with its reeds not burned and its river not used. The Sleeping Dragon had one year out of bed.' },
       { type: 'flag', flag: 'xiakou_lost', city: 'xiakou', text: 'There was hardly anything left to lose, and now Xiakou is gone. Cao Cao\'s ships go by it to the sea, and nobody shouts at them from any bridge.' },
-      { type: 'deadline', week: 38, text: 'The spring floods come, and Cao Ren has had time to mend every wall in Jing. The people in the hills above Changban stop looking down the road.' },
+      { type: 'deadline', week: 38, unless: 'supper_over', text: 'The spring floods come, and Cao Ren has had time to mend every wall in Jing. The people in the hills above Changban stop looking down the road.' },
     ],
   },
-  difficulty: { easy: { enemyPower: 0.9 }, normal: { enemyPower: 1.145 }, hard: { enemyPower: 1.145 } },
+  difficulty: { easy: { enemyPower: 0.9 }, normal: { enemyPower: 1 }, hard: { enemyPower: 1.145 } },
 
   story: {
     victory: 'He lost four towns that year, and an army, and his wife. He would not lose the people, and everyone had told him that it would ruin him. It was the only thing he had that Cao Cao never managed to take.',

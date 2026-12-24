@@ -505,6 +505,7 @@ export class BattleScene {
     // an escape (cfg.endure = { side, secs }): the clock is the way out, and the side that lasts it wins
     this.timeLeft = cfg.endure?.secs ?? BATTLE_TIME;
     this.kos = [0, 0];
+    this.feats = { arts: [0, 0], artKO: false, duel: null }; // (what the career's badges ask of a battle: js/career.js noteBattle)
     this.musouActive = null;
     // each side's Musou pressed while another move was playing (answered when it ends): the seconds the wish still
     // holds, counted in frames like the move it waits for (a slow phone must not let it lapse), and who pressed first
@@ -602,6 +603,7 @@ export class BattleScene {
     this.camState = { x: this.armies[0].G.x - 14, y: 5, z: 14, tx: this.armies[0].G.x + 10, ty: 2.5, tz: 0, fr: null, cur: null, vel: { x: 0, z: 0, s: 0, tilt: 0 }, man: null, manual: false, planView: false, hold: 0, chase: false, blend: 0, dir: false, from: null };
     this.camera.position.set(this.camState.x, 5, 14);
     this.introT = 0;
+    this._introCut = -1;
     // long enough to read what the two commanders say to each other: the title of the battle clears their lines
     this.introLen = Math.min(4.4, Math.max(2.8, 0.9 + this.armies.slice(0, 2).reduce((n, a) => n + (a.gen.quote || '').length, 0) / 30));
     Audio.music(cfg.music || (cfg.siege ? 'siege' : 'battle'));
@@ -1951,6 +1953,8 @@ export class BattleScene {
     const s = this.hudEls.stamp;
     // the title has the screen to itself: the news on show makes way, and news that comes meanwhile waits (msg)
     for (const m of [...this.hudEls.msgs.children]) { m.classList.add('out', 'cut'); setTimeout(() => m.remove(), 220); }
+    // (so do the names and numbers of the last blow: "The Duel Is Decided" fell across the move that decided it)
+    for (const f of this.hud.querySelectorAll('.ftext, .dl-combo, .dcall, .dl-strike')) f.classList.add('cut');
     s.className = 'bh-stamp show ' + cls;
     s.style.setProperty('--n', Math.max(2, [...zh].length));
     s.innerHTML = `<div class="zh">${zh}</div><div class="en">${en}</div>`;
@@ -2134,7 +2138,7 @@ export class BattleScene {
       for (const l of this.labels) { const lv = l._v || (l._v = { bar: l.querySelector('b') }); lv.w = l.offsetWidth || 90; lv.h = l.offsetHeight || 30; }
       for (const L of this.clabels || []) { L.v.w = L.el.offsetWidth || 44; L.v.h = L.el.offsetHeight || 46; }
     }
-    const hideC = this.mode === 'musou' || this.mode === 'duel' || this.mode === 'end' || this.mode === 'intro' && this.introT < 1.2;
+    const hideC = this.mode === 'musou' || this.mode === 'duel' || this.mode === 'end' || this.mode === 'intro' && (this.introT < 1.2 || this.cfg.duelOnly);
     const badges = []; // (the badges on show: an officer's name keeps off them)
     for (const L of this.clabels || []) {
       const c = L.c;
@@ -2155,7 +2159,7 @@ export class BattleScene {
     // the officers' names: off while a move, a duel or the end banner has the screen, and never on the top bars
     const at = this.armies.map((a, i) => {
       const l = this.labels[i], lv = l._v || (l._v = { bar: l.querySelector('b'), w: 90, h: 30 });
-      if (a.G.dead || this.mode === 'musou' || this.mode === 'duel' || this.mode === 'end') { if (lv.op !== 0) { lv.op = 0; l.style.opacity = 0; } return null; }
+      if (a.G.dead || this.mode === 'musou' || this.mode === 'duel' || this.mode === 'end' || this.mode === 'intro' && this.cfg.duelOnly) { if (lv.op !== 0) { lv.op = 0; l.style.opacity = 0; } return null; }
       v.set(a.G.x, a.G.gm.height * 1.2 + 1.2, a.G.z).project(this.camera);
       const lhp = clamp(a.G.hp / a.G.maxhp, 0, 1).toFixed(3);
       if (lv.hp !== lhp) { lv.hp = lhp; lv.bar.style.transform = `scaleX(${lhp})`; }
@@ -2422,7 +2426,7 @@ export class BattleScene {
       this._introMsg = true;
       const a = this.armies;
       this.msg(`<b style="color:${a[0].fac.color2 || '#fff'}">${esc(a[0].gen.name)}</b>: “${esc(a[0].gen.quote || 'Forward!')}”`, '', 4400);
-      setTimeout(() => this.armies && this.msg(`<b style="color:${a[1].fac.color2 || '#fff'}">${esc(a[1].gen.name)}</b>: “${esc(a[1].gen.quote || 'Charge!')}”`, '', 4400), 450);
+      setTimeout(() => this.armies && this.msg(`<b style="color:${a[1].fac.color2 || '#fff'}">${esc(a[1].gen.name)}</b>: “${esc(a[1].gen.quote || 'Charge!')}”`, '', 4400), this.cfg.duelOnly ? this.introLen * 500 : 450);
     }
     if (this.introT > this.introLen) {
       this.mode = 'fight';
@@ -2452,7 +2456,7 @@ export class BattleScene {
         // the enemy remembers how you treat captives (and whether you were fooled)
         this.say(1, this.cfg.repMood || 'start', true);
         this.signal?.('battleStart');
-        if (this.armies[0].corps.length > 1) this.signal?.('battleCorps');
+        if (this.armies[0].corps.length > 1) setTimeout(() => this.armies && this.mode === 'fight' && this.signal?.('battleCorps'), 2300); // (its lesson would sit on the battle's title)
         const [A, B] = this.armies, fm = formMult(A.form, B.form);
         const wrong = B.sd.scouted && B.sd.scouted !== B.form;
         if (A.sd.hungry) this.msg('Your men are hungry: they start with less heart.', 'bad');
@@ -4308,6 +4312,7 @@ export class BattleScene {
     if (!a || a.musou < 100 || a.G.dead || this.mode !== 'fight' || this.musouActive || this.result) return;
     const G = a.G;
     a.musou = 0;
+    this.feats.arts[side]++;
     this.say(side, 'musou', true);
     this.mode = 'musou';
     this.musouActive = a;
@@ -4934,7 +4939,7 @@ export class BattleScene {
     const s0 = A.G.x <= Bv.G.x ? -1 : 1;
     // mx0 is where the duel began: on foot the marks drift with the fight (the loser is driven back), but never far from it
     this.duel = { mx, mz, mx0: mx, round: 0, phase: 'walk', t: 0, choice: null, ai: null, hist: [], streak: { side: -1, n: 0 }, mounted, R: mounted ? 7 : 3.8, side: [s0, -s0], ev: [], plan: null,
-      focus: null, arcs: [null, null], fl: [null, null], hudSwap: false, mem: {}, insight: [false, false], ward: [false, false], sigUsed: 0 };
+      hp0: this.armies.map((a) => a.G.hp), focus: null, arcs: [null, null], fl: [null, null], hudSwap: false, mem: {}, insight: [false, false], ward: [false, false], sigUsed: 0 };
     this.armies.forEach((a) => { a.spirit = 0; });
     this.renderSpirit();
     // on the water the champions meet on planks laid between the ships, and the men watch from their decks
@@ -6324,6 +6329,10 @@ export class BattleScene {
     if (this.result) return;
     if (this.withdrawPrompt?.open) this.withdrawPrompt.close();
     const draw = !!info.draw;
+    if (info.defeated) {
+      this.feats.artKO = this.musouActive === this.armies[winner] || this.fin?.a === this.armies[winner];
+      if (this.mode === 'duel' && this.duel) this.feats.duel = { won: winner, clean: this.armies[winner].G.hp >= this.duel.hp0[winner] - 0.5 };
+    }
     this.result = { winner: draw ? -1 : winner, ...info };
     this.mode = 'end';
     this.duel = null;
@@ -6361,7 +6370,7 @@ export class BattleScene {
       Engine.grade.uniforms.uLetterbox.value = 0;
       const [A, Bv] = this.armies;
       const out = {
-        winner: draw ? -1 : winner, draw,
+        winner: draw ? -1 : winner, draw, feats: this.feats,
         timeout: !!info.timeout, held: !!info.held, withdraw: !!info.withdraw, defeated: !!info.defeated, retreated: !!info.retreated, escaped: !!info.escaped,
         // survivors are counted back up to campaign numbers; `troops` is the commander's own men, `corps` every army
         sides: this.armies.map((a) => {
@@ -6666,7 +6675,17 @@ export class BattleScene {
     this._asp = this.camera.aspect || 1.6;
     const smin = portrait ? 0.8 : 0.75, smax = portrait ? 2.5 : 2.0;
     let px, py, pz, tx, ty, tz, k = 2.2, director = false;
-    if (this.mode === 'intro') {
+    if (this.mode === 'intro' && this.cfg.duelOnly) {
+      // two men and no armies: one is shown as he speaks, then the other, each from low in front of him. (The pull back
+      // over both armies left two riders far apart on an empty field, one of them off the screen.)
+      const p = Math.min(1, this.introT / this.introLen), i = p < 0.5 ? 0 : 1, q = p < 0.5 ? p * 2 : p * 2 - 1;
+      const G = this.armies[i].G, dir = this.armies[i].dir, big = G.gm.beast ? 4 : G.gm.mounted ? 2.2 : 0;
+      const ang = 0.95 - 0.35 * q, dist = (portrait ? 9 : 7) + big - 0.8 * q, hy = chestY(G);
+      px = G.x + dir * Math.cos(ang) * dist; pz = G.z + Math.sin(ang) * dist; py = Math.max(1.2, hy * 0.7);
+      tx = G.x + dir * 0.6; ty = hy + dist * this._th * (portrait ? 0.12 : 0.3); tz = G.z; // (he stands under the lines of speech)
+      k = 6;
+      if (this._introCut !== i) { this._introCut = i; c.x = px; c.y = py; c.z = pz; c.tx = tx; c.ty = ty; c.tz = tz; }
+    } else if (this.mode === 'intro') {
       // from the player's officer out to the opening view of both armies
       const p = Math.min(1, this.introT / this.introLen);
       const e = p * p * (3 - 2 * p);

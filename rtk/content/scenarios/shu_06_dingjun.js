@@ -823,7 +823,7 @@ export default {
       { type: 'deadline', week: 34, unless: 'rib_over', text: 'There is nobody left in Shu to carry the rice. The army comes home by the same road, and Cao Cao keeps his chicken rib.' },
     ],
   },
-  difficulty: { easy: { enemyPower: 1 }, normal: { enemyPower: 1.42 }, hard: { enemyPower: 1.52 } },
+  difficulty: { easy: { enemyPower: 1 }, normal: { enemyPower: 1.15 }, hard: { enemyPower: 1.42 } },
 
   story: {
     victory: 'He had run from Cao Cao at Xu, and at Xiaopei, and at Runan, and at Changban. In Hanzhong it was the other one who went home. He was King of it at fifty-eight. None of them ever stood so high again.',

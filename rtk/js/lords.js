@@ -37,6 +37,8 @@ import { FORMATIONS, FORM_IDS, FORM_FX, historyDepth } from './formations.js';
 import { isChinese, currentLang } from './lang.js';
 import { VS_SIDES } from './versus.js';
 import { keysOn, keyName, screenKeys } from './keys.js';
+import { see, bump } from './career.js';
+import { noteBadges } from './record.js';
 
 /** How long a game may be: a number of weeks, or 0 for no limit (until one lord is left). */
 export const LORD_WEEKS = [8, 12, 24, 0];
@@ -728,6 +730,7 @@ async function lordsBattle(app, e) {
   game.sit(game.seatOf(result.winner === 0 ? e.attFac : e.defFac));
   app.reseat();
   const res = game.applyResult(e, result);
+  see([e.att, e.def, ...result.sides.flatMap((sd) => (sd.corps || []).map((c) => c.gen))], s); // (met on the field: they can be picked in Quick battle)
   app.map.refreshOwners();
   await resultCard(app, res);
   if (res.nextDefender && !s.over && s.cities[e.city]?.owner === e.defFac) {
@@ -967,6 +970,8 @@ async function lordsEnd(app) {
   app.hold = true;
   app.paused = true;
   app.closeSheet();
+  bump('lords');
+  noteBadges();
   Game.deleteSave(LORDS_SLOT);
   Audio.music('victory', 'title');
   const side = (cls, style, whoIs, F, sc, lines, place) => {

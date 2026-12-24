@@ -539,6 +539,11 @@ function kit(c, o = {}) {
       let [sx, sz] = g0 || strikeSpot(b, a, cx, cz, R * S, prev, spread);
       const near = own ? Math.hypot(sx - G.x, sz - G.z) : 9;
       if (near < 3) { const q = near > 0.3 ? [(sx - G.x) / near, (sz - G.z) / near] : [ux, uz]; sx = G.x + q[0] * 3.2; sz = G.z + q[1] * 3.2; }
+      if (own && !e.units.some((u) => !u.dead && Math.hypot(u.x - sx, u.z - sz) < r)) { // (turned aside from his own feet, or late: onto the nearest of them)
+        let bd = 1e9, to = null;
+        for (const u of e.units) { const d = u.dead || Math.hypot(u.x - G.x, u.z - G.z) < 3 ? 1e9 : Math.hypot(u.x - sx, u.z - sz); if (d < bd && d < 16) { bd = d; to = u; } }
+        if (to) { sx = to.x; sz = to.z; }
+      }
       if (kind === 'bolt') { b.fx.lightning(sx, sz, 26, cc); Audio.sfx('thunder', ear(sx, sz, 0.7)); flash(cc, 0.2); }
       else if (kind === 'fire') { b.fx.pillar(sx, sz, 10, 1.5, cc, 0.8); b.fx.fireBurst(sx, sz, 1.5); Audio.sfx('fire', ear(sx, sz, 0.6)); }
       else if (kind === 'ice') { spikes(b, sx, sz, cc, { n: 6, R: 2, h: 5.5 }); Audio.sfx('clink', ear(sx, sz, 0.9)); }

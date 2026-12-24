@@ -156,6 +156,8 @@ export class Tutorial {
       if (onMap && !covered && !shown) { if (this.app.toasts.children.length && performance.now() - born < 9000) covered = true; else shown = seat = true; }
       // (a duel takes the armies' buttons off the screen: a lesson about one of them waits until it is over)
       if (this.app.battle?.mode === 'duel' && /^\.bh/.test(st.target || '')) covered = true;
+      // (an order card open over the field hides some buttons: a lesson about one of those pointed at an empty place)
+      if (st.target && !st.target.startsWith('city:') && document.querySelector('.bhud.planning') && document.querySelector(st.target)?.closest('.bh-map, .bh-util, .bh-manual, .bh-musou')) covered = true;
       b.style.visibility = covered ? 'hidden' : '';
       if (covered) { this.raf = requestAnimationFrame(place); return; }
       const r = this.targetRect(st.target);

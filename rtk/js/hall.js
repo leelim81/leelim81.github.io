@@ -1,5 +1,6 @@
-// The Hall of Heroes 群英: every officer of the age in one album. An officer the player has met (the cast of any
-// chapter begun) shows his portrait, his numbers, his nature, his art and his deeds; one not yet met is a shadow.
+// The Hall of Heroes 群英: every officer of the age in one album. An officer the player has met (one who
+// has served him, fought him, or spoken in a scene he watched) shows his portrait, his numbers, his nature, his art and
+// his deeds; one not yet met is an outline that says where to meet him.
 // An awakened form 覺醒 shows once the player has seen it: his own officer's awakening, or an awakened officer on a
 // field he fought on. What is met and seen lives in the profile (js/profile.js), so it outlasts any one game.
 import * as FULL from './data.js';
@@ -12,7 +13,8 @@ import { awakeTitle, awakeLine } from './awaken.js';
 import { natureOf } from './persona.js';
 import { classBadge, classInfo } from './classes.js';
 import { TROOPS } from './troops.js';
-import { profile, deedsOf, meet, sawAwake, hasMet, hasSeenAwake } from './profile.js';
+import { profile, deedsOf, sawAwake, hasMet, hasSeenAwake } from './profile.js';
+import { metAt } from './career.js';
 import { Audio } from './audio.js';
 
 const KINGDOMS = [
@@ -43,10 +45,6 @@ export function allOfficers() {
 }
 const facOf = (g) => allOfficers().facs[g.faction] || NEUTRAL;
 
-/** The cast of the chapter in play has been met. */
-export function meetCast(generals) {
-  return meet((generals || []).map((g) => g.id));
-}
 /** An awakened officer was seen (on the field, or at his own awakening). */
 export function noteAwake(id) {
   return sawAwake(id);
@@ -117,7 +115,7 @@ export function hallScreen(app, back) {
     const show = list.filter((g) => filter === 'all' || kingdomOf(g) === filter);
     grid.innerHTML = show.map((g) => (hasMet(g.id)
       ? `<button class="ocard hall-card" data-id="${esc(g.id)}" style="--fc:${facOf(g).color}">${classBadge(g, 'hall-cls')}${hasSeenAwake(g.id) ? '<span class="lv zh" title="Awakened form seen">覺</span>' : ''}<span class="nm"><i class="zh">${esc(g.zh)}</i>${esc(g.name)}</span></button>`
-      : `<button class="ocard hall-card unmet" disabled aria-label="An officer not yet met"><span class="q zh">？</span><span class="nm">Not yet met</span></button>`)).join('')
+      : `<button class="ocard hall-card unmet" disabled aria-label="${esc(g.name)}: not met yet"><span class="q zh">？</span><span class="nm">${esc(metAt(g.id, true))}</span></button>`)).join('')
       || '<p class="muted">No officers here.</p>';
     grid.scrollTop = 0;
     grid.querySelectorAll('.hall-card[data-id]').forEach((c) => {

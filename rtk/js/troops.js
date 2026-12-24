@@ -64,10 +64,17 @@ export function maxTroops(g, st) {
   return T.maxCount ? Math.round(n * T.maxCount / 100) : n;
 }
 
+// What one man of a troop type is worth when an army is weighed: his health times his blow, a spearman counts 1.
+// A war elephant counts half of that product. A herd of 40 is slow, stands packed, and each blow falls on one
+// man, so it never lands its whole weight: 72 elephant fights of shu_08_wuzhang replayed on the field
+// (tools/campaign-battles.cjs) were called right 78% of the time at full weight and 82% at half, with the error of
+// the odds down by two fifths. At full weight 47 men with elephants beat 243 without, week after week.
+const HERD = 0.5;
+export const manWorth = (type) => { const T = TROOPS[type] || TROOPS.spear; return (T.hp / 34) * (T.atk / 6.5) * (T.big ? HERD : 1); };
+
 export function power(g, st, officerW = 1) {
   const gs = genStats(g, st);
-  const T = TROOPS[st.type] || TROOPS.spear;
-  const tp = (st.troops || 0) * (T.hp / 34) * (T.atk / 6.5) * (0.7 + gs.lead / 160 + gs.lv * 0.015);
+  const tp = (st.troops || 0) * manWorth(st.type) * (0.7 + gs.lead / 160 + gs.lv * 0.015);
   // A wounded officer is worth less of himself: a quarter at death's door, three quarters at half his health.
   // (Before, his own weight did not fall with his wounds: a commander at 1 HP with no men left carried 85% of
   // his weight at full health, and beat a fresh army one time in three in a fight settled on the field.
