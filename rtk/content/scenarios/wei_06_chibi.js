@@ -31,7 +31,7 @@ const FIRE_FIGHT = { do: 'fight', att: 'huanggai', def: 'caocao', road: ['chibi'
 
 // Second winds (battle.js bossWatch). The fire's is the player's own.
 const ALL_COURAGE = { at: 0.6, heal: 0.15, atk: 1.2, def: 1.15, secs: 20, zh: '一身是膽', en: 'ALL COURAGE', line: 'The young lord is safe against my chest. The rest is only riding.' };
-const TEN_THOUSAND = { at: 0.5, heal: 0.2, atk: 1.35, def: 1.2, secs: 25, zh: '萬人敵', en: 'A MATCH FOR TEN THOUSAND', line: 'I am Zhang Yide of Yan! Who will come and fight me to the death?' };
+const TEN_THOUSAND = { men: 0, at: 0.5, heal: 0.2, atk: 1.35, def: 1.2, secs: 25, zh: '萬人敵', en: 'A MATCH FOR TEN THOUSAND', line: 'I am Zhang Yide of Yan! Who will come and fight me to the death?' };
 const NOT_DONE = { at: 0.4, heal: 0.3, atk: 1.2, def: 1.4, secs: 30, zh: '天命未絕', en: 'HEAVEN IS NOT DONE WITH ME', line: 'Heaven did not bring me this far to drown me in a river. To the shore!' };
 // The fire's numbers: the share of their men the officers at Wulin keep when the ships burn.
 const FIRE_KEEP = { chained: 0.5, loose: 0.7, refused: 0.15 }; // refused: the ruse turned away, a lighter fire

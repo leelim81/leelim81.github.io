@@ -10,6 +10,7 @@ import { LIMITS, BONDS, REP_SIDES, EFFECT_KEYS, MEMORY_FLAGS, TALK_GAP } from '.
 import { remember, recalls, addDeed, addAnnal, markTalk, forgetChapter } from './profile.js';
 
 const STAGE_HP = 0.6; // the least health, of a full bar, an officer named by a set-piece battle brings to it
+const BOSS_HP = 0.75, BOSS_MEN = 45; // and an enemy with a second wind (`boss`), the first time it is told: it comes at half health
 
 const PRESENT = new Set(['dialogue', 'narrate', 'camera', 'toast', 'tutorial']);
 const clampN = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -88,6 +89,8 @@ export function applyEffects(list, src = '?', opts = {}) {
       case 'remember':
         if (!MEMORY_FLAGS[v]) warn(src, `memory flag ${v} is not in storyrules MEMORY_FLAGS`);
         remember(v, path, C.scenario?.id);
+        (s.kept ||= {})[v] = s.week; // (in this run too: a chapter's feat may ask, js/career.js)
+        game.emit('flag', v, true);
         break;
       case 'deed':
         if (addDeed(v[0], v[1], path)) notes.push(`Deed · ${nameOf(v[0])}: ${v[1]}`);
@@ -469,6 +472,16 @@ export class EventSystem {
         }
         // whoever the story itself calls out stands fit to fight (Lu Bu, beaten in the field that same week, met the fire at Puyang on 1 HP)
         for (const id of [rest.att, rest.def]) { const st = s.gens[id]; if (st?.status === 'active' && GEN[id]) st.hp = Math.max(st.hp, Math.round(genStats(GEN[id], st).maxhp * STAGE_HP)); }
+        // Gao Shun, beaten in the field the same week, met "The Formation Breakers" with 1 HP and no men: his second wind
+        // blew at the first drum, over an empty field. The first time, he has gathered what he could.
+        if (rest.boss && ctx?.player && ev?.id && !s.staged?.[ev.id]) {
+          const id = [rest.def, ctx.att, ctx.def].find((x) => x && s.gens[x] && s.gens[x].faction !== s.player), st = s.gens[id];
+          if (st?.status === 'active' && GEN[id]) {
+            const hp = Math.round(genStats(GEN[id], st).maxhp * (id === rest.def ? 0 : BOSS_HP)), men = rest.boss.men ?? BOSS_MEN; // (men: 0, the bridge: twenty riders are the point; a defender the story names has STAGE_HP, and Lu Bu at the White Gate is meant to be worn down)
+            (s.staged ||= {})[ev.id] = st.hp < hp || st.troops < men ? 2 : 1;
+            st.hp = Math.max(st.hp, hp); st.troops = Math.max(st.troops, men);
+          }
+        }
         Object.assign(override, rest);
         break;
       }
@@ -518,7 +531,7 @@ export class EventSystem {
         // (and goes back if one is lost); a town in `hold` that has fallen is named in front of it (Game.goalLine)
         s.goal = a.towns || a.hold ? { text: a.text, towns: a.towns, then: a.then, hold: a.hold } : null;
         s.objective = game.goalLine() ?? a.text;
-        pres.push({ do: 'toast', text: `<b>Objective</b> · ${s.objective}`, objective: true });
+        pres.push({ do: 'goal' });
         break;
       case 'end':
         s.over = a.result;
@@ -577,7 +590,8 @@ export class EventSystem {
         case 'camera':
           if (app.mode === 'map') { app.map.flyToCity(a.city, a.distance ?? 45, 1.2); await new Promise((r) => setTimeout(r, 1000)); }
           break;
-        case 'toast': app.toast(a.text, a.story ? 3000 : 4200); if (a.objective) app.updateHud(true); if (a.story) await new Promise((r) => setTimeout(r, 450)); break;
+        case 'goal': app.newGoal?.(); break;
+        case 'toast': app.toast(a.text, a.story ? 3000 : 4200); if (a.story) await new Promise((r) => setTimeout(r, 450)); break;
         case 'invite':
           if (game.s?.lantern?.id === a.id) await app.nightInvitation?.();
           break;

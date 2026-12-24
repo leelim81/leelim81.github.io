@@ -187,7 +187,7 @@ export default {
     ],
   },
 
-  difficulty: { easy: { enemyPower: 1 }, normal: { enemyPower: 1.5, enemyRecruit: 1.38 }, hard: { enemyPower: 1.57, enemyRecruit: 1.43 } },
+  difficulty: { easy: { enemyPower: 1 }, normal: { enemyPower: 1.15, enemyRecruit: 1 }, hard: { enemyPower: 1.42, enemyRecruit: 1.25 } },
 
   story: {
     victory: 'Six commanderies in four years. In the villages they have stopped barring the doors when they hear his horse, and come out instead to look at him. They call him the Little Conqueror. He pretends not to like it.',
@@ -830,12 +830,12 @@ export default {
       ],
     },
     {
-      id: 'honey', trigger: 'week', when: { since: { pretender: 5 } },
+      id: 'honey', trigger: 'week', when: { since: { pretender: 3 } },
       actions: [
         { do: 'flag', set: 'honey_over' },
         { do: 'camera', city: 'shouchun', distance: 36 },
         { do: 'narrate', lines: ['The Son of Heaven of Shouchun lasts two and a half years. By the end his captains have robbed him, and there are thirty bushels of bran.'] },
-        { do: 'dialogue', place: 'shouchun', lines: [
+        { do: 'dialogue', scene: 'nightcamp', where: { zh: '江亭', en: 'Jiangting, on the road' }, lines: [
           ['yuanshu', 'It is so hot. I should like some water with honey in it.'],
           ['jiling', 'There is no honey, Your Majesty. There is only blood, if you would like that.', { mood: 'grief' }],
           ['yuanshu', 'How did I come to this? I am Yuan Shu.', { mood: 'grief' }],

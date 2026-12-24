@@ -1102,10 +1102,10 @@ export default {
       { type: 'lose_city', city: 'gongan', text: 'Gong\'an has fallen. He had one landing stage, and now he has not got that.' },
       { type: 'flag', flag: 'jiameng_lost', city: 'jiameng', text: 'Jiameng has been taken behind them, and Liu Bei is in the middle of his cousin\'s mountains with no road home and no road on.' },
       { type: 'flag', flag: 'fu_lost', city: 'fu', text: 'Liu Zhang\'s generals have come down out of Mianzhu, and taken Fu back. Liu Bei goes home over the mountains with what he can carry. It is snowing.' },
-      { type: 'deadline', week: 36, text: 'Cao Cao has taken Hanzhong. Liu Zhang opens his gates, but it is not to his cousin. The map from Longzhong only ever had one half.' },
+      { type: 'deadline', week: 36, unless: [{ flag: 'machao_here', owner: { luo: 'player', mianzhu: 'player' } }], text: 'Cao Cao has taken Hanzhong. Liu Zhang opens his gates, but it is not to his cousin. The map from Longzhong only ever had one half.' },
     ],
   },
-  difficulty: { easy: { enemyPower: 0.85 }, normal: { enemyPower: 1.75 }, hard: { enemyPower: 1.75 } },
+  difficulty: { easy: { enemyPower: 0.85 }, normal: { enemyPower: 1.35 }, hard: { enemyPower: 1.65 } },
 
   story: {
     victory: 'He had been running for thirty years, and he had come to the end of the road, and it was a city. He had taken it from a cousin who had never done him any harm. He never told anybody that it was a happy day.',

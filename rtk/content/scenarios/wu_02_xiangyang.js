@@ -147,7 +147,7 @@ export default {
   },
 
   // (Sun Jian and Sun Ce both ride, and neither can be taken: Jing needs the weight)
-  difficulty: { easy: { enemyPower: 1.05 }, normal: { enemyPower: 1.5, enemyRecruit: 1.6 }, hard: { enemyPower: 1.7, enemyRecruit: 1.8 } },
+  difficulty: { easy: { enemyPower: 1.05 }, normal: { enemyPower: 1.25, enemyRecruit: 1.15 }, hard: { enemyPower: 1.6, enemyRecruit: 1.6 } },
 
   story: {
     victory: 'A white cart goes down to the river, with a boy walking beside its wheel. On both banks the soldiers take off their helmets, his own and the enemy\'s. Sun Ce is sixteen, and has four old men, a thousand soldiers, and a stone in a box.',

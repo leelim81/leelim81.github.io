@@ -2,14 +2,17 @@
 // Stored under localStorage 'rtk.profile', next to 'rtk.progress':
 //   { v: 1, memory: { flag: { path, chapter, at } }, deeds: { officer: [text] },
 //     annals: { path: [text] }, talks: { talkId: 'seen' | 'missed' }, lines: { talkId: [[who, text], ...] },
-//     met: { officer: 1 }, awake: { officer: 1 } }   (the Hall of Heroes, js/hall.js)
+//     met: { officer: 1 }, awake: { officer: 1 },   (the Hall of Heroes, js/hall.js, and the Versus roster)
+//     seals: { chapter: { win, swift, whole, hard: when, best: weeks } }, vets: { path: { officer: { chapter: 1 } } },
+//     relics: { path: { item: chapter number } }, badges: { id: when }, tally: { what: how many }, losses: { chapter: n },
+//     bag: [ids last taken], settled: 1 }           (the career: js/career.js)
 // Works without localStorage (node tools, private browsing): it then lives in memory only.
 const KEY = 'rtk.profile';
 let cache = null;
 const store = () => { try { return globalThis.localStorage || null; } catch (e) { return null; } };
 
 function blank() {
-  return { v: 1, memory: {}, deeds: {}, annals: {}, talks: {}, lines: {}, from: {}, met: {}, awake: {} };
+  return { v: 1, memory: {}, deeds: {}, annals: {}, talks: {}, lines: {}, from: {}, met: {}, awake: {}, seals: {}, vets: {}, relics: {}, badges: {}, tally: {}, losses: {}, bag: [] };
 }
 
 export function profile() {
@@ -17,7 +20,7 @@ export function profile() {
   let p = null;
   try { p = JSON.parse(store()?.getItem(KEY) || 'null'); } catch (e) { p = null; }
   cache = { ...blank(), ...(p && typeof p === 'object' ? p : {}) };
-  for (const k of ['memory', 'deeds', 'annals', 'talks', 'lines', 'from', 'met', 'awake']) if (!cache[k] || typeof cache[k] !== 'object') cache[k] = {};
+  for (const k of Object.keys(blank()).filter((x) => x !== 'v')) if (!cache[k] || typeof cache[k] !== 'object') cache[k] = {};
   return cache;
 }
 export function saveProfile() {
@@ -75,11 +78,14 @@ export function markTalk(id, state, lines, pair, path) {
   saveProfile();
 }
 
-// "Forget this path": clears a path's memory flags, annals, and the deeds and talks earned on it.
+// "Forget this path": clears a path's memory flags, annals, and the deeds and talks earned on it, and what its
+// veterans and treasures would bring into a later chapter. Seals, badges, and rank stay.
 export function forgetPath(path) {
   const p = profile();
   for (const [k, m] of Object.entries(p.memory)) if (m.path === path) delete p.memory[k];
   delete p.annals[path];
+  delete p.vets[path];
+  delete p.relics[path];
   for (const [k, v] of Object.entries(p.from)) {
     if (v !== path) continue;
     const [kind, a, ...rest] = k.split('|');

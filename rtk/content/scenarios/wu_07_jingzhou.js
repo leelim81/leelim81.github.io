@@ -203,10 +203,10 @@ export default {
       { type: 'lose_city', city: 'lukou', text: 'Lukou has fallen, and the river with it. Every beacon from there to Jianye is lit.' },
       // (counts from the day Jiangling is taken: `law` lifts the flag)
       { type: 'lose_city', city: 'jiangling', notFlag: 'jing_not_yet', text: 'Guan Yu is back inside Jiangling, and his army\'s families are at the windows. The nine commanderies of Jing have seen what happens to people who open gates.' },
-      { type: 'deadline', week: 24, text: 'The snow has melted in the gorges, and Liu Bei\'s army is coming down them. The door that Lü Meng looked at for so long is shut again.' },
+      { type: 'deadline', week: 24, unless: 'guan_taken', text: 'The snow has melted in the gorges, and Liu Bei\'s army is coming down them. The door that Lü Meng looked at for so long is shut again.' },
     ],
   },
-  difficulty: { easy: { enemyPower: 0.85, enemyRecruit: 0.85 }, normal: { enemyPower: 1.25, enemyRecruit: 1.3 }, hard: { enemyPower: 1.37, enemyRecruit: 1.38 } },
+  difficulty: { easy: { enemyPower: 0.85, enemyRecruit: 0.85 }, normal: { enemyPower: 1.15, enemyRecruit: 1.1 }, hard: { enemyPower: 1.37, enemyRecruit: 1.38 } },
 
   story: {
     victory: 'All of Jing is Wu\'s, from the gorges to the lakes. Lü Meng read every book there was on how to win it. On what it costs there was one line, near the end, and he had marked the page.',

@@ -179,7 +179,7 @@ export default {
   // so Normal and Hard enemies hit a little harder and refill faster here. Sim win (tap player / good player):
   // Easy 100/100, Normal about 90/96, Hard about 35/48 (it was 29/50 before the roads were barred).
   difficulty: {
-    normal: { enemyPower: 1.1, enemyRecruit: 1.3 },
+    normal: { enemyPower: 1, enemyRecruit: 1 },
     // (December 16: 1.35 left the second chapter the hardest of the path on Hard, 29% for a Musou player and 48% for a
     // good one. 1.28 gives 51% and 68%, the target of a coin flip and two in three; 600 runs each.)
     // (Later that day, with the computer side marching in columns and a wounded officer counting for less in a quick

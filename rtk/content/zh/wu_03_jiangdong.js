@@ -377,4 +377,5 @@ export default {
   "He knows. He read one out at dinner. He was delighted. He said if you are that good, how good must he be, to have you?": "他知道。吃飯時還唸了一封，高興得很。他說，先生這麼好，那請得動先生的人，該有多好？",
   "Hm. ...That has a verb in it, at least.": "唔。……這一句，倒還通順。",
   "My lord, the great families dine at one another's houses every night now, and stop talking when I come in. Finish this in five weeks.": "主公，本地大族如今夜夜輪流設宴，我一進門，他們就不說話了。五週之內，務必了結。",
+  "Jiangting, on the road": "江亭道中",
 };

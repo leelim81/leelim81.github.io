@@ -2,7 +2,7 @@ import { C } from './content.js';
 import { addAnnal } from './profile.js';
 import { REP0, persuadeOdds, reaction, charisma, begs, keepsDebt, releaseRep, executeRep } from './court.js';
 import { nature, bond, bondWord, closeTo, face, isTyrant, RUN } from './persona.js';
-import { TROOPS, mult, genStats, maxTroops, power, defaultLine, AWAKE_LV } from './troops.js';
+import { TROOPS, mult, genStats, maxTroops, power, manWorth, defaultLine, AWAKE_LV } from './troops.js';
 import { toX, toZ } from './geo.js';
 import { formMult, defaultForm, aiForm, historyDepth, habit } from './formations.js';
 import { rand, chance, pick, clamp } from './util.js';
@@ -13,11 +13,12 @@ export const DAY_SEC = 2.0;
 // lands in a hand-fought battle and the enemy side in auto-resolve, ai scales enemy aggression (and shortens its
 // opening grace period, and sharpens its battle AI), enemyRecruit scales how fast enemy officers refill their
 // ranks each week; lordEscapes (Easy) lets the player's ruler always get away from a lost battle while he has a
-// city to run to (a story capture still takes him). Set via game.difficulty. Tuned with tools/campaign-battles.cjs and tools/sim-chapter.mjs.
+// city to run to (a story capture still takes him); rallies and gates are how often the villages send help and how
+// many days an empty town the chapter cannot lose keeps its gates shut (see rally and gateHolds). Set via game.difficulty. Tuned with tools/campaign-battles.cjs and tools/sim-chapter.mjs.
 export const DIFFICULTY = {
-  easy: { enemyTroops: 0.8, enemyPower: 0.85, ai: 0.8, enemyRecruit: 0.8, lordEscapes: true },
-  normal: { enemyTroops: 1, enemyPower: 1, ai: 1, enemyRecruit: 1 },
-  hard: { enemyTroops: 1.15, enemyPower: 1.2, ai: 1.3, enemyRecruit: 1.3 },
+  easy: { enemyTroops: 0.8, enemyPower: 0.85, ai: 0.8, enemyRecruit: 0.8, lordEscapes: true, rallies: 3, gates: 14 },
+  normal: { enemyTroops: 1, enemyPower: 1, ai: 1, enemyRecruit: 1, rallies: 2, gates: 10 },
+  hard: { enemyTroops: 1.15, enemyPower: 1.2, ai: 1.3, enemyRecruit: 1.3, rallies: 1, gates: 5 },
 };
 // The setting for one chapter: a scenario can adjust any of these numbers per difficulty
 // (scenario.difficulty = { hard: { enemyPower: 1.4 } }), because chapters differ in how much the map itself
@@ -75,9 +76,10 @@ const AUTO_OFFICER = 0.35, AUTO_TYPE = 0.3, AUTO_WALL = 0.04;
 // AI_BALK: the chance under which an officer it sent turns back from a fight, on Normal (times the difficulty's `ai`).
 // AI_FEW: no officer of the computer side offers battle with under this share of the men he faces (his own and
 // his supporters' against the enemy's), whoever sent him, if a road home is open. A fifth: 19 men against 100.
-const AI_ASK = 0.6, AI_BALK = 0.15, AI_FEW = 0.2;
+const AI_ASK = 0.6, AI_BALK = 0.15, AI_FEW = 0.2, MOP_SHARE = 0.15, MOP_MIN = 20;
 const GRUDGE_POWER = 1.08;
 const FLOOD_DESERT = 0.15; // share of its men a garrison loses each week in a flooded city
+const RALLY_AT = 0.45, RALLY_TO = 0.7, RALLY_WEEKS = 5; // see rally()
 const NO_ORDERS = () => ({ ok: false, msg: 'No orders left this week.' });
 const NO_GOLD = (n) => ({ ok: false, msg: `Not enough gold: that costs ${n}.` });
 const SAVE_PREFIX = 'rtk.save.';
@@ -395,6 +397,72 @@ class Game {
     return p;
   }
 
+  // ---------- the alarm ----------
+  // A town the chapter cannot lose, left without an officer, fell to the first man who walked in: one Guo Huai took
+  // three empty towns in two weeks and ended shu_06, and a player who gives his orders once a week never had a turn
+  // to answer (measured: 20 of 24 such players lost it there). Now the game says so when an enemy sets out for that
+  // town, or for a town of the player's beside it, and names who can get there (`alarm` -> the app's card); and the
+  // first enemy at the gate finds it shut: the people hold it GATE_DAYS from that hour (`gates` in the difficulty
+  // table), once a chapter for each town.
+  /** The player's towns whose loss would end the chapter as the story stands now (at once, or when its weeks run out). */
+  fatalTowns() {
+    const s = this.s, out = new Set(), all = (x) => (x == null ? [] : [].concat(x));
+    for (const o of C.scenario?.objectives?.lose || []) {
+      if (!o.city || s.cities[o.city]?.owner !== s.player) continue;
+      if (o.type === 'lose_city') { if (!(o.notFlag && s.flags[o.notFlag])) out.add(o.city); }
+      else if (o.type === 'flag' && !s.flags[o.flag]) { // (the flag is set by the town's own `capture` event, once its story has begun)
+        const ev = (C.scenario.events || []).filter((e) => all(e.actions).some((x) => x.do === 'flag' && all(x.set).includes(o.flag)));
+        const w = ev.find((e) => e.trigger === 'capture' && e.when?.city === o.city)?.when;
+        if (!w) { if (ev.length) out.add(o.city); } // (the story counts the weeks the town is gone: Guandu)
+        else if (all(w.flag).every((f) => s.flags[f]) && !all(w.notFlag).some((f) => s.flags[f]) && Object.keys(w.since || {}).every((f) => s.flagAt?.[f] != null)) out.add(o.city);
+      }
+    }
+    return [...out];
+  }
+  /** Nobody stands in it, and nobody of his is on the way. */
+  unmanned(c) { const s = this.s, f = s.cities[c].owner; return !this.gensIn(c).length && !s.armies.some((a) => a.fac === f && a.dest === c); }
+  /** The player's officers who could go and hold town `c`, the soonest first: { id, days }. */
+  helpFor(c) {
+    const s = this.s, P = s.player, fatal = this.fatalTowns(), out = [];
+    for (const id of this.gensOf(P)) {
+      const st = s.gens[id];
+      if (st.status !== 'active' || st.army || !st.city || st.city === c || st.troops < 20) continue;
+      if (fatal.includes(st.city) && this.gensIn(st.city, P).length < 2) continue; // (he is all that holds another such town)
+      const p = this.path(st.city, c, P);
+      if (!p || p.length < 2) continue;
+      let len = 0; for (let i = 1; i < p.length; i++) len += roadLen(p[i - 1], p[i]);
+      out.push({ id, days: Math.max(1, Math.ceil(len / this.speedOf({ gen: id }))) });
+    }
+    return out.sort((a, b) => a.days - b.days || s.gens[b.id].troops - s.gens[a.id].troops);
+  }
+  /** Looked at once a day, so that the player's own order to march away counts as well as the enemy's to come. */
+  // (A garrison too thin for what is coming gets no alarm: the player can see it on the map. Measured over 48 runs a
+  // chapter, sending help to those as well won no more of them.)
+  alarm() {
+    const s = this.s, P = s.player;
+    if (!C.scenario || s.lords || s.over || !P) return;
+    const foes = s.armies.filter((a) => !a.away && this.hostile(a.fac, P));
+    if (!foes.length) return;
+    for (const c of this.fatalTowns()) {
+      if (s.day - (s.alarms?.[c] ?? -99) < 10 || !this.unmanned(c)) continue;
+      const a = foes.find((x) => x.dest === c) || foes.find((x) => s.cities[x.dest]?.owner === P && ADJ[x.dest].includes(c) && this.roadOpen(x.dest, c, x.fac));
+      if (!a) continue;
+      (s.alarms ||= {})[c] = s.day;
+      this.emit('alarm', { city: c, foe: a.gen, to: a.dest, help: this.helpFor(c).slice(0, 3) });
+      return;
+    }
+  }
+  /** The gate is shut in his face. False: it has held as long as it could, and the town falls. */
+  gateHolds(a, c) {
+    const s = this.s, days = this.difficulty?.gates ?? 0;
+    if (!C.scenario || s.lords || !days || this.isHuman(a.fac) || s.cities[c].owner !== s.player || !this.fatalTowns().includes(c)) return false;
+    const since = (s.gates ||= {})[c];
+    if (since != null && s.day - since >= days) return false;
+    if (!this.recall(a.id)) return false;
+    if (since == null) { s.gates[c] = s.day; (s.alarms ||= {})[c] = s.day; this.emit('alarm', { city: c, foe: a.gen, to: c, gates: days, help: this.unmanned(c) ? this.helpFor(c).slice(0, 3) : [] }); }
+    return true;
+  }
+
   // ---------- commands ----------
   march(genId, dest) {
     const st = this.s.gens[genId];
@@ -559,6 +627,7 @@ class Game {
       }
     }
     if (!this.pending) this.checkFieldEncounters();
+    if (Math.floor(s.day) > Math.floor(s.day - dtDays) && !this.pending) this.alarm();
     if (after > s.wk && !this.pending) { s.wk = after; this.newWeek(); }
     else if (!this.pending && Math.floor((s.day + WEEK_DAYS / 2) / WEEK_DAYS) > Math.floor((s.day - dtDays + WEEK_DAYS / 2) / WEEK_DAYS)) {
       for (const f of Object.keys(s.facs)) if (!this.isHuman(f) && s.facs[f].alive && !this.pending) this.aiMilitary(f);
@@ -614,6 +683,7 @@ class Game {
     if (this.pending || !s.armies.includes(a)) return;
     const defenders = this.gensIn(c);
     if (!defenders.length) {
+      if (this.gateHolds(a, c)) return;
       this.capture(c, a.fac, a.gen);
       this.garrison(a, c);
       return;
@@ -797,6 +867,27 @@ class Game {
     const men = (x) => this.battleCorps(x, e).reduce((n, c) => n + c.troops, 0);
     return men(id) < men(id === e.att ? e.def : e.att) * AI_FEW;
   }
+  // The other end of the same rule, for side `f` (a player's): what is left of a beaten garrison or column, a handful
+  // before a whole army, is no battle. The app settles it without a panel (app.js handleEncounter). Null, or who and how many.
+  mopUp(e, f) {
+    if (e.forced || e.sup) return null;
+    const me = f === e.attFac ? e.att : e.def, foe = f === e.attFac ? e.def : e.att, st = this.st(me);
+    if (!st || !this.st(foe)) return null;
+    const men = (x) => this.battleCorps(x, e).reduce((n, c) => n + c.troops, 0), a = men(me), b = men(foe);
+    if (a < MOP_MIN || b > a * MOP_SHARE || st.hp < this.stats(me).maxhp * 0.35) return null;
+    const odds = this.fightOdds(e); // (Lu Bu with eight men can still turn on eighty tired ones: that one is asked)
+    return (f === e.attFac ? odds : 1 - odds) >= 0.9 ? { me, foe, men: b } : null;
+  }
+  // What is left of a player's column after its commander has been beaten, with every officer at his side, does not
+  // throw itself at the same enemy one officer at a time: under a fifth of the men it faces, it falls back by
+  // itself where it has a road home. (Each of the rest met the enemy alone and asked the same question: one lost
+  // attack on Juchao was three panels, the last of them two men against thirty. With more men than that the player
+  // is asked. A wider rule, any fight under a one-in-five chance, lost the Hefei chapter: the follow-up attacks wear a
+  // garrison down.)
+  spent(e, f = this.s.player) {
+    const id = e.attFac === f ? e.att : e.defFac === f ? e.def : null, a = id && this.armyOf(id);
+    return !!a && a.beat !== undefined && this.s.day - a.beat <= 1 && this.canWithdraw(e, f) && this.tooFew(id, e);
+  }
   aiBalks(e) {
     const s = this.s;
     if (e.forced || e.sup) return false;
@@ -849,7 +940,7 @@ class Game {
     if (ep !== 1 && this.s.player) { if (A.state.faction === this.s.player) d *= ep; else if (D.state.faction === this.s.player) a *= ep; }
     // officers who support the commander add the weight of their men (not their own prowess)
     const sup = [e.att, e.def].map((id) => this.supporters(id, e));
-    const weight = (x) => { const sx = this.s.gens[x], T = TROOPS[sx.type] || TROOPS.spear; return sx.troops * (T.hp / 34) * (T.atk / 6.5) * SUPPORT_W; };
+    const weight = (x) => { const sx = this.s.gens[x]; return sx.troops * manWorth(sx.type) * SUPPORT_W; };
     return { A, D, a, d, sa: sup[0].reduce((n, x) => n + weight(x), 0), sd: sup[1].reduce((n, x) => n + weight(x), 0), sup };
   }
   // The attacker's chance in that fight as auto-resolve would settle it: each commander's weight is rolled between
@@ -901,6 +992,14 @@ class Game {
       const lv0 = st.lv;
       this.addXp(id, xp);
       if (st.lv > lv0 && st.faction === s.player) lines.push({ t: `${GEN[id].name} reached level ${st.lv}!`, c: 'lvup' });
+      // a champion who rode out in his place (Guan Yu for the alliance) learns from the duel himself
+      if (r.champ?.side === i) for (const x of r.champ.ids) {
+        const sx = x !== id && s.gens[x];
+        if (!sx) continue;
+        const l0 = sx.lv;
+        this.addXp(x, xp);
+        if (sx.faction === s.player) { (s.fought ||= {})[x] = (s.fought[x] || 0) + 1; if (sx.lv > l0) lines.push({ t: `${GEN[x].name} reached level ${sx.lv}!`, c: 'lvup' }); }
+      }
       // the officers who supported him count their own losses and learn from the day
       for (const c of sd.corps || []) {
         const sx = c.gen && c.gen !== id ? s.gens[c.gen] : null;
@@ -918,8 +1017,15 @@ class Game {
     });
     const W = ids[r.winner], L = ids[1 - r.winner];
     const wSt = s.gens[W], lSt = s.gens[L];
+    // (his column has shared the beating: see spent)
+    for (const c of r.sides[1 - r.winner].corps || []) { const a = c.gen && c.gen !== L && this.armyOf(c.gen); if (a) a.beat = s.day; }
     if (r.winner === 0 && e.attFac === s.player) s.stats.wins++;
     if (r.winner === 1 && e.defFac === s.player) s.stats.wins++;
+    if (involves && !r.withdraw) s.downs = wSt.faction === s.player ? 0 : (s.downs || 0) + 1; // (lost one after another: see rally)
+    // his officers who took the field: they are the chapter's veterans if he wins it (js/career.js)
+    if (involves) for (const id of new Set([...ids, ...r.sides.flatMap((sd) => (sd.corps || []).map((c) => c.gen))])) if (id && s.gens[id]?.faction === s.player) (s.fought ||= {})[id] = (s.fought[id] || 0) + 1;
+    // the story's own battles by their titles, and how the player's side came out of them (a chapter's feat, js/career.js)
+    if (involves && e.title) (s.told ||= {})[e.title] = Math.max(s.told?.[e.title] || 0, wSt.faction === s.player || r.escaped ? 1 : 0);
     // fate of loser
     let fate;
     const lRuler = this.isRuler(L);
@@ -966,6 +1072,8 @@ class Game {
       }
     }
     const res = { e, r, W, L, fate, lines, cityTaken: false, nextDefender: null };
+    // an officer of the player's taken or slain in the fight, and not by the story (a badge asks: js/career.js)
+    if (!r.fate && (fate === 'captured' || fate === 'slain') && (L === e.att ? e.attFac : e.defFac) === s.player) s.stats.lost = (s.stats.lost || 0) + 1;
     if (fate === 'defiant') lines.push({ t: `${GEN[L].name} chose death in battle rather than face your executioners!`, c: 'bad' });
     if (fate === 'surrendered') { lines.push({ t: `Trusting your mercy, ${GEN[L].name} lays down arms and surrenders!`, c: 'good' }); s.stats.captured++; }
     if (fate === 'slain') lines.push({ t: `${GEN[L].name} has fallen in battle!`, c: wSt.faction === s.player ? 'good' : 'bad' });
@@ -1002,7 +1110,9 @@ class Game {
 
   describe(res) {
     const { e, W, L } = res;
-    const wn = GEN[W].name, ln = GEN[L].name;
+    // (a duel is told by the names of those who fought it)
+    const ch = res.r?.champ, who = (id) => (ch && id === (ch.side === 0 ? e.att : e.def) ? GEN[ch.ids[0]] : GEN[id]).name;
+    const wn = who(W), ln = who(L);
     if (res.r?.escaped && res.r.heldLog) return res.r.heldLog; // a story stand that held, in the story's words
     if (e.kind === 'siege') {
       if (res.cityTaken) return `${wn} took ${CITY[e.city].name} from ${fac(e.defFac).name}.`;
@@ -1314,7 +1424,7 @@ class Game {
         if (s.cut[st.city]) st.troops = Math.max(0, Math.round(st.troops * (1 - CUT_DESERT)));
         // a flooded city (events.js `flood`) feeds no one: its garrison thins week by week
         else if (s.flooded?.[st.city]) st.troops = Math.max(0, Math.round(st.troops * (1 - FLOOD_DESERT)));
-        else if (!(mine && hungry)) st.troops = Math.min(mx, st.troops + mx * recruitOf(CITY[st.city], this.isCapital(st.city)) * (mine ? 1 : this.difficulty?.enemyRecruit ?? 1) * (famine?.recovery ?? 1));
+        else if (!(mine && hungry)) st.troops = Math.min(mx, st.troops + mx * recruitOf(CITY[st.city], this.isCapital(st.city)) * (mine ? (s.bags?.includes('surgeon') ? 4 / 3 : 1) : this.difficulty?.enemyRecruit ?? 1) * (famine?.recovery ?? 1));
         st.hp = genStats(GEN[id], st).maxhp;
       } else st.hp = Math.min(genStats(GEN[id], st).maxhp, st.hp + 100);
     }
@@ -1322,6 +1432,7 @@ class Game {
       this.emit('econ', { ...led[s.player].ec, hungry: led[s.player].hungry });
       this.courtWeek();
     });
+    this.rally();
     this.aiWeek();
     this.eachSeat(() => { s.orders = Math.max(0, Math.min(12, (s.orders || 0) + 2 + Math.floor(this.citiesOf(s.player).length / 4) + (famine?.orders ?? 0))); });
     this.weekTurn = true; // (the week has ended: the week limits are judged now, after the week's story)
@@ -1329,6 +1440,31 @@ class Game {
     if (C.scenario) this.checkObjectives();
     this.weekTurn = false;
     this.save();
+  }
+
+  // The villages send help. A side that has lost its men and its grain cannot get either back (a hungry army gets no
+  // recruits, and what is left of it eats what the farms bring), so a few lost assaults early in a chapter decided it,
+  // and the player sat through twenty weeks that could not be won (played: shu_07, weeks 27 to 49). After three
+  // lost fights in a row, or two hungry weeks, with under RALLY_AT of his men left, volunteers fill the ranks of the
+  // officers at home to RALLY_TO and bring grain for some weeks. Easy 3 times a chapter, Normal 2, Hard once, a month
+  // apart; never in a chapter whose story is the empty granary (an objective of type `hungry`), nor in Warlords.
+  rally() {
+    const s = this.s, P = s.player;
+    if (!C.scenario || !P || s.lords || s.over) return;
+    if ((s.rallies || 0) >= (this.difficulty?.rallies ?? 0) || s.week - (s.rallyWk ?? -99) < 4) return;
+    if (!((s.downs || 0) >= 3 || (s.hungry || 0) >= 2) || C.scenario.objectives?.lose?.some((o) => o.type === 'hungry')) return;
+    const all = this.gensOf(P).filter((id) => s.gens[id].status === 'active');
+    const cap = all.reduce((n, id) => n + this.maxTroops(id), 0), men = all.reduce((n, id) => n + s.gens[id].troops, 0);
+    const home = all.filter((id) => { const c = s.gens[id].city; return c && s.cities[c].owner === P && !s.cut?.[c] && !s.flooded?.[c]; });
+    if (!cap || men >= cap * RALLY_AT || !home.length) return;
+    let came = 0;
+    for (const id of home) { const st = s.gens[id], to = Math.max(st.troops, Math.round(this.maxTroops(id) * RALLY_TO)); came += to - st.troops; st.troops = to; }
+    if (came < 20) return;
+    const need = Math.max(0, -this.economy().net) * RALLY_WEEKS, food = Math.max(60, Math.ceil((need - s.food) / 10) * 10);
+    s.food += food; s.hungry = 0; s.downs = 0;
+    s.rallies = (s.rallies || 0) + 1; s.rallyWk = s.week;
+    const count = {}; for (const id of home) count[s.gens[id].city] = (count[s.gens[id].city] || 0) + 1;
+    this.emit('rally', { city: Object.keys(count).sort((a, b) => count[b] - count[a])[0], men: Math.round(came), food });
   }
 
   // ---------- supply lines and the ledger ----------
@@ -1394,12 +1530,14 @@ class Game {
     const what = kind === 'farm' ? 'farms' : 'markets';
     if (b.full) return { ok: false, msg: `${CITY[c].name}'s ${what} cannot grow any further.` };
     if (!this.pay(b.cost)) return NO_GOLD(b.cost);
-    const before = this.cityYield(c);
+    // (what the ground gives; a town that is cut off sends none of it until its road is open again)
+    const cut = !!this.s.cut?.[c], ground = () => ({ gold: goldOf(cs, this.isCapital(c)), food: foodOf(cs) }), before = ground();
     cs[kind]++;
     this.spend();
-    const after = this.cityYield(c);
-    return { ok: true, city: c, kind, from: b.lv, to: cs[kind], cost: b.cost, before, after,
-      msg: kind === 'farm' ? `New fields are cleared at ${CITY[c].name}: food +${after.food - before.food} a week.` : `New stalls open at ${CITY[c].name}: gold +${after.gold - before.gold} a week.` };
+    const after = ground(), more = kind === 'farm' ? after.food - before.food : after.gold - before.gold, name = CITY[c].name;
+    return { ok: true, city: c, kind, from: b.lv, to: cs[kind], cost: b.cost, before, after, cut,
+      msg: kind === 'farm' ? (cut ? `New fields are cleared at ${name}: food +${more} a week, once it is supplied.` : `New fields are cleared at ${name}: food +${more} a week.`)
+        : (cut ? `New stalls open at ${name}: gold +${more} a week, once it is supplied.` : `New stalls open at ${name}: gold +${more} a week.`) };
   }
   // 徵 Conscript: pay gold to fill the ranks of every officer resting in a city at once.
   conscriptInfo(c) {
@@ -1481,6 +1619,7 @@ class Game {
       if (left.length) {
         const it = pick(left);
         s.treasury.push(it.id);
+        this.emit('treasure', it.id);
         return { ok: true, item: it.id, msg: `Your agents uncover a treasure: ${it.name}!` };
       }
     }
@@ -1513,6 +1652,7 @@ class Game {
       st.city = c;
       st.loyalty = 70;
       st.troops = Math.round(maxTroops(g, st) * 0.5);
+      this.emit('found', id);
       return { ok: true, msg: `${g.name} swears loyalty to you!` };
     }
     return { ok: false, why, msg: why === 'dread' ? `${g.name} will not serve a lord with your name for cruelty.` : why === 'blood' ? `${g.name} will never serve you.` : `${g.name} declines to serve… for now.` };
@@ -1676,7 +1816,10 @@ class Game {
   // and anyone whose capture loses the chapter (Guan Yu on the road of five passes).
   hasPart(id) {
     const sc = C.scenario, s = this.s;
-    if (!sc || (this.isRuler(id) && this.isHuman(s.gens[id]?.faction))) return false; // (the player's lord can be taken: that ends the chapter)
+    if (!sc) return false;
+    // the player's lord can be taken where that ends the chapter; in a chapter without that rule, he always gets away
+    // (the story goes on with him, and he cannot speak from the enemy's cells)
+    if (this.isRuler(id) && this.isHuman(s.gens[id]?.faction)) return !(sc.objectives?.lose || []).some((o) => o.type === 'captured' && o.officer === id);
     if (this._partsFor !== sc) {
       this._partsFor = sc;
       const P = this._parts = new Map(), of = (x) => { if (!P.has(x)) P.set(x, { evs: [], take: false }); return P.get(x); };

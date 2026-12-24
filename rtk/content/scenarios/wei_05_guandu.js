@@ -201,8 +201,8 @@ export default {
 
   // This chapter's own numbers per difficulty, on top of js/game.js DIFFICULTY (measured: docs/HANDOFF.md).
   difficulty: {
-    normal: { enemyPower: 1.7, enemyRecruit: 1.4 },
-    hard: { enemyPower: 1.75, enemyRecruit: 1.5 },
+    normal: { enemyPower: 1.15, enemyRecruit: 1 },
+    hard: { enemyPower: 1.55, enemyRecruit: 1.25 },
   },
 
   story: {

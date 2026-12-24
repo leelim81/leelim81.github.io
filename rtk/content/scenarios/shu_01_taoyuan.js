@@ -453,14 +453,14 @@ export default {
       id: 'jiao_dies', trigger: 'week', when: { since: { carriage_over: 4 }, notFlag: 'jiao_fight', serves: { zhangjiao: 'yellow' }, owner: { guangzong: 'yellow' } },
       actions: [
         { do: 'flag', set: 'jiao_dead' },
-        { do: 'status', officer: 'zhangjiao', status: 'dead' },
-        { do: 'succeed', faction: 'yellow', ruler: 'zhangliang' },
-        { do: 'losses', in: 'guangzong', troops: 0.6 },
         { do: 'dialogue', place: 'guangzong', scene: 'moon', lines: [
           ['zhangjiao', 'Brother. The old man with the green eyes told me. "Use it to help people. If you use it for anything else, you will come to a bad end."', { mood: 'grief' }],
           ['zhangliang', 'You did help people. I saw you. In the plague year you gave them water and ashes, and some of them got up.'],
           ['zhangjiao', 'It was only water, Liang.', { mood: 'grief' }],
         ] },
+        { do: 'status', officer: 'zhangjiao', status: 'dead' },
+        { do: 'succeed', faction: 'yellow', ruler: 'zhangliang' },
+        { do: 'losses', in: 'guangzong', troops: 0.6 },
         { do: 'effects', list: [{ annal: 'Zhang Jiao, who had cured half a million people with water and ashes, died of a fever at Guangzong. For nine days nobody told the army.' }] },
         { do: 'toast', text: '<b>Zhang Jiao is dead.</b> When the news gets out, four men in ten at Guangzong go home.' },
       ],
