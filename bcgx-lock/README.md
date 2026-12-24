@@ -17,5 +17,4 @@ The password is not stored in this repository. If it is lost, `source.bin` can't
 
 - Files are encrypted with AES-256-GCM. The key comes from the password through 1,000,000 rounds of PBKDF2.
 - Anyone can download the encrypted files and try passwords on them, as often as they like. The lock is only as strong as the password.
-- Versions from before the lock are still in the history of this repository.
 - After the first visit, the key stays in that browser. **Lock this device**, at the foot of a page, removes it.
