@@ -16,6 +16,9 @@
 // the other answers on their own side, and in the duel both choose a move on their own pad, neither choice
 // showing until both are in.
 //
+// Online (cfg.solo: the side this device plays, js/netbattle.js) only that side's pad is shown, with the first
+// player's keys, and nothing stops the clock.
+//
 // The battle scene (js/battle.js) owns the rules. It hands over what this file needs in `K` (the orders and their
 // timings) and is called back through bs.vsOrder, bs.pressMusou, bs.requestDuel, bs.answerDare, bs.duelChoose,
 // bs.vsSwap and bs.vsEnd.
@@ -149,7 +152,7 @@ export const vsWho = (bs, s) => bs.cfg?.names?.[s] || `Player ${s + 1}`;
 /** The pads, the pause buttons and the cards, as HUD markup. */
 export function versusMarkup(bs, K) {
   const pad = (a) => {
-    const s = a.side, keys = VS_KEYS[s], who = vsWho(bs, s);
+    const s = a.side, keys = VS_KEYS[bs.cfg.solo === undefined ? s : 0], who = vsWho(bs, s);
     return `<div class="vs-pad p${s + 1}" style="--fc:${a.fac.color};--fc2:${a.fac.color2 || '#fff'}">
         ${K.ORDERS.map((o, i) => `<button class="vord" data-o="${o.id}" aria-label="${who}: ${o.name}"><span class="zh">${o.zh}</span><span class="en">${o.name}</span><em></em><kbd>${keyName(keys.ord[i])}</kbd></button>`).join('')}
         <button class="vs-musou" disabled aria-label="${who}: Musou"><span class="zh">無雙</span><span class="lbl">MUSOU</span><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/></svg><kbd>${keyName(keys.musou)}</kbd></button>
@@ -222,6 +225,7 @@ export function wireVersus(bs, K) {
     return { pad, ord, musou, ring: musou.querySelector('circle'), pause, hint: pause.querySelector('span'), retreat: ord.find((b) => b.dataset.o === 'retreat'), duel, team, chips, dl, moves, sig: dl.querySelector('.vs-sig'), note: dl.querySelector('.vs-dl-note'), dare, v: {} };
   });
   V.dlq = h.querySelector('.vs-dlq');
+  if (bs.cfg.solo !== undefined) h.classList.add('vs-solo', `solo${bs.cfg.solo + 1}`);
   h.classList.toggle('vs-dark', !!bs.dark);
   h.classList.toggle('vs-teams', bs.armies.some((a) => a.tag));
   V.card = h.querySelector('.vs-card');
@@ -246,7 +250,7 @@ export function wireVersus(bs, K) {
   V.turnEl.addEventListener('click', onCard);
   // out of sight (another tab, the phone locked): paused, and a count that was running is not left to run out unseen
   V.onVis = () => { if (document.hidden) { if (V.count > 0) { V.count = 0; V.countEl.classList.add('hidden'); } pause(bs, 'away'); } };
-  document.addEventListener('visibilitychange', V.onVis);
+  if (bs.cfg.solo === undefined) document.addEventListener('visibilitychange', V.onVis);
 }
 
 export function disposeVersus(bs) {
@@ -339,7 +343,7 @@ export function setTurn(bs, on) {
 export function versusHold(bs, rawDt) {
   const V = bs.vs;
   if (!V) return false;
-  if (V.turn || V.paused) return true;
+  if (V.turn || V.paused || V.wait) return true;
   if (V.count > 0) {
     // three seconds by the clock on the wall, however slowly the frames come
     V.count = Math.max(0, (V.until - performance.now()) / 1000);
@@ -470,7 +474,7 @@ function answer(bs, accept) {
 export function vsDare(bs, a, o = {}) {
   const V = bs.vs;
   if (!V?.els) return;
-  const e = a.enemy, E = V.els[e.side], keys = VS_KEYS[e.side];
+  const e = a.enemy, E = V.els[e.side], keys = VS_KEYS[bs.cfg.solo === undefined ? e.side : 0];
   const odds = clamp(0.5 + (e.gs.war - a.gs.war) / 40 + (e.G.hp / e.G.maxhp - a.G.hp / a.G.maxhp) * 0.35, 0.1, 0.9);
   const word = odds >= 0.62 ? ['good', 'The duel favours you'] : odds <= 0.38 ? ['bad', 'The duel favours them'] : ['even', 'An even match'];
   E.dare.innerHTML = `<div class="vd-por" style="background-image:url(${portrait(a.gen, a.fac, !!a.gs?.awake)})"></div>
@@ -532,6 +536,8 @@ export function vsTeam(bs) {
 export function versusKey(bs, code) {
   const V = bs.vs;
   if (!V?.els || V.turn) return false;
+  const solo = bs.cfg.solo;
+  if (solo !== undefined && code === 'Escape') return true;
   if (code === 'Escape') {
     if (V.paused) resume(bs); else if (!(V.count > 0)) pause(bs);
     return true;
@@ -543,8 +549,10 @@ export function versusKey(bs, code) {
   if (V.count > 0) return false;
   const K = V.K;
   // which of a player's order keys this is (the second player's number pad counts too), or -1
-  const ordKey = (s) => { const i = VS_KEYS[s].ord.indexOf(code); return i < 0 && s === 1 && code in NUMPAD ? NUMPAD[code] : i; };
-  const musouKey = (s) => code === VS_KEYS[s].musou || (s === 1 && code === 'NumpadEnter');
+  // (online one player has the whole keyboard: the first player's keys, or the second's)
+  const mine = (s) => solo === undefined || s === solo, sets = (s) => (solo === undefined ? [VS_KEYS[s]] : VS_KEYS);
+  const ordKey = (s) => { if (!mine(s)) return -1; for (const K1 of sets(s)) { const i = K1.ord.indexOf(code); if (i >= 0) return i; } return (s === 1 || solo !== undefined) && code in NUMPAD ? NUMPAD[code] : -1; };
+  const musouKey = (s) => mine(s) && (sets(s).some((K1) => code === K1.musou) || ((s === 1 || solo !== undefined) && code === 'NumpadEnter'));
   if (bs.dare) {
     // a challenge: the player it is put to answers with their first two order keys
     const s = 1 - bs.dare.side, i = ordKey(s);
@@ -565,9 +573,9 @@ export function versusKey(bs, code) {
     const i = ordKey(s);
     if (i >= 0) { flash(V.els[s].ord[i]); bs.vsOrder(s, K.ORDERS[i].id); return true; }
     if (musouKey(s)) { flash(V.els[s].musou); bs.pressMusou(s); return true; }
-    if (code === VS_KEYS[s].duel) { flash(V.els[s].duel); bs.requestDuel(s); return true; }
+    if (mine(s) && sets(s).some((K1) => code === K1.duel)) { flash(V.els[s].duel); bs.requestDuel(s); return true; }
     const t = VS_KEYS[s].team.indexOf(code);
-    if (t >= 0 && bs.armies[s].tag?.[t]) { flash(V.els[s].chips[t]); bs.vsSwap(s, t); return true; }
+    if (t >= 0 && mine(s) && bs.armies[s].tag?.[t]) { flash(V.els[s].chips[t]); bs.vsSwap(s, t); return true; }
   }
   return false;
 }

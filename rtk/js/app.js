@@ -21,7 +21,7 @@ import { startOffline } from './offline.js';
 import { offlineChip, offlineRow } from './offlineui.js';
 import { recordScreen, rankPlaque, sealsHTML, goalsHTML, goalsNow, goalSeals, hasPrep, prepScreen, meritsScreen, noteBadges, showBadges, dropBadges } from './record.js';
 import { versusModes } from './versusmode.js';
-import { lordsEncounter, lordsHud, lordsDrama, lordsCanPick, resumeLords, lordTag, lordsMap, lordsSaveMenu } from './lords.js';
+import { lordsEncounter, lordsHud, lordsDrama, lordsCanPick, resumeLords, lordTag, lordsMap, lordsSaveMenu, lordsSession } from './lords.js';
 import { coopChoices } from './coop.js';
 import { mapKeyCamera } from './appkeys.js';
 const HULAO = REG.wei_01_hulao;
@@ -75,7 +75,7 @@ import { artName } from './arts.js';
 import { affairLine, inviteLine } from './affairs.js';
 import { repTitle, captiveLine, warnLine, oddsWord, lordLine, desertLine, betrayLine, battleMood, intercedeLine, afterPleaLine, counselLine } from './court.js';
 import { natureOf, closeTo, bondWord } from './persona.js';
-import { el, esc, sleep, pick, clamp, countTo, leave, SVG, sealHTML, setSeal } from './util.js';
+import { el, esc, sleep, pick, clamp, countTo, countDown, leave, SVG, sealHTML, setSeal } from './util.js';
 import { toX, toZ } from './geo.js';
 import { placeFor } from './backdrop.js';
 import { proposals, signed } from './council.js';
@@ -317,12 +317,38 @@ export class App {
   async pump() {
     if (this.running) return;
     this.running = true;
+    const era = this.era;
     while (this.tasks.length) {
       const fn = this.tasks.shift();
-      try { await fn(); } catch (e) { console.error(e); this.rescue(); }
+      try { await fn(); } catch (e) { console.error(e); if (era === this.era) this.rescue(); }
+      if (era !== this.era) return; // (what was being told was called off meanwhile: see abandon)
     }
     this.running = false;
     noteBadges();
+  }
+  // Whatever is being told, asked, or fought is called off where it stands, and the map has the screen again. (Online:
+  // the others have gone on without this player, js/online.js.)
+  abandon() {
+    this.era = (this.era || 0) + 1;
+    this.tasks = [];
+    this.running = false;
+    game.pending = null;
+    if (this.mode === 'battle') {
+      this.battle.halt?.();
+      Engine.setScene(this.map);
+      Engine.timeScale = 1;
+      this.applySeason(true);
+      this.map.setLabelsVisible(true);
+      this.layer.style.display = '';
+      this.toasts.style.display = '';
+      Audio.music('map');
+      Audio.ambience('map');
+    }
+    if (this.mode !== 'versus' && this.mode !== 'title') this.mode = 'map';
+    for (const n of this.layer.querySelectorAll('.modal-wrap, .dlg, .narr, .choice')) n.remove();
+    this.modalDepth = 0;
+    if (this.hud) this.closeSheet();
+    this.fade(false);
   }
   // Officers who are the player's now: they have been met, and the veterans of earlier chapters among them take up
   // the levels their stars are worth (Zhang Liao, who came over at Xiapi).
@@ -374,17 +400,18 @@ export class App {
   // round again as the clock runs. With no such moment yet (a chapter's opening and the battle it may begin
   // with), the save already there stays: the one written as the opening ended, or an earlier chapter's.
   save(slot = 'auto') {
-    if (!game.s) return false;
+    if (!game.s || game.s.lordsCfg?.online) return false;
     if (!this.running && !this.tasks.length && !game.pending) return game.save(slot);
     return this.snap ? Game.writeSave(slot, this.snap) : false;
   }
 
   frame(rawDt) {
     // (the game as it stands with nothing in the middle of being told or fought, once a second: see save())
-    if (game.s && !game.s.over && !this.running && !this.tasks.length && !game.pending && this.mode === 'map') {
+    if (game.s && !game.s.over && !game.s.lordsCfg?.online && !this.running && !this.tasks.length && !game.pending && this.mode === 'map') {
       const now = performance.now();
       if (now - (this.snapT || 0) > 1000) { this.snapT = now; try { this.snap = JSON.stringify(game.s); keepMoment(game.s, this.snap); } catch (e) { this.snap = null; } }
     }
+    lordsSession.net?.frame(rawDt);
     this.flushNotes();
     if (this.mode !== 'battle' && this.mode !== 'ending' && !this.running && !(this.modalDepth > 0)) showBadges(this);
     // (`hold`: the lords of Warlords are giving their orders, and the clock waits for all of them, js/lords.js)
@@ -482,10 +509,13 @@ export class App {
     m.close = close;
     return m;
   }
-  ask(title, body, buttons) {
+  // `secs`: after so long the last button answers for the player (online, where the others are waiting).
+  ask(title, body, buttons, secs = 0) {
     return new Promise((res) => {
       const m = this.modal(`<h2>${title}</h2><div class="body">${body}</div><div class="row${buttons.length > 3 ? ' four' : ''}">${buttons.map((b, i) => `<button class="btn ${b.cls || ''}" data-i="${i}">${b.label}</button>`).join('')}</div>`);
-      m.querySelectorAll('.row .btn').forEach((b) => b.addEventListener('click', () => { Audio.sfx('click'); m.close(); res(buttons[+b.dataset.i].v); }));
+      const all = [...m.querySelectorAll('.row .btn')];
+      const stop = secs ? countDown(all[all.length - 1], secs) : null;
+      all.forEach((b) => b.addEventListener('click', () => { stop?.(); Audio.sfx('click'); m.close(); res(buttons[+b.dataset.i].v); }));
     });
   }
 
@@ -717,7 +747,8 @@ export class App {
 
   // Warlords (js/lords.js): a new game, each of one to four players a lord, and `rivals` the lords the computer plays at
   // the table; the map is the part of the realm sized for them all (lordsMap). Normal difficulty, no tutorial.
-  startLords(facs, weeks, clock = 0, rivals = []) {
+  // `online`: the game is one of a room's (js/online.js), and is not kept on this device.
+  startLords(facs, weeks, clock = 0, rivals = [], online = false) {
     warmDialogue();
     const map = lordsMap([...facs, ...rivals]);
     useWarlordsMap(map);
@@ -725,7 +756,7 @@ export class App {
     game.newGame(facs[0]);
     game.seatLords(facs);
     game.s.rivals = rivals.map((fac) => ({ fac }));
-    game.s.lordsCfg = { weeks, clock, map };
+    game.s.lordsCfg = { weeks, clock, map, ...(online ? { online: true } : {}) };
     game.s.difficulty = 'normal';
     applyDifficulty('normal');
     this.snap = null; this.snapT = 0;
@@ -804,7 +835,7 @@ export class App {
       <div class="scroll credits" style="max-height:60vh">
         <p><b>Three Kingdoms Force</b> is an original strategy game. Its people and story come from Luo Guanzhong's 14th-century novel <i>Romance of the Three Kingdoms</i>.</p>
         <p>The title painting, chapter illustrations, portraits and dialogue scenes were created with generative AI. The council theme, <i>Lanterns at Dusk</i>, plays live using synthesised instruments.</p>
-        <p>Built with <b>three.js</b> (MIT). Cinzel, Barlow Condensed, Ma Shan Zheng, Yuji Boku, LXGW WenKai, Noto Serif, and Noto Sans are distributed under the SIL Open Font License. The table of simplified characters comes from OpenCC (Apache License 2.0).</p>
+        <p>Built with <b>three.js</b> (MIT). Online play uses Google's <b>Firebase</b> kit (Apache 2.0). Cinzel, Barlow Condensed, Ma Shan Zheng, Yuji Boku, LXGW WenKai, Noto Serif, and Noto Sans are distributed under the SIL Open Font License. The table of simplified characters comes from OpenCC (Apache License 2.0).</p>
         ${rows ? `<h3>Third-party assets</h3>${rows}` : ''}
       </div>
       <div class="row"><button class="btn primary">Close</button></div>`, '', { dismiss: true });
@@ -937,11 +968,11 @@ export class App {
       <div class="row menu-list">
         ${lordsCanPick() ? '<button class="btn" data-a="roster">Officers</button>' : ''}
         ${game.s.lantern && lordsCanPick() ? '<button class="btn" data-a="night">Night Talk · Ready</button>' : ''}
-        ${game.s.lords ? (game.s.over ? '' : '<button class="btn" data-a="save">Save Game</button>') : '<button class="btn" data-a="save">Save Game</button><button class="btn" data-a="obj">Objectives</button>'}
+        ${game.s.lords ? (game.s.over || game.s.lordsCfg?.online ? '' : '<button class="btn" data-a="save">Save Game</button>') : '<button class="btn" data-a="save">Save Game</button><button class="btn" data-a="obj">Objectives</button>'}
         ${back.length ? '<button class="btn" data-a="back">Back to an Earlier Week</button>' : ''}
         <button class="btn" data-a="set">Settings</button>
         <button class="btn" data-a="full">Toggle Fullscreen</button>
-        <button class="btn ghost" data-a="quit">Quit to Title</button>
+        <button class="btn ghost" data-a="quit">${game.s.lordsCfg?.online ? 'Leave the room' : 'Quit to Title'}</button>
         <button class="btn primary" data-a="close">Resume</button>
       </div>`, '', { dismiss: true });
     m.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', async () => {
@@ -955,6 +986,7 @@ export class App {
       if (a === 'obj') this.objectives();
       if (a === 'back') this.earlierWeeks(back);
       if (a === 'full') toggleFullscreen();
+      if (a === 'quit' && game.s.lordsCfg?.online) { lordsSession.net?.leaving(); return; }
       if (a === 'quit') { this.save('auto'); this.map.clearTokens(); this.map.select(null); this.title(); }
     }));
   }
@@ -2138,7 +2170,7 @@ export class App {
       place,
       siege: siegeSide !== null ? { side: siegeSide, fac: siegeSide === 1 ? R.fac : L.fac, kind: CITY[e.city]?.kind, fort: game.s.cities[e.city]?.fort || 0, wallDef: WALL_DEF } : null,
       allowRetreat: !ov.duel && !ov.endure, // there is no withdrawing from inside a burning city
-      multiplayer: false, // the campaign is single player: Manual pauses the battle (a multiplayer battle would not pause)
+      multiplayer: !!game.s.lordsCfg?.online, // the campaign is single player: Manual pauses the battle (online, others are waiting: it does not)
       coop: p2 !== null && !ov.duel ? { key: p2, ...((game.s.lords?.length || 0) > 1 ? { name: 'Ally', tag: '副' } : {}) } : null, // a friend commands this army of the player's (js/coop.js)
       // chapter 1 fights with the orders alone; Manual comes in chapter 2, taught the first time it is there
       manual: (C.scenario?.chapter ?? 2) >= 2,

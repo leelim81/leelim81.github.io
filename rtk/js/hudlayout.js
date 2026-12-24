@@ -472,6 +472,7 @@ export function layoutVersusHUD(o) {
   const L = 10 + s.l, R = W - 10 - s.r, B = H - 10 - s.b;
   const T = Math.max(o.topBar ?? 0, s.t + (small ? 74 : 90)) + 6;
   const words = o.ordWords || ORD_WORDS, nOrd = words.length;
+  if (o.solo !== undefined) return soloPad();
   const sizes = small ? [[58, 56, 76], [52, 52, 72]] : [[74, 70, 100], [64, 62, 88], [58, 56, 76], [52, 52, 72]];
   for (const low of [false, true]) for (const [ow, oh, mus] of sizes) for (const cols of [nOrd, 3]) {
     const lay = attempt(ow, oh, mus, cols, low);
@@ -483,6 +484,22 @@ export function layoutVersusHUD(o) {
   lay.turn = H > W || R - L < 2 * padW(52, 72, 3) + VS_MID;
   return lay;
 
+  // online each player has the whole screen: the orders in the left corner, Musou in the right one with Duel above it
+  function soloPad() {
+    let lay = null;
+    for (const [ow, oh, mus] of small ? [[58, 56, 76], [54, 54, 72], [50, 52, 68]] : [[74, 70, 100], [64, 62, 88]]) {
+      const w = nOrd * ow + (nOrd - 1) * VS_GAP;
+      const ord = words.map((_, i) => box(L + i * (ow + VS_GAP), B - oh, ow, oh)), musou = box(R - mus, B - mus, mus, mus);
+      const mw = small ? 132 : 150, mh = Math.round(mw * 0.56), x0 = L + w + GAP + 4, x1 = R - mus - GAP - 4;
+      lay = { W, H, small, versus: true, solo: o.solo, safe: s, top: T, ordWords: words, arrangement: { ow, oh, mus, cols: nOrd, low: false }, pause: [], duel: [], team: [[], []],
+        pads: [{ side: o.solo, musou, ord, box: box(L, B - mus, R - L, mus) }], map: x1 - x0 >= mw ? box((x0 + x1 - mw) / 2, B - mh, mw, mh) : null,
+        en: { ord: enFit(words, ow - EN_STYLE.ord.pad, small ? EN_ORD : EN_ORD_BIG, EN_STYLE.ord) } };
+      lay.duel[o.solo] = box(R - mus / 2 - VS_PAUSE / 2, B - mus - GAP - VS_PAUSE, VS_PAUSE, VS_PAUSE);
+      if (L + w + VS_GAP <= R - mus) return lay;
+    }
+    lay.fallback = true;
+    return lay;
+  }
   function padW(ow, mus, cols) { return mus + 10 + cols * ow + (cols - 1) * VS_GAP; }
   function attempt(ow, oh, mus, cols, low) {
     const rows = Math.ceil(nOrd / cols), gh = rows * oh + (rows - 1) * VS_GAP;
@@ -545,9 +562,9 @@ export function checkVersusLayout(lay) {
     for (let j = i + 1; j < all.length; j++)
       if (overlaps(all[i].b, all[j].b, 3)) errs.push(`${all[i].name} touches ${all[j].name}`);
   const [p1, p2] = lay.pads;
-  if (p2.box.x - (p1.box.x + p1.box.w) < VS_MID) errs.push('the two pads are under 24 px apart');
+  if (p2 && p2.box.x - (p1.box.x + p1.box.w) < VS_MID) errs.push('the two pads are under 24 px apart');
   // each player's half is his own: nothing of one player's reaches past the middle of the screen
-  if (p1.box.x + p1.box.w > W / 2 || p2.box.x < W / 2) errs.push('a pad crosses the middle of the screen');
+  if (p2 && (p1.box.x + p1.box.w > W / 2 || p2.box.x < W / 2)) errs.push('a pad crosses the middle of the screen');
   const room = Math.min(...lay.pads.flatMap((p) => p.ord.map((b) => b.w))) - EN_STYLE.ord.pad;
   if (lay.en.ord < EN_MIN) errs.push(`order words are ${lay.en.ord} px, under ${EN_MIN}`);
   for (const w of lay.ordWords) if (enWidth(w, lay.en.ord, EN_STYLE.ord) > room + 0.01) errs.push(`"${w}" at ${lay.en.ord} px is wider than its ${Math.round(room)} px button`);
@@ -602,8 +619,8 @@ export function applyVersusHUD(h, opts = {}) {
     // a challenge is answered on the challenged player's own side, above their pad
     const dare = h.querySelector(`.vs-dare.p${p.side + 1}`);
     if (dare) {
-      const room = p.box.y - lay.top - 12, dw = Math.min(lay.W / 2 - 16, Math.max(p.box.w, 300)), dh = Math.min(150, room);
-      put(dare, { x: p.side === 0 ? p.box.x : p.box.x + p.box.w - dw, y: p.box.y - dh - 8, w: dw, h: dh });
+      const solo = lay.solo !== undefined, room = p.box.y - lay.top - 12, dw = solo ? Math.min(lay.W - 20, 360) : Math.min(lay.W / 2 - 16, Math.max(p.box.w, 300)), dh = Math.min(150, room);
+      put(dare, { x: solo ? (lay.W - dw) / 2 : p.side === 0 ? p.box.x : p.box.x + p.box.w - dw, y: p.box.y - dh - 8, w: dw, h: dh });
       dare.classList.toggle('tight', dh < 132);
       // the card stands on the pad and grows upward with its words: beside a narrow pad (an open foldable, where
       // the orders are in two rows) the lines wrap, and a fixed height cut the last of them
@@ -612,7 +629,7 @@ export function applyVersusHUD(h, opts = {}) {
     }
   }
   // where each side's row under the portrait ends (the words "Flanked" and "Routed" stand beside it)
-  for (const side of [0, 1]) {
+  for (const side of lay.solo === undefined ? [0, 1] : []) {
     const last = (lay.team[side].length ? lay.team[side][lay.team[side].length - 1] : lay.duel[side]);
     const edge = side === 0 ? last.x + last.w - lay.safe.l : lay.W - lay.safe.r - last.x;
     h.style.setProperty(`--vs-row${side + 1}`, px(edge + 8));

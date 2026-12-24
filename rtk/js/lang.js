@@ -116,6 +116,7 @@ export async function setLang(to, { keep = true } = {}) {
     const f = globalThis.document?.fonts;
     if (f?.load) await Promise.race([Promise.all(FACES[to].map((x) => f.load(x, '三国三國'))).catch(() => {}), new Promise((r) => setTimeout(r, 6000))]);
     book.use(chapter);
+    book.keep(own);
   }
   lang = to;
   simp = to === 'zh-Hans' ? book.t2s : null;
@@ -124,6 +125,9 @@ export async function setLang(to, { keep = true } = {}) {
   if (globalThis.document) { document.documentElement.lang = to; document.title = to === 'en' ? 'Three Kingdoms Force' : tr('Three Kingdoms Force'); }
   if (keep) try { localStorage.setItem(KEY, to); } catch (e) { /* private window */ }
 }
+// The names people chose for themselves (js/room.js): they stand as they are in a Chinese sentence.
+const own = new Set();
+export function ownNames(names) { const n = own.size; for (const x of names) own.add(x); if (book && own.size !== n) { book.keep(own); seen.clear(); } }
 // Which chapter's names come first (js/content.js, when a chapter is put on the table).
 export function langChapter(id) { if (chapter === id) return; chapter = id; if (book) { book.use(id); seen.clear(); } }
 
@@ -149,4 +153,6 @@ export function langRow(then, cls = '') {
   return row;
 }
 const NATIVE = typeof Node === 'undefined' ? null : Object.getOwnPropertyDescriptor(Node.prototype, 'textContent').set;
+/** Put words on the page as they are, in whatever language they were written: what a player typed. */
+export const asTyped = (node, text) => { NATIVE.call(node, text); return node; };
 if (globalThis.window) window.__lang = { tr, setLang, missed, get lang() { return lang; } };

@@ -1,0 +1,169 @@
+/* Online Warlords (js/onlineui.js): the way in, the lobby, the talk box, and the line that says who is waited for. */
+
+.vsetup input[type=text], .ochat input[type=text], .olb-link {
+  min-width: 0; min-height: calc(44px * var(--k)); box-sizing: border-box; padding: calc(6px * var(--k)) calc(12px * var(--k)); border-radius: calc(3px * var(--k));
+  border: 1px solid rgba(214, 176, 90, .5); background: rgba(3, 9, 14, .82); color: var(--paper); font-family: var(--ui); font-size: max(16px, 16px * var(--k)); /* (under 16 px an iPhone zooms the page in) */
+  user-select: text; -webkit-user-select: text; touch-action: manipulation; outline: none;
+}
+.vsetup input[type=text]:focus, .ochat input[type=text]:focus { border-color: var(--gold2); box-shadow: 0 0 0 calc(2px * var(--k)) rgba(246, 220, 147, .28); }
+.vsetup input::placeholder, .ochat input::placeholder { color: var(--muted); opacity: .8; }
+
+/* ---- the way in ---- */
+.vonline { background: radial-gradient(ellipse at 50% 55%, #070d13b8, #050a0fef 78%), url(../assets/art/chronicle.webp) center / cover no-repeat #070d13; }
+.oin { flex: 1; min-height: 0; width: min(100%, 860px * var(--k)); margin: 0 auto; display: flex; flex-direction: column; justify-content: safe center; gap: calc(14px * var(--k)); padding: calc(4px * var(--k)); box-sizing: border-box; }
+.oin-name { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: calc(6px * var(--k)) calc(12px * var(--k)); }
+.oin-name > b { font-family: var(--disp); font-size: calc(14px * var(--k)); letter-spacing: .12em; color: var(--gold2); }
+.oin-name input { flex: 1 1 calc(180px * var(--k)); max-width: calc(300px * var(--k)); }
+.oin-name small { font-size: calc(13px * var(--k)); color: var(--muted); }
+.oin-row { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: calc(14px * var(--k)); }
+.oin-card { display: flex; flex-direction: column; gap: calc(8px * var(--k)); padding: calc(14px * var(--k)) calc(16px * var(--k)); border: 1px solid rgba(214, 176, 90, .4); border-radius: calc(4px * var(--k)); background: linear-gradient(180deg, #14222dcc, #0a141ce6); }
+.oin-card h2 { margin: 0; font-family: var(--disp); font-size: calc(18px * var(--k)); letter-spacing: .08em; color: var(--gold2); }
+.oin-card h2 .zh { font-size: 1.5em; letter-spacing: 0; color: var(--paper); margin-right: calc(8px * var(--k)); }
+.oin-card p { flex: 1; margin: 0; font-size: calc(15px * var(--k)); line-height: 1.4; color: #e5d8bd; }
+.oin-code { display: flex; gap: calc(8px * var(--k)); }
+.oin-code input { flex: 1; width: 0; text-transform: uppercase; letter-spacing: .18em; font-weight: 700; }
+.oin-code input::placeholder { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.oin-say { flex: none; margin: 0; min-height: calc(20px * var(--k)); text-align: center; font-size: calc(15px * var(--k)); line-height: 1.35; color: var(--paper); }
+.oin-say.bad { color: #ffb0a4; }
+.oin-again { flex: none; margin: 0; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: calc(8px * var(--k)) calc(14px * var(--k)); font-size: calc(16px * var(--k)); color: var(--paper); }
+.oin-again[hidden] { display: none; }
+.vonline.busy .btn:not(.back) { opacity: .5; pointer-events: none; }
+.oload { align-items: center; justify-content: center; }
+.oload p { font-family: var(--disp); letter-spacing: .12em; color: var(--gold2); font-size: calc(18px * var(--k)); animation: pulse 1.8s ease-in-out infinite; }
+.oload p .zh { font-size: 1.8em; margin-right: .3em; color: var(--paper); letter-spacing: 0; }
+
+/* ---- the lobby: who is here, the lords, and the talk ---- */
+.olb-code { justify-self: end; display: flex; align-items: center; gap: calc(8px * var(--k)); white-space: nowrap; }
+.olb-code small { font-size: calc(12px * var(--k)); color: var(--muted); }
+.olb-code b { font-family: var(--disp); font-size: calc(22px * var(--k)); letter-spacing: .16em; margin-right: calc(4px * var(--k)); color: var(--gold2); user-select: text; -webkit-user-select: text; }
+.olb-code .btn { min-height: calc(44px * var(--k)); padding-inline: calc(12px * var(--k)); letter-spacing: .04em; font-size: calc(13px * var(--k)); }
+.olb-link { width: 100%; }
+.olb-body { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 200fr) minmax(0, 430fr) minmax(0, 240fr); gap: calc(10px * var(--k)); }
+.olb-who { min-height: 0; display: grid; grid-template-rows: repeat(4, minmax(0, 1fr)); gap: calc(6px * var(--k)); max-height: calc(440px * var(--k)); }
+.olb-p { position: relative; min-width: 0; min-height: 0; display: flex; align-items: stretch; gap: calc(8px * var(--k)); border: 2px solid var(--fc, #33414c); border-radius: 4px; overflow: hidden;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--fc, #1d2a34) 38%, #08121b), #08121b 80%); }
+.olb-p.me { box-shadow: 0 0 calc(12px * var(--k)) var(--fc); }
+.olb-p.off { opacity: .55; }
+.olb-p.cpu { --fc: #5d6670; --fc2: #c9d1d8; }
+.olb-p.free { border-style: dashed; border-color: #33414c; background: none; justify-content: center; }
+.olb-p .por { flex: none; width: calc(54px * var(--k)); background: center 14% / cover no-repeat #0b141d; display: flex; align-items: center; justify-content: center; }
+.olb-p .por i { font-style: normal; font-size: calc(30px * var(--k)); color: var(--fc2, var(--muted)); opacity: .6; }
+.olb-p .tx { min-width: 0; flex: 1; display: flex; flex-direction: column; justify-content: center; gap: calc(1px * var(--k)); padding: 0 calc(6px * var(--k)) 0 0; }
+.olb-p .tx > * { flex: none; } /* (squeezed, a name lost the tail of its g) */
+.olb-p.free .tx { flex: none; padding: 0; }
+.olb-p .tx b { font-size: calc(16px * var(--k)); line-height: 1.25; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.olb-p .tx small { font-size: calc(13px * var(--k)); line-height: 1.2; color: var(--paper); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.olb-p .tx small .zh { margin-right: calc(5px * var(--k)); }
+.olb-p .tx small:empty { display: none; }
+.olb-p .tx em { font-style: normal; font-size: calc(12px * var(--k)); line-height: 1.2; letter-spacing: .04em; color: var(--fc2, var(--muted)); white-space: nowrap; }
+.olb-p .kick { flex: none; align-self: stretch; width: calc(40px * var(--k)); min-height: calc(40px * var(--k)); font-size: calc(20px * var(--k)); color: var(--muted); }
+.olb-mid { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: calc(6px * var(--k)); }
+.vlobby .vsu-grid { flex: 1 1 0; }
+.vlobby .vsu-card .tag { max-width: calc(100% - 34px * var(--k)); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--ui); }
+.vlobby .vsu-card:not([aria-pressed=true]):not(:disabled) { cursor: pointer; }
+.vlobby .vlo-len .seg button:disabled:not(.on) { opacity: .35; }
+.vlobby .vlo-len .seg button.on:disabled { opacity: 1; }
+.olb-steps { display: none; flex: none; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(6px * var(--k)); }
+.olb-steps button { min-height: calc(44px * var(--k)); padding: calc(2px * var(--k)) calc(6px * var(--k)); display: flex; flex-direction: column; align-items: center; justify-content: center; border: 1px solid rgba(214, 176, 90, .5); border-radius: calc(3px * var(--k)); background: rgba(3, 9, 14, .7); }
+.olb-steps small { font-size: calc(11px * var(--k)); line-height: 1.15; color: var(--muted); }
+.olb-steps b { font-size: calc(16px * var(--k)); line-height: 1.15; color: var(--gold2); }
+.olb-steps b::after { content: ' ▸'; font-size: .8em; color: var(--red2); }
+.olb-steps button:disabled { border-color: transparent; background: none; }
+.olb-steps button:disabled b::after { content: none; }
+.olb-chat { min-width: 0; min-height: 0; display: flex; }
+
+/* ---- the talk box ---- */
+.ochat { position: fixed; z-index: 34; left: calc(10px * var(--k) + var(--sal)); top: calc(58px * var(--k) + var(--sat)); width: min(320px * var(--k), 100vw - 20px * var(--k)); height: min(380px * var(--k), var(--vvh, 100vh) - 66px * var(--k) - var(--sat) - var(--sab));
+  display: flex; flex-direction: column; box-sizing: border-box; pointer-events: auto; border: 1px solid rgba(214, 176, 90, .5); border-radius: calc(4px * var(--k)); background: rgba(5, 12, 18, .97); box-shadow: 0 calc(12px * var(--k)) calc(36px * var(--k)) rgba(0, 0, 0, .55); }
+.ochat[hidden], .ochat-btn[hidden], .ochat-peek[hidden] { display: none; }
+.ochat.dock { position: static; width: 100%; height: auto; flex: 1; min-height: 0; box-shadow: none; background: rgba(5, 12, 18, .7); }
+.ochat header { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 0 0 calc(12px * var(--k)); border-bottom: 1px solid rgba(214, 176, 90, .25); }
+.ochat header b { font-family: var(--disp); font-size: calc(14px * var(--k)); letter-spacing: .1em; color: var(--gold2); }
+.ochat header .zh { font-size: 1.35em; margin-right: .35em; color: var(--paper); letter-spacing: 0; }
+.ochat header .x { width: calc(42px * var(--k)); height: calc(40px * var(--k)); font-size: calc(22px * var(--k)); color: var(--muted); }
+.ochat.dock header { padding-block: calc(4px * var(--k)); }
+.ochat.dock header .x { display: none; }
+.ochat-list { flex: 1; min-height: 0; padding: calc(6px * var(--k)) calc(12px * var(--k)); display: flex; flex-direction: column; gap: calc(4px * var(--k)); }
+.ochat-list > :first-child { margin-top: auto; }
+.ochat-m { margin: 0; font-size: calc(15px * var(--k)); line-height: 1.35; color: var(--paper); overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.ochat-m .who { position: relative; padding: 0; margin-right: .5em; font: inherit; font-weight: 700; color: var(--fc2); }
+.ochat-m button.who::after { content: ''; position: absolute; inset: calc(-4px * var(--k)) calc(-6px * var(--k)); }
+.ochat-m.sys { font-size: calc(13px * var(--k)); color: var(--muted); }
+.ochat-quick { flex: none; display: flex; gap: calc(6px * var(--k)); padding: calc(5px * var(--k)) calc(8px * var(--k)); overflow: auto hidden; scrollbar-width: none; }
+.ochat-quick::-webkit-scrollbar { display: none; }
+.ochat-quick button { position: relative; flex: none; min-height: calc(32px * var(--k)); padding: 0 calc(10px * var(--k)); border: 1px solid rgba(214, 176, 90, .35); border-radius: calc(16px * var(--k)); font-size: calc(13px * var(--k)); color: var(--paper); background: rgba(255, 255, 255, .04); white-space: nowrap; }
+.ochat-quick button::after { content: ''; position: absolute; inset: calc(-5px * var(--k)) 0; }
+.ochat form { flex: none; display: flex; gap: calc(6px * var(--k)); padding: calc(6px * var(--k)) calc(8px * var(--k)) calc(8px * var(--k)); }
+.ochat form input { flex: 1; width: 0; }
+.ochat form .btn { flex: none; min-height: calc(44px * var(--k)); padding-inline: calc(12px * var(--k)); letter-spacing: .04em; font-size: calc(13px * var(--k)); }
+
+.ochat-btn { position: fixed; z-index: 33; left: calc(10px * var(--k) + var(--sal)); top: calc(50% + 6px * var(--k)); width: calc(44px * var(--k)); height: calc(44px * var(--k)); display: flex; align-items: center; justify-content: center;
+  border: 1px solid rgba(214, 176, 90, .55); border-radius: 50%; background: rgba(9, 20, 29, .86); color: var(--gold2); box-shadow: 0 calc(3px * var(--k)) calc(12px * var(--k)) rgba(0, 0, 0, .5); }
+.ochat-btn svg { width: 54%; height: 54%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.ochat-btn.on { background: #6e1210; }
+.ochat-btn .n { position: absolute; top: calc(-6px * var(--k)); right: calc(-6px * var(--k)); min-width: calc(20px * var(--k)); height: calc(20px * var(--k)); padding: 0 calc(4px * var(--k)); box-sizing: border-box; border-radius: calc(10px * var(--k)); background: var(--red2); color: #fff; font-style: normal; font-weight: 700; font-size: calc(12px * var(--k)); line-height: calc(20px * var(--k)); text-align: center; }
+.ochat-btn .n[hidden] { display: none; }
+.ochat-btn kbd { display: none; }
+html.keys .ochat-btn kbd { display: block; position: absolute; bottom: calc(-6px * var(--k)); padding: 0 calc(4px * var(--k)); border-radius: 2px; background: var(--paper); color: #1b1310; font: 700 calc(11px * var(--k)) / 1.3 var(--ui); }
+.ochat-peek { position: fixed; z-index: 33; left: calc(62px * var(--k) + var(--sal)); top: calc(50% + 8px * var(--k)); max-width: min(280px * var(--k), 100vw - 140px * var(--k)); min-height: calc(40px * var(--k)); padding: calc(5px * var(--k)) calc(12px * var(--k)); text-align: left; font-size: calc(15px * var(--k)); line-height: 1.3; color: var(--paper);
+  border: 1px solid rgba(214, 176, 90, .4); border-radius: calc(10px * var(--k)); background: rgba(8, 17, 25, .92); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; animation: fadein .25s; }
+.ochat-peek b { color: var(--gold2); margin-right: .5em; }
+
+/* (a card is open: the button waits in the corner above it, clear of what is on the card) */
+body:has(.modal) .ochat-btn { top: calc(3px * var(--k) + var(--sat)); left: calc(4px * var(--k) + var(--sal)); }
+body:has(.modal) .ochat-peek { top: calc(5px * var(--k) + var(--sat)); left: calc(54px * var(--k) + var(--sal)); }
+/* online nobody stops the clock, and only the host sets its pace */
+.mhud.lords.onl .mh-ctl [data-s="0"], .mhud.lords.onl.guest .mh-ctl [data-s] { display: none; }
+
+/* ---- who is being waited for ---- */
+.ostrip { position: fixed; z-index: 15; left: 50%; bottom: calc(14px * var(--k) + var(--sab)); transform: translateX(-50%); max-width: calc(100vw - 24px * var(--k)); box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: calc(12px * var(--k)); padding: calc(8px * var(--k)) calc(16px * var(--k));
+  border: 1px solid rgba(214, 176, 90, .5); border-radius: calc(4px * var(--k)); background: rgba(8, 17, 25, .9); font-size: calc(16px * var(--k)); line-height: 1.3; color: var(--paper); animation: fadein .3s; pointer-events: auto; }
+body:has(.bhud) .ostrip { bottom: calc(126px * var(--k) + var(--sab)); } /* (in a battle: above the orders and the small map) */
+.ostrip.warn { border-color: rgba(255, 106, 90, .6); }
+.ostrip b { color: var(--gold2); }
+.ostrip .btn { flex: none; min-height: calc(40px * var(--k)); padding-inline: calc(12px * var(--k)); letter-spacing: .04em; font-size: calc(13px * var(--k)); }
+
+/* a button that presses itself: the seconds it has left */
+.cdown { font-style: normal; font-family: var(--ui); font-variant-numeric: tabular-nums; opacity: .8; margin-left: .55em; }
+.cdown::before { content: '('; }
+.cdown::after { content: ')'; }
+
+/* a phone on its side */
+@media (orientation: landscape) and (max-height: 480px) {
+  .oin { gap: calc(10px * var(--k)); }
+  .oin-card { padding: calc(10px * var(--k)) calc(14px * var(--k)); gap: calc(6px * var(--k)); }
+  .oin-card p { font-size: calc(14px * var(--k)); line-height: 1.3; }
+  .olb-body { grid-template-columns: minmax(0, 180fr) minmax(0, 420fr) minmax(0, 210fr); gap: calc(8px * var(--k)); }
+  .olb-p .por { width: calc(44px * var(--k)); }
+  .olb-p .tx b { font-size: calc(14px * var(--k)); }
+  .olb-p .tx small { font-size: calc(12px * var(--k)); }
+  .olb-p .tx em { font-size: calc(11px * var(--k)); }
+  .vlobby .vlo-how { font-size: calc(12px * var(--k)); line-height: 1.2; }
+  .vlobby .vlo-len { display: none; }
+  .olb-steps { display: grid; }
+}
+/* a screen held upright, or nearly square: the players across the top, the lords, then the talk */
+@media (max-aspect-ratio: 5/4) {
+  .olb-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1.7fr) minmax(calc(150px * var(--k)), 1fr); }
+  .olb-who { max-height: none; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(2, calc(58px * var(--k))); }
+}
+@media (min-aspect-ratio: 4/5) and (max-aspect-ratio: 5/4) and (min-width: 521px) { /* (wide enough for the eight lords in one row, each large) */
+  .vlobby .vsu-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); }
+}
+@media (max-aspect-ratio: 5/4) and (max-width: 520px) {
+  .oin-row { grid-template-columns: 1fr; }
+  .vlobby .vsu-top { display: flex; flex-wrap: wrap; gap: calc(6px * var(--k)); }
+  .vlobby .vsu-top h1 { flex: 1; text-align: right; }
+  .olb-code { flex: 1 0 100%; justify-content: center; }
+  .olb-p .por { width: calc(42px * var(--k)); }
+  .olb-p .tx b { font-size: calc(14px * var(--k)); }
+  .olb-p .tx small, .olb-p .tx em { font-size: calc(12px * var(--k)); }
+  .olb-who { grid-template-rows: repeat(2, calc(54px * var(--k))); }
+  .vlobby .vlo-len, .vlobby .vsu-card .tag { display: none; } /* (whose lord is whose: the colours, as in the list above) */
+  .olb-steps { display: grid; }
+  .vlobby .ochat.dock header { display: none; }
+  .ostrip { width: calc(100vw - 24px * var(--k)); }
+}
+
+/* ---- a battle on two devices: one pad, the whole width of the screen ---- */
+.bhud.vs-solo .vs-pause, .bhud.vs-solo.solo1 :is(.vs-pad, .vs-duel, .vs-team, .vs-dl, .vs-dare).p2, .bhud.vs-solo.solo2 :is(.vs-pad, .vs-duel, .vs-team, .vs-dl, .vs-dare).p1 { display: none; }

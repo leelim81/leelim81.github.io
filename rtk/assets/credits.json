@@ -374,6 +374,16 @@
   ]
  },
  {
+  "kind": "code",
+  "name": "Firebase JavaScript SDK (app, auth, database): loaded only for online play",
+  "author": "Google LLC",
+  "license": "Apache 2.0",
+  "source": "https://github.com/firebase/firebase-js-sdk",
+  "files": [
+   "vendor/firebase/"
+  ]
+ },
+ {
   "kind": "font",
   "name": "Noto Serif SC, Noto Serif TC, Noto Sans SC, Noto Sans TC (subsets for the Chinese version)",
   "author": "Google and Adobe (the Noto CJK project)",

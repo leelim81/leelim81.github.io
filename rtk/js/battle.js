@@ -1027,8 +1027,8 @@ export class BattleScene {
   layoutHUD() {
     if (!this.hud || !this.armies) return;
     if (this.versus) {
-      this.hudLayout = applyVersusHUD(this.hud, { ordWords: ORDERS.map((o) => o.name), team: this.armies.map((a) => a.tag?.length || 1) });
-      setTurn(this, !!this.hudLayout?.turn);
+      this.hudLayout = applyVersusHUD(this.hud, { ordWords: ORDERS.map((o) => o.name), team: this.armies.map((a) => a.tag?.length || 1), solo: this.cfg.solo });
+      if (this.cfg.solo === undefined) setTurn(this, !!this.hudLayout?.turn);
       this._safe = null;
       return;
     }
@@ -6403,6 +6403,18 @@ export class BattleScene {
     this.cleanup();
     Audio.ambience(null);
     res?.({ winner: -1, ended: true, sides: [] });
+  }
+
+  // The battle is dropped where it stands, and whoever waits for its outcome is never told (App.abandon).
+  halt() {
+    if (!this.armies) return;
+    this.result = { winner: -1, ended: true };
+    this.mode = 'end';
+    this.resolve = null;
+    this._move?.end?.(true);
+    Engine.grade.uniforms.uLetterbox.value = 0;
+    this.cleanup();
+    Audio.ambience(null);
   }
 
   // ---------------- visuals & camera ----------------
