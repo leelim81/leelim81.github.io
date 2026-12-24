@@ -1,4 +1,4 @@
-{ "bytes": 61240915, "files": {
+{ "bytes": 61258132, "files": {
 "assets/art/campaigns-b.webp": ["0491bc7d",216614],
 "assets/art/campaigns-shu.webp": ["c77c4171",549742],
 "assets/art/campaigns-wu.webp": ["3d306e63",562388],
@@ -265,7 +265,7 @@
 "content/scenarios/wu_05_chibi.js": ["4a2db7bc",92039],
 "content/scenarios/wu_06_hefei.js": ["3372d09e",83850],
 "content/scenarios/wu_07_jingzhou.js": ["7bac766c",67246],
-"content/scenarios/wu_08_yiling.js": ["5a00fb35",69607],
+"content/scenarios/wu_08_yiling.js": ["8dad918e",69607],
 "content/zh/index.js": ["4a58b6c6",8691],
 "content/zh/shu_01_taoyuan.js": ["8e67b1a2",42041],
 "content/zh/shu_02_xuzhou.js": ["ed67c03f",79365],
@@ -339,7 +339,7 @@
 "js/field.js": ["a0b7cff6",8816],
 "js/formations.js": ["184b367f",6020],
 "js/fx.js": ["5501e141",32759],
-"js/game.js": ["befc1a76",121508],
+"js/game.js": ["9e0d7fe0",116891],
 "js/geo.js": ["d9822ac1",6436],
 "js/glyphs.js": ["3baaecd2",4420],
 "js/hall.js": ["b00ba11e",8204],
@@ -370,6 +370,7 @@
 "js/rewind.js": ["ce89d50e",5194],
 "js/storyrules.js": ["3f4b89d7",11392],
 "js/storyui.js": ["37ceb571",19182],
+"js/strategy.js": ["c37bf3a1",21834],
 "js/supers.js": ["0a330317",34950],
 "js/textures.js": ["6b6b5c3e",6588],
 "js/tips.js": ["4b920afb",2941],

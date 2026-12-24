@@ -86,7 +86,7 @@ export default {
 
   factions: {
     wu: { id: 'wu', name: 'Sun Quan', title: 'House of Wu', zh: '吳', ruler: 'sunquan', color: '#d33a2c', color2: '#ff9a8a', major: true, capital: 'jiangling', ai: 'player' },
-    shu: { id: 'shu', name: 'Liu Bei', title: 'Emperor of Shu-Han', zh: '蜀', ruler: 'liubei', color: '#2fa84f', color2: '#8fe0a0', major: true, capital: 'zigui', ai: 'aggressive', aggression: 0.45, graceWeeks: 7, maxPlans: 1, maxAttackers: 2 },
+    shu: { id: 'shu', name: 'Liu Bei', title: 'Emperor of Shu-Han', zh: '蜀', ruler: 'liubei', color: '#2fa84f', color2: '#8fe0a0', major: true, capital: 'zigui', ai: 'aggressive', aggression: 0.75, graceWeeks: 7, maxPlans: 1, maxAttackers: 2 },
     wuman: { id: 'wuman', name: 'Shamoke', title: 'King of the Wuling Hills', zh: '蠻', ruler: 'shamoke', color: '#7a8a3a', color2: '#c8d060', major: false, capital: 'wuling', ai: 'normal', aggression: 0.2, graceWeeks: 8, maxPlans: 1, maxAttackers: 1 },
     wei: { id: 'wei', name: 'Cao Pi', title: 'Emperor of Wei', zh: '魏', ruler: 'caopi', color: '#2f6fd6', color2: '#8fb6ff', major: true, capital: 'xiangyang', ai: 'normal', aggression: 0, graceWeeks: 99, maxPlans: 1, maxAttackers: 2 },
   },
