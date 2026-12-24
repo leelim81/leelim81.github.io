@@ -2221,7 +2221,7 @@ export class App {
         <h2 style="justify-content:center">${res.escaped ? `Victory: ${esc(res.held?.done || 'Escaped')}` : won ? 'Victory' : 'Defeat'}</h2>
         ${vs}
         <div class="lines">${res.escaped ? `<div class="goal" style="--i:0"><b>Objective met:</b> ${esc(goalMet(res.held))}</div>` : ''}${lines}</div>
-        ${res.met?.length ? `<div class="rs-met"><b>New in Versus</b> · ${res.met.slice(0, 3).map((id) => esc(GEN[id].name)).join(', ')}${res.met.length > 3 ? ` +${res.met.length - 3}` : ''}</div>` : ''}
+        ${res.met?.length ? `<div class="rs-met"><b>Met for the first time</b> · ${res.met.slice(0, 3).map((id) => esc(GEN[id].name)).join(', ')}${res.met.length > 3 ? ` +${res.met.length - 3}` : ''}</div>` : ''}
         <div class="row" style="justify-content:center"><button class="btn primary">Continue</button></div>`, `results${lines || res.escaped ? '' : ' bare'}`);
       Audio.sfx(won ? 'victory' : 'defeat'); // skipped by the audio engine if the battle scene has just played it
       setTimeout(() => m.isConnected && Audio.sfx('stamp'), 250);
