@@ -1,0 +1,11 @@
+node_modules/
+__pycache__/
+
+# Readable copies, present only while bcgx-lock/lock.mjs is open. Never commit them.
+/dev/
+/src/
+/js/
+/README.md
+/package.json
+/package-lock.json
+/cheatsheet*
