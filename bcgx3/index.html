@@ -2,12 +2,11 @@
 <html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#f3f4f1">
-<meta name="robots" content="noindex">
-<meta name="description" content="A practice room for technical case interviews in data science and AI: a method, fifteen timed cases, follow-up questions, case arithmetic, scoping exercises, code reading, and videos.">
-<title>Forty</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23ffe94a'/%3E%3Ctext x='16' y='22.5' font-family='Georgia,serif' font-size='18' text-anchor='middle'%3E40%3C/text%3E%3C/svg%3E">
+<title>Locked</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23ffe94a'/%3E%3C/svg%3E">
 <link rel="preload" href="fonts/ibm-plex-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/lm-roman-17.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/app.css?v=9aac7cc406">
@@ -20,13 +19,34 @@
     document.documentElement.dataset.theme = pick;
   } catch (e) {}
 </script>
+<style id="lock-style">
+  html, body { margin: 0; min-height: 100%; background: #f3f4f1; color: #000; }
+  body { visibility: hidden; font: 17px/1.5 "IBM Plex Sans", system-ui, sans-serif; }
+  body.is-locked { visibility: visible; }
+  .lock { box-sizing: border-box; max-width: 420px; margin: 0 auto; padding: 18vh 20px 40px; }
+  .lock h1 { margin: 0 0 6px; font: 400 40px/1.15 "Latin Modern Roman", Georgia, serif; }
+  .lock p { margin: 0 0 22px; }
+  .lock label { display: block; margin-bottom: 6px; font-weight: 600; }
+  .lock input { box-sizing: border-box; width: 100%; height: 50px; padding: 0 14px; font: inherit; color: #000; background: #fff; border: 1.5px solid #000; border-radius: 4px; }
+  .lock button { margin-top: 14px; height: 48px; padding: 0 22px; font: inherit; font-weight: 600; color: #000; background: #ffe94a; border: 1.5px solid #000; border-radius: 4px; cursor: pointer; }
+  .lock button:disabled { opacity: 0.6; cursor: default; }
+  .lock input:focus-visible, .lock button:focus-visible { outline: 3px solid #2456d6; outline-offset: 2px; }
+  .lock #lock-msg { min-height: 1.5em; margin: 14px 0 0; }
+</style>
 </head>
 <body>
-<a class="skip" href="#view">Skip to the content</a>
-<header class="top" id="top"></header>
-<main id="view" tabindex="-1"></main>
-<footer class="foot"><p>Forty is a personal practice tool. It is not affiliated with or endorsed by any employer or test provider.</p></footer>
-<noscript><p style="padding: 24px">Forty needs JavaScript turned on.</p></noscript>
-<script type="module" src="js/app.js?v=9aac7cc406"></script>
+<main class="lock">
+  <h1>Locked</h1>
+  <p>This page is private. Enter the password to open it.</p>
+  <form id="lock-form" autocomplete="on">
+    <label for="lock-password">Password</label>
+    <input id="lock-password" name="password" type="password" autocomplete="current-password" enterkeyhint="go">
+    <button id="lock-open" type="submit">Open</button>
+    <p id="lock-msg" role="status"></p>
+  </form>
+</main>
+<noscript><style>body { visibility: visible !important; }</style><p style="padding: 0 24px">This page needs JavaScript.</p></noscript>
+<script type="application/json" id="lock-config">{"salt":"117cc795255d110a53f0964b69f12000","rounds":1000000,"index":"fea0e08fd943f002.bin","script":"lock.js?v=9d820c2a44"}</script>
+<script src="lock.js?v=9d820c2a44"></script>
 </body>
 </html>
