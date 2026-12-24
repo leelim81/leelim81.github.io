@@ -7,8 +7,8 @@
 //   Rank 官階      seals and badges are worth renown, and renown is a rank, Volunteer to Hegemon.
 //   Bags 錦囊      each rank opens another brocade bag (Zhuge Liang's), and one is taken into a chapter.
 //   Badges 勳章    fifty-one, for deeds in battle, at court, in the story, and with a friend.
-//   Roster         an officer can be picked in Versus once he has been met: he fought on your field, spoke in a scene
-//                  you heard, or served you. Sixteen are there from the start.
+//   Met            an officer who fought on your field, spoke in a scene you heard, or served you is in the Hall of
+//                  Heroes (js/hall.js). Versus asks for none of this: every officer can be picked there from the start.
 //
 // All of it lives in the profile (js/profile.js) and nothing here draws anything: the screens are js/record.js.
 // Works without a browser (tools/sim-chapter.mjs --vets, tools/career-check.mjs).
@@ -352,13 +352,7 @@ export function checkBadges() {
   return fresh;
 }
 
-// ───────── the Versus roster ─────────
-// four from each kingdom's first chapters and four of the lords round them, with a cost for every purse (js/versus.js
-// officerCost: two teams of three can always be made from these alone)
-export const STARTERS = ['caocao', 'xiahoudun', 'yuejin', 'lidian', 'liubei', 'zhangfei', 'jianyong', 'sunqian', 'sunjian', 'chengpu', 'zumao', 'wujing', 'yuanshao', 'gongsunzan', 'huaxiong', 'huzhen'];
-const START = new Set(STARTERS);
-const allOpen = () => /[?&]open\b/.test(globalThis.location?.search || '');
-export const inRoster = (id) => START.has(id) || hasMet(id) || allOpen();
+// ───────── officers met ─────────
 /** Officers seen now: the ones never met before are written down and returned. */
 export function see(ids, s = null) {
   const fresh = [...new Set(ids)].filter((id) => id && !hasMet(id));

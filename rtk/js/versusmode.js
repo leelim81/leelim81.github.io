@@ -38,7 +38,7 @@ import { lordsScreen, lordsMap, LORD_SEATS } from './lords.js';
 import * as FULL from './data.js';
 import { DEMO } from './edition.js';
 import { fullGameCard } from './demo.js';
-import { inRoster, metAt, bump, see } from './career.js';
+import { bump, see } from './career.js';
 import { noteBadges } from './record.js';
 
 const KINGDOMS = [['all', '', 'All'], ['wei', '魏', 'Wei'], ['shu', '蜀', 'Shu'], ['wu', '吳', 'Wu'], ['other', '群', 'Others']];
@@ -85,8 +85,8 @@ const fieldName = (id) => `<span class="zh">${VS_FIELDS[id].zh}</span> ${VS_FIEL
 
 // ---- the draft's sums ----
 const spent = (s) => VS.picks[s].reduce((n, id) => n + officerCost(gen(id)), 0);
-/** The officers who can be picked: those the player has met (js/career.js). */
-const roster = () => allOfficers().list.filter((g) => inRoster(g.id));
+/** The officers who can be picked: every one, from the first match on. */
+const roster = () => allOfficers().list;
 // (what the rest of a team costs at least: the cheapest officers still free, without `but`)
 function restCost(s, but = null) {
   const n = VS.rules.team - VS.picks[s].length - 1;
@@ -139,7 +139,7 @@ function trim() {
   const N = VS.rules.team, seen = new Set();
   VS.picks = [0, 1].map((s) => {
     const out = [];
-    for (const id of VS.picks[s] || []) if (out.length < N && !seen.has(id) && gen(id) && inRoster(id)) { seen.add(id); out.push(id); }
+    for (const id of VS.picks[s] || []) if (out.length < N && !seen.has(id) && gen(id)) { seen.add(id); out.push(id); }
     return out;
   });
   if (N > 1) for (const s of [0, 1]) while (VS.picks[s].length && room(s) < 1) VS.picks[s].pop();
@@ -397,9 +397,9 @@ function randomTeams() {
 }
 
 function draftScreen(app) {
-  const all = allOfficers().list, list = all.filter((g) => inRoster(g.id)), shut = all.filter((g) => !inRoster(g.id)), r = VS.rules, N = r.team;
+  const list = roster(), r = VS.rules, N = r.team;
   trim();
-  let filter = 'all', hint = null; // (hint: the officer not yet met whose card was pressed)
+  let filter = 'all';
   const Q = !!VS.quick;
   const m = el('div', `vsetup vdraft${N > 1 ? ' teams' : ''}${Q ? ' vquick' : ''}`, `
     <div class="vsu-top">
@@ -462,8 +462,8 @@ function draftScreen(app) {
   const paint = (c) => {
     if (c.dataset.done) return;
     c.dataset.done = '1';
-    const g = gen(c.dataset.id || c.dataset.shut);
-    if (g) (c.querySelector('.sil') || c).style.backgroundImage = `url(${portrait(g, facOf(g), false)})`; // (not met yet: his outline)
+    const g = gen(c.dataset.id);
+    if (g) c.style.backgroundImage = `url(${portrait(g, facOf(g), false)})`;
   };
   const io = typeof IntersectionObserver === 'function'
     ? new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { paint(e.target); io.unobserve(e.target); } }, { root: grid, rootMargin: '200px' })
@@ -485,7 +485,6 @@ function draftScreen(app) {
     if (rnd) rnd.disabled = t < 0;
   };
   const choose = (id) => {
-    hint = null;
     const g = gen(id);
     if (!g || !open(g)) return;
     putIn(turn(), id);
@@ -495,15 +494,10 @@ function draftScreen(app) {
   };
   const fill = () => {
     io?.disconnect();
-    const showing = list.filter((g) => filter === 'all' || kingdomOf(g) === filter), locked = shut.filter((g) => filter === 'all' || kingdomOf(g) === filter);
+    const showing = list.filter((g) => filter === 'all' || kingdomOf(g) === filter);
     grid.innerHTML = `<button class="ocard vsu-card rnd" data-rnd="1"><span class="q zh">？</span><span class="nm">Random</span></button>`
-      + showing.map((g) => `<button class="ocard vsu-card" data-id="${esc(g.id)}" data-c="${officerCost(g)}" aria-label="${esc(g.name)}, cost ${officerCost(g)}">${classBadge(g, 'hall-cls')}<span class="cost">${officerCost(g)}</span><span class="tag"></span><span class="nm"><i class="zh">${esc(g.zh || '')}</i>${esc(g.name)}</span></button>`).join('')
-      + locked.map((g) => `<button class="ocard vsu-card shut" data-shut="${esc(g.id)}" aria-label="${esc(g.name)}: not met yet"><span class="sil"></span><span class="lk zh">未</span><span class="nm">${esc(metAt(g.id, true))}</span></button>`).join('');
+      + showing.map((g) => `<button class="ocard vsu-card" data-id="${esc(g.id)}" data-c="${officerCost(g)}" aria-label="${esc(g.name)}, cost ${officerCost(g)}">${classBadge(g, 'hall-cls')}<span class="cost">${officerCost(g)}</span><span class="tag"></span><span class="nm"><i class="zh">${esc(g.zh || '')}</i>${esc(g.name)}</span></button>`).join('');
     grid.scrollTop = 0;
-    grid.querySelectorAll('.vsu-card.shut').forEach((c) => {
-      if (io) io.observe(c); else paint(c);
-      c.addEventListener('click', () => { Audio.sfx('cancel'); hint = c.dataset.shut; refresh(); });
-    });
     grid.querySelectorAll('.vsu-card[data-id]').forEach((c) => {
       if (io) io.observe(c); else paint(c);
       c.addEventListener('click', () => choose(c.dataset.id));
@@ -525,9 +519,7 @@ function draftScreen(app) {
       const [a, b] = [gen(VS.picks[0][0]), gen(VS.picks[1][0])], ev = evenMen(a, b);
       if (ev[0] || ev[1]) note = `${esc((ev[0] ? a : b).name)} costs less and is given ${ev[0] || ev[1]} more men.`;
     }
-    if (hint) note = `<b>${esc(gen(hint).name)}</b> · ${esc(metAt(hint))}`;
-    else if (!VS.picks[0].length && !VS.picks[1].length && shut.length) note = `${list.length} of ${all.length} officers met. Meet the rest in the Chronicle and in Warlords`;
-    m.querySelector('.vsu-rules').innerHTML = hint ? note : `${note} · Lv ${r.lv} · ${r.bestOf === 1 ? 'one round' : `best of ${r.bestOf}`}`;
+    m.querySelector('.vsu-rules').innerHTML = `${note} · Lv ${r.lv} · ${r.bestOf === 1 ? 'one round' : `best of ${r.bestOf}`}`;
     m.querySelectorAll('[data-lv]').forEach((b) => { const on = +b.dataset.lv === r.lv; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     m.querySelector('.vsu-score').innerHTML = scoreHTML();
   }
