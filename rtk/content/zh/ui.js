@@ -3925,4 +3925,6 @@ export default {
   "<0>{0}</0> beats <1>{1}</1> near {2}.": "<0>{0}</0>在{2}附近擊敗<1>{1}</1>。",
   "<0>{0}</0> steps back: {1} falls back on a town of their own.": "<0>{0}</0>後撤：{1}退回己方城池。",
   "The others are waiting. The game goes on without your answer in 15 seconds.": "其他玩家正在等候。15秒後若仍未作答，遊戲將自行繼續。",
+  "Co-developed by": "共同開發",
+  "Trevor Lee Kang": "李康",
 };
