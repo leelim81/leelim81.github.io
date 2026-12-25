@@ -3927,4 +3927,6 @@ export default {
   "The others are waiting. The game goes on without your answer in 15 seconds.": "其他玩家正在等候。15秒後若仍未作答，遊戲將自行繼續。",
   "Co-developed by": "共同開發",
   "Trevor Lee Kang": "李康",
+  "Lee Lim": "李林",
+  "© 2026 Pebbleblack Pte Ltd. All rights reserved. Three Kingdoms Force is owned by Pebbleblack Pte Ltd. Third-party material belongs to its respective owners and is used under licence, as credited above.": "© 2026 Pebbleblack Pte Ltd 版權所有，保留一切權利。《三國天下》歸 Pebbleblack Pte Ltd 所有。第三方素材歸各自權利人所有，依授權使用，詳見上文。",
 };

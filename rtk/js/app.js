@@ -75,7 +75,7 @@ import { artName } from './arts.js';
 import { affairLine, inviteLine } from './affairs.js';
 import { repTitle, captiveLine, warnLine, oddsWord, lordLine, desertLine, betrayLine, battleMood, intercedeLine, afterPleaLine, counselLine } from './court.js';
 import { natureOf, closeTo, bondWord } from './persona.js';
-import { el, esc, sleep, pick, clamp, countTo, countDown, leave, SVG, sealHTML, setSeal } from './util.js';
+import { el, esc, sleep, pick, clamp, countTo, countDown, leave, SVG, sealHTML, setSeal, CREDIT } from './util.js';
 import { toX, toZ } from './geo.js';
 import { placeFor } from './backdrop.js';
 import { proposals, signed } from './council.js';
@@ -833,11 +833,12 @@ export class App {
     const rows = list.map((c) => `<div class="cr"><b>${esc(c.name)}</b> · ${esc(c.author || '')} · <i>${esc(c.license)}</i>${c.source ? ` · <span class="src">${esc(c.source)}</span>` : ''}${c.attribution ? `<br><small>${esc(c.attribution)}</small>` : ''}</div>`).join('');
     const m = this.modal(`<h2><span class="zh">謝</span>Credits</h2>
       <div class="scroll credits" style="max-height:60vh">
-        <p class="by"><small>Co-developed by</small><b>Trevor Lee Kang</b><span class="zh">李康</span></p>
+        ${CREDIT.by}
         <p><b>Three Kingdoms Force</b> is an original strategy game. Its people and story come from Luo Guanzhong's 14th-century novel <i>Romance of the Three Kingdoms</i>.</p>
         <p>The title painting, chapter illustrations, portraits and dialogue scenes were created with generative AI. The council theme, <i>Lanterns at Dusk</i>, plays live using synthesised instruments.</p>
         <p>Built with <b>three.js</b> (MIT). Online play uses Google's <b>Firebase</b> kit (Apache 2.0). Cinzel, Barlow Condensed, Ma Shan Zheng, Yuji Boku, LXGW WenKai, Noto Serif, and Noto Sans are distributed under the SIL Open Font License. The table of simplified characters comes from OpenCC (Apache License 2.0).</p>
         ${rows ? `<h3>Third-party assets</h3>${rows}` : ''}
+        ${CREDIT.owner}
       </div>
       <div class="row"><button class="btn primary">Close</button></div>`, '', { dismiss: true });
     m.querySelector('.row .btn').addEventListener('click', () => m.close());

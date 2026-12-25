@@ -239,3 +239,8 @@ export function countTo(node, to, ms = 600) {
   };
   st.raf = requestAnimationFrame(step);
 }
+// Who made the game and who owns it: the credits page and the roll at the end of a path say the same.
+export const CREDIT = {
+  by: '<div class="by"><small>Co-developed by</small><span><b>Lee Lim</b><i class="zh">李林</i></span><span><b>Trevor Lee Kang</b><i class="zh">李康</i></span></div>',
+  owner: '<p class="owner">© 2026 Pebbleblack Pte Ltd. All rights reserved. Three Kingdoms Force is owned by Pebbleblack Pte Ltd. Third-party material belongs to its respective owners and is used under licence, as credited above.</p>',
+};
