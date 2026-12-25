@@ -43,7 +43,8 @@ const FLOOD = { weekGte: 6, notFlag: 'flood' };
 // From that week Guan Yu's side is `baseless` (events.js): no city of his is supplied, so none refills or rebuilds.
 // (Before, the supply rule made his best remaining city the new base when Jiangling fell. A Fan he held then
 // filled to 85 men in a hundred and raised its wall back to 3, and giving the city up lost the chapter.)
-const ROBES = { flag: 'wu_asked', any: [{ weekGte: 15 }, { weekGte: 13, flag: 'letter_kept' }, { since: { siege_broken: 1 } }] };
+// An alliance the player makes with Sun Quan (js/envoys.js, event `wu_sworn`) is worth two weeks, like the silence; both, three.
+const ROBES = { flag: 'wu_asked', any: [{ weekGte: 15 }, { weekGte: 13, flag: 'letter_kept' }, { weekGte: 13, flag: 'wu_ally' }, { weekGte: 12, since: { letter_kept: 0, wu_ally: 0 } }, { since: { siege_broken: 1 } }] };
 // What the water leaves of an army camped in the low ground (share of its men kept).
 const FLOOD_KEEP = 0.3;
 // Guan Yu's boats take the drowned valley. Nobody camps in it until the water falls (event `twelve_camps`).
@@ -105,7 +106,7 @@ export default {
     wu: { id: 'wu', name: 'Sun Quan', title: "Sun Quan's Wu", zh: '吳', ruler: 'sunquan', color: '#d33a2c', color2: '#ff9a8a', major: true, capital: 'lukou', ai: 'aggressive', aggression: 0, graceWeeks: 99, maxPlans: 0, maxAttackers: 1 },
   },
   // Sun Quan is Liu Bei's ally by marriage and Cao Cao's vassal by letter, and neither has cost him anything yet.
-  relations: [['shu', 'wu', 'allied'], ['wei', 'wu', 'allied']],
+  relations: [['shu', 'wu', 'ally'], ['wei', 'wu', 'neutral']],
 
   cities: [
     // the capital and the city where the relief gathers
@@ -214,6 +215,10 @@ export default {
   // it mended, 1.25 gave a Musou player 68% and a good one 91% (600 runs, random answers). 1.3, whose story battles
   // were all fought live, gives 60% and 87%. The target is a coin flip and two in three; 1.35 is not measured live.
   difficulty: { hard: { enemyPower: 1.3 } },
+  // Alliances (js/envoys.js) are new in this chapter: Sun Quan can be asked from the letter (`the_capital`) to the white robes.
+  envoys: { ally: { wu: { from: 'wu_asked', until: 'white_robes', base: 0.4, gain: 'Lü Meng would cross the river two weeks sooner.',
+    why: [{ v: 0.15, text: 'Guan Yu insulted his son' }, { v: 0.05, text: 'Wants Jing for himself' }] } } },
+
   objectives: {
     text: 'Hold Fan and Wan against Guan Yu through the rains. When the relief is gathered, break his rings at Sizhong before the end of week 24.',
     win: [
@@ -691,6 +696,21 @@ export default {
         ] },
         { do: 'flag', set: 'wu_asked' },
         { do: 'effects', list: [{ annal: 'Cao Cao thought of moving the Emperor out of Xuchang. Sima Yi and Jiang Ji had him write to Sun Quan instead.' }] },
+        { do: 'toast', text: '<b>New in Domestic Affairs: alliances.</b> Send an envoy after the letter, and Sun Quan may move sooner.' },
+      ],
+    },
+    // The alliance, if the player sends an envoy and Sun Quan agrees (trigger `pact`).
+    {
+      id: 'wu_sworn', trigger: 'pact', when: { with: 'wu' },
+      actions: [
+        { do: 'flag', set: 'wu_ally' },
+        { do: 'dialogue', place: 'lukou', lines: [
+          ['sunquan', 'I asked Guan Yu for his daughter, for my son. He said that a tiger\'s child does not marry a dog\'s. I have his words here.'],
+          ['lumeng', 'The barges are ready, my lord. I need not wait for letters to go up and down the river any more.'],
+          ['sunquan', 'Then go two weeks sooner, Ziming. And wear something that nobody will look at.'],
+        ] },
+        { do: 'effects', list: [{ annal: 'Cao Cao and Sun Quan swore an alliance against Guan Yu, and Lü Meng loaded his barges two weeks sooner.' }] },
+        { do: 'toast', text: '<b>Sun Quan is your ally.</b> Wu will cross the river two weeks sooner.' },
       ],
     },
     // Night Talk: the dream of the three horses (STORY_BIBLE §5.1: afraid of what Sima Yi might become).

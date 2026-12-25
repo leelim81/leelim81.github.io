@@ -438,4 +438,9 @@ export default {
   "Found in a bandit's attic at Lu'an: Golden Scale Armour. He had been using it as a scarecrow.": "在六安一個山賊的閣樓上找到金鱗甲。他一直拿來紮稻草人。",
   "Hanzhong has fallen, my lord, and Cao Cao is on his way home from it. If we want Hefei to ourselves, we have four weeks.": "主公，漢中已破，曹操正在班師。要趁沒人插手拿下合肥，我們只有四週。",
   "A man should have a son like Sun Zhongmou. Liu Biao's boys could not keep one province.": "生子當如孫仲謀！劉景升的兒子，連一個荊州都守不住。",
+  "<0>New in Domestic Affairs: Envoys.</0> Win over an enemy officer in the next town.": "<0>內政新增：外交。</0>可策反鄰城的敵將。",
+  "Xie Qi keeps the rice at Wan for Cao Cao, my lord. He is a long way from home, and nobody writes to him.": "主公，謝奇在皖城替曹操守着稻米。他離家甚遠，也沒人給他寫信。",
+  "And you want to write to him, Ziming?": "子明，你想給他寫信？",
+  "I want to send somebody clever, after dark, with a present. If he says no, we shall at least know where the gate is.": "我想派個機敏的人，天黑後帶份禮去。他若不肯，我們至少也知道城門在哪兒。",
+  "You have been reading again.": "你又在讀書了。",
 };

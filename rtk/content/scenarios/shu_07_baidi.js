@@ -1113,6 +1113,9 @@ export default {
   items: ['greendragon', 'redhare', 'twinswords', 'serpentspear', 'qinggang'],
   treasury: [],
 
+  // Domestic Affairs has the Envoys page (js/envoys.js): enemy officers the story has finished with can be won over.
+  envoys: { spy: { not: ['ganning', 'dingfeng', 'zhoutai'] } },
+
   objectives: {
     text: 'Take Xiangyang from Cao Ren\'s captains. After that there is only Fan, across the river.',
     win: [{ type: 'flag', flag: 'told', towns: ['baidi'], text: 'Go down the river for his brothers, come back to Baidi, and hold it' }],

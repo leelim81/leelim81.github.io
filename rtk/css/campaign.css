@@ -226,6 +226,91 @@ button { font-variant-numeric:tabular-nums }
  .council footer{font-size:.87em}.receipt{max-height:4.8em}
 }
 
+/* Envoys (js/envoyui.js): the page of Domestic Affairs, the planner, and the scenes */
+.council nav button.waits::before { content:""; position:absolute; inset:.5em .4em auto auto; width:calc(8px * var(--k)); height:calc(8px * var(--k)); border-radius:50%; background:#ff8a5a }
+.ev-lead { height:.9em }
+.ev-rows { display:grid; gap:.5em; padding:.8em 0 }
+.ev-row { display:flex; align-items:center; gap:.7em; padding:.45em .7em; border:var(--line); border-left:calc(3px * var(--k)) solid var(--gold); background:#0a121a80 }
+.ev-row img { flex:none; width:calc(34px * var(--k)); height:calc(42px * var(--k)); object-fit:cover; object-position:50% 15%; border-radius:2px }
+.ev-row p { margin:0; flex:1; min-width:0; line-height:1.3 }
+.ev-btns { display:flex; flex:none; gap:.5em }
+.ev-btns button { min-height:calc(40px * var(--k)); padding:.2em 1em; border:var(--line); border-radius:2px; background:#030b133b; color:var(--gold2); font-size:.97em }
+.ev-btns button[aria-pressed=true] { border-color:var(--gold); background:linear-gradient(#8f3324,#6c2219); color:#fff1dc }
+.modal.envoy { width:min(720px * var(--k),100%) }
+.ev-plan { display:grid; grid-template-columns:1fr minmax(0,1.15fr) 1fr; align-items:stretch; gap:calc(10px * var(--k)) }
+.ev-who { display:flex; align-items:center; gap:calc(10px * var(--k)); min-width:0; padding:calc(8px * var(--k)); text-align:left; color:var(--paper); border:1px solid #b8c9d849; border-radius:2px; background:linear-gradient(152deg,#32455288,#0b121d60) }
+.ev-who .cv-por { flex:none; width:calc(58px * var(--k)); height:calc(72px * var(--k)) }
+.ev-who span { display:flex; flex-direction:column; min-width:0; gap:calc(1px * var(--k)) }
+.ev-who small,.ev-gift > small { color:var(--gold2); font-size:calc(12px * var(--k)); letter-spacing:.05em }
+.ev-who b { font-size:calc(17px * var(--k)); line-height:1.15 }
+.ev-who em { font-style:normal; color:#cfd6d9; font-size:calc(13px * var(--k)); line-height:1.25 }
+.ev-who u { color:var(--gold2); font-size:calc(12px * var(--k)); text-underline-offset:.2em }
+.ev-gift { display:flex; flex-direction:column; justify-content:center; gap:calc(5px * var(--k)); text-align:center }
+.ev-gifts { display:grid; grid-template-columns:repeat(4,1fr); gap:calc(5px * var(--k)) }
+.ev-gifts button { min-height:calc(40px * var(--k)); padding:0 calc(3px * var(--k)); border:var(--line); border-radius:2px; color:var(--paper); background:#030b133b; font-size:calc(14px * var(--k)); font-weight:600 }
+.ev-gifts button small { display:none }
+.ev-gifts .it { grid-column:1/-1 }
+.ev-gifts button[aria-pressed=true] { border-color:var(--gold); color:#fff1dc; background:linear-gradient(#8f3324,#6c2219) }
+.ev-gifts button:disabled { opacity:.4 }
+.ev-odds { margin-top:calc(12px * var(--k)) }
+.ev-bar { display:flex; gap:2px; height:calc(14px * var(--k)); border-radius:calc(7px * var(--k)); overflow:hidden }
+.ev-bar i { flex:0 0 0; min-width:calc(3px * var(--k)); transition:flex-grow .25s }
+.ev-bar .yes { background:linear-gradient(#8fd07f,#4c8f45) } .ev-bar .no { background:linear-gradient(#8a93a0,#5a6470) } .ev-bar .jail { background:linear-gradient(#e0705a,#a3301f) }
+.ev-key { display:flex; justify-content:space-between; gap:calc(8px * var(--k)); margin-top:calc(5px * var(--k)); font-size:calc(14px * var(--k)); color:#d6dbdc }
+.ev-key b { font-size:calc(19px * var(--k)); font-variant-numeric:tabular-nums }
+.ev-key .yes b { color:#a6e397 } .ev-key .no b { color:#c5ccd4 } .ev-key .jail b { color:#ff9f8b }
+.ev-why { display:flex; flex-wrap:wrap; gap:calc(5px * var(--k)); margin-top:calc(9px * var(--k)) }
+.ev-why span { padding:calc(3px * var(--k)) calc(8px * var(--k)); border:var(--line); border-radius:calc(12px * var(--k)); background:#0a121a80; font-size:calc(13px * var(--k)) }
+.ev-why b { font-weight:500; color:var(--paper) }
+.ev-why .up { color:#a6e397 } .ev-why .dn { color:#ff9f8b }
+.ev-note { margin:calc(8px * var(--k)) 0 0; color:#cfd6d9; font-size:calc(14px * var(--k)) }
+.ev-note.big { font-size:calc(15px * var(--k)) }
+.ev-cost { color:#ffc7ae }
+.ev-offer { display:flex; gap:calc(14px * var(--k)); align-items:flex-start }
+.ev-offer > .cv-por { flex:none; width:calc(84px * var(--k)); height:calc(104px * var(--k)) }
+.ev-offer p { margin:0 0 calc(8px * var(--k)) }
+.ev-say { font-style:italic } .ev-say small { display:block; font-style:normal; color:var(--gold2) }
+.oaway { margin:calc(6px * var(--k)) 0 0; color:#ffd9a0; font-size:calc(14px * var(--k)) }
+.cv-envoy { display:flex; align-items:center; justify-content:center; gap:calc(6px * var(--k)) }
+.cv-envoy .cv-por { position:relative; flex:none; overflow:hidden }
+.ev-way { position:relative; width:calc(118px * var(--k)); height:calc(56px * var(--k)); display:flex; align-items:center; justify-content:center }
+.ev-way::before { content:""; position:absolute; left:0; right:0; top:50%; border-top:calc(3px * var(--k)) dotted #d6b05a99 }
+.ev-way b { position:relative; width:calc(40px * var(--k)); height:calc(40px * var(--k)); display:flex; align-items:center; justify-content:center; border-radius:50%; color:#2a1606; font-size:calc(22px * var(--k)); background:radial-gradient(circle at 35% 30%,#fff3c4,#e0b048 60%,#8a6420); box-shadow:0 0 calc(20px * var(--k)) #ffd26499 }
+.cv-envoy.go .ev-way b { animation:evGo 1.6s .4s cubic-bezier(.4,0,.3,1) both }
+.cv-envoy.join .cv-por:last-child { animation:evOver 1s .5s cubic-bezier(.3,1.2,.5,1) both }
+.cv-envoy.join .ev-way,.cv-envoy.pact .ev-way { animation:evNear .8s .5s both }
+.cv-envoy.no .ev-way b { color:#fff1dc; background:#5a6470; box-shadow:none; animation:evBack 1s .5s both }
+.cv-envoy.no .cv-por:last-child { animation:evDim .5s .6s both }
+.cv-envoy.jail .ev-way b,.cv-envoy.broken .ev-way b { color:#fff1dc; background:#a3241b; box-shadow:0 0 calc(18px * var(--k)) #ff5a4488 }
+.cv-envoy.jail .cv-por:first-child::after { content:""; position:absolute; inset:0; background:repeating-linear-gradient(90deg,transparent 0 calc(12px * var(--k)),#17110c calc(12px * var(--k)) calc(17px * var(--k)),#6b5a48 calc(17px * var(--k)) calc(18px * var(--k))); animation:evBars .4s .7s cubic-bezier(.4,0,.6,1.3) both }
+.cv-envoy.pact .ev-way b { background:#a3241b; color:#fff1dc; animation:cerStamp .5s .9s cubic-bezier(.3,1.6,.5,1) both }
+.cv-envoy.broken .ev-way::before { animation:evSnap .5s .6s both }
+.cv-envoy.broken .cv-por:first-child { animation:evApart .5s .6s both; --x:-10px } .cv-envoy.broken .cv-por:last-child { animation:evApart .5s .6s both; --x:10px }
+@keyframes evGo { from { transform:translateX(calc(var(--gx,46px) * -1 * var(--k))) } to { transform:translateX(calc(var(--gx,46px) * var(--k))) } }
+@keyframes evOver { from { transform:translateX(calc(40px * var(--k))); filter:brightness(.6) } 60% { filter:brightness(1.5) } to { transform:none; filter:none } }
+@keyframes evNear { from { margin-inline:calc(16px * var(--k)) } }
+@keyframes evBack { from { transform:translateX(35%) } to { transform:translateX(-35%) } }
+@keyframes evDim { to { filter:brightness(.62) saturate(.6) } }
+@keyframes evBars { from { transform:translateY(-100%) } }
+@keyframes evSnap { to { opacity:0 } }
+@keyframes evApart { to { transform:translateX(calc(var(--x) * var(--k))) } }
+.cer.bad .cer-title { color:#ffb39c }
+/* (a card with few words is low: the seal in the corner stays off the faces) */
+@media (orientation:landscape) and (max-height:560px){ .cer-envoy .cer-card:has(.cer-quote) > .cer-stage { padding-top:calc(58px * var(--k)) } }
+@media(max-width:620px){
+ .ev-plan { grid-template-columns:1fr 1fr } .ev-gift { grid-column:1/-1; grid-row:2 }
+ .ev-gifts { grid-template-columns:repeat(4,1fr) 1.7fr } .ev-gifts .it { grid-column:auto }
+ .ev-who { flex-direction:column; align-items:center; text-align:center } .ev-who span { align-items:center }
+ .ev-row { flex-wrap:wrap } .ev-btns { margin-left:auto }
+ .council nav button.waits::before { right:.1em }
+ .ev-way { width:calc(74px * var(--k)) } .cv-envoy .cv-por.big { width:calc(98px * var(--k)); height:calc(122px * var(--k)) }
+ .cv-envoy.go .ev-way b { --gx:22px }
+}
+@media(max-height:480px) and (min-width:621px){
+ .modal.envoy { padding-block:calc(10px * var(--k)) } .modal.envoy h2 { margin-bottom:calc(6px * var(--k)) } .modal.envoy .row { margin-top:calc(8px * var(--k)) }
+ .ev-odds { margin-top:calc(8px * var(--k)) } .ev-why { margin-top:calc(6px * var(--k)) } .ev-note { margin-top:calc(5px * var(--k)) }
+}
+
 /* Field and campaign controls */
 .mh-top,.bh-top { background:linear-gradient(#040a11ed,#07101bcc 54%,transparent) }
 .mh-top { padding-bottom:calc(16px * var(--k)) }

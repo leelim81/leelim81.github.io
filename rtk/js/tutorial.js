@@ -18,6 +18,17 @@ export const MOMENT_STEPS = [
     text: 'This fight is going badly. <b>撤退 Withdraw</b> pulls your army out before it is wiped out.' },
   { id: 'm_spirit', on: 'spiritReady', target: '.dl-btns .sig', until: 'duelSignature', scene: 'battle', timeout: 9,
     text: 'Spirit 氣 is full. Your officer\'s <b>signature move</b> beats ✌️ Strike and ✋ Break.' },
+  // the envoys (js/envoys.js), in the first chapter that has them: where the page is, then what the three chances mean
+  // (`modal`: the step belongs to a panel. If the panel is closed first, the lesson goes with it and comes back next time.
+  // `below`: under its target and to the left, clear of the buttons above and to the right)
+  { id: 'm_spy', on: 'spyOpen', target: '.mhud [data-a="affairs"]', until: 'affairs',
+    text: 'New in <b>Affairs</b>: the <b>Envoys</b> page. A clever officer can win over an enemy one.' },
+  { id: 'm_ally', on: 'allyOpen', target: '.mhud [data-a="affairs"]', until: 'affairs',
+    text: 'You can ask for an <b>alliance</b> now. Open <b>Affairs</b>, then <b>Envoys</b>.' },
+  { id: 'm_envoys', on: 'envoysTab', target: '.council [data-tab="envoys"]', until: 'envoysPage', modal: true,
+    text: 'Officers are sent to other houses from here.' },
+  { id: 'm_spy_odds', on: 'spyPlan', target: '.ev-key', until: 'envoySent', modal: true, below: true,
+    text: '<b>Green</b>: they join you. <b>Grey</b>: they refuse. <b>Red</b>: your envoy is jailed. A gift or a cleverer envoy moves the bar.' },
 ];
 const TAUGHT = 'rtk.taught';
 const taught = () => { try { return JSON.parse(localStorage.getItem(TAUGHT) || '{}'); } catch (e) { return {}; } };
@@ -159,8 +170,13 @@ export class Tutorial {
       // (an order card open over the field hides some buttons: a lesson about one of those pointed at an empty place)
       if (st.target && !st.target.startsWith('city:') && document.querySelector('.bhud.planning') && document.querySelector(st.target)?.closest('.bh-map, .bh-util, .bh-manual, .bh-musou')) covered = true;
       b.style.visibility = covered ? 'hidden' : '';
-      if (covered) { this.raf = requestAnimationFrame(place); return; }
       const r = this.targetRect(st.target);
+      if (st.modal && !r) { // (its panel is not open yet, or has been closed again)
+        if (shown || performance.now() - born > 1500) { this.hide(); return; }
+        covered = true;
+        b.style.visibility = 'hidden';
+      } else if (st.modal) shown = true;
+      if (covered) { this.raf = requestAnimationFrame(place); return; }
       const W = window.innerWidth, H = window.innerHeight;
       // keep clear of the notch and the home bar, not only the window's edge
       const S = safeInsets(), L = 12 + S.l, R = W - 12 - S.r, T = 12 + S.t, B = H - 12 - S.b;
@@ -180,8 +196,8 @@ export class Tutorial {
       }
       if (r) {
         const cx = r.left + r.width / 2;
-        x = Math.min(R - bw, Math.max(L, cx - bw / 2));
-        if (r.top - T > bh + 28) { y = r.top - bh - 16; dir = 'down'; } else { y = r.bottom + 16; dir = 'up'; }
+        x = Math.min(R - bw, Math.max(L, st.below ? r.left : cx - bw / 2));
+        if (!st.below && r.top - T > bh + 28) { y = r.top - bh - 16; dir = 'down'; } else { y = r.bottom + 16; dir = 'up'; }
         y = Math.min(B - bh, Math.max(T, y));
         b.style.setProperty('--ax', `${Math.min(bw - 20, Math.max(20, cx - x))}px`);
         this.ring(r);

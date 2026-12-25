@@ -180,6 +180,9 @@ export default {
   items: ['redhare', 'greendragon', 'goldenarmor', 'artofwar'],
   treasury: [],
 
+  // Espionage (js/envoys.js) is new in this chapter: Guo Jia and Jia Xu bring it up in week 5 (event `spies`).
+  envoys: { spy: { from: 'spies_out' } },
+
   objectives: {
     text: 'Hold Guandu against Yuan Shao, keep the army fed, burn his grain, and take his camp at Yangwu before the end of week 30.',
     win: [
@@ -508,6 +511,21 @@ export default {
     },
 
     // 4. Yan Ford: Xun You's bait, and Wen Chou (week 4 or later).
+    {
+      id: 'spies', trigger: 'week', when: { weekGte: 5, notFlag: 'spies_out', serves: { guojia: 'wei', jiaxu: 'wei' } },
+      actions: [
+        { do: 'dialogue', place: 'xuchang', lines: [
+          ['guojia', 'Yuan Shao has four advisers, my lord, and each of them prays every night for the ruin of the other three.'],
+          ['jiaxu', 'Officers in a house like that will open a door after dark, if the caller is clever, and has brought something.'],
+          ['caocao', 'Then send somebody clever. I shall miss him if he is caught.'],
+          ['jiaxu', 'And if he is not caught, my lord, there will be one more of us at this table.'],
+        ] },
+      ],
+    },
+    { id: 'spies_open', trigger: 'week', when: { weekGte: 5, notFlag: 'spies_out' }, actions: [
+      { do: 'flag', set: 'spies_out' },
+      { do: 'toast', text: '<b>New in Domestic Affairs: Envoys.</b> Win over an enemy officer in the next town.' },
+    ] },
     {
       id: 'ford_bait', trigger: 'week', when: { weekGte: 4, flag: 'baima_over', notFlag: 'ford_over', serves: { wenchou: 'yuan' } },
       actions: [

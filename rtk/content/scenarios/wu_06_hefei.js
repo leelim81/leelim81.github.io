@@ -155,6 +155,10 @@ export default {
   ],
   treasury: [],
 
+  // Espionage (js/envoys.js) is new in this chapter: Lü Meng brings it up once Cao Cao has gone home (event `spies`), as
+  // he did in the histories, when he sent people to Xie Qi at Wan.
+  envoys: { spy: { from: 'spies_out' } },
+
   objectives: {
     text: 'Hold the river mouth at Ruxu until Cao Cao goes home. Then take Wan, Juchao, and Xiaoyao Ford, and lay siege to Hefei.',
     win: [
@@ -387,6 +391,22 @@ export default {
         ['lumeng', 'At first light, then. Tell the cooks to stay in bed. We\'ll eat breakfast in there.', { mood: 'wry' }],
       ] }],
     },
+    // ───────── a caller after dark: the Envoys page of Domestic Affairs ─────────
+    {
+      id: 'spies', trigger: 'week', when: { since: { cao_gone: 1 }, notFlag: 'spies_out', serves: { lumeng: 'wu', lusu: 'wu' }, owner: { wan: 'wei' } },
+      actions: [
+        { do: 'dialogue', place: 'ruxu', lines: [
+          ['lumeng', 'Xie Qi keeps the rice at Wan for Cao Cao, my lord. He is a long way from home, and nobody writes to him.'],
+          ['lusu', 'And you want to write to him, Ziming?'],
+          ['lumeng', 'I want to send somebody clever, after dark, with a present. If he says no, we shall at least know where the gate is.'],
+          ['sunquan', 'You have been reading again.', { mood: 'wry' }],
+        ] },
+      ],
+    },
+    { id: 'spies_open', trigger: 'week', when: { since: { cao_gone: 1 }, notFlag: 'spies_out' }, actions: [
+      { do: 'flag', set: 'spies_out' },
+      { do: 'toast', text: '<b>New in Domestic Affairs: Envoys.</b> Win over an enemy officer in the next town.' },
+    ] },
     {
       id: 'wan_taken', trigger: 'capture', when: { city: 'wan', to: 'player' },
       actions: [

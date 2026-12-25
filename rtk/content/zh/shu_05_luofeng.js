@@ -579,4 +579,9 @@ export default {
   "I should like to be given something difficult, Strategist. I have not forgotten that I signed a paper.": "軍師，請派一件難事給關某。關某沒忘記，自己畫過押。",
   "Guan Yu still has the ashes of a green robe in a jar. He says that it is for polishing his armour.": "關羽還留着一罐灰，是那件綠袍燒成的。他說，那是用來擦盔甲的。",
   "I would not have waited in the SNOW for this one! He does not even COMB it!": "要是為了這一個，俺可不肯在雪裡等！他連頭都不梳！",
+  "<0>New in Domestic Affairs: Envoys.</0> Win over an enemy officer in the next town.": "<0>內政新增：外交。</0>可策反鄰城的敵將。",
+  "The four governors cannot bear one another, my lord. Their officers cannot bear the governors.": "主公，四郡太守彼此不睦，而他們手下的將領，又與太守不睦。",
+  "So before we send an army to a gate, we might send one man to it, in the evening, with something under his arm.": "所以，在派大軍叩關之前，不妨先派一人，趁着夜色，腋下夾點東西去敲門。",
+  "To do what?": "去做什麼？",
+  "To listen, my lord. People who have never been listened to will do almost anything.": "去聽，主公。從來沒人肯聽他說話的人，幾乎什麼都肯做。",
 };

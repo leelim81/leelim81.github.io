@@ -102,6 +102,7 @@ export const CAST = Object.fromEntries(L.map((o) => [o.id, o]));
 
 // People who speak and do not fight. A chapter lists those it needs: npcs: [who('sunquan_boy', 'sun')].
 const N = {
+  sunquan: ['Sun Quan', '孫權', { body: 'male', skin: '#e8bc94', hair: '#6a2a1a', beard: 'full', helm: 'crown', ...WU }],
   sunquan_boy: ['Sun Quan, nine years old', '孫權', { body: 'slim', skin: '#e8bc94', hair: '#6a2a1a', beard: 'none', helm: 'topknot', ...WU }],
   huanjie: ['Huan Jie', '桓階', { body: 'slim', helm: 'scholar', beard: 'goatee' }],
   kuailiang: ['Kuai Liang', '蒯良', { body: 'slim', helm: 'scholar', beard: 'long', armor: '#8a3f72', trim: '#e0c080', cloth: '#4a1f3c' }],
