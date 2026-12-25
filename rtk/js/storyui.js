@@ -6,7 +6,7 @@ import { game, GEN, CITY, fac } from './game.js';
 import { C, resolveOfficer } from './content.js';
 import { SCENARIOS } from '../content/index.js';
 import { portrait } from './portraits.js';
-import { el, esc, sleep, sealHTML } from './util.js';
+import { el, esc, sleep, sealHTML, CREDIT } from './util.js';
 import { tr } from './lang.js';
 import { profile, annalsOf, deedsOf, forgetPath } from './profile.js';
 
@@ -216,13 +216,15 @@ export async function pathEnding(app, sc, path) {
     <h3>Those Who Served</h3>
     <div class="pr-cast">${cast.map((g) => `<span><b class="zh">${esc(g.zh || '')}</b>${esc(g.name)}</span>`).join('')}</div>
     <h3>Three Kingdoms Force</h3>
+    ${CREDIT.by}
     <p>An original strategy game.</p>
     <p>Story after Luo Guanzhong, and the Records of Chen Shou.</p>
     <p>The title painting, chapter illustrations, portraits and dialogue scenes were created with generative AI.</p>
     <p>Built with three.js. Online play uses Google's Firebase kit. Fonts: Cinzel, Barlow Condensed, Ma Shan Zheng, Yuji Boku, LXGW WenKai, Noto Serif, and Noto Sans.</p>
     ${kinds.map((k) => `<h3>${esc(k[0].toUpperCase() + k.slice(1))} assets</h3>${by(k).map((a) => `<p>${esc(a.name)}<small>${esc(a.author || '')} · ${esc(a.license || '')}</small></p>`).join('')}`).join('')}
     <h3>And you</h3>
-    <p>Thank you for playing.</p>`;
+    <p>Thank you for playing.</p>
+    ${CREDIT.owner}`;
   const still = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const lines = chapters.length + Math.ceil(cast.length / 3) + assets.length * 2 + 16;
   await new Promise((res) => {
