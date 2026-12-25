@@ -195,9 +195,9 @@ export default {
           'At Ruxu a small river runs out of the lakes and into the Yangtze. Whoever holds its mouth holds the door. Sun Quan is thirty-one.',
         ] },
         { do: 'dialogue', place: 'ruxu', lines: [
-          ['lumeng', 'I should like to build a wall, my lord. Here, across the mouth of the river, in the shape of a new moon.'],
+          ['lumeng', 'Let me build a wall, my lord! Here, across the mouth of the river, curved like a new moon.'],
           ['jiangqin', 'A wall? We go ashore, we fight, we wash our feet in the boat, and we go home. What is a wall for?'],
-          ['ganning', 'It is for standing behind, I believe. I have seen other people do it.', { pose: 'taunt' }],
+          ['ganning', 'A wall is for hiding behind. I have bells on, Ziming. Who is going to believe that I\'m hiding?', { pose: 'taunt' }],
           ['lumeng', 'Nobody wins every fight. One day there will be horses behind us, and no time to reach the water. Where will you wash your feet then?'],
           ['zhangzhao', 'He has been reading again, my lord.'],
           ['sunquan', 'I know. I told him to. I did not expect him to start using it.', { mood: 'wry' }],
@@ -205,7 +205,7 @@ export default {
         { do: 'choice', id: 'wall', kind: 'decision', place: 'ruxu',
           prompt: 'Lü Meng wants a crescent wall at the mouth of the Ruxu. The other officers say that boats are wall enough. Which is it to be?',
           options: [
-            { label: 'Build Lü Meng\'s wall', zh: '塢', set: 'wall_built', history: true, counsel: ['lusu', 'They are all laughing at it, my lord. In my experience, that is how one recognises a good idea.'],
+            { label: 'Build Lü Meng\'s wall', zh: '塢', set: 'wall_built', history: true, counsel: ['lusu', 'They laughed at me too, my lord, the first year I served you. A wall costs us a month. Having none may cost us the army.'],
               effects: [{ loyalty: ['lumeng', 5] }, { annal: 'Lü Meng built a wall like a new moon at the mouth of the Ruxu. Everybody laughed at it, until it was needed.' }],
               actions: [
                 { do: 'fort', city: 'ruxu', add: 2 },
@@ -244,7 +244,7 @@ export default {
           ['xusheng', 'She is lifting her anchors, General! The men want to get down into the small boats!'],
           ['dongxi', 'Then send them down. I am to stop here until I am told otherwise.'],
           ['xusheng', 'Nobody can tell you otherwise in this, sir! Nobody can get here!'],
-          ['dongxi', 'Then that is settled. And here they come. Hold my lamp a moment, would you?', { mood: 'wry' }],
+          ['dongxi', 'Then I stay. ...Here they come. You, hold my lamp.', { mood: 'wry' }],
         ] },
         { do: 'flag', set: 'storm_fight' },
         STORM_FIGHT,
@@ -285,7 +285,7 @@ export default {
           ['xusheng', 'He had a boat, my lord. I was holding the rope of it.', { mood: 'grief' }],
           ['sunquan', 'What did he say?', { mood: 'grave' }],
           ['xusheng', 'That you had told him to mind the river mouth, my lord, and that you had not said until when.', { mood: 'grief' }],
-          ['sunquan', 'No. I did not. ...I shall have to be more careful how I give orders.', { mood: 'grief' }],
+          ['sunquan', 'No. I did not. ...I left out a few words, and it has cost me Yuandai.', { mood: 'grief' }],
         ] },
       ],
     },
@@ -301,7 +301,7 @@ export default {
           ['sunquan', 'He would have come back and told me what he thought I wanted. How many cooking fires is that?'],
           ['zhoutai', 'Too close.'],
           ['narrator', 'Ten thousand crossbows go off along the bank together. The whole left side of the ship grows a coat of arrows.'],
-          ['ganning', 'We are leaning, my lord. Only a little. It is the weight of them.'],
+          ['ganning', 'We\'re going over, my lord! It\'s the arrows! There\'s a forest growing on that side!'],
         ] },
         { do: 'choice', id: 'ship', kind: 'decision', place: 'juchao',
           prompt: 'So many arrows are stuck in one side of Sun Quan\'s ship that she is beginning to go over. What does he do about it?',
@@ -317,7 +317,7 @@ export default {
                 { do: 'supply', gold: 100 },
                 { do: 'toast', text: 'A hundred gold\'s worth of arrows, delivered to the door by Cao Cao.' },
               ] },
-            { label: 'Shoot back, and row', zh: '射', set: 'ship_rowed', counsel: ['ganning', 'It would be rude to take all that and give them nothing back, my lord. Let me have the high side.'],
+            { label: 'Shoot back, and row', zh: '射', set: 'ship_rowed', counsel: ['ganning', 'They\'ve given us all those, and we send none back? Put me up on the high side, my lord. I\'ll shoot downhill!'],
               effects: [{ loyalty: ['ganning', 4] }, { rep: { dread: 2 } }, { annal: 'Cao Cao\'s archers filled one side of Sun Quan\'s ship until she leaned. Gan Ning climbed up the high side and sent some of them back.' }],
               actions: [
                 { do: 'losses', officers: ['caoren', 'xiahoudun', 'xuchu', 'zangba'], troops: 0.8 },
@@ -372,7 +372,7 @@ export default {
         { do: 'narrate', lines: ['A year goes by. Cao Cao goes west, after another war. On the plain at Wan, the rice comes up very green.'] },
         { do: 'dialogue', place: 'wan', lines: [
           ['lumeng', 'He has put a man called Zhu Guang at Wan, my lord, to grow rice. One good harvest there, and it will be ten thousand soldiers.'],
-          ['lumeng', 'Two good harvests, and we shall never get him out. I should like to go while it is still rice.'],
+          ['lumeng', 'Two good harvests, and we\'ll never get him out. Let me go now, my lord, while it is still only rice!'],
         ] },
         { do: 'objective', text: 'The roads north are open. Take Wan and Juchao, and then Xiaoyao Ford beside Hefei, before the end of week 23.' },
       ],
@@ -383,8 +383,8 @@ export default {
       id: 'wan_words', trigger: 'battle_start', when: { city: 'wan', kind: 'siege', player: true },
       actions: [{ do: 'dialogue', place: 'wan', lines: [
         ['lumeng', 'No towers, no mound, no tunnels. The river is high. By the time we had built an engine it would be low, and our boats would be a fence.'],
-        ['ganning', 'I have a chain. I could go up it.'],
-        ['lumeng', 'At first light, then. I should like to have it done by breakfast.', { mood: 'wry' }],
+        ['ganning', 'See this chain? Get me to the foot of that wall, and I\'m on top of it before they\'ve lit their stoves!'],
+        ['lumeng', 'At first light, then. Tell the cooks to stay in bed. We\'ll eat breakfast in there.', { mood: 'wry' }],
       ] }],
     },
     {
@@ -414,7 +414,7 @@ export default {
       actions: [{ do: 'dialogue', place: 'xiaoyao', lines: [
         ['narrator', 'Xiaoyao, the Ford of Easy Wandering. Willows, a wooden bridge over the Fei, and the walls of Hefei, a very short ride away.'],
         ['lingtong', 'There is only the one bridge.'],
-        ['lumeng', 'I should like two, my lord.'],
+        ['lumeng', 'Then let me build another, my lord. Today.'],
         ['sunquan', 'We only need it in the one direction, Ziming.', { mood: 'wry' }],
       ] }],
     },
@@ -431,12 +431,12 @@ export default {
     },
     { id: 'jing_was_lent', trigger: 'week', when: { since: { cao_gone: 3 }, notFlag: 'jing_over', memory: 'jing_lent' },
       actions: [{ do: 'dialogue', place: 'wuhu', lines: [
-        ['sunquan', 'I lent it with a good grace, Zijing, because you asked me to. I would do it again. I should only like it back.'],
+        ['sunquan', 'I lent it gladly, Zijing, because you asked me to. But he has the whole of Shu now! What does he still want with my Jing?'],
         ['lusu', 'I stood surety for that loan, my lord. I had better be the one to go and knock.', { mood: 'grave' }],
       ] }] },
     { id: 'jing_was_grudged', trigger: 'week', when: { since: { cao_gone: 3 }, notFlag: 'jing_over', memory: 'jing_grudged' },
       actions: [{ do: 'dialogue', place: 'wuhu', lines: [
-        ['sunquan', 'The date is at the bottom, Zijing. I wrote it there myself. I take no pleasure in having been right to. ...A little.', { mood: 'wry' }],
+        ['sunquan', 'The date is at the bottom, Zijing. I wrote it there myself, as large as I could. He cannot tell me that he did not see it!', { mood: 'wry' }],
         ['lusu', 'Then lend me one more thing, my lord. An afternoon, before anyone does anything.', { mood: 'grave' }],
       ] }] },
     {
@@ -449,19 +449,19 @@ export default {
           ['guanyu', 'Be quiet. This is a matter of state. What would you know about it?', { mood: 'grave' }],
           ['lusu', 'He says aloud what you are too honest to say, General. All the world knows what your word is worth. What is it worth here?', { mood: 'grave' }],
           ['narrator', 'Guan Yu does not answer. He gets up, takes Lu Su by the hand like an old friend, and walks him all the way down to the boat.'],
-          ['guanyu', 'You have given me too much wine, Zijing. Let us talk about land some day when I am sober.', { mood: 'wry' }],
+          ['guanyu', 'You asked me here to drink, Zijing. Do not speak of Jing. I am drunk, and drunk men break old friendships.', { mood: 'wry' }],
           ['narrator', 'It is an hour before Lu Su can feel the hand again. He says that it was worth it. He has never seen the man look at the ground before.'],
         ] },
         { do: 'choice', id: 'jing', kind: 'decision', place: 'wuhu',
           prompt: 'Now Cao Cao has marched on Hanzhong, and Liu Bei wants a quick peace. He offers the half of Jing that lies east of the Xiang river.',
           options: [
-            { label: 'Take half, and keep a friend', zh: '半', set: 'jing_half', history: true, counsel: ['lusu', 'Half a province and a whole ally, my lord. I should not know where to buy either of them for less.'],
+            { label: 'Take half, and keep a friend', zh: '半', set: 'jing_half', history: true, counsel: ['lusu', 'Take it, my lord. We can always win more land. We shall not find another ally who hates Cao Cao as we do.'],
               effects: [{ loyalty: ['lusu', 5] }, { annal: 'Lu Su met Guan Yu with one sword each, and Jing was cut in two along the Xiang. Sun Quan took the eastern half, and kept his ally.' }],
               actions: [
                 { do: 'supply', gold: 60, food: 120 },
                 { do: 'toast', text: 'The first taxes of the three commanderies: 60 gold and 120 food.' },
               ] },
-            { label: 'He is in a hurry. Ask for more', zh: '全', set: 'jing_pressed', counsel: ['lumeng', 'He is in a hurry, and we are not. I have read that this is when one puts up the price.'],
+            { label: 'He is in a hurry. Ask for more', zh: '全', set: 'jing_pressed', counsel: ['lumeng', 'He\'s in a hurry, my lord, and we\'re not. Any boy who has sold fish knows what to do about that. Put the price up.'],
               effects: [{ rep: { dread: 3 } }, { annal: 'Lu Su met Guan Yu with one sword each, and Jing was cut in two along the Xiang. Sun Quan charged Liu Bei extra for his haste.' }],
               actions: [
                 { do: 'supply', gold: 200 },
@@ -518,7 +518,7 @@ export default {
         { do: 'dialogue', place: 'xiaoyao', lines: [
           ['narrator', 'First light. The camp is still looking for its boots when somebody rides into it from the north, shouting his own name.'],
           ['zhangliao', 'Zhang Liao of Yanmen! Which of you is Sun Quan?', { mood: 'angry' }],
-          ['panzhang', 'Our men are running, my lord! I have had to cut down two of them to give the rest the idea!', { mood: 'angry' }],
+          ['panzhang', 'Our men are running, my lord! I cut down two of them with my own hand, and the rest turned round!', { mood: 'angry' }],
           ['narrator', 'Sun Quan has gone up the nearest high ground, which is somebody\'s grave, with a long halberd and about sixty men.'],
           ['zhangliao', 'You! On the hill, with the beard! Come down and fight!', { mood: 'angry' }],
           ['sunquan', 'No, thank you.', { mood: 'wry' }],
@@ -585,10 +585,10 @@ export default {
         { do: 'choice', id: 'last_man', kind: 'decision', place: 'xiaoyao',
           prompt: 'The army is going home over the bridge at Xiaoyao, a company at a time. Hefei is watching. Who is the last man to cross?',
           options: [
-            { label: 'I came first. I go last', zh: '殿', set: 'lord_last', history: true, counsel: ['lingtong', 'Then we shall be last together, my lord. My three hundred will comb their hair for it.'],
+            { label: 'I came first. I go last', zh: '殿', set: 'lord_last', history: true, counsel: ['lingtong', 'Then we go last together, my lord. My father\'s three hundred will be at your back. All of them asked to be.'],
               effects: [{ rep: { virtue: 3 } }, { loyalty: ['lingtong', 5] }, { annal: 'When the army left Hefei, Sun Quan stayed on the near bank with the last thousand men. Zhang Liao counted them from the wall.' }],
               actions: FORD },
-            { label: 'The lord goes over first', zh: '先', set: 'lord_first', counsel: ['zhangzhao', 'A house has one roof, my lord. One does not leave it out in the rain to be fair to the walls.'],
+            { label: 'The lord goes over first', zh: '先', set: 'lord_first', counsel: ['zhangzhao', 'You are the lord of six commanderies, not a sergeant! Get over that bridge, my lord, and worry about us from the other side!'],
               effects: [{ loyalty: ['zhangzhao', 5] }, { annal: 'When the army left Hefei, Sun Quan was to cross first. He got as far as the bridge, and stopped to count the others over.' }],
               actions: [
                 { do: 'dialogue', place: 'xiaoyao', lines: [
@@ -637,7 +637,7 @@ export default {
           ['narrator', 'The bridge has a hole in it. Yue Jin\'s men have pulled up ten feet of planks at the far end, and there is nothing there but river.'],
           ['messenger', 'Do not look at it, my lord! Back her up! Hold on to the saddle, and give her the reins!'],
           ['sunquan', 'Can she do it, Gu Li?', { mood: 'grave' }],
-          ['messenger', 'I have never liked to ask her, my lord.'],
+          ['messenger', 'With Zhang Liao behind her, my lord? She can fly!'],
         ] },
         { do: 'choice', id: 'leap', kind: 'reaction', who: 'sunquan', place: 'xiaoyao',
           prompt: 'Zhang Liao is behind him, the bridge is broken in front, and his groom is standing at the horse\'s tail with a whip.',
@@ -648,7 +648,7 @@ export default {
                 'The whip comes down. The mare goes off the last plank like an arrow off a string.',
                 'For a moment there is nothing under her but the sky, in the water. Then planks.',
               ] }] },
-            { label: 'Turn back for Ling Tong', zh: '還', set: 'leap_back', counsel: ['ganning', 'He would turn back for you, my lord. He would also be very angry if you wasted it.'],
+            { label: 'Turn back for Ling Tong', zh: '還', set: 'leap_back', counsel: ['ganning', 'He\'d turn back for you, my lord. But he\'s buying you this with his own blood. Don\'t throw it away!'],
               effects: [{ loyalty: ['lingtong', 8] }, { rep: { virtue: 2 } }, { annal: 'At the broken bridge Sun Quan turned back for Ling Tong. His groom turned the horse round again, and used the whip, and she jumped it.' }],
               actions: [
                 { do: 'losses', officer: 'sunquan', hp: 0.6 },
@@ -717,7 +717,7 @@ export default {
         { do: 'camera', city: 'juchao', distance: 40 },
         { do: 'narrate', lines: ['Spring, 217. Cao Cao comes back to the Ruxu with four hundred thousand men, to return the visit.'] },
         { do: 'dialogue', place: 'ruxu', lines: [
-          ['zhangzhao', 'They have come a long way, my lord, and they are tired. Somebody ought to discourage them on the first night.'],
+          ['zhangzhao', 'They have marched a long way, my lord, and they are tired. Break their spirit tonight, before they have slept, or do not trouble at all!'],
           ['lingtong', 'I will go. Give me three thousand.'],
           ['ganning', 'Three thousand? I could do that with a hundred.', { pose: 'taunt' }],
           ['lingtong', 'He would say so.', { mood: 'angry' }],
@@ -742,7 +742,7 @@ export default {
               effects: [{ loyalty: ['lingtong', 4] }, { annal: 'Sun Quan sent Gan Ning and Ling Tong into Cao Cao\'s camp together, with three thousand men, and a hundred and one good reasons not to.' }],
               actions: [
                 { do: 'dialogue', place: 'ruxu', lines: [
-                  ['ganning', 'Three thousand feathers, my lord. That is a great many geese.', { mood: 'wry' }],
+                  ['ganning', 'Three thousand feathers, my lord! There won\'t be a goose left between here and the sea!', { mood: 'wry' }],
                 ] },
                 { do: 'flag', set: 'hundred_fight' },
                 THOUSANDS_FIGHT,
@@ -765,7 +765,7 @@ export default {
         { do: 'dialogue', place: 'ruxu', lines: [
           ['narrator', 'Cao Cao\'s camp goes on fighting itself until sunrise. At the wall of Ruxu they count the feathers in, and every one of them is there.'],
           ['sunquan', 'Did you frighten the old man?', { mood: 'wry' }],
-          ['ganning', 'He had his boots on the wrong feet, my lord. I am afraid that I waved.'],
+          ['ganning', 'He came out of his tent with one boot on, my lord, yelling for his horse! I rode past and rang him my bells!'],
         ] },
       ],
     },
@@ -775,7 +775,7 @@ export default {
         { do: 'losses', officer: 'ganning', troops: 0.7 },
         { do: 'dialogue', place: 'ruxu', lines: [
           ['narrator', 'They come home over the ditch in twos and threes. Some of the feathers are not white any more.'],
-          ['narrator', '"I promised you a head, my lord," says Gan Ning. "He was more awake than I had been led to expect."'],
+          ['narrator', '"I promised you a head, my lord," says Gan Ning. "Here it is. That old man sleeps with one eye open."'],
           ['sunquan', 'You went into the middle of four hundred thousand men, and they are still shaking. Keep it on. I shall want it tomorrow.', { mood: 'grave' }],
         ] },
       ],
@@ -785,7 +785,7 @@ export default {
       actions: [
         { do: 'unflag', set: 'hundred_fight' },
         { do: 'dialogue', place: 'ruxu', lines: [
-          ['sunquan', 'Mengde has Zhang Liao. Well, I have Gan Xingba. I should call that even.'],
+          ['sunquan', 'Mengde has his Zhang Liao. And I have my Gan Xingba! We are a match for them!'],
           ['narrator', 'Ling Tong is standing by the gate, and says nothing at all. He has counted the feathers too.'],
         ] },
         { do: 'effects', list: [{ annal: 'Sun Quan said: Mengde has Zhang Liao, and I have Gan Xingba, and that is even.' }] },
@@ -803,7 +803,7 @@ export default {
           ['narrator', 'In the morning Yue Jin rides out alone, and asks whether anybody in Jiangdong fights in daylight.'],
           ['lingtong', 'I do.', { mood: 'grave' }],
           ['sunquan', 'You are not healed, Gongji.', { mood: 'grave' }],
-          ['lingtong', 'It was his men who took up the bridge, my lord. I should like a word with him about it.', { mood: 'angry' }],
+          ['lingtong', 'His men took up that bridge, my lord. I have three hundred names to read to him.', { mood: 'angry' }],
         ] },
         { do: 'flag', set: 'duel_fight' },
         DUEL_FIGHT,
@@ -845,11 +845,11 @@ export default {
     },
     { id: 'feud_was_cooled', trigger: 'battle_end', when: { att: 'lingtong', def: 'yuejin', flag: 'duel_fight', memory: 'feud_cooled' },
       actions: [{ do: 'dialogue', place: 'ruxu', lines: [
-        ['lingtong', 'I told him that I would fight beside him. I told him that I would never drink with him. I was very clear about it.', { mood: 'grief' }],
+        ['lingtong', 'I told him that I would fight beside him, and never drink with him. I meant it. ...What am I to tell him now?', { mood: 'grief' }],
       ] }] },
     { id: 'feud_was_open', trigger: 'battle_end', when: { att: 'lingtong', def: 'yuejin', flag: 'duel_fight', memory: 'feud_open' },
       actions: [{ do: 'dialogue', place: 'ruxu', lines: [
-        ['lingtong', 'You sent him up the river, so that I should not have to hear those bells. I have been listening for them for nine years.', { mood: 'grief' }],
+        ['lingtong', 'You sent him up the river, my lord, so that I need not hear those bells. I have heard them every night for nine years.', { mood: 'grief' }],
       ] }] },
     {
       id: 'feud', trigger: 'battle_end', when: { att: 'lingtong', def: 'yuejin', flag: 'duel_fight' },
@@ -866,7 +866,7 @@ export default {
                 ['narrator', '"He was in the first boat, a long way in front," says Gan Ning, "and he was laughing. I never met another man who did that."'],
                 ['narrator', 'After a while Ling Tong gets up, and goes away. He comes back with two cups.'],
               ] }] },
-            { label: 'One for one. We are quits', zh: '抵', set: 'feud_quits', counsel: ['lumeng', 'Nobody says that you must like him. I have shared a boat with him for ten years, and I have hardly begun.'],
+            { label: 'One for one. We are quits', zh: '抵', set: 'feud_quits', counsel: ['lumeng', 'Nobody says you\'ve got to like him. Ten years I\'ve shared a boat with him, and there are still days I\'d push him in.'],
               effects: [{ loyalty: ['lingtong', 6] }, { loyalty: ['ganning', 3] }, { annal: 'Gan Ning\'s arrow saved Ling Tong from Yue Jin\'s spear. Ling Tong said that they were quits, and took one bell to remember it by.' }],
               actions: [{ do: 'dialogue', place: 'ruxu', lines: [
                 ['lingtong', 'One of your arrows took him from me, and one of them gave me back to him. That is the account. It is closed.', { mood: 'grave' }],
@@ -981,7 +981,7 @@ export default {
                 { do: 'item', item: 'parasol', to: 'zhoutai' },
                 { do: 'narrate', lines: ['When he goes out to his boat, it is under Sun Quan\'s own blue silk parasol, with the band playing. It is Zhu Ran who is holding the parasol.'] },
               ] },
-            { label: 'He commands. I have said so', zh: '令', set: 'cup_order', counsel: ['zhangzhao', 'One does not explain an order, my lord. The explanation is where the argument gets in.'],
+            { label: 'He commands. I have said so', zh: '令', set: 'cup_order', counsel: ['zhangzhao', 'Since when does this table vote on your orders, my lord? Say it once, say it loudly, and let them choke on their fish!'],
               effects: [{ rep: { dread: 3 } }, { loyalty: ['zhoutai', 3] }, { loyalty: ['zhuran', -3] }, { annal: 'Sun Quan put Zhou Tai in command at Ruxu. Two of his officers sneered at it. He looked at them until they had finished their dinner.' }],
               actions: [
                 { do: 'dialogue', place: 'ruxu', lines: [
@@ -1042,8 +1042,8 @@ export default {
         { do: 'nighttalk', city: 'ruxu', pair: ['lusu', 'lumeng'], title: 'Five Plans', effects: [{ loyalty: ['lumeng', 5] }], lines: [
           ['narrator', 'Lu Su has come to Lü Meng\'s tent to explain the river to him, kindly, and in short words.'],
           ['lumeng', 'I have five plans for it, sir. The first one is out of Sun Tzu. The second is out of him too, but upside down.'],
-          ['lusu', 'Ziming, when I first met you, you read with your finger, and your lips moved.'],
-          ['lumeng', 'When a man has been away for three days, sir, one is supposed to rub one\'s eyes and look again.', { mood: 'wry' }],
+          ['lusu', 'Ziming, you used to read with your finger, and your lips moved. You are not the A-Meng I knew in Wu!'],
+          ['lumeng', 'Leave a man alone for three days, sir, and you had better rub your eyes before you look at him again!', { mood: 'wry' }],
           ['lusu', 'Let me hear the fifth.'],
           ['lumeng', 'It is about Guan Yu, sir. I would sooner not say it loudly.', { mood: 'grave' }],
           ['narrator', 'He says it in Lu Su\'s ear. Lu Su goes home without finishing his wine.'],
@@ -1059,7 +1059,7 @@ export default {
           ['zhoutai', 'When it rains.'],
           ['sunquan', 'It rains every day here, Youping.'],
           ['zhoutai', 'Yes.'],
-          ['sunquan', 'My father ran at things. My brother ran at things. I am the one who counts. ...I should so like to run at something. Just once.', { mood: 'grave' }],
+          ['sunquan', 'My father ran at things. My brother ran at things. I am the one who counts. ...I want to run at something, Youping. Just once.', { mood: 'grave' }],
           ['zhoutai', 'I will hold the door.'],
         ] },
       ],

@@ -1889,6 +1889,7 @@ class Game {
       oldAlive, oldLord, lordOfOld, tyrant: isTyrant(id), oldTyrant: !!(oldAlive && oldLord && isTyrant(oldLord)),
       owes: st.owes === p, storyOdds: s.odds?.[id] || 0, traitor: st.betrayed === p, caught: st.caught || 1, spared: st.spared || 0,
       friend, friendBond: friend ? bond(id, friend) : null, bound, boundHere: !!bound && s.gens[bound].status === 'captive',
+      talk: { year: s.year, with: (x) => s.gens[x]?.status === 'active' && s.gens[x].faction === p },
       blood, by, vouched: vouch, grudge: bond(id, lord.id) === 'grudge', admired: bond(lord.id, id) === 'admire',
       n: {
         name: g.name, old: F?.name || 'my old master', lord: lord.name,

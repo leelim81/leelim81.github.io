@@ -16,14 +16,14 @@ export const NATURES = {
 };
 
 const SET = {
-  righteous: 'guanyu luzhi zhaoyun zhangliao gaoshun xunyu taishici pangde huangzhong xuhuang zhoutai chengong tianfeng jushou shenpei guanping liaohua zhoucang wenpin xushu jiangwei huanggai chengpu zhugeliang caoang zhangren yanyan lingtong sunhuan haozhao guanxing chengji zhangni wuyi huangquan wangfu',
-  fierce: 'zhangfei huaxiong dianwei xuchu xiahoudun sunce sunjian ganning wenchou menghuo wutugu guanhai xingdaorong jiling wuanguo hucheer zhangxian lingcao dingfeng dongxi zhangbao2 shamoke zumao chenwu qinqi wangshuang xiahouba dengmao fanneng zulang',
-  proud: 'yuanshao yuanshu machao yanliang zhouyu kongrong gongsunzan caopi weiyan zhurong lulingqi sunshangxiang yuantan dongzhuo masu liufeng yanbaihu sunben simashi caiyang chengyuanzhi yanyu liudai',
-  cunning: 'caocao liru jiaxu simayi guojia pangtong fazheng hansui zhangjiao zuoci diaochan kuaiyue lugong zhanghong guohuai simazhao bianxi hanfu2 zerong mazhong liyan',
-  fickle: 'lubu lijue guosi caimao weixu houcheng songxian fanchou gaogan leibo chenlan peiyuanshao zangba mengyou yangding zhangxiu mengda panzhang mengtan lvkuang',
-  craven: 'niufu huzhen hanxuan liudu jinxuan zongbao gongdu zhaocen yuanshang gongsunxu shihui heyi liuyao wanglang zhangying wangzhi fanyou lvxiang wangzhong',
-  steady: 'caoren yuejin xiahouyuan xurong zhangji lumeng luxun zhanghe gaolan duanwei handang madai yujin leixu dengji zhuzhi jiangqin xusheng zhuran wangping caozhen sunqian sufei wujing zoujing kongxiu fengxi zhangnan xiangchong wuban zhouxin xueli xuzhao zhaolei zhanyan caobao chezhou',
-  kind: 'liubei liubiao shixie zhanglu sunquan daqiao xiaoqiao caiwenji zhenji yueying lianshi zhugejin liuqi maliang yiji yuji liuzhang jianyong',
+  righteous: 'guanyu luzhi zhaoyun zhangliao gaoshun xunyu taishici pangde huangzhong xuhuang zhoutai chengong tianfeng jushou shenpei guanping liaohua zhoucang wenpin xushu jiangwei huanggai chengpu zhugeliang caoang zhangren yanyan lingtong sunhuan haozhao guanxing chengji zhangni wuyi huangquan wangfu zhangzhao wangyi mateng menke menke2 menke3 lvchang lidian',
+  fierce: 'zhangfei huaxiong dianwei xuchu xiahoudun sunce sunjian ganning wenchou menghuo wutugu guanhai xingdaorong jiling wuanguo hucheer zhangxian lingcao dingfeng dongxi zhangbao2 shamoke zumao chenwu qinqi wangshuang xiahouba dengmao fanneng zulang caohong zhangliang bocai chenglian penghu hande wudun',
+  proud: 'yuanshao yuanshu machao yanliang zhouyu kongrong gongsunzan caopi weiyan zhurong lulingqi sunshangxiang yuantan dongzhuo masu liufeng yanbaihu sunben simashi caiyang chengyuanzhi yanyu liudai chunyuqiong xiahouen xiahoucun huangzu duosi mulu zhangmancheng doumao xiahoushang',
+  cunning: 'caocao liru jiaxu simayi guojia pangtong fazheng hansui zhangjiao zuoci diaochan kuaiyue lugong zhanghong guohuai simazhao bianxi hanfu2 zerong mazhong liyan chendeng guotu fengji zhangbao chengyu xunyou liuye',
+  fickle: 'lubu lijue guosi caimao weixu houcheng songxian fanchou gaogan leibo chenlan peiyuanshao zangba mengyou yangding zhangxiu mengda panzhang mengtan lvkuang xuyou mifang fushiren haomeng yanxing lishu yangqiu',
+  craven: 'niufu huzhen hanxuan liudu jinxuan zongbao gongdu zhaocen yuanshang gongsunxu shihui heyi liuyao wanglang zhangying wangzhi fanyou lvxiang wangzhong zhangxun',
+  steady: 'caoren yuejin xiahouyuan xurong zhangji lumeng luxun zhanghe gaolan duanwei handang madai yujin leixu dengji zhuzhi jiangqin xusheng zhuran wangping caozhen sunqian sufei wujing zoujing kongxiu fengxi zhangnan xiangchong wuban zhouxin xueli xuzhao zhaolei zhanyan caobao chezhou caoxing sunguan jiangqi caochun chenjiu zhangshuo zhuguang yanpu denglong leitong xiejing yangang xingcai manchong niujin hanhao zhuling',
+  kind: 'liubei liubiao shixie zhanglu sunquan daqiao xiaoqiao caiwenji zhenji yueying lianshi zhugejin liuqi maliang yiji yuji liuzhang jianyong lusu mizhu taoqian',
 };
 const BY_ID = {};
 for (const [n, ids] of Object.entries(SET)) for (const id of ids.split(' ')) BY_ID[id] = n;

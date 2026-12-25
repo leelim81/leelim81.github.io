@@ -2,6 +2,7 @@ import { Engine, shakeMode, setShakeMode, hapticsOn, setHaptics, closeUpMode, se
 import { langRow, isChinese, currentLang } from './lang.js';
 import { textSize, setTextSize, uiScale } from './uiscale.js';
 import { classBadge, classInfo, CLASSES } from './classes.js';
+import { gearSeals, gearDots, gearLines, gearMark, gearBonusText, gearGain, gearOf, gearEffects, gearGoodFor, warText } from './gear.js';
 import { Audio } from './audio.js';
 import { game, Game, CITY, GEN, ITEM, fac, DAY_SEC, ADJ, difficultyFor, WALL_DEF, DRILL, LORDS_SLOT } from './game.js';
 import { FACTIONS } from './data.js';
@@ -72,7 +73,8 @@ import { portrait, prewarm, clearPortraits, setPortraitFactionResolver, NEUTRAL 
 import { setAwakeResolver } from './models.js';
 import { awakeTitle, awakeLine } from './awaken.js';
 import { artName } from './arts.js';
-import { affairLine, inviteLine } from './affairs.js';
+import { affairLine, inviteLine, affairMoment, steward, cups } from './affairs.js';
+import { loadVoices } from './voices.js';
 import { repTitle, captiveLine, warnLine, oddsWord, lordLine, desertLine, betrayLine, battleMood, intercedeLine, afterPleaLine, counselLine } from './court.js';
 import { natureOf, closeTo, bondWord } from './persona.js';
 import { el, esc, sleep, pick, clamp, countTo, countDown, leave, SVG, sealHTML, setSeal, CREDIT } from './util.js';
@@ -132,7 +134,6 @@ function applyDifficulty(d) {
 }
 const TIMES_BY_SEASON = { Spring: ['day', 'dawn', 'day'], Summer: ['day', 'day', 'dusk'], Autumn: ['dusk', 'day', 'dawn'], Winter: ['storm', 'day', 'dawn'] };
 
-const bonusTxt = (it) => (it.bonus < 1 ? `+${Math.round(it.bonus * 100)}% ${it.stat.toUpperCase()}` : `+${it.bonus} ${it.stat.toUpperCase()}`);
 
 
 // A story battle on the water (js/naval.js), as the scenario gives it: sides by role ('player', 'foe'), and what
@@ -1100,7 +1101,7 @@ export class App {
     const mx = game.maxTroops(id);
     const F = fac(st.faction || st.captor);
     const c = el('button', 'ocard' + (on ? ' on' : ''), `
-      <span class="ty zh">${TROOPS[st.type].zh[0]}</span><span class="lv">Lv${st.lv}</span>
+      <span class="ty zh">${TROOPS[st.type].zh[0]}</span><span class="lv">Lv${st.lv}</span>${gearSeals(st)}
       ${st.status === 'captive' ? '<span class="st">Captive</span>' : ''}
       <span class="nm">${esc(g.name)}</span><span class="tc">${Math.round(st.troops)}</span><span class="tb"><i style="width:${(st.troops / mx) * 100}%"></i></span>${hurtBar(id)}`);
     c.style.backgroundImage = `url(${portrait(g)})`;
@@ -1241,9 +1242,8 @@ export class App {
     const g = GEN[id], st = game.st(id);
     const gs = game.stats(id);
     const mine = st.faction === game.s.player && st.status === 'active';
-    const bar = (k, v, max = 100) => `<span class="k">${k}</span><span class="sbar"><i style="width:${clamp(v / max, 0, 1) * 100}%"></i></span><span class="v">${Math.round(v)}</span>`;
+    const bar = (k, v, max = 100, up = false) => `<span class="k">${k}</span><span class="sbar"><i style="width:${clamp(v / max, 0, 1) * 100}%"></i></span><span class="v${up ? ' up' : ''}">${Math.round(v)}</span>`;
     const need = 80 + st.lv * 30;
-    const items = (st.items || []).map((i) => `<span class="tag even">${esc(ITEM[i].name)}</span>`).join(' ');
     // who they are, who they are tied to, and what they remember of the player
     const N = natureOf(g), pl = game.s.player;
     const ties = closeTo(id).filter((x) => game.s.gens[x] && game.s.gens[x].status !== 'dead').slice(0, 3).map((x) => `${esc(GEN[x].name)} (${bondWord(id, x)})`);
@@ -1255,13 +1255,13 @@ export class App {
         <div class="por" style="background-image:url(${portrait(g)})"></div>
         <div>
           <div class="stats">
-            ${bar('WAR', gs.war)}${bar('LEAD', gs.lead)}${bar('INT', gs.int)}
+            ${bar('WAR', gs.war, 100, gs.war > g.war)}${bar('LEAD', gs.lead, 100, gs.lead > g.lead)}${bar('INT', gs.int, 100, gs.int > g.int)}
             ${bar('HP', st.hp, gs.maxhp)}${bar('TROOPS', st.troops, game.maxTroops(id))}${bar('EXP', st.xp, need)}
           </div>
+          ${gearLines(g, st)}
           <p style="margin:calc(8px * var(--k)) 0 0;font-size:calc(15px * var(--k))">Lv <b>${st.lv}</b> · ${esc(fac(st.faction || st.captor).name)} · Medals ${st.medals || 0}${st.status === 'active' && st.faction === game.s.player ? ` · Loyalty ${Math.round(st.loyalty)}` : ''}${st.drilled ? ' · <b style="color:var(--gold2)">練 Drilled</b>' : ''}</p>
           <p style="margin:calc(4px * var(--k)) 0;font-size:calc(15px * var(--k))">Musou: <b class="zh" style="font-size:calc(20px * var(--k))">${esc(artName(g, gs.awake).zh)}</b> ${esc(artName(g, gs.awake).name)}${gs.awake ? '' : mine && game.awakeReady(id) ? ` <small class="aw-soon">ready: awakens after his next battle</small>` : st.lv >= AWAKE_LV - 3 && mine ? ` <small class="aw-soon">awakens at Lv ${AWAKE_LV}</small>` : ''}</p>
           <p class="court-nature" title="${esc(N.note)}"><b class="zh">${N.zh}</b> ${esc(N.name)}<small>${esc(N.note)}${ties.length ? ` Ties: ${ties.join(', ')}.` : ''}${mem.length ? ` <em class="omem">${mem.join(' · ')}.</em>` : ''}</small></p>
-          ${items ? `<p style="margin:calc(4px * var(--k)) 0">${items}</p>` : ''}
           <div class="tsel">${g.troops.map((t) => `<button data-t="${t}" class="${st.type === t ? 'on' : ''}" ${mine ? '' : 'disabled'}><span class="zh">${TROOPS[t].zh}</span> ${TROOPS[t].name}</button>`).join('')}</div>
           <p style="margin:calc(6px * var(--k)) 0 0;color:var(--muted);font-size:calc(14px * var(--k))">${esc(TROOPS[st.type].desc)}</p>
         </div>
@@ -1341,7 +1341,7 @@ export class App {
         if (tab === 'cities') {
           active = civic.filter(a=>a.target===city);
           const y = city && game.cityYield(city);
-          lead = y ? `<div class="target">${selector(cities,city,CITY,'City')}<span>${esc(y.role.name)} · ${y.cut ? 'Supply cut' : `+${y.gold} gold · +${y.food} food per week`}</span></div>` : '';
+          lead = y ? `<div class="target">${selector(cities,city,CITY,'City')}<span>${esc(y.role.name)} · ${y.cut ? 'Supply cut' : `+${y.gold} gold · +${y.food} food per week`}</span></div>${this.stewardHtml(city)}` : '';
         }
         if (tab === 'officers') {
           active = military.filter(a=>a.target===officer);
@@ -1421,12 +1421,13 @@ export class App {
             if (ev.matched) await ev.present();
             if (r.found && !(game.st(r.found)?.status === 'active' && game.st(r.found)?.faction === p)) { // a story scene may already have recruited them
               const g = GEN[r.found];
-              await this.dialogue([[r.found, affairLine('found', g, { rep: game.s.rep })]]);
+              const at = affairMoment(game, { city: c, rep: game.s.rep });
+              await this.dialogue([[r.found, affairLine('found', g, at)]]);
               const yes = await this.ask(`<span class="zh">${esc(g.zh)}</span>${esc(g.name)}`, `<div class="odetail"><div class="por" style="background-image:url(${portrait(g)})"></div><div><p>${esc(g.quote || '')}</p><p>Lv ${game.st(r.found).lv} · WAR ${g.war} · LEAD ${g.lead} · INT ${g.int}</p></div></div>`, [{ label: 'Let them go', v: false, cls: 'ghost' }, { label: 'Invite to serve', v: true, cls: 'primary' }]);
               if (yes) {
                 const lordId = C.FACTIONS[p]?.ruler;
                 const rr = game.recruitFound(r.found, c);
-                await this.dialogue([[lordId, inviteLine(game.s.rep)], [r.found, affairLine(rr.ok ? 'foundJoin' : 'foundRefuse', g, { rep: game.s.rep, why: rr.why })]]);
+                await this.dialogue([[lordId, inviteLine(game.s.rep, GEN[lordId], at, g)], [r.found, affairLine(rr.ok ? 'foundJoin' : 'foundRefuse', g, { ...at, why: rr.why })]]);
                 say(rr);
               }
             }
@@ -1437,7 +1438,7 @@ export class App {
           }
           if (a === 'treasure') {
             const it = await this.pickItem();
-            if (it) { const g = await this.pickGen(`Bestow ${ITEM[it].name} on…`, game.gensOf(p)); if (g) await fx(game.equip(it, g)); }
+            if (it) { const g = await this.pickGen(`Bestow ${ITEM[it].name} on…`, game.gensOf(p), null, (id) => gearGain(GEN[id], game.st(id), ITEM[it])); if (g) await fx(game.equip(it, g)); }
           }
         } finally {
           busy = false;
@@ -1447,6 +1448,14 @@ export class App {
         }
       });
     });
+  }
+
+  // The officer in charge of a town says how it stands (the same words all week, however often the card is opened).
+  stewardHtml(city) {
+    const at = `${game.s.year}.${game.s.week}.${game.s.player}`, R = (this._reports = this._reports?.at === at ? this._reports : { at });
+    if (!R[city]) { const id = steward(game, city); R[city] = { id, text: id && affairLine('report', GEN[id], affairMoment(game, { city })) }; }
+    const { id, text } = R[city];
+    return text ? `<div class="steward"><img src="${portrait(GEN[id])}" alt=""><p>“${esc(text)}”<small>${esc(GEN[id].name)}</small></p></div>` : '';
   }
 
   // ---------- domestic ceremonies: every affair plays a short animated scene ----------
@@ -1463,7 +1472,7 @@ export class App {
           <span class="cs-bar"><i style="--a:${pct(st.from, st.max)};--b:${pct(st.to, st.max)}"></i></span>
           <span class="cs-v" data-i="${i}">${fmt(st, st.from)}</span><em class="${dv > 0 ? 'up' : dv < 0 ? 'dn' : ''}">${dv ? (dv > 0 ? '+' : '') + fmt({ fmt: st.dfmt }, dv) : ''}</em></div>`;
       }).join('');
-      const q = o.quote && GEN[o.quote.id];
+      const qs = [].concat(o.quote || []).filter((x) => x.text && GEN[x.id]).slice(0, 2);
       const d = el('div', `cer cer-${o.kind}`, `<div class="cer-rays"></div>
         <div class="cer-card panel">
           <div class="cer-stamp zh">${o.zh}</div>
@@ -1472,7 +1481,7 @@ export class App {
           <div class="cer-stage">${o.visual || ''}</div>
           ${stats ? `<div class="cer-stats">${stats}</div>` : ''}
           ${o.note ? `<p class="cer-note" style="--d:${d0 + (o.stats?.length || 0) * 0.22}s">${o.note}</p>` : ''}
-          ${q ? `<div class="cer-quote" style="--d:${d0 + 0.4 + (o.stats?.length || 0) * 0.22}s"><div class="cq-por" style="background-image:url(${portrait(q, fac(game.st(o.quote.id)?.faction || q.faction))})"></div><p>“${esc(o.quote.text)}”<small>${esc(q.name)}</small></p></div>` : ''}
+          ${qs.length ? `<div class="cer-quotes">${qs.map((x, i) => `<div class="cer-quote" style="--d:${d0 + 0.4 + (o.stats?.length || 0) * 0.22 + i * 0.9}s"><div class="cq-por" style="background-image:url(${portrait(GEN[x.id], fac(game.st(x.id)?.faction || GEN[x.id].faction))})"></div><p>“${esc(x.text)}”<small>${esc(GEN[x.id].name)}</small></p></div>`).join('')}</div>` : ''}
           <div class="cer-tap">Tap to continue</div>
         </div>`);
       this.layer.appendChild(d);
@@ -1533,6 +1542,8 @@ export class App {
 
   affairFx(kind, r) {
     const p = game.s.player;
+    // whoever has charge of the town says a word on what was done there
+    const word = (moment) => { const id = r.city && steward(game, r.city, moment), text = id && affairLine(moment, GEN[id], affairMoment(game, { city: r.city })); return text ? { id, text } : null; };
     // a drilling spearman (faces right): body and spear animate separately
     const soldier = `<svg class="dr" viewBox="0 0 46 60" aria-hidden="true"><g class="dr-b"><path d="M18 40 12 57M22 40l6 17" stroke="#2b1d12" stroke-width="4.5" stroke-linecap="round" fill="none"/><rect x="12" y="20" width="15" height="23" rx="4.5" fill="var(--fc)"/><rect x="12" y="31" width="15" height="4" fill="#1c120a" opacity=".55"/><circle cx="20" cy="13" r="6.5" fill="#e6c49a"/><path d="M12 13a8 8 0 0 1 16 0z" fill="#6a6f7b"/><path d="M20 5V0" stroke="#d33a2c" stroke-width="3" stroke-linecap="round"/></g><g class="dr-s"><path d="M2 28h36" stroke="#9a7848" stroke-width="2.4" stroke-linecap="round"/><path d="M45 28l-9-3.6v7.2z" fill="#e3e7ee"/><path d="M17 23l6 5" stroke="var(--fc)" stroke-width="4.5" stroke-linecap="round"/></g></svg>`;
     const por = (id, cls = '') => `<div class="cv-por ${cls}" style="background-image:url(${portrait(GEN[id], fac(game.st(id)?.faction || GEN[id].faction))})"></div>`;
@@ -1546,6 +1557,7 @@ export class App {
         visual: `<div class="cv-wall"><div class="wall-tiers">${tiers}</div><div class="wall-dust"></div><i class="wall-spark" style="--x:24%;--y:calc(${r.from * 22 + 16}px * var(--k));--d:.48s"></i><i class="wall-spark" style="--x:68%;--y:calc(${r.from * 22 + 16}px * var(--k));--d:.7s"></i><i class="wall-spark" style="--x:44%;--y:calc(${r.from * 22 + 16}px * var(--k));--d:.9s"></i></div><div class="cv-stars">${stars}</div>`,
         stats: [{ label: 'Siege defence', from: r.from * WALL_DEF * 100, to: r.to * WALL_DEF * 100, max: 5 * WALL_DEF * 100, fmt: (v) => `+${Math.round(v)}%`, dfmt: (v) => `${Math.round(v)}%` }],
         note: `Paid ${r.cost} gold.${r.healed?.length ? ` The garrison's wounded are tended: ${r.healed.map((id) => esc(GEN[id].name)).join(', ')} at full strength.` : ''}`,
+        quote: word('fort'),
         sfx: [['hammer', 480], ['hammer', 700, { rate: 1.1 }], ['hammer', 900, { rate: 0.92 }], ['quake', 1000, { vol: 0.4 }], ['capture', 1250, { vol: 0.6 }]], delay: 1.1,
       });
     }
@@ -1558,6 +1570,7 @@ export class App {
         visual: `<div class="cv-build ${farm ? 'farm' : 'mkt'}"><div class="bd-rows">${pips}</div><b class="zh">${farm ? '農' : '商'}</b></div>`,
         stats: [farm ? { label: 'Food a week', from: r.before.food, to: r.after.food, max: 60, fmt: (v) => `+${Math.round(v)}` } : { label: 'Gold a week', from: r.before.gold, to: r.after.gold, max: 45, fmt: (v) => `+${Math.round(v)}` }],
         note: r.cut ? `Paid ${r.cost} gold. Supply is cut: nothing arrives until the road is open.` : `Paid ${r.cost} gold.`,
+        quote: word(farm ? 'farm' : 'market'),
         sfx: farm ? [['hammer', 420, { rate: 0.8 }], ['step', 640], ['hammer', 860, { rate: 0.85 }], ['coin', 1250, { vol: 0.5 }]] : [['wood', 420], ['paper', 640], ['coin', 900], ['coin', 1150, { rate: 1.15 }]], delay: 1.0,
       });
     }
@@ -1567,6 +1580,7 @@ export class App {
         visual: `<div class="cv-levy"><div class="sv-flags">${'<i></i>'.repeat(Math.min(7, 3 + r.vol.length * 2))}</div></div>`,
         stats: ranks(r.vol),
         note: r.vol.length > 5 ? `Paid ${r.cost} gold. ${r.vol.length - 5} more companies fill their ranks too.` : `Paid ${r.cost} gold.`,
+        quote: word('levy'),
         sfx: [['drum', 250, { vol: 0.5 }], ['horn', 600, { vol: 0.45 }], ['march', 900, { vol: 0.9 }], ['coin', 1300, { vol: 0.5 }]], delay: 1.0,
       });
     }
@@ -1574,13 +1588,13 @@ export class App {
       const c = esc(CITY[r.city].name);
       let res, title, quote = null, stats = [], note = '', auto = 0, sfx = [['paper', 200], ['step', 420, { vol: 1.1 }], ['step', 640, { vol: 0.9, rate: 1.1 }], ['paper', 860, { rate: 1.2 }], ['step', 1060, { vol: 1.1 }], ['step', 1280, { vol: 0.9, rate: 1.1 }]];
       if (r.found) { const g = GEN[r.found]; res = `<div class="sv-res flip">${por(r.found)}<b><span class="zh">${esc(g.zh)}</span> ${esc(g.name)}</b><small>WAR ${g.war} · LEAD ${g.lead} · INT ${g.int}</small></div>`; title = 'A hidden talent!'; sfx.push(['heaven', 1800, { vol: 0.6 }]); }
-      else if (r.item) { const it = ITEM[r.item]; res = `<div class="sv-res item"><div class="sv-item zh n${[...(it.zh || '寶')].length}">${esc(it.zh || '寶')}</div><b>${esc(it.name)}</b><small>${bonusTxt(it)} · ${esc(it.desc)}</small></div>`; title = 'Treasure uncovered!'; sfx.push(['coin', 1800], ['levelup', 1950, { vol: 0.5 }]); }
+      else if (r.item) { const it = ITEM[r.item]; res = `<div class="sv-res item"><div class="sv-item zh n${[...(it.zh || '寶')].length}">${esc(it.zh || '寶')}</div><b>${esc(it.name)}</b><small>${gearBonusText(it)} · ${esc(it.desc)}</small></div>`; title = 'Treasure uncovered!'; sfx.push(['coin', 1800], ['levelup', 1950, { vol: 0.5 }]); }
       else if (r.vol) {
         res = `<div class="sv-res vol"><div class="sv-flags">${'<i></i>'.repeat(Math.min(7, 3 + r.vol.length * 2))}</div><b>Volunteers flock to your banner!</b></div>`; title = 'The people answer your call';
-        stats = ranks(r.vol);
+        stats = ranks(r.vol); quote = word('volunteers');
         sfx.push(['horn', 1750, { vol: 0.5 }], ['march', 2050, { vol: 0.9 }], ['cheer', 2650, { vol: 0.5 }]);
       } else if (r.rumour) { res = `<div class="sv-res dim"><div class="sv-q">?</div><b>Only a rumour…</b><small>${esc(GEN[r.rumour].name)} is said to wander near ${esc(CITY[game.st(r.rumour).city]?.name || 'the frontier')}.</small></div>`; title = 'Nothing found'; auto = 4600; sfx.push(['miss', 1850]); }
-      else { res = `<div class="sv-res dim"><div class="sv-q">…</div><b>Dust and empty roads.</b></div>`; title = 'Nothing found'; auto = 3200; sfx.push(['miss', 1850]); }
+      else { res = `<div class="sv-res dim"><div class="sv-q">…</div><b>Dust and empty roads.</b></div>`; title = 'Nothing found'; quote = word('trail'); auto = quote ? 0 : 3200; sfx.push(['miss', 1850]); }
       // the town in ink: walls, two streets, the market, the inn, the temple. The glass stops at each before the find.
       const roof = (x, y, w = 18) => `<path d="M${x} ${y + 7}q${w * 0.2}-1 ${w / 2}-7q${w * 0.3} 6 ${w / 2} 7zM${x + 3} ${y + 7}v7h${w - 6}v-7" />`;
       const town = `<svg class="sv-town" viewBox="0 0 260 150" preserveAspectRatio="none" aria-hidden="true">
@@ -1595,13 +1609,13 @@ export class App {
     }
     if (kind === 'reward') {
       const g = GEN[r.id];
-      const env = r.envious ? ` <span class="cer-envy">${esc(GEN[r.envious].name)} mutters: “${esc(affairLine('envy', GEN[r.envious]))}” (loyalty −3)</span>` : '';
+      const env = r.envious ? ` <span class="cer-envy">${esc(GEN[r.envious].name)} mutters: “${esc(affairLine('envy', GEN[r.envious], affairMoment(game, { who: r.id })))}” (loyalty −3)</span>` : '';
       return this.ceremony({
         kind, zh: '賞', title: `${esc(g.name)} is honoured`, sub: `Medal of honour #${r.medals}`,
         visual: `<div class="cv-honour">${por(r.id, 'big')}<i class="cv-burst"></i><div class="cv-medal"><span class="zh">勳</span></div><div class="cv-glints"><i></i><i></i><i></i><i></i></div></div>`,
         stats: [{ label: 'Loyalty', from: r.from.loyalty, to: r.to.loyalty }, { label: 'Command', from: r.from.cap, to: r.to.cap, max: 100 }, { label: 'Troops', from: r.from.troops, to: r.to.troops, max: r.to.cap }],
         note: `Paid ${REWARD_GOLD} gold.${r.to.cap > r.from.cap ? ` ${r.to.cap - r.from.cap} more men join a wider command.` : ''}${env}`,
-        quote: { id: r.id, text: affairLine('reward', g, { st: game.st(r.id) }) },
+        quote: { id: r.id, text: affairLine('reward', g, { ...affairMoment(game), st: game.st(r.id) }) },
         sfx: [['gong', 150, { vol: 0.4 }], ['coin', 820], ['levelup', 900, { vol: 0.6 }], ['cheer', 1100, { vol: 0.55 }]],
       });
     }
@@ -1621,7 +1635,7 @@ export class App {
           ...(up ? [{ label: 'Max HP', from: r.hp0, to: r.hp, max: r.hp * 1.1 }, { label: 'Command', from: r.cap0, to: r.cap, max: 100 }] : []),
         ],
         note: `<b class="cer-buff">練 Drilled</b> +${Math.round((DRILL - 1) * 100)}% troop attack in their next battle.${r.held ? `<br><b class="cer-buff zh">覺</b> <b>Ready to awaken:</b> Lv ${AWAKE_LV} comes with his next battle. More drill adds only the attack.` : ''}`,
-        quote: { id: r.id, text: affairLine(up ? 'levelup' : 'train', g) },
+        quote: { id: r.id, text: affairLine(up ? 'levelup' : 'train', g, affairMoment(game)) },
         // drum, drum, "Ha!" twice over: the times match the cerDrill keyframes in style.css
         sfx: [['drum', 300, { vol: 0.5, rate: 1.3, dur: 0.22 }], ['drum', 520, { vol: 0.5, rate: 1.3, dur: 0.22 }], ['drill', 740],
           ['drum', 1100, { vol: 0.55, rate: 1.3, dur: 0.22 }], ['drum', 1320, { vol: 0.55, rate: 1.3, dur: 0.22 }], ['drill', 1540, { vol: 1.15 }],
@@ -1632,13 +1646,13 @@ export class App {
     if (kind === 'feast') {
       const list = r.list.slice(0, 6);
       const avg = (k) => (r.list.length ? r.list.reduce((a, x) => a + x[k], 0) / r.list.length : 0);
-      const toaster = pick(r.list)?.id;
+      const at = affairMoment(game, { rep: game.s.rep }), two = cups(list.map((x) => x.id), at), toaster = pick(r.list)?.id;
       return this.ceremony({
         kind, zh: '宴', title: 'A great banquet', sub: 'Wine flows, and the hall rings with laughter.',
         visual: `<div class="cv-hall"><i class="lantern l1"></i><i class="lantern l2"></i><div class="cv-feast">${list.map((x, i) => `<div class="cf" style="--i:${i}">${por(x.id)}<i class="cup"></i><em>+${x.to - x.from}</em></div>`).join('')}</div></div>`,
         stats: [{ label: 'Avg. loyalty', from: avg('from'), to: avg('to') }],
         note: `Paid ${BANQUET_GOLD} gold. Officers recover fully and gain 5 loyalty, or 10 below 50. The ruler is excluded.`,
-        quote: toaster ? { id: toaster, text: affairLine('banquet', GEN[toaster], { rep: game.s.rep }) } : null,
+        quote: two || (toaster ? { id: toaster, text: affairLine('banquet', GEN[toaster], at) } : null),
         sfx: [['drum', 200, { vol: 0.5 }], ['clink', 1000], ['clink', 1130, { rate: 1.08 }], ['cheer', 1200, { vol: 0.6 }], ['clink', 1420, { rate: 0.95 }], ['clink', 1900, { rate: 1.12, vol: 0.7 }]],
       });
     }
@@ -1647,8 +1661,8 @@ export class App {
       return this.ceremony({
         kind, zh: '寶', title: `${esc(g.name)} receives the ${esc(it.name)}`, sub: esc(it.desc),
         visual: `<div class="cv-bestow">${por(r.id, 'big')}<div class="cv-gift n${[...(it.zh || '寶')].length}"><span class="zh">${esc(it.zh || '寶')}</span></div><div class="cv-badge n${[...(it.zh || '寶')].length}"><span class="zh">${esc(it.zh || '寶')}</span></div><div class="cv-glints"><i></i><i></i><i></i><i></i></div></div>`,
-        note: `<b class="cer-buff">${bonusTxt(it)}</b>`,
-        quote: { id: r.id, text: affairLine('bestow', g) },
+        note: `<b class="cer-buff">${gearBonusText(it)}</b>`,
+        quote: { id: r.id, text: affairLine('bestow', g, affairMoment(game, { item: r.item })) },
         sfx: [['whoosh', 200, { vol: 0.7 }], ['heaven', 650, { vol: 0.6 }], ['levelup', 1150, { vol: 0.5 }]],
       });
     }
@@ -1831,7 +1845,7 @@ export class App {
   }
   pickItem() {
     return new Promise((res) => {
-      const m = this.modal(`<h2><span class="zh">寶</span>Treasury</h2><div class="citypick scroll">${game.s.treasury.map((i) => `<button data-i="${i}"><b>${esc(ITEM[i].name)}</b><small>+${ITEM[i].bonus} ${ITEM[i].stat.toUpperCase()} · ${esc(ITEM[i].desc)}</small></button>`).join('')}</div><div class="row"><button class="btn ghost">Cancel</button></div>`);
+      const m = this.modal(`<h2><span class="zh">寶</span>Treasury</h2><div class="citypick scroll">${game.s.treasury.map((i) => `<button data-i="${i}"><b><i class="gdot zh">${gearMark(ITEM[i])}</i> ${esc(ITEM[i].name)} <span class="up">${gearBonusText(ITEM[i])}</span></b><small>${gearGoodFor(ITEM[i])} <i>${esc(ITEM[i].desc)}</i></small></button>`).join('')}</div><div class="row"><button class="btn ghost">Cancel</button></div>`);
       m.querySelectorAll('[data-i]').forEach((b) => b.addEventListener('click', () => { m.close(); res(b.dataset.i); }));
       m.querySelector('.row .btn').addEventListener('click', () => { m.close(); res(null); });
     });
@@ -1930,7 +1944,7 @@ export class App {
       const T = TROOPS[c.type], ln = LINES[c.line];
       const stats = `${T.name}: Speed ${T.speed} · Atk ${T.atk} · Def ${T.def}${T.ranged ? ` · Range ${T.range}` : ''}`;
       const two = mine && p2 !== null && String(c.key) === String(p2);
-      return `<div class="ob${two ? ' p2' : ''}"><span class="zh">${T.zh[0]}</span><b>${shown(c, mine)}</b><span class="obn" title="${stats}">${T.name}${c.gen ? ` <small>${esc(c.gen.name)}</small>` : ''}${two ? `<i class="p2t">${ally ? ally.tag : 'P2'}</i>` : ''}</span>${mine ? `<button class="obl" data-line="${c.key}" title="Where this army forms up">${ln.zh} ${ln.name}</button>` : `<span class="obl ro">${ln.zh} ${ln.name}</span>`}</div>`;
+      return `<div class="ob${two ? ' p2' : ''}"><span class="zh">${T.zh[0]}</span><b>${shown(c, mine)}</b><span class="obn" title="${stats}">${T.name}${c.gen ? ` <small>${esc(c.gen.name)}</small>${gearDots(game.st(c.gen.id))}` : ''}${two ? `<i class="p2t">${ally ? ally.tag : 'P2'}</i>` : ''}</span>${mine ? `<button class="obl" data-line="${c.key}" title="Where this army forms up">${ln.zh} ${ln.name}</button>` : `<span class="obl ro">${ln.zh} ${ln.name}</span>`}</div>`;
     };
     const oob = () => {
       const alt = game.altType(myId), st = game.st(myId);
@@ -1946,9 +1960,10 @@ export class App {
     let myForm = game.formOf(L.gen.id);
     R.form = game.aiFormFor(R.gen.id, L.gen.id);
     // scouting: a report that is right with a probability set by both officers' INT, plus their recorded habits
-    const acc = scoutAccuracy(L.gen.int, R.gen.int);
+    const wit = genStats(L.gen, L.state).int; // (with a book or a mirror he carries)
+    const acc = scoutAccuracy(wit, genStats(R.gen, R.state).int);
     const seen = scoutReport(R.form, acc);
-    const depth = historyDepth(L.gen.int);
+    const depth = historyDepth(wit);
     const hist = game.formHistory(R.gen.id, depth);
     // the panel keeps to what a player decides with; the reasons and the rules sit behind the ? button (tips())
     const word = (c) => ({ good: 'Strong', bad: 'Weak', even: 'Even' }[c] || 'Even');
@@ -1969,14 +1984,15 @@ export class App {
     const force = (s) => { const mine = s === L, list = mine ? myCorps : foeCorps; return `Lv${s.state.lv} · ${ov.duel ? 'Single combat' : list.length > 1 ? `${men(list, mine)} men in ${list.length} armies` : `${list.length ? men(list, mine) : Math.round(s.troops)} ${TROOPS[list[0]?.type || s.type].name}`}`; };
     const side = (s, names) => `<div class="sd" style="--fc:${s.fac.color}"><div class="por" style="background-image:url(${portrait(s.gen, s.fac)})"></div>
       <div class="nm">${names ? '' : classBadge(s.gen)}<span class="zh">${esc(names ? names.map((n) => GEN[n].zh).join('·') : s.gen.zh)}</span>${esc(names ? names.map((n) => GEN[n].name).join(', ') : s.gen.name)}</div>
-      <div class="info"${s === L ? ' data-men' : ''}>${force(s)}</div><div class="info">HP ${hpText(s)} · WAR ${s.gen.war}</div></div>`;
+      <div class="info"${s === L ? ' data-men' : ''}>${force(s)}</div><div class="info">HP ${hpText(s)} · ${warText(s.gen, s.state)}</div>${(names || [s.gen.id]).map((n) => gearLines(GEN[n], n === s.gen.id ? s.state : game.st(n))).join('')}</div>`;
     // everything the panel leaves out, one tap away: both classes and their auras, the counters, formations, lines, scouting
     const tips = () => {
       const a = classInfo(L.gen), b = classInfo(R.gen);
-      const recall = depth === 0 ? `${esc(L.gen.name)} (INT ${L.gen.int}) cannot recall their past formations.` : `${esc(L.gen.name)} (INT ${L.gen.int}) recalls their last ${depth} formation${depth > 1 ? 's' : ''}.`;
+      const recall = depth === 0 ? `${esc(L.gen.name)} (INT ${wit}) cannot recall their past formations.` : `${esc(L.gen.name)} (INT ${wit}) recalls their last ${depth} formation${depth > 1 ? 's' : ''}.`;
       return `<div class="vstips">
         <p><b>${a.zh} ${a.name}</b> (yours): ${esc(a.tip)} <i>${a.aura.zh} ${a.aura.name}</i>: ${esc(a.aura.desc)}.</p>
         <p><b>${b.zh} ${b.name}</b> (theirs): ${esc(b.tip)} <i>${b.aura.zh} ${b.aura.name}</i>: ${esc(b.aura.desc)}.</p>
+        ${[L, R].flatMap((s) => gearOf(s.state).map((it) => `<p><b class="up">${esc(it.name)}</b> (${s === L ? 'yours' : 'theirs'}): ${gearBonusText(it)} · ${gearEffects(s.gen, s.state, it).join(' · ')}</p>`)).join('')}
         <p><b>Officers</b> · Riders beat archers and mages. Armour stops riders. Mages beat armour, and archers beat mages.</p>
         <p><b>Formations</b>: Arrowhead beats Square, Square beats Crane Wing, Crane Wing beats Arrowhead. Fish Scale is neutral.</p>
         <p><b>Lines</b>: tap 前 Front, 中 Middle or 後 Rear to place each army. A line never passes the one ahead, so shields in front screen bowmen behind.</p>
@@ -2190,9 +2206,11 @@ export class App {
       music: ov.music,
       tutorial: this.tutorialOn && game.s.tutorial,
       aiSkill: game.difficulty?.ai ?? 1,
+      talk: { local: C.scenario?.banter, year: game.s.year, season: game.date().season, with: (x, f) => game.st(x)?.status === 'active' && game.st(x).faction === f },
       repMood: R.fac.id !== game.s.player && game.s.rep ? battleMood(game.s.rep, game.st(R.gen.id), game.s.player) : null,
       dread: R.fac.id !== game.s.player ? game.s.rep?.dread || 0 : 0,
     });
+    await Promise.race([loadVoices(), sleep(4000)]);
     await Engine.warm(this.battle); // shaders and uploads while the screen is still black, not in the first seen frames
     await this.fade(false);
     const r = await p;

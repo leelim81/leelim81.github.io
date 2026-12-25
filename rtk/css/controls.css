@@ -819,3 +819,37 @@ html.keys .mh-ctl .ic.endturn[data-kc]::before { left: 50%; }
   .vmo-cap { font-size: calc(10px * var(--k)); }
 }
 @media (prefers-reduced-motion: reduce) { .vmo-card { transition: none; } .vmo-card:active { transform: none; } }
+
+/* ---------- treasures an officer carries 寶 (js/gear.js): the same gold seal on every screen ---------- */
+.gdot { display: inline-grid; place-items: center; flex: none; width: 1.5em; height: 1.5em; font-family: var(--zh); font-style: normal; font-weight: 700; font-size: calc(12px * var(--k)); line-height: 1; color: #2a1606; background: linear-gradient(150deg, #ffe9ae, #e9b64c 55%, #b97b22); border-radius: calc(3px * var(--k)); box-shadow: 0 0 calc(7px * var(--k)) rgba(255, 200, 90, .55), inset 0 0 0 1px rgba(255, 246, 214, .7); text-shadow: none; vertical-align: middle; }
+.up { color: #ffd873; }
+.gseals { position: absolute !important; top: calc(24px * var(--k)); right: calc(4px * var(--k)); display: flex; flex-direction: column; align-items: flex-end; gap: calc(3px * var(--k)); }
+.gseal { display: flex; align-items: center; gap: calc(3px * var(--k)); padding: calc(1px * var(--k)) calc(5px * var(--k)) calc(1px * var(--k)) calc(3px * var(--k)); font-size: calc(11px * var(--k)); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.25; color: #2a1606; background: linear-gradient(150deg, #ffe9ae, #e9b64c 55%, #c98a2c); border-radius: calc(3px * var(--k)); box-shadow: 0 0 calc(8px * var(--k)) rgba(255, 200, 90, .5), inset 0 0 0 1px rgba(255, 246, 214, .6); }
+.gseal .zh { font-size: calc(13px * var(--k)); }
+.gears { display: flex; flex-direction: column; gap: calc(4px * var(--k)); width: 100%; }
+.gline { display: flex; align-items: center; gap: calc(7px * var(--k)); padding: calc(4px * var(--k)) calc(8px * var(--k)) calc(4px * var(--k)) calc(5px * var(--k)); text-align: left; font-size: calc(13px * var(--k)); line-height: 1.2; background: linear-gradient(90deg, rgba(233, 182, 76, .24), rgba(233, 182, 76, .06)); border: 1px solid rgba(233, 182, 76, .5); border-radius: calc(4px * var(--k)); }
+.gline .gdot { font-size: calc(15px * var(--k)); }
+.gline > span { min-width: 0; }
+.gline em { font-style: normal; font-weight: 700; color: #fff3d3; }
+.gline strong { color: #ffd873; white-space: nowrap; }
+.gline small { display: block; font-size: calc(12px * var(--k)); color: #d9d0bd; }
+.odetail .gears { margin: calc(6px * var(--k)) 0; }
+.odetail .v.up { color: #ffd873; font-weight: 700; }
+.ob .obn .gdot { font-size: calc(11px * var(--k)); margin-left: calc(4px * var(--k)); }
+.bh-name .gdot.zh, html[lang^='zh'] .bh-name .gdot.zh { display: inline-grid; flex: none; overflow: visible; font-size: calc(11px * var(--k)); }
+@media (max-width: 740px) { .bh-name .gdot.zh, html[lang^='zh'] .bh-name .gdot.zh { width: 1.3em; height: 1.3em; font-size: 11px; } .bh-name:has(.gdot) small { display: none; } } /* (his name before his level) */
+.alabel .gdot { font-size: calc(11px * var(--k)); margin-left: calc(3px * var(--k)); }
+.mgears { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(3px * var(--k)) calc(14px * var(--k)); margin-top: calc(4px * var(--k)); }
+.mgears small { font-size: calc(12px * var(--k)); font-weight: 700; color: #ffd873; white-space: nowrap; }
+.mgears i { font-style: normal; color: #fff3d3; }
+.mgears .gdot { font-size: calc(11px * var(--k)); margin-right: calc(5px * var(--k)); }
+.citypick button .gdot { font-size: calc(14px * var(--k)); color: #2a1606; margin-right: calc(3px * var(--k)); }
+.gdot.zh { color: #2a1606; }
+@media (max-height: 480px), (orientation: portrait), (max-width: 699px) {
+  .vs .sides > .sd > .gears, .vs .sides > .sd:last-child > .gears { grid-column: 1 / -1; }
+  .vs .gears { gap: calc(3px * var(--k)); margin-top: calc(3px * var(--k)); }
+  .vs .sides:has(.gears) { align-items: start; }
+  .vs .sides:has(.gears) .mid { align-self: center; }
+  .gline { padding: calc(2px * var(--k)) calc(6px * var(--k)) calc(2px * var(--k)) calc(4px * var(--k)); font-size: calc(12px * var(--k)); }
+  .gline small { font-size: calc(11px * var(--k)); }
+}

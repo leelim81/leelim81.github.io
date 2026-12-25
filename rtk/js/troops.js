@@ -49,7 +49,7 @@ export function genStats(g, st) {
   const C = CLASSES[classOf(g)];
   const aw = lv >= AWAKE_LV;
   return {
-    war, lead, int, lv, cls: C.id, awake: aw,
+    war, lead, int, lv, cls: C.id, awake: aw, gear: st?.items || [], // (what he carries: js/gear.js shows it)
     maxhp: Math.round((300 + war * 5 + lv * 22) * C.hp * (aw ? AWAKE.hp : 1) + (st?.bonus?.hp || 0)),
     atk: 14 + war * 0.32 + lv * 0.7 + (aw ? AWAKE.atk : 0),
     vsGen: 8 + war * 0.24 + lv * 0.4 + (aw ? AWAKE.vsGen : 0),

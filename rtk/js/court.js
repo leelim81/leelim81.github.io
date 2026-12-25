@@ -3,6 +3,7 @@
 // does depends on three things: their nature (js/persona.js), what lies between them and the player (a debt, a
 // false oath, a friend in the player's camp, blood), and the player's reputation.
 import { nature, bond, face, isTyrant } from './persona.js';
+import { voice, hasOwn } from './voices.js';
 
 // Charisma (魅力) is not in the base officer data; key figures are set by hand, everyone else is derived.
 const CHA = {
@@ -361,13 +362,22 @@ function fromRel(list, c) {
 }
 const byFace = (t, c) => t?.[c.face] || t?.plain || null;
 
+// What a captive's or a lord's own words may depend on (js/voices.js, docs/VOICES.md): the lord he fought for, the captor.
+const OWN_WORDS = new Set(['mood', 'refuse', 'join', 'last', 'plea', 'thanks']);
+const LORD_WORDS = { ask: 'ask', release: 'free', execute: 'doom', accept: 'welcome' };
+const atCourt = (c) => ({ lord: c.oldLord || (c.lordOfOld ? c.id : null), ruler: c.lordOfOld, vs: c.lord?.id, vslord: c.lord?.id, year: c.talk?.year, with: c.talk?.with, holes: { lord: c.n?.lord, old: c.n?.old, name: c.n?.name } });
+
 // A line for the captive. kind: mood | refuse | join | feign | last | plea | thanks | yield | betray
 export function captiveLine(kind, c) {
   const g = c.g;
   let src = null;
+  // his own words to this very captor come before all else; his own in general, when nothing lies between the two
+  const x = atCourt(c), own = OWN_WORDS.has(kind);
+  if (own && hasOwn(g, kind, x)) return voice(g, kind, x, { only: 'own' });
   const sp = SPEC[`${c.lord?.id}>${g.id}`]?.[kind] || SPEC[g.id]?.[kind];
-  if (sp && Math.random() < 0.8) src = sp;
+  if (sp && Math.random() < (own && hasOwn(g, kind, x, 0) ? 0.4 : 0.8)) src = sp;
   if (!src && Math.random() < 0.8) src = fromRel(REL[kind], c);
+  if (!src && own && Math.random() < 0.8) { const t = voice(g, kind, x, { only: 'own' }); if (t) return t; }
   if (!src) {
     const n = c.nature;
     if (kind === 'mood') src = byFace(MOOD[n], c);
@@ -386,7 +396,12 @@ export function captiveLine(kind, c) {
 // A line for the player's lord. kind: ask | execute | release | accept | acceptPlea | denyPlea | heed | deny | yield | betrayed
 export function lordLine(kind, c) {
   const sp = SPEC[`${c.lord?.id}>${c.g?.id}`]?.[kind];
-  if (sp && Math.random() < 0.85) return fill(pick(sp), c.n);
+  if (sp && Math.random() < 0.6) return fill(pick(sp), c.n);
+  const say = LORD_WORDS[kind];
+  if (say && c.lord && Math.random() < (c.face === 'dread' ? 0.35 : 0.75)) {
+    const t = voice(c.lord, say, { lord: c.lord.id, ruler: true, vs: c.g?.id, year: c.talk?.year, with: c.talk?.with, holes: { ...c.n } }, { only: 'own' });
+    if (t) return t;
+  }
   const T = kind === 'ask' ? ASK : LORD[kind];
   let src = Math.random() < 0.75 ? fromRel(T.rel, c) : null;
   if (!src && T.lord?.[c.lordNature] && c.face !== 'dread' && Math.random() < 0.45) src = T.lord[c.lordNature];

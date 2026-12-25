@@ -26,9 +26,9 @@ const WHITE_FIGHT = { do: 'fight', att: 'zhaoyun', def: 'zhoutai', road: ['wuxia
 const WALL_FIGHT = { do: 'fight', att: 'caozhen', def: 'zhuran', road: ['xiangyang', 'jiangling'], sup: { caozhen: ['zhanghe'] } };
 
 const BELLS = { at: 0.3, heal: 0.2, atk: 1.3, def: 1.2, secs: 25, zh: '錦帆不落', en: 'THE LAST SAIL', line: 'Listen! That is me! That is what it sounds like!' };
-const SPOILS = { at: 0.5, heal: 0.2, atk: 1.25, def: 1.25, secs: 25, zh: '不還', en: 'NOT GIVEN BACK', line: 'It is mine! It was given to me! I signed for it!' };
+const SPOILS = { at: 0.5, heal: 0.2, atk: 1.25, def: 1.25, secs: 25, zh: '不還', en: 'NOT GIVEN BACK', line: 'It is mine! My lord gave it to me! Nobody takes it off me!' };
 const TORCH = { at: 0.6, heal: 0.35, atk: 1.45, def: 1.35, secs: 40, zh: '火攻', en: 'NOW', line: 'Now. All of it. Now!' };
-const OAK = { at: 0.3, heal: 0.15, atk: 1.25, def: 1.25, secs: 25, zh: '不退', en: 'NOT ONE STEP', line: 'I know who you are. You may have the old man. You may not have the road.' };
+const OAK = { at: 0.3, heal: 0.15, atk: 1.25, def: 1.25, secs: 25, zh: '不退', en: 'NOT ONE STEP', line: 'I know you. The road is shut.' };
 const CHANGSHAN = { at: 0.6, heal: 0.2, atk: 1.3, def: 1.2, secs: 30, zh: '常山趙子龍', en: 'ZHAO ZILONG OF CHANGSHAN', line: 'Seven times in and seven times out, General. This makes eight.' };
 const STONE = { at: 0.3, heal: 0.2, atk: 1.25, def: 1.4, secs: 35, zh: '堅壁', en: 'STILL HERE', line: 'Beat the drum. Beat it as if there were fifty thousand of us.' };
 
@@ -257,7 +257,7 @@ export default {
                 ] },
                 { do: 'toast', text: 'Zhang Bao takes his father home to be buried, and half of his men go with him.' },
               ] },
-            { label: 'Hang them here, tonight', zh: '誅', set: 'sack_hanged', counsel: ['lvfan', 'They killed their own general in his bed, my lord. I would not care to sleep in a house that rewarded it.'],
+            { label: 'Hang them here, tonight', zh: '誅', set: 'sack_hanged', counsel: ['lvfan', 'They killed their own general in his bed, my lord. Pay them for it, and which of your captains will you dare turn your back on?'],
               effects: [{ loyalty: ['zhoutai', 4] }, { loyalty: ['handang', 4] }, { annal: 'The men who murdered Zhang Fei came to Wu for a reward. Sun Quan had them hanged before supper, and sent the head home in cedar.' }],
               actions: [
                 { do: 'rally', in: ['xiaoting', 'yidao', 'yiling'], faction: 'wu', troops: 0.25 },
@@ -289,7 +289,7 @@ export default {
           ['narrator', 'Wei sends back an envoy with a letter making Sun Quan a king. He drives in through the gate, and does not get down from his carriage.'],
           ['zhangzhao', 'Are you so grand, sir, because you suppose that there is not one inch of steel in all Jiangdong?', { mood: 'angry' }],
           ['xingzhen', 'I... was just about to get down.'],
-          ['xusheng', 'We could not even spare our lord this. We are supposed to be his generals, and he has to say thank you to that.', { mood: 'grief' }],
+          ['xusheng', 'We are his generals! We should have brought him Wei and Shu, and he must take a title from that man\'s hand. The shame is ours!', { mood: 'grief' }],
         ] },
         { do: 'choice', id: 'king', kind: 'decision', place: 'jiangling',
           prompt: 'Cao Pi offers to make Sun Quan King of Wu, if he will kneel for it and call himself a servant of Wei. How does he take the letter?',
@@ -304,7 +304,7 @@ export default {
                 ] },
                 { do: 'toast', text: 'Wei will not move this year. The northern garrisons send their stores: 120 gold and 120 food.' },
               ] },
-            { label: 'Read it standing up', zh: '立', set: 'king_standing', counsel: ['xusheng', 'Let him send his army, my lord. I would sooner be killed by it than bowed to by that man\'s horse.'],
+            { label: 'Read it standing up', zh: '立', set: 'king_standing', counsel: ['xusheng', 'Let him send his army, my lord! Give me one stretch of the bank to hold, and I will send it home again!'],
               effects: [{ flag: 'king_standing' }, { loyalty: ['xusheng', 8] }, { rep: { dread: 2 } }, { annal: 'Sun Quan read Cao Pi\'s letter standing up. The army cheered for an hour, and the envoy went home to count his own.' }],
               actions: [
                 { do: 'rally', in: ['jiangling', 'xiaoting', 'yiling', 'yidao'], faction: 'wu', troops: 0.35 },
@@ -325,7 +325,7 @@ export default {
         { do: 'dialogue', place: 'yidao', lines: [
           ['narrator', 'Gan Ning is ill, and has been ordered to stay on his boat. He hears the drums, and is on his horse before the doctor has found his hat.'],
           ['sunhuan', 'General, you cannot sit up!'],
-          ['ganning', 'I am not going to sit up. I am going to sit on a horse. It is quite different. Where are my bells?', { mood: 'wry' }],
+          ['ganning', 'Then tie me to the saddle! I\'m not going to die on my back like a clerk. Where are my bells?', { mood: 'wry' }],
           ['narrator', 'It is Shamoke, the king of the Wuling hills, with bare feet, a face as red as blood, and an iron mace, and two bows at his belt.'],
         ] },
         { do: 'losses', officer: 'ganning', hp: 0.6 },
@@ -370,7 +370,7 @@ export default {
         { do: 'dialogue', place: 'yidao', lines: [
           ['narrator', 'Ling Tong has come up the river with five hundred men. He sits down under the tree. The crows look at him, and let him stay.'],
           ['lingtong', 'He shot my father at Xiakou. I was fifteen. I used to go to sleep thinking about how I would do it.', { mood: 'grave' }],
-          ['lingtong', 'And a king out of the hills does it, with one arrow, while he has a stomach ache. ...You could have waited for me, you old pirate.', { mood: 'grief' }],
+          ['lingtong', 'And a king out of the hills does it, with one arrow, when he could hardly sit up. ...You could have waited for me, you old pirate.', { mood: 'grief' }],
         ] },
         { do: 'level', officer: 'lingtong', add: 1 },
         { do: 'toast', text: 'Ling Tong takes over Gan Ning\'s boats, and ties the bells to his own bow.' },
@@ -388,7 +388,7 @@ export default {
         { do: 'dialogue', place: 'xiaoting', lines: [
           ['narrator', 'Then a boy of twenty rides out of the Long Camp in white. He has not come to talk about the river.'],
           ['guanxing', 'Pan Zhang! That is my father\'s blade.', { mood: 'angry' }],
-          ['panzhang', 'It was, boy. It is very well looked after. Come and see.'],
+          ['panzhang', 'It was, boy! My lord gave it to me, for taking him. Come and get it, if you can lift it!'],
         ] },
         { do: 'flag', set: 'blade_fight' },
         BLADE_FIGHT,
@@ -436,7 +436,7 @@ export default {
           ['kanze', 'Lu Boyan. He took Jing, and let Lü Meng have the credit. If he loses, my lord, you may put me to death along with him.'],
           ['zhangzhao', 'He is a student!', { mood: 'angry' }],
           ['sunquan', 'You said that of Zhou Yu.', { mood: 'grave' }],
-          ['luxun', 'The generals served your father and your brother, my lord. They will not obey me. I should not, in their place.'],
+          ['luxun', 'The generals served your father and your brother, my lord. I am young, and a scholar. How am I to command them?'],
         ] },
         { do: 'dialogue', place: 'jiangling', lines: [
           ['narrator', 'So Sun Quan has a platform built overnight, and in front of the whole court takes off his own sword, and puts it into the scholar\'s hands.'],
@@ -455,7 +455,7 @@ export default {
         { do: 'flag', set: 'scorn_over' },
         { do: 'dialogue', place: 'xiaoting', lines: [
           ['narrator', 'In the tent at Xiaoting are four hundred years of campaigns, sitting on camp stools. At the end of it is a young man, sharpening a brush.'],
-          ['handang', 'I crossed the river with Sun Jian. I should like to hear the plan.'],
+          ['handang', 'I crossed this river with Sun Jian. Some hundreds of battles since then, and I have counted them. What is your plan, sir?'],
           ['luxun', 'We hold the passes, and nobody goes out.'],
           ['handang', 'Yes. And after that?'],
           ['luxun', 'That is all of it.'],
@@ -467,7 +467,7 @@ export default {
         { do: 'choice', id: 'scorn', kind: 'decision', place: 'xiaoting',
           prompt: 'The old generals want to go out and fight. Lu Xun does not like the look of the valley behind those sunbathers. How does he hold them?',
           options: [
-            { label: 'Draw the sword and lay it down', zh: '令', set: 'scorn_sword', history: true, counsel: ['luxun', 'I am a scholar. I have one use, which is that I can put up with things. But the sword is not mine, and it does not put up with anything.'],
+            { label: 'Draw the sword and lay it down', zh: '令', set: 'scorn_sword', history: true, counsel: ['luxun', 'I am only a scholar. My lord chose me because I can swallow insults and bear a heavy load. But the sword is his, and swallows nothing.'],
               effects: [{ rep: { dread: 3 } }, { loyalty: ['handang', -5] }, { loyalty: ['zhoutai', -5] }, { annal: 'Lu Xun laid Sun Quan\'s sword on the table, and asked the generals of Wu which of them would like to be first. None of them would.' }],
               actions: [
                 { do: 'fort', city: 'xiaoting', add: 2 }, { do: 'fort', city: 'yidao', add: 1 }, { do: 'fort', city: 'yiling', add: 1 },
@@ -486,7 +486,7 @@ export default {
                   ['narrator', 'They are very tired of hiding. In the middle of them is Liu Bei.'],
                   ['zhoutai', 'Oh.', { mood: 'grave' }],
                   ['handang', 'How long have you known they were there?'],
-                  ['luxun', 'Since the sunbathing, General. Nobody is that hot in March.', { mood: 'wry' }],
+                  ['luxun', 'Since the sunbathing, General. Nobody is that hot in the third month.', { mood: 'wry' }],
                 ] },
                 { do: 'toast', text: 'The old soldiers look at one another, and send for the rest of their men.' },
               ] },
@@ -499,7 +499,7 @@ export default {
         ['dingfeng', 'They have made up a song about you, General. They sing it in front of my ditch.', { mood: 'angry' }],
         ['luxun', 'Is it any good?'],
         ['dingfeng', 'What? ...The second verse is.'],
-        ['luxun', 'Then they have a great deal of time, and have run out of ideas. Learn it, General. It is going to be a hot summer.', { mood: 'wry' }],
+        ['luxun', 'Then please learn it, General. Men who sing all day are bored, and bored men go looking for shade. It will be a hot summer.', { mood: 'wry' }],
       ] }],
     },
     // ───────── it gets hot ─────────
@@ -528,7 +528,7 @@ export default {
       actions: [
         { do: 'dialogue', place: 'xiaoting', lines: [
           ['narrator', 'Lu Xun sends five thousand men against one camp, on the south bank. They are beaten, and come back with a great many arrows in them.'],
-          ['handang', 'Splendid. So we have learned that it cannot be done.', { mood: 'angry' }],
+          ['handang', 'Five thousand went out, and I counted them back in. Good men thrown away, to teach us that it cannot be done!', { mood: 'angry' }],
           ['luxun', 'No, General. I have learned how to do it. I wanted to know how far apart the tents were.'],
           ['luxun', 'Every man takes one bundle of straw. We go at midnight. Set fire to one camp, and miss the second, and set fire to the third.'],
           ['zhoutai', 'And then?'],
@@ -563,7 +563,7 @@ export default {
         { do: 'dialogue', place: 'longcamp', lines: [
           ['narrator', 'The wind gets up from the south-east at the second watch, as it did at Red Cliffs. One camp, and then the third, and then the fifth.'],
           ['narrator', 'By dawn it is one fire, seven hundred li long. The river is full of tents, and flags, and it is quite light enough to read by.'],
-          ['liubei', 'By a schoolboy. That I should be beaten by a schoolboy. ...Is that what heaven thinks of us, Yide?', { mood: 'grief' }],
+          ['liubei', 'That I should be put to shame by Lu Xun, a schoolboy! Is it the will of heaven? ...Is it, Yide?', { mood: 'grief' }],
           ['luxun', 'I read somewhere that he once took his people with him, when he ran. Ten li a day.', { mood: 'grave' }],
           ['luxun', 'After him.', { mood: 'grave' }],
         ] },
@@ -626,7 +626,7 @@ export default {
         { do: 'dialogue', place: 'jiangling', lines: [
           ['sunshangxiang', 'He used to be afraid of my maids. They all wore swords. He would stand outside the door and cough.', { mood: 'grief' }],
           ['sunquan', 'He is not dead, Xiang. He got away. He always gets away.', { mood: 'grave' }],
-          ['sunshangxiang', 'You sent me to him to keep Jing, and you fetched me back to keep Jing. ...I hope that it is very comfortable, brother.', { mood: 'grave' }],
+          ['sunshangxiang', 'You sent me to him to get Jing, and you fetched me back to get Jing. ...Well, you\'ve got it. Are you happy, brother?', { mood: 'grave' }],
         ] },
       ],
     },
@@ -664,7 +664,7 @@ export default {
                 { do: 'rally', in: ['zigui', 'longcamp', 'xiaoting'], faction: 'wu', troops: 0.25 },
                 { do: 'dialogue', place: 'baidi', lines: [
                   ['luxun', 'A man who can do that with rocks was thinking about me before I had ever been heard of. We will not be going into Shu.', { mood: 'grave' }],
-                  ['luxun', 'And there is somebody else. He has been very quiet all year. I should like to be at home when he stops.', { mood: 'grave' }],
+                  ['luxun', 'And there is Cao Pi. He has sat quiet all year, and watched us march west. Please turn the army round. Tonight.', { mood: 'grave' }],
                 ] },
                 { do: 'toast', text: 'The army comes back fresh.' },
               ] },
@@ -754,7 +754,7 @@ export default {
         { do: 'choice', id: 'baidi', kind: 'decision', place: 'jiangling',
           prompt: 'The man who came to burn Wu down is dying a few days upstream. He was once Sun Quan\'s brother-in-law, and won Red Cliffs beside him.',
           options: [
-            { label: 'Write to him', zh: '書', set: 'baidi_letter', history: true, counsel: ['luxun', 'I beat him, my lord. I should like somebody to be civil to him about it.'],
+            { label: 'Write to him', zh: '書', set: 'baidi_letter', history: true, counsel: ['luxun', 'Please write to him, my lord. I burned seven hundred li of his camps. That should not be the last word he has from Wu.'],
               effects: [{ flag: 'baidi_wrote' }, { rep: { virtue: 4 } }, { annal: 'When Liu Bei lay dying at Baidi a letter came from Wu. Nobody knows what was in it. He sent back a fan, with nothing written on it.' }],
               actions: [{ do: 'dialogue', place: 'baidi', lines: [
                 ['liubei', 'Read it again. ...He writes a better hand than he did. He used to blot.', { mood: 'wry' }],
@@ -799,7 +799,7 @@ export default {
           ['narrator', 'Cao Pi builds dragon ships two hundred feet long, and comes himself, as far as Guangling. He looks across the river in the morning.'],
           ['caopi', 'Yesterday there was nothing on that bank.', { mood: 'grave' }],
           ['narrator', 'There is a wall on it now, hundreds of li long, with towers, and banners, and sentries at every ten paces. They are remarkably still.'],
-          ['xusheng', 'It is reeds and cloth, my lord. The sentries are straw. I did it in a night. I should not like it to rain.', { mood: 'wry' }],
+          ['xusheng', 'Reeds and cloth, my lord, and the sentries are straw! We put it up in one night. Now pray that it doesn\'t rain!', { mood: 'wry' }],
           ['caopi', 'I have a thousand ranks of the best cavalry in the world, and nowhere to put them.', { mood: 'grave' }],
           ['xusheng', 'I said that I would make up for that carriage.'],
         ] },
@@ -815,7 +815,7 @@ export default {
         { do: 'nighttalk', city: 'xiaoting', pair: ['handang', 'zhoutai'], title: 'Three Lords', effects: [{ bond: ['handang', 'zhoutai', 'friend'] }], lines: [
           ['handang', 'I have served three of them. The first one never waited for anything in his life. Nor did the second.'],
           ['zhoutai', 'They are dead.'],
-          ['handang', 'Yes. ...I suppose that is what the young man would say, if he were rude enough.', { mood: 'grave' }],
+          ['handang', 'Yes. ...Perhaps that is what the young man has been trying to tell us, all this time.', { mood: 'grave' }],
         ] },
       ],
     },
@@ -823,7 +823,7 @@ export default {
       id: 'night_scholar', trigger: 'week', when: { since: { scorn_over: 3 }, notFlag: 'fire_done', serves: { luxun: 'wu', zhuran: 'wu' } },
       actions: [
         { do: 'nighttalk', city: 'xiaoting', pair: ['luxun', 'zhuran'], title: 'The Map of Yiling', effects: [{ loyalty: ['luxun', 5] }], lines: [
-          ['zhuran', 'You drew this three years ago. The woods, the streams. Which way the wind goes in the sixth month. How did you know?'],
+          ['zhuran', 'You had this drawn three years ago. The woods, the streams. Which way the wind goes in the sixth month. How did you know?'],
           ['luxun', 'I did not. I thought that if ever I had to stop somebody, it would be here. And that I would need him to be hot.'],
           ['zhuran', 'And if it is a cool summer?'],
           ['luxun', 'Then I shall be the man who lost Wu, and Han Dang will have been right. I try not to be in the tent when he is looking at the sky.', { mood: 'wry' }],

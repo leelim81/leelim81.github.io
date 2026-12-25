@@ -107,6 +107,16 @@ const load = () => (loading ||= import('../content/zh/index.js').then((m) => {
   return b;
 }).catch((e) => { loading = null; throw e; }));
 const missed = new Map(); // what the book did not know, for the tests
+// A line that is written in both languages already (js/voices.js): the book learns it as it is said, with the names in
+// its holes put into Chinese.
+const said = new Map();
+const learn = (en, zh, holes) => book.teach(en, zh.replace(/\{(\w+)\}/g, (_, h) => (holes?.[h] ? book.find(holes[h]) ?? holes[h] : '')));
+export function spoke(en, zh, holes) {
+  if (!zh) return;
+  said.delete(en); said.set(en, [zh, holes]);
+  if (said.size > 400) said.delete(said.keys().next().value);
+  if (book) { learn(en, zh, holes); seen.delete(en); }
+}
 // The faces Chinese is set in are fetched only when they are needed, and before the first words are shown.
 const FACES = { 'zh-Hans': ['600 20px "Song Hans"', '500 16px "Hei Hans"', '30px "Brush Hans"'], 'zh-Hant': ['600 20px "Song Hant"', '500 16px "Hei Hant"', '30px "Brush Hant"', '30px "Brush Hant More"'] };
 export async function setLang(to, { keep = true } = {}) {
@@ -117,6 +127,7 @@ export async function setLang(to, { keep = true } = {}) {
     if (f?.load) await Promise.race([Promise.all(FACES[to].map((x) => f.load(x, '三国三國'))).catch(() => {}), new Promise((r) => setTimeout(r, 6000))]);
     book.use(chapter);
     book.keep(own);
+    for (const [en, [zh, holes]] of said) learn(en, zh, holes);
   }
   lang = to;
   simp = to === 'zh-Hans' ? book.t2s : null;

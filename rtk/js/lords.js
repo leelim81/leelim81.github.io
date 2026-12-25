@@ -35,7 +35,9 @@ import { Audio } from './audio.js';
 import { C } from './content.js';
 import * as FULL from './data.js';
 import { game, Game, GEN, CITY, fac, LORDS_SLOT, LORDS_SLOTS, WALL_DEF, DRILL } from './game.js';
-import { el, esc, sealHTML, countDown } from './util.js';
+import { el, esc, sleep, sealHTML, countDown } from './util.js';
+import { gearLines, warText } from './gear.js';
+import { loadVoices } from './voices.js';
 import { portrait } from './portraits.js';
 import { TROOPS } from './troops.js';
 import { FORMATIONS, FORM_IDS, FORM_FX, historyDepth } from './formations.js';
@@ -821,7 +823,7 @@ export async function planCard(app, e, k, secs = 0) {
       return `<div class="sd" style="--fc:${F.color}"><div class="por" style="background-image:url(${portrait(g, F)})"></div>
         <div class="nm"><span class="zh">${esc(g.zh || '')}</span>${esc(g.name)}</div>
         <div class="info">Lv${st.lv} · ${list.length > 1 ? `${menIn(list)} men in ${list.length} armies` : `${menIn(list)} ${TROOPS[list[0]?.type || st.type].name}`}</div>
-        <div class="info">HP ${Math.ceil(Math.max(0, st.hp))} · WAR ${g.war}</div></div>`;
+        <div class="info">HP ${Math.ceil(Math.max(0, st.hp))} · ${warText(g, st)}</div>${gearLines(g, st)}</div>`;
     };
     const scouts = () => {
       const depth = historyDepth(GEN[mine].int), hist = game.formHistory(foeId(), depth);
@@ -906,6 +908,7 @@ export async function fight(app, e, order, net = null) {
   Engine.tint.setRGB(1, 1, 1);
   const p = app.battle.start(cfg);
   net?.begin(app.battle);
+  await Promise.race([loadVoices(), sleep(4000)]);
   await Engine.warm?.(app.battle);
   await net?.ready(); // (the other device may still be loading)
   await app.fade(false);

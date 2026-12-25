@@ -17,7 +17,7 @@ const XU = { armor: '#6a7a4a', trim: '#d8d0a0', cloth: '#3a4a2a', plume: '#c8d0a
 const TURN_BACK = [
   { do: 'dialogue', place: 'pengcheng', lines: [
     ['messenger', 'My lord, Yanzhou has gone over to Lu Bu. Chen Gong and Zhang Miao opened the gates.'],
-    ['caocao', 'Chen Gong. The man who cut my bonds at Zhongmou. He freed me so that he could choose my enemy himself.'],
+    ['caocao', 'Chen Gong. The man who cut my bonds at Zhongmu. He freed me so that he could choose my enemy himself.'],
     ['caocao', 'Strike the white banners. My father can wait. Lu Bu will not.'],
   ] },
   { do: 'relation', a: 'wei', b: 'taoqian', rel: 'neutral' },
@@ -205,9 +205,9 @@ export default {
         ] },
         { do: 'dialogue', scene: 'river', where: { zh: '滎陽', en: 'By the river at Xingyang' }, lines: [
           ['narrator', 'By midnight Cao Cao has an arrow in his shoulder, and no horse, and a river in front of him. Cao Hong gets down off his own.'],
-          ['caohong', 'The world can do without Cao Hong, my lord. It cannot do without you. Get on the horse.'],
-          ['caocao', 'And what will you do?'],
-          ['caohong', 'I shall walk. I am told that it is very good for one.', { mood: 'wry' }],
+          ['caohong', 'Get on my horse, my lord. Now! I can go on foot.'],
+          ['caocao', 'They are right behind us. If they catch you, what then?'],
+          ['caohong', 'The world can do without Cao Hong. It cannot do without you. Ride!', { mood: 'wry' }],
         ] },
         { do: 'narrate', scene: 'moon', lines: [
           '192. In Chang\'an, old Wang Yun cannot sleep. In his garden he finds a girl of his own household, who cannot either.',
@@ -215,7 +215,7 @@ export default {
         ] },
         { do: 'dialogue', scene: 'moon', where: { zh: '王允府', en: 'Wang Yun\'s garden, Chang\'an' }, lines: [
           ['diaochan', 'You sigh all night, my lord, and I do not dare to ask. If there were anything that I could do, I would die ten thousand times to do it.'],
-          ['wangyun', 'I never thought that the Han would be lying in the palm of your hand. ...Get up, child. It is I who ought to kneel.', { mood: 'grief' }],
+          ['wangyun', 'Who would have thought it? The Han lies in the palm of your hand! ...Get up, child. It is I who should kneel.', { mood: 'grief' }],
           ['narrator', 'He promises her to Lu Bu, for a wife. Then he gives her to Dong Zhuo, for a present. Dong Zhuo is Lu Bu\'s adopted father.'],
           ['lubu', 'Old man! You promised her to ME!', { mood: 'angry' }],
           ['wangyun', 'The Chancellor said that he had come to fetch her for you, General. ...Did he not tell you?'],
@@ -251,7 +251,7 @@ export default {
           'The army takes more than ten cities and spares none of them. Along the Si river the dead are so many that the water stops flowing.',
         ] },
         { do: 'dialogue', place: 'pengcheng', lines: [
-          ['xiahoudun', 'My lord. The villages here did not kill your father. The men are asking me why we are still killing them.'],
+          ['xiahoudun', 'My lord! These villages never touched your father. The men ask me why we are killing them, and I have no answer.'],
           ['dianwei', 'I go where my lord goes. But I do not like this road.'],
         ] },
         { do: 'choice', id: 'xu_answer', kind: 'reaction', place: 'pengcheng',
@@ -268,7 +268,7 @@ export default {
           ['zhangmiao', 'Cao Mengde was my friend. That is why I know he will come for me next.'],
           ['chengong', 'I let him out of my own jail once, and rode with him for three days. It was long enough. Do not wait for him.'],
           ['chengong', 'Lu Bu has no home, and Yanzhou has no master while Cao Cao is in Xu.'],
-          ['lubu', 'A province for a homeless wolf? Chen Gongtai, you are the first man to make me an offer I like.'],
+          ['lubu', 'A whole province? Yuan Shu shut his door on me. Yuan Shao sent men to my bed with knives. I like yours better, Chen Gongtai.'],
           ['chengong', 'Do not like it, General. Use it. The man who holds Puyang holds Yanzhou.'],
           ['chengong', 'Bar every road into Puyang. Let Cao Cao break his teeth on the walls of the small towns first.'],
         ] },
@@ -276,9 +276,9 @@ export default {
           'In ten days, city after city opens to Lu Bu. Only three keep faith: Juancheng, Fan and Dong\'e.',
         ] },
         { do: 'dialogue', place: 'juancheng', lines: [
-          ['xunyu', 'Three cities. Enough to stand on, if we do not fall off them.'],
+          ['xunyu', 'Gaozu had Guanzhong to come back to, and so he could lose a battle and live. These three cities are our Guanzhong. We hold them.'],
           ['chengyu', 'Fan and Dong\'e will hold. I told their magistrates what Lu Bu does with men who open gates for him.'],
-          ['caoren', 'Send a rider to Lord Cao. Tell him to come home before there is no home to come to.'],
+          ['caoren', 'Shut the gates and count the rice. And send a rider to Lord Cao: come home while there is still a home.'],
         ] },
         { do: 'objective', text: 'Hold Juancheng, Fan and Dong\'e. Retake Puyang, Dingtao and Chenliu before week 30.', hold: ['juancheng', 'fanxian', 'donge'] },
         { do: 'toast', text: 'Lu Bu has barred the roads into Puyang. Take Dingtao and Chenliu while his riders hold them.' },
@@ -372,7 +372,7 @@ export default {
         { do: 'flag', set: 'fire_over' },
         { do: 'dialogue', lines: [
           ['narrator', 'A burning beam falls across the gate. Dian Wei puts his shoulder under it and lifts.'],
-          ['dianwei', 'Go under, my lord. I have held heavier things.'],
+          ['dianwei', 'Under it, my lord! Go! I\'ve held heavier!'],
           ['caocao', 'My beard is gone and my hand is cooked. Did anyone see me run?'],
           ['dianwei', 'No one, my lord. It was very dark.'],
         ] },
@@ -467,7 +467,7 @@ export default {
       id: 'six_generals', trigger: 'battle_start', when: { def: 'lubu', weekGte: 8, player: true, notFlag: 'trap_armed' },
       actions: [
         { do: 'dialogue', lines: [
-          ['lubu', 'Cao Cao is alive? Good. I hated thinking someone else had the pleasure.'],
+          ['lubu', 'Cao Cao is alive? Good. He is mine. No fire gets to have him first.'],
           ['xuchu', 'Mmh. He is big. Bigger than you, Dian Wei.'],
           ['dianwei', 'He is not bigger. He is on a bigger horse.'],
           ['caocao', 'Six of you. Do not take turns. Lu Bu has never learned to wait for anyone.'],
@@ -586,7 +586,7 @@ export default {
         { do: 'nighttalk', city: 'juancheng', pair: ['caocao', 'xunyu'], effects: [{ loyalty: ['xunyu', 5] }], lines: [
           ['narrator', 'Night. Cao Cao\'s hand is bandaged to the wrist. He writes with the other one.'],
           ['xunyu', 'You are writing to Chen Gong.'],
-          ['caocao', 'He left me at an inn in Chenggao because of something I said. He was right to go. He was wrong to go to Lu Bu.'],
+          ['caocao', 'He left me at an inn on the Chenliu road because of something I said. He was right to go. He was wrong to go to Lu Bu.'],
           ['xunyu', 'Will you send it?'],
           ['caocao', 'No. I want to know what I would say to him. In case I get the chance.'],
         ] },
@@ -599,29 +599,31 @@ export default {
   banter: {
     xuchu: {
       style: 'fierce',
-      start: ['Mmh! Time to fight!', 'Fight first. Eat after. Or eat during.'],
-      idle: ['Ha! You\'re strong... but I\'m stronger!', 'Is that all of them? I\'m still hungry.'],
-      duelStart: ['Xu Zhongkang of Qiao! Come here, {foe}!', 'You first, {foe}. I like to see what I\'m eating.'],
+      start: ['Mmh. I have a field to plough. Let us be quick.'],
+      idle: ['You push. I push. I like this.'],
+      duelStart: ['Xu Zhongkang of Qiao! Come here, {foe}!'],
       duelWin: ['Mmh. Too light, {foe}.'],
       duelHit: ['Ow. Do that again and I get angry.'],
-      musou: ['The Mad Tiger! Out of my way!'],
-      vs: { dianwei: { duelStart: ['Mmh. You\'re big.'], duelWin: ['Again tomorrow? I\'m hungry.'] } },
+      vs: {
+        dianwei: { duelStart: ['Mmh. You\'re big.'], duelWin: ['Again tomorrow? I\'m hungry.'] },
+      },
     },
     dianwei: {
       style: 'fierce',
-      start: ['None will reach my lord!'],
-      idle: ['Stay back from Lord Cao!', 'Next. Who\'s next?'],
       duelStart: ['Dian Wei of Chenliu. Come and try my lord\'s guard, {foe}.'],
-      duelWin: ['Go back and tell them who stands at the gate.'],
-      vs: { xuchu: { duelStart: ['So are you. Let\'s see who\'s bigger.'] } },
+      duelWin: ['Go back. Tell them it was me.'],
+      vs: {
+        xuchu: { duelStart: ['So are you. Let\'s see who\'s bigger.'] },
+      },
     },
     chengong: {
       style: 'wise',
-      start: ['Let the General charge. I will choose where he lands.'],
-      idle: ['Every gate in this city has two doors. Remember that.'],
+      start: ['I took Yan province without one arrow. Now we have to keep it.'],
+      idle: ['Mengde will not turn back. He never does. Wait for him.'],
       duelStart: ['I am a strategist, {foe}. You should not be close enough to fight me.'],
-      musou: ['Puyang Fire Trap!'],
-      vs: { caocao: { duelStart: ['Mengde. I cut your ropes once. I will not do it twice.'] } },
+      vs: {
+        caocao: { duelStart: ['Mengde. I cut your ropes once. I will not do it twice.'] },
+      },
     },
     lubu: {
       vs: {

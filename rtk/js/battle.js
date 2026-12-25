@@ -22,12 +22,16 @@ import { musouFinish, finCam, moveCam, FIN_LEAD, QUIET } from './musoufin.js';
 import { Naval, waterTroops, shipOf, ROW_GAP, navalPlace } from './naval.js';
 import { SUPERS, hitStop, launch, heading, aimSpecial, specialAim, selfMove, strikeSpot, shockDome, crescentWave, dragonSpirit, roarRing, FIELD_X as FX_X, FIELD_Z as FX_Z } from './supers.js';
 import { form, formMult, slots, defaultForm, scoutAccuracy } from './formations.js';
-import { line as banterLine, duelStyle } from './banter.js';
+import { duelStyle } from './banter.js';
+import { voice, exchange, hasOwn } from './voices.js';
+import { FACTIONS as REALM } from './data.js';
 import { MOVE, BASIC, COUNTER, SPIRIT_MAX, SPIRIT_GAIN, outcome as duelOutcome, WEATHER, WEATHER_PIERCE, comboMult, comboHits, splitHits, signatureOf, swingClip, HIT_CLIPS, pickVariant, duelAI as duelPick, handHTML, EFFECTS as SIG_EFFECTS, RIDE_TECH, SIG_RIDE, rideString, techClip, weaponFam } from './duel.js';
 import { auraColor } from './hanchar.js';
 import { portrait } from './portraits.js';
+import { gearDots, gearGlow, gearPlate } from './gear.js';
 const _aimV = new THREE.Vector3();
 import { clamp, lerp, rand, pick, chance, angleLerp, smoothstep, makeNoise2D, el, esc, shade, SVG } from './util.js';
+const RULERS = new Set(Object.values(REALM).map((f) => f.ruler)); // (in a match without lords, such a one still serves nobody)
 import { PlanView, orderPlan, orderOutlook, planBox } from './plan.js';
 import { HUNGER_MORALE } from './economy.js';
 import { applyBattleHUD, applyVersusHUD } from './hudlayout.js';
@@ -538,6 +542,7 @@ export class BattleScene {
     this.superCam = null;
     this._revealUp = false;
     this._sayQ = [];
+    this._talk = null;
     this._quietUntil = 0;
     this.fx.clear();
     this.proj.clear();
@@ -725,9 +730,11 @@ export class BattleScene {
   buildOfficer(gen, fac, gs) {
     const cls = CLASSES[gs.cls] ? gs.cls : 'rider';
     const awake = !!gs.awake; // 覺醒: the battle goes by the level he fights at, not the one on the map
-    if (this.cfg.duelOnly) return buildGeneral(gen, fac, { scale: 1.2, aura: true, awake });
-    const gm = buildGeneral({ ...gen, look: battleLook(gen, cls) }, fac, { scale: 1.2, aura: true, awake });
+    const gear = gearGlow(gs.gear); // the light on a famous weapon
+    if (this.cfg.duelOnly) return Object.assign(buildGeneral(gen, fac, { scale: 1.2, aura: true, awake, gear }), { gearHue: gear });
+    const gm = buildGeneral({ ...gen, look: battleLook(gen, cls) }, fac, { scale: 1.2, aura: true, awake, gear });
     gm.addKit?.(cls, CLASSES[cls].color);
+    gm.gearHue = gear; // (and his strokes leave it in the air)
     return gm;
   }
 
@@ -1099,7 +1106,7 @@ export class BattleScene {
       <div class="bh-side ${cls}" style="--fc:${a.fac.color};--fc2:${a.fac.color2 || '#fff'}">
         <div class="bh-por" style="background-image:url(${portrait(a.gen, undefined, !!a.gs.awake)})"></div>
         <div class="bh-info">
-          <div class="bh-name${a.gs.awake ? ' awake' : ''}">${classBadge(a.gen)}<span class="zh">${esc(a.gen.zh || '')}</span><span class="en"> ${esc(a.gen.name)}</span> <small>Lv${a.gs.lv}</small>${a.gs.awake ? AWAKE_MARK : ''}</div>
+          <div class="bh-name${a.gs.awake ? ' awake' : ''}">${classBadge(a.gen)}<span class="zh">${esc(a.gen.zh || '')}</span><span class="en"> ${esc(a.gen.name)}</span> <small>Lv${a.gs.lv}</small>${a.gs.awake ? AWAKE_MARK : ''}${gearDots(a.gs.gear)}</div>
           <div class="bar hp"><u></u><i></i><b></b></div>
           <div class="dl-sp" aria-label="Fighting spirit"></div>
           <div class="bar tr"><u></u><i></i><b></b></div>
@@ -1232,7 +1239,8 @@ export class BattleScene {
     if (!a || !this.bubbles || a.G.dead) return;
     const now = performance.now() / 1000;
     if (!force && now - (a._sayT || -9) < 3.2) return;
-    const txt = banterLine(a.gen, ctx, a.enemy?.gen, !!this.naval, !(a.alive > 0));
+    if (this._talk?.length) { if (!force) return; this._talk = null; } // (two officers are speaking to each other: only something that matters breaks in)
+    const txt = voice(a.gen, ctx, this.moment(side));
     if (!txt) return;
     a._sayT = now;
     this._banterAt = Math.max(this._banterAt || 0, now + 2.5);
@@ -1242,6 +1250,50 @@ export class BattleScene {
       return;
     }
     this.showBubble(side, txt, now);
+  }
+
+  // What a line may depend on (docs/VOICES.md): who serves whom, the ground, the hour, the odds.
+  moment(side) {
+    const a = this.armies[side], e = a.enemy, c = this.cfg, K = c.talk || {}, id = a.gen.id, is = new Set();
+    const lordOf = (x) => x.sd.fac?.ruler || null, lord = lordOf(a);
+    const mates = new Set((a.corps || []).map((x) => x.gen?.id).filter((x) => x && x !== id));
+    if (this.naval) is.add('water'); else if (c.siege) is.add(c.siege.side === side ? 'wall' : 'siege'); else is.add('field');
+    if (/night/.test(c.time || '')) is.add('night');
+    if (this.weather?.kind === 'rain') is.add('rain'); if (this.weather?.kind === 'snow') is.add('snow');
+    if (a.alive * 1.8 < e.alive) is.add('few'); else if (e.alive * 1.8 < a.alive) is.add('many');
+    is.add(a.type || a.sd.type); if (K.season) is.add(K.season.toLowerCase());
+    return {
+      lord, ruler: lord ? lord === id : RULERS.has(id), vs: e.gen.id, vslord: lordOf(e), year: K.year ?? null, local: K.local, is, alone: !(a.alive > 0),
+      with: (x) => mates.has(x) || !!K.with?.(x, a.sd.fac?.id), holes: { foe: e.gen.name },
+    };
+  }
+
+  // What an officer says as the battle opens: words of their own for this very battle (a motto, `quote`, may belong
+  // to one year or one town, so it only fills in while the voices are still loading).
+  opener(side) {
+    const a = this.armies[side];
+    return voice(a.gen, this.cfg.duelOnly ? 'duelStart' : 'start', this.moment(side)) || a.gen.quote || 'Forward!';
+  }
+
+  // Two with a history speak to each other: the first line now, the answer when it has been read.
+  converse(moment, natures = false) {
+    const [A, B] = this.armies || [];
+    if (!this.bubbles || !A || A.G.dead || B.G.dead) return false;
+    const T = exchange(A.gen, B.gen, moment, this.moment(0), this.moment(1), { natures });
+    if (!T) return false;
+    const now = performance.now() / 1000;
+    this._sayQ = []; this._talk = T.map((l) => ({ side: l.by, txt: l.text })); this._talkEnd = now + 18;
+    this.talkOn(now);
+    return true;
+  }
+  talkOn(now) {
+    const gone = now > this._talkEnd || this.armies.some((a) => a.G.dead);
+    if (gone) { this._talk = null; return; }
+    if (this.bubbleBusy(now)) return;
+    const l = this._talk.shift();
+    this.armies[l.side]._sayT = now;
+    this._banterAt = Math.max(this._banterAt || 0, now + 3);
+    this.showBubble(l.side, l.txt, now);
   }
 
   // Only one speech bubble at a time, and none while a stamp, the duel reveal or a call-out is on screen.
@@ -1267,6 +1319,7 @@ export class BattleScene {
   updateBanter() {
     if (!this.bubbles || (this.mode !== 'fight' && this.mode !== 'duel')) return;
     const now = performance.now() / 1000;
+    if (this._talk?.length) { this.talkOn(now); return; }
     if (this._sayQ?.length) {
       this._sayQ = this._sayQ.filter((q) => q.exp > now && !this.armies[q.side].G.dead);
       if (this._sayQ.length && !this.bubbleBusy(now)) { const q = this._sayQ.shift(); this.showBubble(q.side, q.txt, now + 0.25); return; }
@@ -2424,9 +2477,9 @@ export class BattleScene {
     this.introT += dt;
     if (this.introT > 0.25 && !this._introMsg) {
       this._introMsg = true;
-      const a = this.armies;
-      this.msg(`<b style="color:${a[0].fac.color2 || '#fff'}">${esc(a[0].gen.name)}</b>: “${esc(a[0].gen.quote || 'Forward!')}”`, '', 4400);
-      setTimeout(() => this.armies && this.msg(`<b style="color:${a[1].fac.color2 || '#fff'}">${esc(a[1].gen.name)}</b>: “${esc(a[1].gen.quote || 'Charge!')}”`, '', 4400), this.cfg.duelOnly ? this.introLen * 500 : 450);
+      const a = this.armies, said = (s) => `<b style="color:${a[s].fac.color2 || '#fff'}">${esc(a[s].gen.name)}</b>: “${esc(this.opener(s))}”${gearPlate(a[s].gs.gear)}`; // (their words, and what they carry)
+      this.msg(said(0), '', 4400);
+      setTimeout(() => this.armies && this.msg(said(1), '', 4400), this.cfg.duelOnly ? this.introLen * 500 : 450);
     }
     if (this.introT > this.introLen) {
       this.mode = 'fight';
@@ -2452,9 +2505,13 @@ export class BattleScene {
       else {
         // an opening order chosen before the battle (a Versus plan): the ranks move off under it, with no wait
         this.armies.forEach((a, s) => { const o = a.sd.order; if (o && o !== 'advance' && o !== 'retreat' && ORDER_FX[o]) this.setOrder(s, o, true); });
-        this.say(0, 'start', true);
-        // the enemy remembers how you treat captives (and whether you were fooled)
-        this.say(1, this.cfg.repMood || 'start', true);
+        // each has had their opening words (`opener`). Now two with a history speak to each other; or the enemy
+        // remembers how you treat captives (and whether you were fooled); or the first idle word comes soon
+        const mood = this.cfg.repMood;
+        if (/^(?:avenge|grateful)$/.test(mood || '') || !this.converse('start')) {
+          if (mood) this.say(1, mood, true);
+          else this._banterAt = performance.now() / 1000 + 2.2;
+        }
         this.signal?.('battleStart');
         if (this.armies[0].corps.length > 1) setTimeout(() => this.armies && this.mode === 'fight' && this.signal?.('battleCorps'), 2300); // (its lesson would sit on the battle's title)
         const [A, B] = this.armies, fm = formMult(A.form, B.form);
@@ -3554,7 +3611,7 @@ export class BattleScene {
     army.tagIdx = idx;
     const side = this.hudEls.sides[army.side];
     side.querySelector('.bh-por').style.backgroundImage = `url(${portrait(nxt.gen, army.fac, !!nxt.gs.awake)})`;
-    side.querySelector('.bh-name').innerHTML = `${classBadge(nxt.gen)}<span class="zh">${esc(nxt.gen.zh || '')}</span><span class="en"> ${esc(nxt.gen.name)}</span> <small>Lv${nxt.gs.lv}</small>${nxt.gs.awake ? AWAKE_MARK : ''}`;
+    side.querySelector('.bh-name').innerHTML = `${classBadge(nxt.gen)}<span class="zh">${esc(nxt.gen.zh || '')}</span><span class="en"> ${esc(nxt.gen.name)}</span> <small>Lv${nxt.gs.lv}</small>${nxt.gs.awake ? AWAKE_MARK : ''}${gearDots(nxt.gs.gear)}`;
     side.querySelector('.bh-name').classList.toggle('awake', !!nxt.gs.awake);
     this.labels[army.side].querySelector('span').textContent = nxt.gen.name;
     const gb = this.labels[army.side].querySelector('.cls');
@@ -4992,8 +5049,13 @@ export class BattleScene {
     this.renderTag();
     this.duelWatch(this.duel);
     this.signal?.('duelStart');
-    this.say(1, 'duelStart', true);
-    setTimeout(() => this.duel && this.say(0, 'duelStart', true), 1500);
+    // (a pair's own words first, then what either would say to this very foe, then an exchange between their natures)
+    const own = [0, 1].some((i) => hasOwn(this.armies[i].gen, 'duelStart', this.moment(i), 0));
+    this._talk = null;
+    if (!this.converse('duel', !own)) {
+      this.say(1, 'duelStart', true);
+      setTimeout(() => this.duel && this.say(0, 'duelStart', true), 1500);
+    }
   }
 
   // Where side i waits between exchanges. Riders keep to their own lane so they pass right hand to right hand.
@@ -5377,7 +5439,7 @@ export class BattleScene {
     D.foeMove = this.duelAI(Bv, A, D);
     D.myAuto = A.ai ? this.duelAI(A, Bv, D) : null;
     // a signature move of insight lets the player read this exchange for certain
-    D.tellP = D.insight[0] ? 1 : scoutAccuracy(A.gen.int, Bv.gen.int);
+    D.tellP = D.insight[0] ? 1 : scoutAccuracy(A.gs.int, Bv.gs.int);
     // right with probability tellP, otherwise one of the other moves the foe could make
     const could = (Bv.spirit || 0) >= SPIRIT_MAX ? [...BASIC, 'sig'] : BASIC;
     D.tell = Math.random() < D.tellP ? D.foeMove : pick(could.filter((m) => m !== D.foeMove));
@@ -6449,11 +6511,11 @@ export class BattleScene {
       const art = this._move?.live && this._move.a === a ? this._move : null;
       // Keep standards out of the space between the duel camera and the officer.
       if (a.genFlag) a.genFlag.visible = !G.dead && this.mode !== 'duel' && !art;
-      const swing = (this.mode === 'duel' || art) && !G.dead && G.gm.bladePoints &&
+      const swing = (this.mode === 'duel' || art || (G.gm.gearHue && this.mode === 'fight')) && !G.dead && G.gm.bladePoints &&
         G.gm.cur.name?.includes('_Attack_') && !REDUCED_MOTION();
       if (swing && !a.blade) a.blade = new BladeTrail(this.scene);
       if (a.blade && (swing || a.blade.count)) {
-        a.blade.update(G.gm, swing, this.poseTime, art?.hue ?? a.fac.color2 ?? a.fac.color);
+        a.blade.update(G.gm, swing, this.poseTime, art?.hue ?? G.gm.gearHue ?? a.fac.color2 ?? a.fac.color);
       }
       if (a.heroAura) {
         // in a duel only the ground sigil and a few embers stay: a column of light around a rider reads as a stuck effect up close

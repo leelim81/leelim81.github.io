@@ -1,13 +1,15 @@
-// Lines officers speak during domestic affairs (reward, training, banquets, gifts, being found).
-// What is said depends on the officer's nature (js/persona.js), and where it matters on the player's reputation
-// and on what lies between the two of them. `x` is optional context: { rep, st, why }.
+// What officers say in domestic affairs. The words are in content/voices (docs/VOICES.md): an officer's own first, then
+// his nature's. Here is what they depend on (the town, the season, the treasury), who in a town speaks for it, and the
+// few lines that turn on the player's name in the realm.
 import { temper } from './banter.js';
-import { nature, face } from './persona.js';
+import { face } from './persona.js';
+import { voice, exchange } from './voices.js';
+import { GEN, CITY, ITEM, ADJ } from './game.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const T = (g) => { const t = temper(g); return t === 'proud' ? 'fierce' : t; };
 
-// by fighting temper: the fallback for every kind
+// said only while the voices have not been fetched yet
 const LINES = {
   reward: {
     fierce: ['Ha! A medal! Give me more troops and I\'ll bring you more heads!', 'I\'ll wear this into battle so they know who they face!'],
@@ -36,59 +38,6 @@ const LINES = {
   foundRefuse: ['Not yet. Prove yourself first.', 'I am content where I am. Perhaps another time.', 'The road has not shown me your banner yet.'],
 };
 
-// by nature: used most of the time when the kind has an entry
-const NAT = {
-  reward: {
-    righteous: ['I did only what I swore to do. But I will wear this with pride.', 'An honour I will try to deserve.'],
-    proud: ['It is good to be recognised at last.', 'Deserved, I think. Thank you, my lord.'],
-    cunning: ['A medal is cheap and loyalty is dear. A sound trade, my lord, for both of us.'],
-    fickle: ['Gold would have done as well, my lord. But I\'ll not say no!', 'Ha! I chose the right banner after all.'],
-    craven: ['F-for me? I only stood where I was told!', 'Oh! I thought I was being summoned for something else entirely.'],
-    kind: ['Give it to the soldiers, my lord; they earned it. …Well. If you insist.'],
-  },
-  envy: {
-    proud: ['And my name was not called. I shall remember that, my lord.'],
-    fickle: ['Medals for some. I wonder what the other side is paying.'],
-    righteous: ['It is well earned. …Though I had hoped my own service was seen.'],
-    craven: ['Not me, then. No, no, of course not. Quite right.'],
-  },
-  train: {
-    craven: ['Must I stand so near the archery butts, my lord?', 'They are… very fierce today. Well done, everyone. From over here.'],
-    proud: ['Watch closely. I will show you once how it is done.'],
-    kind: ['Enough for today. A soldier who can still stand tomorrow is worth two who cannot.'],
-    cunning: ['Again, but this time the left wing pretends to break. Let us see who chases.'],
-  },
-  banquet: {
-    righteous: ['To our lord, and to those who cannot be at this table tonight.'],
-    proud: ['A worthy table. I have sat at few better.'],
-    cunning: ['Wine loosens tongues, my lord. I shall listen carefully tonight, on your behalf.'],
-    fickle: ['Now THIS is why I serve you, my lord! Is there more of the duck?'],
-    craven: ['A toast! To our lord\'s long life, and, er, to everyone\'s.'],
-    kind: ['Send what is left to the camp, my lord. The men will taste it for a week.'],
-  },
-  bestow: {
-    righteous: ['I will carry it as I carry my oath.'],
-    proud: ['A gift worthy of its bearer. I accept.'],
-    fickle: ['For me?! Ha! You will not find a more loyal officer in the whole realm. Today.'],
-    craven: ['It looks very sharp. I shall be careful with it. Very careful.'],
-  },
-  found: {
-    fierce: ['You there! If you have come to fight, I am ready. If you have come to talk, be quick.'],
-    cunning: ['You took your time finding me. I was beginning to think your agents as dull as the rest.'],
-    craven: ['Wh-who\'s there? I have paid my taxes!'],
-    proud: ['You may come in. Wipe your boots.'],
-  },
-  foundJoin: {
-    righteous: ['I have waited for a lord I could swear to without shame. You have my oath.'],
-    fierce: ['Ha! Finally, someone with a war worth fighting. I\'m in!'],
-    proud: ['You came yourself. That is as it should be. I accept.'],
-    cunning: ['I have watched your campaigns. Few mistakes. I can help you make fewer.'],
-    fickle: ['What does it pay? …That will do. I\'m your man!'],
-    craven: ['You will keep me somewhere safe? Then… yes. Yes, I will serve.'],
-    kind: ['If you mean to end this war rather than win it, I will help you.'],
-  },
-};
-
 // by the face the realm sees: what a stranger has heard of the player
 const FACE = {
   found: {
@@ -105,24 +54,63 @@ const FACE = {
   },
 };
 // why a found officer says no (see game.inviteOdds)
+const EX_CAPTIVE = ['Not long ago I stood before you in ropes. Now this. I will not forget either day.', 'You honour a former enemy as you would your own kin. I see why your officers stay.'];
 const REFUSE = {
   dread: ['I will not serve a lord whose name is used to frighten children.', 'I have seen your gates. No. Not for any price.'],
   blood: ['You have the blood of someone dear to me on your hands. Leave, before I forget my manners.'],
   proud: ['When your name is worth the weight of mine, come again.'],
 };
 
+/** The moment an affair happens in: what the lines of content/voices may ask about. */
+export function affairMoment(game, { city = null, who = null, item = null, rep = null } = {}) {
+  const s = game.s, p = s.player, lord = game.lord(p), is = new Set([game.date().season.toLowerCase()]);
+  if (city && s.cities[city]) {
+    if (ADJ[city].some((n) => s.cities[n]?.owner && !game.friendly(s.cities[n].owner, p))) is.add('front');
+    if (s.cut?.[city]) is.add('cut');
+    if (!s.cities[city].fort) is.add('open');
+  }
+  const ec = game.economy();
+  if (s.gold < 120 && ec.gold < 60) is.add('poor');
+  if (ec.net < 0 && s.food < -ec.net * 3) is.add('hungry');
+  return {
+    lord: lord?.id || null, year: s.year, is, rep,
+    with: (x) => s.gens[x]?.status === 'active' && s.gens[x].faction === p,
+    holes: { lord: lord?.name, city: CITY[city]?.name, who: GEN[who]?.name, item: ITEM[item]?.name },
+  };
+}
+/** Who speaks for a town: of the officers in it, one of those who know the work best (the lord only if he is alone). */
+export function steward(game, city, kind = 'report') {
+  const soldier = kind === 'fort' || kind === 'levy';
+  const worth = (id) => (soldier ? GEN[id].lead * 1.4 + GEN[id].war * 0.4 : GEN[id].int * 1.2 + GEN[id].lead * 0.6);
+  const here = game.gensIn(city, game.s.player), men = here.filter((id) => !game.isRuler(id)).sort((a, b) => worth(b) - worth(a));
+  return men.length ? pick(men.slice(0, kind === 'report' ? 1 : 3)) : here[0] || null;
+}
+
 export function affairLine(kind, g, x = {}) {
-  const n = nature(g), f = x.rep ? face(x.rep) : 'plain';
+  const f = x.rep ? face(x.rep) : 'plain';
   if (kind === 'foundRefuse' && REFUSE[x.why]) return pick(REFUSE[x.why]);
-  if (kind === 'reward' && ['captive', 'yield'].includes(x.st?.joined) && Math.random() < 0.5) return pick(['Not long ago I stood before you in ropes. Now this. I will not forget either day.', 'You honour a former enemy as you would your own kin. I see why your officers stay.']);
-  if (FACE[kind]?.[f] && Math.random() < 0.55) return pick(FACE[kind][f]);
-  if (NAT[kind]?.[n] && Math.random() < 0.75) return pick(NAT[kind][n]);
+  if (kind === 'reward' && ['captive', 'yield'].includes(x.st?.joined) && Math.random() < 0.4) return pick(EX_CAPTIVE);
+  if (FACE[kind]?.[f] && Math.random() < 0.35) return pick(FACE[kind][f]);
+  const v = voice(g, kind, { ...x, ruler: !!x.lord && x.lord === g.id });
+  if (v) return v;
   const L = LINES[kind];
-  return pick(Array.isArray(L) ? L : L[T(g)] || L.steady);
+  return !L ? null : pick(Array.isArray(L) ? L : L[T(g)] || L.steady);
+}
+/** At a banquet two who know each other may drink together: [{ id, text }, …], or null. */
+export function cups(ids, x) {
+  const pairs = [];
+  for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) pairs.push([ids[i], ids[j]]);
+  for (const [a, b] of pairs.sort(() => Math.random() - 0.5)) {
+    const t = exchange(GEN[a], GEN[b], 'cup', { ...x, ruler: x.lord === a }, { ...x, ruler: x.lord === b });
+    if (t) return t.map((l) => ({ id: l.by ? b : a, text: l.text }));
+  }
+  return null;
 }
 
 // The lord's invitation to an officer found by a search.
-export function inviteLine(rep) {
+export function inviteLine(rep, lord = null, x = {}, found = null) {
+  const own = lord && Math.random() < 0.8 && voice(lord, 'invite', { ...x, ruler: true, vs: found?.id, holes: { ...x.holes, name: found?.name } }, { only: 'own' });
+  if (own) return own;
   const f = face(rep);
   return pick(f === 'dread' ? ['I have need of you. Name your price, and do not make me ask twice.', 'Serve me. You will find I am generous to those who do.']
     : f === 'virtue' ? ['The realm bleeds, and talent like yours sits idle. Will you help me mend it?', 'Your talents are wasted here. Will you serve with me?']

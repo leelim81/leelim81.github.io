@@ -172,25 +172,25 @@ export default {
           'Minister Wang Yun gives a birthday dinner for a few old friends. It is not his birthday.',
         ] },
         { do: 'dialogue', scene: 'moon', where: { zh: '王允府', en: 'Wang Yun\'s house, Luoyang' }, lines: [
-          ['wangyun', 'Four hundred years of the Han, and I am to be the one who sees the end of it. I could not say so in the street.', { mood: 'grief' }],
+          ['wangyun', 'Four hundred years of the Han, and it dies in our hands! Forgive me. There was nowhere else I dared to weep.', { mood: 'grief' }],
           ['narrator', 'The whole table weeps, with feeling. At the far end of it somebody laughs.'],
           ['caocao', 'If you all weep until morning, and then weep until night, will Dong Zhuo die of it?', { mood: 'wry' }],
-          ['wangyun', 'You have eaten the Han\'s rice as we have, Mengde. What is there to laugh at?', { mood: 'angry' }],
+          ['wangyun', 'Your fathers ate the Han\'s rice, Cao Mengde! It is dying, and you LAUGH?', { mood: 'angry' }],
           ['caocao', 'So many of us, and not one plan. He trusts me. I have seen to that. They say you own a blade with seven stars on it.'],
           ['narrator', 'Wang Yun fetches it himself. It goes through his iron lamp-stand as if the iron were a radish.'],
         ] },
         { do: 'dialogue', scene: 'gate', where: { zh: '相府', en: 'The Chancellor\'s house' }, lines: [
           ['dongzhuo', 'You are late, Mengde.'],
           ['caocao', 'My horse is thin, Chancellor. He does what he can.'],
-          ['dongzhuo', 'Fengxian! Go and find him one of the good ones from Xiliang.'],
+          ['dongzhuo', 'Hah! You call that a horse? Fengxian! Fetch Mengde a real one, from Xiliang!'],
           ['narrator', 'Lu Bu goes out. Dong Zhuo is a heavy man, and lies down, with his face to the wall. There is a mirror on the wall.'],
-          ['dongzhuo', 'Mengde. What are you doing behind me?', { mood: 'angry' }],
+          ['dongzhuo', 'Mengde! What are you doing behind my back?', { mood: 'angry' }],
           ['narrator', 'The blade is out. Cao Cao has about as long as it takes to kneel.'],
           ['caocao', 'I have a treasure here, Chancellor. I wished to give it to you with both hands.'],
-          ['dongzhuo', 'Hm! It is a pretty thing. Where is the sheath?'],
+          ['dongzhuo', 'Hah! Look at the edge on it! Good. That is mine now. Where is the sheath?'],
           ['caocao', 'On my saddle. I will go and get it. ...And I might try the new horse, while I am there?'],
           ['narrator', 'He tries it once round the courtyard, then out of the south-east gate, and then for a hundred li.'],
-          ['liru', 'He has your horse, Chancellor, and he still has the knife. I do not believe that he was giving you anything.'],
+          ['liru', 'He came with a bare blade, and he has gone on your horse. That was no gift, Chancellor! Put his face on every gate!'],
         ] },
         { do: 'dialogue', scene: 'nightcamp', where: { zh: '中牟縣', en: 'The jail at Zhongmu' }, lines: [
           ['narrator', 'His face is on every gate from Luoyang to the sea. At Zhongmu the magistrate looks at the picture, and then at him.'],
@@ -222,7 +222,7 @@ export default {
           options: [
             { label: 'Ride on', zh: '走', history: true, counsel: ['caocao', 'There will be soldiers on this road by daylight. He is past minding that. We are not.'],
               effects: [{ flag: 'boshe_left' }, { rep: { dread: 3 } }, { annal: 'On the road from Luoyang, Cao Cao killed Lü Boshe, who had gone out to buy him wine. He did not look back.' }] },
-            { label: 'Turn back and bury them', zh: '葬', counsel: ['chengong', 'Nine graves, two men, and one spade. I do not know what it would mend. I should like to see you do it.'],
+            { label: 'Turn back and bury them', zh: '葬', counsel: ['chengong', 'Nine graves, two men, one spade. It will bring nobody back. Dig, Mengde. I want to see whether you can.'],
               effects: [{ flag: 'boshe_dug' }, { remember: 'boshe_buried' }, { rep: { virtue: 2 } }, { annal: 'Cao Cao killed Lü Boshe, who had gone out to buy him wine. Then he went back, and dug nine graves by lantern light.' }],
               actions: [{ do: 'dialogue', scene: 'moon', where: { zh: '呂伯奢家', en: 'Lü Boshe\'s house' }, lines: [
                 ['narrator', 'They dig until the moon goes down. Neither of them says anything. Chen Gong lets the pig go.'],
@@ -250,7 +250,7 @@ export default {
           ['yuanshao', 'By the blood of this oath, we lords of the Han will cast down Dong Zhuo and free the Son of Heaven!'],
           ['caocao', 'Fine words, Benchu. But oaths do not open gates. Who rides first?'],
           ['yuanshao', 'You called this coalition, Mengde. Then you shall lead its vanguard. Sun Jian of Changsha strikes from Luyang.'],
-          ['xiahoudun', 'Say the word, my lord, and we march.'],
+          ['xiahoudun', 'Saddled since dawn, my lord, and the horses are biting each other. Which road?'],
           ['caocao', 'Then hear it. Take Xingyang, break Sishui and Hulao, and we drink in Luoyang before winter!'],
         ] },
         { do: 'objective', text: 'Capture Luoyang before the end of week 26.' },
@@ -297,7 +297,7 @@ export default {
         { do: 'dialogue', place: 'sishui', lines: [
           ['narrator', 'Starved of grain, Sun Jian\'s army breaks against Sishui Gate.'],
           ['huaxiong', 'Ha! Is this the famous Tiger? Run home to Changsha, kitten!', { pose: 'taunt' }],
-          ['sunjian', 'Zu Mao wore my helmet and drew them off… I will not forget this, Hua Xiong.', { pose: 'loss' }],
+          ['sunjian', 'Zu Mao put on my red hood and drew them off. He has not come back. I will not forget this, Hua Xiong.', { pose: 'loss' }],
         ] },
       ],
     },
@@ -319,7 +319,7 @@ export default {
           ['narrator', 'Before Sishui Gate, Hua Xiong rides out alone and cuts down two Coalition champions.'],
           ['huaxiong', 'Yu She! Pan Feng! Their heads already hang from my saddle. Who is next?'],
           ['yuanshao', 'Two champions lost in an hour... If only Yan Liang or Wen Chou were at the front!'],
-          ['guanyu', 'This humble archer of Liu Bei\'s company asks leave to bring back Hua Xiong\'s head.'],
+          ['guanyu', 'A mounted archer, under Liu Xuande. I will go. I will bring back Hua Xiong\'s head and lay it before this tent.'],
           ['yuanshao', 'An archer? You mock this council!'],
           ['caocao', 'Look at him, Benchu. That is no common soldier. Pour him a cup of warm wine.'],
           ['guanyu', 'Keep it warm. I will drink when I return.'],
@@ -350,7 +350,7 @@ export default {
       actions: [
         { do: 'dialogue', lines: [
           ['huaxiong', 'Another champion for my saddle! Send me someone worth killing!'],
-          ['caocao', 'He is not invincible. Rest the men, and we will try the gate again.'],
+          ['caocao', 'He had to stop for breath twice. I counted. Rest the men, and we will try the gate again.'],
         ] },
       ],
     },
@@ -358,8 +358,8 @@ export default {
       id: 'lubu_warning', trigger: 'battle_start', when: { city: 'hulao', def: 'lubu', notFlag: 'wine' },
       actions: [
         { do: 'dialogue', place: 'hulao', lines: [
-          ['lubu', 'Is there no man among the eighteen lords who can stand before Lu Fengxian?'],
-          ['caocao', 'Lu Bu on Red Hare... No single champion of ours can match him. If only we had more heroes.'],
+          ['lubu', 'Eighteen lords! Which of you will come out to me? You? You? Then sit in your tents, and I will come to you!'],
+          ['caocao', 'One man on a red horse, and eighteen lords look at their boots. One hero will not stop him. I need several.'],
         ] },
       ],
     },
@@ -437,7 +437,7 @@ export default {
       id: 'luoyang_burns', trigger: 'capture', when: { city: 'hulao', to: 'player' },
       actions: [
         { do: 'dialogue', place: 'luoyang', lines: [
-          ['liru', 'Hulao has fallen, Chancellor. Abandon Luoyang. Move the court west to Chang\'an, and burn everything we leave behind.'],
+          ['liru', 'Hulao is lost, Chancellor. The street children sing that the deer must run to Chang\'an. Move the court there, and burn the rest.'],
           ['dongzhuo', 'Then let it burn! Let the Coalition inherit ashes!'],
           ['narrator', 'Flames rise over Luoyang. The capital of four hundred years begins to burn.'],
         ] },
@@ -494,7 +494,7 @@ export default {
       actions: [
         { do: 'dialogue', place: 'hulao', lines: [
           ['gaoshun', 'Yanshi is lost. The road to Luoyang is closed behind us, General.'],
-          ['lubu', 'Then the grain carts stop. Hmph. Let them come and try the gate before my men grow thin.'],
+          ['lubu', 'No grain? Then they had better come soon, while I am only angry, and not yet hungry!'],
         ] },
       ],
     },
@@ -507,11 +507,11 @@ export default {
     },
     {
       id: 'find_wine', trigger: 'search', when: { city: 'sishui', owner: { sishui: 'player' } },
-      actions: [{ do: 'item', item: 'wineofvalor' }, { do: 'toast', text: 'Treasure found in Hua Xiong\'s stores: Wine of Valor!' }],
+      actions: [{ do: 'item', item: 'wineofvalor' }, { do: 'toast', text: 'Treasure found in Hua Xiong\'s stores: Wine of Valour!' }],
     },
     {
       id: 'deadline_warning', trigger: 'week', when: { week: 22 },
-      actions: [{ do: 'dialogue', lines: [['xiahoudun', 'My lord, the lords grow restless. Four weeks, and then the Coalition will scatter.']] }],
+      actions: [{ do: 'dialogue', lines: [['xiahoudun', 'They drink at Suanzao every day, my lord, and ask when they can go home. Four more weeks, and there is no Coalition.']] }],
     },
     {
       id: 'victory', trigger: 'capture', when: { city: 'luoyang', to: 'player' },
@@ -519,7 +519,7 @@ export default {
         { do: 'dialogue', place: 'luoyang', lines: [
           ['narrator', 'The Coalition enters Luoyang. Ash drifts over the palaces of the Han.'],
           ['caocao', 'We came to save the capital... and found a graveyard. Dong Zhuo flees west with the emperor.'],
-          ['xiahoudun', 'Then we pursue him! The other lords sit on their hands. We need not.'],
+          ['xiahoudun', 'Then what are we standing here for? After him! Let the other lords sit and drink.'],
           ['caocao', 'We will. But remember this day: the lords who swore that oath never meant to keep it.'],
           ['narrator', 'In a palace well, a soldier finds a jade seal wrapped in silk: the Imperial Seal of the Han.'],
         ] },

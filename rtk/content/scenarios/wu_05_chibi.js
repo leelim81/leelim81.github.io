@@ -191,10 +191,10 @@ export default {
         ] },
         { do: 'camera', city: 'chaisang', distance: 44 },
         { do: 'dialogue', place: 'chaisang', lines: [
-          ['zhugejin', '"I have eight hundred thousand men on the river, and I should like to go hunting with you in Wu." It is very well written, my lord.'],
+          ['zhugejin', '"I have eight hundred thousand men on the river, General. Come and hunt with me in Wu." ...That is all it says, my lord.'],
           ['sunquan', 'What does he say that we are hunting?'],
           ['zhangzhao', 'He has the Emperor, my lord. He has the north, and since last month he has Jing. We had one thing, and it was the river. Now he has that.'],
-          ['zhangzhao', 'I stood at your brother\'s bed. I would rather not stand in this hall and see it burn. Send him a polite answer.'],
+          ['zhangzhao', 'I swore at your brother\'s bed to keep this house. I will not see it burn for pride. Bow, my lord, while it still looks like courtesy.'],
           ['narrator', 'One after another the scholars get up and agree with him. The generals look at their boots.'],
           ['sunquan', 'Thank you, gentlemen. I must go and change my coat.'],
         ] },
@@ -202,9 +202,9 @@ export default {
           ['narrator', 'Lu Su goes after him, and waits until there are two doors shut behind them.'],
           ['sunquan', 'You said nothing in there, Zijing.'],
           ['lusu', 'They were giving you good advice, my lord. It was good advice for them.'],
-          ['lusu', 'If I surrender, they send me home to my county with a cart and a clerk, and in time I get a province. I should do very well.'],
+          ['lusu', 'If I surrender, they send me home to my county with a cart and a clerk, and in time they give me a province. I would live well enough.'],
           ['lusu', 'Where would you go? A title, one carriage, and one horse. You are the only man in that hall who cannot afford to be sensible.'],
-          ['sunquan', 'When I was nine I told my father that a thing everybody wants is goods, not a crown. I had not thought that I should be the goods.', { mood: 'wry' }],
+          ['sunquan', 'When I was nine I told my father that a thing everybody wants is goods, not a crown. And now I am the thing on the table.', { mood: 'wry' }],
           ['lusu', 'Call Gongjin back from the lake, my lord. And there is a man here from Liu Bei. He is twenty-seven, and he has a fan.'],
         ] },
         { do: 'objective', text: 'The hall has not decided. Levy and drill at Red Cliffs and Sanjiang while they talk.' },
@@ -232,7 +232,7 @@ export default {
           ['narrator', 'In the inner room, someone has stopped playing the zither.'],
           ['zhouyu', 'The elder is Sun Ce\'s widow. The younger is my wife.', { mood: 'angry' }],
           ['zhugeliang', 'Is she? How dreadful. I had no idea.', { mood: 'wry' }],
-          ['zhouyu', 'I came back from the lake meaning to fight him, sir. I only wished to see what you were made of.', { mood: 'angry' }],
+          ['zhouyu', 'Cao Cao and I cannot both live under one sky! ...I left the lake meaning to fight him, sir. I was only testing you.', { mood: 'angry' }],
           ['zhouyu', 'I have not decided whether to thank you or drown you.'],
         ] },
       ],
@@ -244,7 +244,7 @@ export default {
           ['narrator', 'Morning. The scholars stand on the left, and the generals on the right, and there is a good deal of floor between them.'],
           ['zhouyu', 'He has Ma Chao at his back. He has put horsemen into boats. He marches in winter, with no grass, and brings northern men to southern water.'],
           ['zhouyu', 'Any one of those will lose a war, and he has done all four. And it is not eight hundred thousand men. It is two, and they are tired.'],
-          ['sunquan', 'Cao Cao has wanted the throne for years, and was afraid of five men. Two Yuans, Lu Bu, Liu Biao, and me. He has seen to four.'],
+          ['sunquan', 'Cao Cao has wanted the throne for years, and feared five men: two Yuans, Lu Bu, Liu Biao, and me. Four are gone. I am still here!'],
         ] },
         { do: 'choice', id: 'desk', kind: 'decision', place: 'chaisang',
           prompt: 'Half the hall wants to kneel, and all of it is looking at Sun Quan. He has his brother\'s sword on his belt, and a desk in front of him.',
@@ -267,7 +267,7 @@ export default {
                 { do: 'dialogue', place: 'chaisang', lines: [
                   ['sunquan', 'Then we shall sit here until everyone has said what he is afraid of. I will begin. I am afraid of being a man with one horse.'],
                   ['narrator', 'It takes until dusk. By then they are hoarse, and rather ashamed, and nobody has gone home.'],
-                  ['zhangzhao', 'I still think it unwise, my lord. My barns are at your disposal. I should like a receipt.'],
+                  ['zhangzhao', 'I still say that it is madness, my lord. Put that in the record. ...My barns are open. Send your carts tonight.'],
                 ] },
                 { do: 'supply', gold: 90, food: 160 },
                 { do: 'toast', text: 'The great families open their barns: 90 gold and 160 food.' },
@@ -307,7 +307,7 @@ export default {
               actions: [
                 { do: 'rally', in: 'chibi', faction: 'wu', troops: 0.25 },
                 { do: 'dialogue', place: 'chibi', lines: [
-                  ['zhouyu', 'Tell the Chancellor that I am in the middle of something else, and shall read him when it is finished.'],
+                  ['zhouyu', 'Tell the Chancellor that I am tuning my zither. When it is in tune, I will come and play him my answer.'],
                   ['narrator', 'It takes Cao Cao four days to stop being angry. It is four more days of drill.'],
                 ] },
                 { do: 'flag', set: 'clash_fight' },
@@ -329,7 +329,7 @@ export default {
         { do: 'supply', gold: 60 },
         { do: 'effects', list: [{ deed: ['ganning', 'Drew the first blood of the war on the river, with bells on.'] }] },
         { do: 'dialogue', place: 'chibi', lines: [
-          ['ganning', 'Six ships, Commander, and we did not have to sink any of them. Their crews were very pleased to lie down.'],
+          ['ganning', 'Six ships, Commander, and not one of them sunk! Their crews were so sick that they thanked us for the rope!'],
         ] },
       ],
     },
@@ -348,7 +348,7 @@ export default {
           ['caocao', 'I have ten ships for every one of his. Why was I watching the wrong ones burn?'],
           ['caimao', 'The men cannot stand up on the water yet, my lord. Give me a month. I will put the big ships outside, and drill the rest behind them.'],
           ['narrator', 'That night Zhou Yu has himself rowed past the north bank, with music, and counts the lamps.'],
-          ['zhouyu', 'That is a water camp. That is a very good one. Who is teaching them?'],
+          ['zhouyu', 'Look at that! A proper water camp, and every gate where it ought to be! Who is teaching them?'],
           ['huanggai', 'Cai Mao and Zhang Yun of Jing, Commander.'],
           ['zhouyu', 'Then those two must go before the month does.', { mood: 'grave' }],
         ] },
@@ -365,14 +365,14 @@ export default {
           ['zhouyu', 'Ziyi! What a long way to come over the water. Are you here to speak for Cao Cao?'],
           ['jianggan', 'I? I came to see an old friend. What an idea.'],
           ['zhouyu', 'Good. Then tonight we are only friends. Taishi Ci, hold my sword. The first man to mention the war loses his head.'],
-          ['taishici', 'Yes, Commander. Good evening, sir. Do have some duck.'],
+          ['taishici', 'Yes, Commander. I shall say it once, gentlemen. Eat and drink as you please. Not one word about the war.'],
           ['narrator', 'It is a loud dinner. Jiang Gan, who had four arguments ready, eats a great deal of duck.'],
           ['narrator', 'After midnight Zhou Yu falls across the bed in his boots, and snores. On the desk, under the lamp, somebody has left some papers.'],
         ] },
         { do: 'choice', id: 'papers', kind: 'decision', who: 'zhouyu', place: 'chibi',
           prompt: 'Jiang Gan is lying awake, looking at the desk. What has Zhou Yu left there for his old schoolfellow to find?',
           options: [
-            { label: 'A letter from Cai Mao', zh: '書', set: 'letter_forged', history: true, counsel: ['lusu', 'There is one man over there who knows what a tide is. It would be a pity if his name were on something.'],
+            { label: 'A letter from Cai Mao', zh: '書', set: 'letter_forged', history: true, counsel: ['lusu', 'Only one man over there knows what a tide is, Gongjin. If Cao Cao stopped trusting him, that fleet would never leave the bank.'],
               effects: [{ annal: 'Zhou Yu let an old schoolfellow steal a letter he had written himself. Cao Cao read it, and took the heads of his two admirals.' }],
               actions: [
                 { do: 'status', officer: 'caimao', status: 'dead' },
@@ -386,7 +386,7 @@ export default {
                 ] },
                 { do: 'toast', text: 'Cai Mao is dead. Nobody at Wulin can sail, and its walls are one level lower.' },
               ] },
-            { label: 'The true rolls of the army', zh: '實', set: 'rolls_shown', counsel: ['chengpu', 'Leave out the real ones, Commander, every ship and every sack. He came here to frighten us. Let him take it home with him.'],
+            { label: 'The true rolls of the army', zh: '實', set: 'rolls_shown', counsel: ['chengpu', 'Put the real ones there, Commander, every ship and every sack. He came here to frighten us. Let him go home frightened.'],
               effects: [{ rep: { virtue: 2 } }, { loyalty: ['chengpu', 5] }, { annal: 'Zhou Yu left the true rolls of his army where Cao Cao\'s spy could read them. The south bank heard, and some of its garrisons went home.' }],
               actions: [
                 { do: 'losses', in: 'baqiu', faction: 'wei', troops: 0.65 },
@@ -437,7 +437,7 @@ export default {
                 { do: 'supply', gold: 80 },
                 { do: 'toast', text: 'A hundred thousand arrows: 80 gold not spent, and fuller ranks on the river.' },
               ] },
-            { label: 'Twenty boats, and straw', zh: '實', set: 'straw_told', counsel: ['chengpu', 'One of them is your commander, and the other is a guest. I should not have to think about it for long.'],
+            { label: 'Twenty boats, and straw', zh: '實', set: 'straw_told', counsel: ['chengpu', 'One of them is your commander. The other is a guest with a fan. What is there to think about?'],
               effects: [{ loyalty: ['zhouyu', 6] }, { annal: 'Lu Su told Zhou Yu about the straw boats, and Zhou Yu sent twenty more behind them, with men in.' }],
               actions: [
                 { do: 'dialogue', place: 'chibi', lines: [
@@ -465,7 +465,7 @@ export default {
           ['narrator', 'They hold their hands out under the lamp. There is one word on each of them, and it is the same word: fire.'],
           ['zhouyu', 'But a ship can row away from a fire. Someone must carry it right in among them, and be made welcome.'],
           ['narrator', 'Late that night Huang Gai comes to the tent, alone, with his helmet in his hands.'],
-          ['huanggai', 'I have eaten the Suns\' rice under three lords, Commander. This hide is sixty years old, and I am not using it for anything.'],
+          ['huanggai', 'Three lords of this house have been good to me, Commander. If it took my brains on the ground, I would not be sorry. What is an old hide?'],
           ['zhouyu', 'It will have to look real, Gongfu. It will have to be real.', { mood: 'grave' }],
           ['huanggai', 'I used to sell firewood. I know what a stick is.'],
         ] },
@@ -692,7 +692,7 @@ export default {
         { do: 'flag', set: 'yiling_road' },
         { do: 'dialogue', place: 'wulin', lines: [
           ['ganning', 'Nan Commandery stands on two legs, Commander, and one of them is Yiling. Let me go up the river by night and kick it.'],
-          ['lingtong', 'He will get in. I have never known him fail to get into a place. It is the other thing that he forgets about.', { mood: 'wry' }],
+          ['lingtong', 'He\'ll get in. He always gets in. It\'s getting out again that he never thinks about.', { mood: 'wry' }],
           ['zhouyu', 'Go. And when you are inside, Xingba, count the gates before you count the wine.'],
         ] },
         { do: 'toast', text: 'The roads to <b>Yiling</b> are open.' },
@@ -720,7 +720,7 @@ export default {
           ['zhouyu', 'If I cannot take it, then help yourselves!', { mood: 'wry' }],
           ['zhugeliang', 'Zijing heard that, and so did I. How generous.'],
           ['lusu', 'You ought not to have said it, Gongjin.'],
-          ['zhouyu', 'It is only manners. I shall be sitting in his chair by the next moon.'],
+          ['zhouyu', 'Let them all hear it! I\'ll be sitting in Cao Ren\'s chair before the moon is full.'],
         ] },
       ],
     },
@@ -730,7 +730,7 @@ export default {
       id: 'baqiu_taken', trigger: 'capture', when: { city: 'baqiu', to: 'player' },
       actions: [{ do: 'dialogue', place: 'baqiu', lines: [
         ['narrator', 'Jiao Chu came out in twenty small boats, to show that a northern man could row. He could. He could not do anything else at the same time.'],
-        ['handang', 'I felt for him. I did, a little. I was thirty before I saw a boat.'],
+        ['handang', 'He was from the north. So am I. I shouted to him to go home. He only rowed faster.'],
         ['zhouyu', 'Baqiu. A quiet place. One could hear a lute from one end of it to the other.'],
       ] }],
     },
@@ -738,7 +738,7 @@ export default {
       id: 'gongan_taken', trigger: 'capture', when: { city: 'gongan', to: 'player' },
       actions: [{ do: 'dialogue', place: 'gongan', lines: [
         ['lumeng', 'Gong\'an is ours. From the wall you can see the roofs of Nan Commandery, over the water. Cao Ren has just had them mended.'],
-        ['zhouyu', 'How thoughtful of him.'],
+        ['zhouyu', 'Good! I never could sleep under a roof that leaks.'],
       ] }],
     },
     {
@@ -764,7 +764,7 @@ export default {
     },
     {
       id: 'find_wine', trigger: 'search', when: { city: 'yiling', owner: { yiling: 'player' } },
-      actions: [{ do: 'item', item: 'wineofvalor' }, { do: 'toast', text: 'Treasure found in Cao Hong\'s cellar, behind a second cellar: Wine of Valor.' }],
+      actions: [{ do: 'item', item: 'wineofvalor' }, { do: 'toast', text: 'Treasure found in Cao Hong\'s cellar, behind a second cellar: Wine of Valour.' }],
     },
 
     // ───────── Gan Ning in Yiling ─────────
@@ -784,7 +784,7 @@ export default {
     {
       id: 'yiling_cooled', trigger: 'capture', when: { city: 'yiling', to: 'player', notFlag: 'yiling_over', serves: { ganning: 'wu', caochun: 'wei' }, memory: 'feud_cooled' },
       actions: [{ do: 'dialogue', place: 'huarong', lines: [
-        ['lingtong', 'I will hold them for ten days. Go and get him. ...I have not forgiven him. I should only like to do it to his face.'],
+        ['lingtong', 'Ten days. I will hold them. Go and get him! ...I have not forgiven him. If he dies in there, whom am I going to say it to?'],
       ] }],
     },
     {
@@ -833,7 +833,7 @@ export default {
         { do: 'move', officers: ['caohong'], city: 'yiling' },
         { do: 'effects', list: [{ annal: 'Gan Ning was ringed in at Yiling, and cut his way out before Zhou Yu could reach him.' }] },
         { do: 'dialogue', place: 'gongan', lines: [
-          ['ganning', 'We got out by the river, Commander. In barrels, some of us. I should be glad if you would not ask which.'],
+          ['ganning', 'We got out by the river, Commander! In wine barrels, some of us. No, I\'m not telling you which.'],
           ['zhouyu', 'Then it is to do again. In daylight, and all of us.'],
         ] },
       ],
@@ -928,7 +928,7 @@ export default {
         { do: 'camera', city: 'jiangling', distance: 32 },
         { do: 'dialogue', place: 'jiangling', lines: [
           ['narrator', 'At first light Zhou Yu rides up to take his city. There are flags on the wall. He does not know them.'],
-          ['zhaoyun', 'Forgive me, Commander. The Strategist sent me in by the west gate about an hour ago. There was nobody at home.'],
+          ['zhaoyun', 'Forgive me, Commander. The Strategist sent me in by the west gate, an hour ago. I had my orders.'],
           ['zhouyu', 'We burned the fleet! We broke Cao Ren! We paid for this city, with a winter, and the grain, and the men!', { mood: 'angry' }],
           ['zhaoyun', 'He told me to say, "If I cannot take it, then help yourselves." He said that you would know the words.'],
           ['narrator', 'The surgeon had said that he was not to be made angry. The wound opens, and they catch him as he comes off the horse.'],
@@ -995,7 +995,7 @@ export default {
         ] },
         { do: 'dialogue', place: 'chaisang', lines: [
           ['narrator', 'Liu Bei comes to the temple with a silk coat on, and mail under it. Behind him Zhao Yun is counting the curtains.'],
-          ['liubei', 'Madam, if I am to be killed, may it be in the yard? Somebody has gone to such trouble with this floor.'],
+          ['liubei', 'Madam, if you want Liu Bei\'s head, he is kneeling here in front of you. Only tell him first what he has done.'],
           ['wuguotai', 'Killed? ...Quan. Why are there men with axes in my corridor?', { mood: 'angry' }],
         ] },
         { do: 'choice', id: 'whose', kind: 'reaction', place: 'chaisang',
@@ -1011,7 +1011,7 @@ export default {
                 { do: 'supply', gold: 120 },
                 { do: 'toast', text: 'Lady Wu orders a proper wedding, and the city sends presents: 120 gold.' },
               ] },
-            { label: 'It was mine', zh: '認', set: 'owned_plan', counsel: ['zhugejin', 'He is lying ill at Baqiu, my lord. I should not like him to hear that he has been given away as well.'],
+            { label: 'It was mine', zh: '認', set: 'owned_plan', counsel: ['zhugejin', 'He is lying ill at Baqiu, my lord, and he has burned himself down for this house already. Take this one on yourself.'],
               effects: [{ rep: { virtue: 2 } }, { loyalty: ['zhouyu', 8] }, { annal: 'Asked whose plan it was to catch Liu Bei with a wedding, Sun Quan told his mother that it was his own, and she threw a candlestick at him.' }],
               actions: [
                 { do: 'dialogue', place: 'chaisang', lines: [
@@ -1052,9 +1052,9 @@ export default {
         { do: 'dialogue', place: 'sanjiang', lines: [
           ['sunquan', 'Gone? Both of them? Ding Feng, Xu Sheng, shut the road! Bring my sister home!', { mood: 'angry' }],
           ['narrator', 'They shut the road. A carriage comes up to it, and a hand moves the curtain.'],
-          ['sunshangxiang', 'Ding Feng. Xu Sheng. Are you robbing me?', { mood: 'angry' }],
+          ['sunshangxiang', 'Ding Feng! Xu Sheng! What is this? A rebellion?', { mood: 'angry' }],
           ['xusheng', 'No, my lady! It is Commander Zhou\'s order, my lady!'],
-          ['sunshangxiang', 'You are afraid of Zhou Yu. That is quite right. And are you not afraid of me?', { mood: 'angry' }],
+          ['sunshangxiang', 'So you\'re afraid of Zhou Yu, and not of me? He can take your heads, can he? And who says that I can\'t take HIS?', { mood: 'angry' }],
           ['dingfeng', 'We never saw them, did we, Wenxiang?'],
           ['xusheng', 'Saw whom?'],
         ] },
@@ -1115,7 +1115,7 @@ export default {
           ['zhouyu', '"Lu Su is honest, and sees a long way. Give him my command."', { mood: 'grave' }],
           ['lumeng', 'Lu Su? He argued with every single thing you did!'],
           ['zhouyu', 'Yes. I ought to have been told no more often. It is a gift, and I threw things at it.', { mood: 'wry' }],
-          ['zhouyu', 'Heaven made Zhou Yu. I should have thought that that would do. Whatever did it want with the other one?', { mood: 'grief' }],
+          ['zhouyu', 'Since Heaven made Zhou Yu, why did it also have to make Zhuge Liang? ...Why?', { mood: 'grief' }],
           ['narrator', 'In the next room his wife is playing the zither, to give her hands something to do. She touches a wrong string.'],
           ['narrator', 'He turns his head to look.'],
           ['xiaoqiao', 'Gongjin? ...Gongjin?', { mood: 'grief' }],
@@ -1127,6 +1127,8 @@ export default {
         { do: 'dialogue', place: 'chaisang', lines: [
           ['sunquan', 'When my brother died, he came home and stood behind my chair, with his armour on, so that nobody should ask who was lord here.', { mood: 'grief' }],
           ['sunquan', 'Nobody ever did ask. Who is going to stand there now?', { mood: 'grief' }],
+          ['chengpu', 'I was rude to him for a year, my lord, because he was young. He never once answered back.', { mood: 'grief' }],
+          ['chengpu', 'To know Zhou Gongjin was like drinking old wine. One was drunk before one noticed.', { mood: 'grief' }],
           ['narrator', 'The officers have been told who is coming to the funeral, and have kept their swords on.'],
           ['narrator', 'Zhuge Liang walks in between them, in white. He pours the wine himself, and kneels down on the stones.'],
           ['zhugeliang', 'We wrote one word on two hands, Gongjin. I have not met anybody else who knew it.', { mood: 'grief' }],
