@@ -340,4 +340,13 @@ export default {
   "Then I shall be the man who lost Wu, and Han Dang will have been right. I try not to be in the tent when he is looking at the sky.": "那我就是丟掉東吳的人，韓當就說對了。他看天的時候，我盡量不待在帳裡。",
   "The north is buying boats, my lord, a great many of them. We ought to have finished in the west by now.": "主公，北方在買船，買了很多。西邊的事，按說這會兒該了結了。",
   "And a king out of the hills does it, with one arrow, when he could hardly sit up. ...You could have waited for me, you old pirate.": "結果讓個山裡來的大王，一箭就射死了，還是趁他病得坐都坐不穩。……你就不能等等我，你這個老江賊。",
+  "Cao Pi would mass his men on Liu Bei's northern side.": "曹丕將在劉備北面集結兵馬。",
+  "You knelt for his title": "你曾跪受其封",
+  "You read his letter standing up": "你曾站着讀他的信",
+  "<0>New in Domestic Affairs: alliances.</0> An envoy could ask Cao Pi for more than a hat.": "<0>內政新增：結盟。</0>遣使去見曹丕，所得或不止一頂冠冕。",
+  "Cao Zhen will drill on the Han this month, with a great many flags. I promise nothing. But Liu Bei will hear of it.": "曹真這個月會在漢水操練，多帶旗幟。朕什麼也不許諾。不過，劉備會聽到風聲的。",
+  "And when Liu Bei is finished with, Majesty?": "陛下，待劉備了結之後呢？",
+  "Then we shall see who is tired.": "到那時，便看看是誰累了。",
+  "Sun Quan swore an alliance with Cao Pi. Liu Bei had to send men north to watch the Han.": "孫權與曹丕立誓結盟。劉備不得不分兵北上，看守漢水。",
+  "<0>Cao Pi is your ally, for now.</0> Liu Bei sends men north: his camps are thinner.": "<0>曹丕暫且是你的盟友。</0>劉備分兵北上，各營兵力變薄。",
 };

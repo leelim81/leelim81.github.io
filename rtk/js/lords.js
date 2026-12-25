@@ -48,6 +48,8 @@ import { VS_SIDES } from './versus.js';
 import { keysOn, keyName, screenKeys } from './keys.js';
 import { see, bump } from './career.js';
 import { noteBadges } from './record.js';
+import { settle, sealDeeds, sent } from './envoys.js';
+import { tells, rumour } from './envoyui.js';
 
 /** How long a game may be: a number of weeks, or 0 for no limit (until one lord is left). */
 export const LORD_WEEKS = [8, 12, 24, 0];
@@ -180,6 +182,18 @@ function wire(app) {
     newRound();
     LD.app.hold = true;
     if (LD.net) LD.net.week(); else LD.app.queue(() => council(LD.app));
+  });
+  // how an errand ended (js/envoys.js): a scene at the council of each lord it concerns, a line of news for the rest
+  game.on('envoy', (r) => {
+    const s = game.s;
+    if (!s?.lords || LD.echo) return;
+    for (const L of s.lords) {
+      const t = !L.fell && tells(r, L.fac);
+      if (t?.scene) (L.inbox ||= []).push({ kind: 'envoy', ...r });
+      if (t?.line) note(L, t.line);
+    }
+    const said = rumour(r);
+    if (said) game.emit('log', said, '', r.by);
   });
   // a lord's last town has fallen: with others still standing the game goes on, and the table is told
   game.on('lordfall', (i) => {
@@ -437,7 +451,7 @@ export function lordsScreen(app, back) {
 export function newRound() {
   // who plans first moves on by one every week (two at the table: they take turns)
   const s = game.s, up = game.seatsAlive(), k = up.length ? (s.week - 1) % up.length : 0;
-  s.lt = { phase: 'plan', order: [...up.slice(k), ...up.slice(0, k)], k: 0, base: null, sealed: s.lords.map(() => []) };
+  s.lt = { phase: 'plan', order: [...up.slice(k), ...up.slice(0, k)], k: 0, base: null, sealed: s.lords.map(() => []), deeds: s.lords.map(() => []) };
 }
 
 /** The map is on screen for a game of Warlords, new or loaded: take up the week where it stands. */
@@ -550,6 +564,7 @@ export function sealOrders(seat) {
       game.emit('army', a, 'end');
     } else if (a.t >= 1 && s.cities[a.dest]?.owner === a.fac) game.garrison(a, a.dest);
   }
+  (lt.deeds ||= [])[seat] = sealDeeds(game); // (the envoys too: nobody sees who has left)
   return lt.sealed[seat].length;
 }
 
@@ -561,13 +576,18 @@ function endTurn(app) {
     try { await endTurnNow(app, s, lt); } finally { LD.ending = false; }
   });
 }
+// the errands of the lord seated, for the card that ends the turn
+function errands() {
+  const l = sent(game, game.s.player).filter((d) => d.gen).map((d) => GEN[d.gen].name);
+  return l.length ? ` On an errand: ${l.map(esc).join(' and ')}.` : '';
+}
 async function endTurnNow(app, s, lt) {
   if (!LD.council || game.s !== s || s.lt !== lt || lt.phase !== 'plan') return;
   const seat = LD.net ? s.seat : lt.order[lt.k];
   const n = fresh(seat).filter((a) => a.i === 0 && a.t === 0).length;
   const next = lt.order.slice(lt.k + 1).find((i) => !s.lords[i].fell), last = next === undefined, seats = s.lords.length;
   const ok = await app.ask(LD.net ? 'End your turn?' : `End ${who(seat)}'s turn?`,
-    `<p>${n ? `${plural(n, 'officer')} will march when the week begins.` : 'No army is ordered to march this week.'}${s.orders > 0 ? ` ${plural(s.orders, 'order')} of the court ${s.orders === 1 ? 'is' : 'are'} unspent and will keep.` : ''}</p>
+    `<p>${n ? `${plural(n, 'officer')} will march when the week begins.` : 'No army is ordered to march this week.'}${errands()}${s.orders > 0 ? ` ${plural(s.orders, 'order')} of the court ${s.orders === 1 ? 'is' : 'are'} unspent and will keep.` : ''}</p>
      <p>${LD.net ? LD.net.endWords() : seats === 1 ? 'The week then plays out.' : last ? `${seats === 2 ? 'Both lords have' : 'Every lord has'} then given their orders, and the week plays out.` : `Then pass the device to ${who(next)}.`}</p>`,
     [{ label: 'Back', v: false, cls: 'ghost' }, { label: 'End turn', v: true, cls: 'primary' }]);
   if (!ok || !LD.council) return;
@@ -645,7 +665,18 @@ export function play(app, resumed = false) {
   LD.council = false;
   if (!resumed) {
     lt.phase = 'play';
-    for (const seat of lt.order) for (const [g, dest] of lt.sealed[seat] || []) game.march(g, dest);
+    // what the envoys bring comes first: a new ally is not marched on, and a road through a former ally's towns is closed
+    const foes = (g, dest) => { const st = s.gens[g], p = st?.city && game.path(st.city, dest, st.faction); return p ? p.filter((c) => c !== st.city && s.cities[c].owner && !game.friendly(s.cities[c].owner, st.faction)) : []; };
+    const go = lt.order.flatMap((seat) => (lt.sealed[seat] || []).map(([g, dest]) => ({ seat, g, dest, was: foes(g, dest) })));
+    s.deeds = lt.order.flatMap((seat) => lt.deeds?.[seat] || []);
+    lt.deeds = s.lords.map(() => []);
+    settle(game);
+    for (const { seat, g, dest, was } of go) {
+      const L = s.lords[seat], own = s.cities[dest].owner;
+      const no = own !== L.fac && game.friendly(own, L.fac) ? `${GEN[g].name} did not march: ${CITY[dest].name} is an ally's town now.`
+        : foes(g, dest).some((c) => !was.includes(c)) ? `${GEN[g].name} did not march: the road to ${CITY[dest].name} is closed.` : '';
+      if (no) { (L.news ||= []).push(no); if (L.news.length > 6) L.news.shift(); } else game.march(g, dest);
+    }
     lt.sealed = s.lords.map(() => []);
     Audio.sfx('march');
     app.toast(`<b>Week ${s.week}</b>: the armies march.`);

@@ -240,7 +240,7 @@ export function councilOfWar(g, f, F, aggr) {
   const mine = sum(g.gensOf(f), (id) => g.power(id));
   const aim = s.aiAim?.[f];
   const plans = [];
-  const targets = [...new Set(V.own.flatMap((c) => ADJ[c].filter((n) => g.hostile(s.cities[n].owner, f) && g.roadOpen(c, n, f))))];
+  const targets = [...new Set(V.own.flatMap((c) => ADJ[c].filter((n) => g.mayStrike(f, s.cities[n].owner) && g.roadOpen(c, n, f))))];
   const might = {}; // the whole strength of a lord, for how the war with him would go
   for (const t of targets) {
     if (s.armies.some((a) => a.fac === f && a.dest === t)) continue;
@@ -308,7 +308,7 @@ export function councilOfWar(g, f, F, aggr) {
   const idle = (c) => free(c).filter((id) => id !== F.ruler);
   let to = null;
   if (B.gather) {
-    if (aim && (s.week - aim.wk > MIND.aimWeeks || s.cities[aim.c]?.owner !== f || !g.hostile(s.cities[aim.t]?.owner, f))) delete s.aiAim[f];
+    if (aim && (s.week - aim.wk > MIND.aimWeeks || s.cities[aim.c]?.owner !== f || !g.mayStrike(f, s.cities[aim.t]?.owner))) delete s.aiAim[f];
     if (!s.aiAim?.[f]) {
       let best = null;
       for (const p of plans.filter((x) => !x.score && x.o && !vital.includes(x.t))) {

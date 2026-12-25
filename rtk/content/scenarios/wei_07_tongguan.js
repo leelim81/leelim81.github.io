@@ -171,6 +171,9 @@ export default {
 
   // Hard: Ma Chao himself is what the chapter is measured against (see HANDOFF for the live numbers).
   difficulty: { hard: { enemyPower: 1.25 } }, // (measured: 1.3 left a good player 56% and a tap player 38%; 1.25 gives 66% and 50%)
+  // Domestic Affairs has the Envoys page (js/envoys.js): enemy officers the story has finished with can be won over.
+  envoys: { spy: true },
+
   objectives: {
     text: 'Break the alliance of the west. Take Tong Pass and Chang\'an before the end of week 26.',
     win: [

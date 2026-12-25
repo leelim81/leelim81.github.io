@@ -6,6 +6,7 @@
 import { game, GEN, CITY, gearBonus } from './game.js';
 import { C } from './content.js';
 import { maxTroops, genStats } from './troops.js';
+import { partWays, recallEnvoy } from './envoys.js';
 import { LIMITS, BONDS, REP_SIDES, EFFECT_KEYS, MEMORY_FLAGS, TALK_GAP } from './storyrules.js';
 import { remember, recalls, addDeed, addAnnal, markTalk, forgetChapter } from './profile.js';
 
@@ -266,8 +267,11 @@ export class EventSystem {
     if (w.owner) for (const [c, f] of Object.entries(w.owner)) if (!facIs(f, s.cities[c]?.owner)) return false;
     if (w.status) for (const [o, st] of Object.entries(w.status)) if (s.gens[o]?.status !== st) return false;
     // serves: { officer: faction | 'player' } he is active and under that banner (a captive or a dead man serves no one)
-    if (w.serves) for (const [o, f] of Object.entries(w.serves)) if (s.gens[o]?.status !== 'active' || !facIs(f, s.gens[o].faction)) return false;
-    if (w.notServes) for (const [o, f] of Object.entries(w.notServes)) if (s.gens[o]?.status === 'active' && facIs(f, s.gens[o].faction)) return false;
+    // (an officer away on an errand serves still: js/envoys.js)
+    const serving = (o) => s.gens[o]?.status === 'active' || s.gens[o]?.status === 'envoy';
+    if (w.serves) for (const [o, f] of Object.entries(w.serves)) if (!serving(o) || !facIs(f, s.gens[o].faction)) return false;
+    if (w.notServes) for (const [o, f] of Object.entries(w.notServes)) if (serving(o) && facIs(f, s.gens[o].faction)) return false;
+    if (w.with && ctx.with !== w.with) return false; // trigger `pact`: the side the alliance is with
     if (w.city && ctx.city !== w.city) return false;
     if (w.kind && ctx.kind !== w.kind) return false;
     if (w.att && ctx.att !== w.att) return false;
@@ -520,6 +524,7 @@ export class EventSystem {
         if (s.cities[a.city]) s.cities[a.city].fort = Math.max(0, Math.min(5, a.value ?? (s.cities[a.city].fort + (a.add || 0))));
         break;
       case 'relation':
+        if (a.rel !== 'ally') partWays(game, facId(a.a), facId(a.b)); // (an alliance the player made ends here, and nobody is blamed for it)
         game.setRel(facId(a.a), facId(a.b), a.rel);
         game.supply(); // (who is a friend decides which towns the grain can pass through)
         break;
@@ -549,6 +554,7 @@ export class EventSystem {
   startFight(a) {
     const s = game.s;
     if (!s || s.over || game.pending) return;
+    recallEnvoy(game, a.att); recallEnvoy(game, a.def);
     const ok = (id) => s.gens[id]?.status === 'active';
     if (!ok(a.att) || !ok(a.def)) return;
     const sup = {};

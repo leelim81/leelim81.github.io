@@ -14,7 +14,7 @@ import { SCENARIOS as REG } from '../content/index.js';
 import { deedsOf } from './profile.js';
 import { conversation, warmDialogue } from './dialogue.js';
 import { vistaClass, vistaHTML, airHTML } from './vistas.js';
-import { chapterCard, choiceCard, teaserCard, pathEnding, showLantern, nightInvitation, visitLantern, annalsScreen } from './storyui.js';
+import { chapterCard, choiceCard, teaserCard, pathEnding, showLantern, nightInvitation, visitLantern, annalsScreen, speakerOf } from './storyui.js';
 import { hallScreen, noteAwake } from './hall.js';
 import { keepMoment, backWeek, takeBack, moments } from './rewind.js';
 import * as Career from './career.js';
@@ -24,6 +24,8 @@ import { recordScreen, rankPlaque, sealsHTML, goalsHTML, goalsNow, goalSeals, ha
 import { versusModes } from './versusmode.js';
 import { lordsEncounter, lordsHud, lordsDrama, lordsCanPick, resumeLords, lordTag, lordsMap, lordsSaveMenu, lordsSession } from './lords.js';
 import { coopChoices } from './coop.js';
+import { envoysOpen, envoysWaiting, lessonsDue, envoysPage, envoysPress, planEnvoy, askBreak, sendScene, envoyScene, tells, rumour } from './envoyui.js';
+import { awayNote } from './envoys.js';
 import { mapKeyCamera } from './appkeys.js';
 const HULAO = REG.wei_01_hulao;
 const PUYANG = REG.wei_02_puyang;
@@ -245,6 +247,14 @@ export class App {
     game.on('army', () => this.map.updateRoutes());
     // (Warlords: a lord's court news waits for that lord's council, and a battle goes to the lord it concerns)
     game.on('drama', (d) => { if (game.s.lords) lordsDrama(d); else this.queue(() => this.drama(d)); });
+    game.on('envoy', (r) => { // (how an errand ended; in Warlords each lord hears it at their own council, js/lords.js)
+      if (game.s.lords) return;
+      const t = tells(r, game.s.player), said = rumour(r);
+      if (said) this.feed(said, r.by);
+      if (t?.scene) this.queue(() => this.drama({ kind: 'envoy', ...r }));
+      const ev = r.k === 'pact' ? this.events.trigger('pact', { with: r.by === game.s.player ? r.to : r.by }) : null; // (what the new ally does for the chapter)
+      if (ev?.matched) this.queue(ev.present);
+    });
     game.on('encounter', (e) => this.queue(() => (game.s?.lords ? lordsEncounter(this, e) : this.handleEncounter(e))));
     game.on('week', () => {
       this.muster();
@@ -258,6 +268,7 @@ export class App {
       if (t.matched) this.queue(t.present);
       game.checkObjectives?.();
       if (this.mode === 'map' && !this.tutorial.cur) this.tutorial.signal('week');
+      this.queue(() => { for (const x of lessonsDue()) if (!this.tutorial.cur) this.tutorial.signal(x); }); // (a page of Domestic Affairs that is new to this player)
     });
     game.on('econ', (ec) => {
       if (game.s.lords) return; // (js/lords.js keeps it for that lord's council)
@@ -1102,7 +1113,7 @@ export class App {
     const F = fac(st.faction || st.captor);
     const c = el('button', 'ocard' + (on ? ' on' : ''), `
       <span class="ty zh">${TROOPS[st.type].zh[0]}</span><span class="lv">Lv${st.lv}</span>
-      ${st.status === 'captive' ? '<span class="st">Captive</span>' : ''}${gearSeals(st)}
+      ${st.status === 'captive' ? '<span class="st">Captive</span>' : st.status === 'envoy' ? '<span class="st">Away</span>' : ''}${gearSeals(st)}
       <span class="nm">${esc(g.name)}</span><span class="tc">${Math.round(st.troops)}</span><span class="tb"><i style="width:${(st.troops / mx) * 100}%"></i></span>${hurtBar(id)}`);
     c.style.backgroundImage = `url(${portrait(g)})`;
     c.style.setProperty('--fc', F.color);
@@ -1262,6 +1273,7 @@ export class App {
           <p style="margin:calc(8px * var(--k)) 0 0;font-size:calc(15px * var(--k))">Lv <b>${st.lv}</b> · ${esc(fac(st.faction || st.captor).name)} · Medals ${st.medals || 0}${st.status === 'active' && st.faction === game.s.player ? ` · Loyalty ${Math.round(st.loyalty)}` : ''}${st.drilled ? ' · <b style="color:var(--gold2)">練 Drilled</b>' : ''}</p>
           <p style="margin:calc(4px * var(--k)) 0;font-size:calc(15px * var(--k))">Musou: <b class="zh" style="font-size:calc(20px * var(--k))">${esc(artName(g, gs.awake).zh)}</b> ${esc(artName(g, gs.awake).name)}${gs.awake ? '' : mine && game.awakeReady(id) ? ` <small class="aw-soon">ready: awakens after his next battle</small>` : st.lv >= AWAKE_LV - 3 && mine ? ` <small class="aw-soon">awakens at Lv ${AWAKE_LV}</small>` : ''}</p>
           <p class="court-nature" title="${esc(N.note)}"><b class="zh">${N.zh}</b> ${esc(N.name)}<small>${esc(N.note)}${ties.length ? ` Ties: ${ties.join(', ')}.` : ''}${mem.length ? ` <em class="omem">${mem.join(' · ')}.</em>` : ''}</small></p>
+          ${awayNote(game, id) && st.faction === pl ? `<p class="oaway"><b class="zh">使</b> ${esc(awayNote(game, id))}</p>` : ''}
           <div class="tsel">${g.troops.map((t) => `<button data-t="${t}" class="${st.type === t ? 'on' : ''}" ${mine ? '' : 'disabled'}><span class="zh">${TROOPS[t].zh}</span> ${TROOPS[t].name}</button>`).join('')}</div>
           <p style="margin:calc(6px * var(--k)) 0 0;color:var(--muted);font-size:calc(14px * var(--k))">${esc(TROOPS[st.type].desc)}</p>
         </div>
@@ -1284,7 +1296,8 @@ export class App {
   roster() {
     if (!lordsCanPick()) return; // (Warlords: a lord's officers are that lord's business, in their own council)
     const p = game.s.player;
-    const gens = game.gensOf(p).sort((a, b) => game.st(b).lv - game.st(a).lv);
+    const out = Object.keys(game.s.gens).filter((id) => game.st(id).status === 'envoy' && game.st(id).faction === p); // (on an errand: js/envoys.js)
+    const gens = [...game.gensOf(p), ...out].sort((a, b) => game.st(b).lv - game.st(a).lv);
     const caps = game.captivesOf(p);
     const m = this.modal(`<h2><span class="zh">將軍</span>Officers <small style="color:var(--muted);font-size:calc(14px * var(--k))">${gens.length}</small></h2>
       <div class="scroll" style="flex:1;min-height:0"><div class="grid g1"></div>${caps.length ? '<div class="sub">Captives</div><div class="grid g2"></div>' : ''}</div>
@@ -1311,7 +1324,8 @@ export class App {
       this.tutorial.signal('affairs');
       const p = game.s.player, s = game.s;
       let tab = initialCity ? 'cities' : 'advice', city = initialCity, officer, busy = false, active = [];
-      const tabs = { advice:'Priorities', cities:'Cities', officers:'Officers', court:'Court' };
+      const tabs = { advice:'Priorities', cities:'Cities', officers:'Officers', court:'Court', ...(envoysOpen() ? { envoys:'Envoys' } : {}) };
+      if (!initialCity && envoysWaiting()) tab = 'envoys'; // (a lord waits for an answer)
       const m = this.modal(`
         <header><h2>Domestic Affairs <span class="zh">內政</span></h2><button class="btn done">Back to map</button></header>
         <div class="balance"></div>
@@ -1333,7 +1347,7 @@ export class App {
         $('.balance',m).innerHTML = `<span>Orders <b>${s.orders}</b></span>
           <span>Gold <b>${Math.round(s.gold)}</b><em>${signed(ec.gold)}/wk</em></span>
           <span>Food <b>${Math.round(s.food)}</b><em class="${ec.net < 0 ? 'minus' : ''}">${signed(ec.net)}/wk</em></span>`;
-        m.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === tab));
+        m.querySelectorAll('[data-tab]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.tab === tab); if (b.dataset.tab === 'envoys') b.classList.toggle('waits', !!envoysWaiting()); });
         const selector = (ids, chosen, records, name) => `<select aria-label="${name}">${ids.map(id => `<option value="${esc(id)}" ${id === chosen ? 'selected':''}>${esc(records[id].name)}</option>`).join('')}</select>`;
         const till = `<div class="exchange">${trade.map(a=>`<button data-trade="${a.key}" ${a.disabled?'disabled':''}>${a.key==='buy' ? `Buy ${TRADE.buy.food} food · ${-TRADE.buy.gold} gold` : `Sell ${-TRADE.sell.food} food · +${TRADE.sell.gold} gold`}</button>`).join('')}</div>`;
         active = best;
@@ -1350,6 +1364,7 @@ export class App {
             <span>Level ${u.lv} · ${Math.floor(u.xp)}/${80+u.lv*30} XP · Loyalty ${Math.round(u.loyalty)} · ${Math.round(u.troops)}/${game.maxTroops(officer)} troops</span></div>` : '';
         }
         if (tab === 'court') { active = court; lead = '<div class="repbar">' + this.repHtml() + '</div>'; }
+        if (tab === 'envoys') { const E = envoysPage(); active = E.decrees; lead = E.rows || '<div class="ev-lead"></div>'; }
         const action = (a,i) => {
           const target = (a.target && (military.includes(a) ? GEN : CITY)[a.target])?.name;
           return `<button class="decree" data-action="${i}" data-key="${a.key}" ${a.disabled?'disabled':''}>
@@ -1374,6 +1389,7 @@ export class App {
         refresh();
       };
       refresh();
+      if (envoysOpen() && !game.s.lords && lessonsDue().length) this.tutorial.signal(tab === 'envoys' ? 'envoysPage' : 'envoysTab');
       area.addEventListener('change', e => {
         if (busy || !e.target.matches('select')) return;
         if (tab === 'cities') city = e.target.value; else officer = e.target.value;
@@ -1393,8 +1409,9 @@ export class App {
           res();
           return;
         }
-        if (b.dataset.tab) { tab = b.dataset.tab; Audio.sfx('paper'); refresh(true); return; }
+        if (b.dataset.tab) { tab = b.dataset.tab; Audio.sfx('paper'); refresh(true); if (tab === 'envoys') this.tutorial.signal('envoysPage'); return; }
         if (b.dataset.trade) { say(game.actTrade(b.dataset.trade)); return; }
+        if (b.dataset.ev) { say(envoysPress(b)); return; }
         const order = active[b.dataset.action];
         if (!order || order.disabled) return;
         const {key:a, target:id} = order;
@@ -1411,6 +1428,8 @@ export class App {
           if (a === 'train') await fx(game.actTrain(id));
           if (a === 'reward') await fx(game.actReward(id));
           if (a === 'feast') await fx(game.actBanquet());
+          if (a === 'spy' || a === 'envoy') { const r = await planEnvoy(this, a); if (r) { if (r.ok && scenes.checked) await sendScene(this, r.d); say(r); } }
+          if (a === 'break') { const r = await askBreak(this); if (r) say(r); }
           if (a === 'search') {
             const c = id;
             const r = game.actSearch(c);
@@ -1472,7 +1491,7 @@ export class App {
           <span class="cs-bar"><i style="--a:${pct(st.from, st.max)};--b:${pct(st.to, st.max)}"></i></span>
           <span class="cs-v" data-i="${i}">${fmt(st, st.from)}</span><em class="${dv > 0 ? 'up' : dv < 0 ? 'dn' : ''}">${dv ? (dv > 0 ? '+' : '') + fmt({ fmt: st.dfmt }, dv) : ''}</em></div>`;
       }).join('');
-      const qs = [].concat(o.quote || []).filter((x) => x.text && GEN[x.id]).slice(0, 2);
+      const qs = [].concat(o.quote || []).filter((x) => x.text && speakerOf(x.id)).slice(0, 2);
       const d = el('div', `cer cer-${o.kind}`, `<div class="cer-rays"></div>
         <div class="cer-card panel">
           <div class="cer-stamp zh">${o.zh}</div>
@@ -1481,7 +1500,7 @@ export class App {
           <div class="cer-stage">${o.visual || ''}</div>
           ${stats ? `<div class="cer-stats">${stats}</div>` : ''}
           ${o.note ? `<p class="cer-note" style="--d:${d0 + (o.stats?.length || 0) * 0.22}s">${o.note}</p>` : ''}
-          ${qs.length ? `<div class="cer-quotes">${qs.map((x, i) => `<div class="cer-quote" style="--d:${d0 + 0.4 + (o.stats?.length || 0) * 0.22 + i * 0.9}s"><div class="cq-por" style="background-image:url(${portrait(GEN[x.id], fac(game.st(x.id)?.faction || GEN[x.id].faction))})"></div><p>“${esc(x.text)}”<small>${esc(GEN[x.id].name)}</small></p></div>`).join('')}</div>` : ''}
+          ${qs.length ? `<div class="cer-quotes">${qs.map((x, i) => `<div class="cer-quote" style="--d:${d0 + 0.4 + (o.stats?.length || 0) * 0.22 + i * 0.9}s"><div class="cq-por" style="background-image:url(${portrait(speakerOf(x.id), x.side || fac(game.st(x.id)?.faction || GEN[x.id].faction))})"></div><p>“${esc(x.text)}”<small>${esc(speakerOf(x.id).name)}</small></p></div>`).join('')}</div>` : ''}
           <div class="cer-tap">Tap to continue</div>
         </div>`);
       this.layer.appendChild(d);
@@ -1806,6 +1825,7 @@ export class App {
   }
   // a false oath comes due, or a captive-turned-officer walks away
   async drama(d) {
+    if (d.kind === 'envoy') { await envoyScene(this, d); this.refreshSheet(); this.updateHud(true); return; }
     const g = GEN[d.id], lordId = C.FACTIONS[game.s.player]?.ruler;
     if (d.kind === 'betray') {
       Audio.sfx('sting');

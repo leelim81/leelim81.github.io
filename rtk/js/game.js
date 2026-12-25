@@ -7,6 +7,7 @@ import { toX, toZ } from './geo.js';
 import { formMult, defaultForm, aiForm, historyDepth, habit } from './formations.js';
 import { rand, chance, pick, clamp } from './util.js';
 import { councilOfWar } from './strategy.js';
+import { settle as settleDeeds, comeHome, lordsCourt } from './envoys.js';
 import { roleOf, roleId, cityStart, devCap, foodOf, goldOf, recruitOf, plunder, buildCost, UPKEEP, FIELD_UPKEEP, HUNGER_DESERT, CUT_DESERT, CONSCRIPT_GOLD, LEVY_SHARE, REWARD_GOLD, BANQUET_GOLD, TRADE, START_RES, HUNGER_POWER } from './economy.js';
 
 export const DAY_SEC = 2.0;
@@ -81,6 +82,7 @@ const AI_ASK = 0.6, AI_BALK = 0.15, AI_FEW = 0.2, MOP_SHARE = 0.15, MOP_MIN = 20
 const GRUDGE_POWER = 1.08;
 const FLOOD_DESERT = 0.15; // share of its men a garrison loses each week in a flooded city
 const RALLY_AT = 0.45, RALLY_TO = 0.7, RALLY_WEEKS = 5; // see rally()
+const AI_LOYAL = 70; // where the loyalty of a computer lord's officers settles in Warlords (a player's: 57 at the start, see courtWeek)
 const NO_ORDERS = () => ({ ok: false, msg: 'No orders left this week.' });
 const NO_GOLD = (n) => ({ ok: false, msg: `Not enough gold: that costs ${n}.` });
 const SAVE_PREFIX = 'rtk.save.';
@@ -353,6 +355,10 @@ class Game {
   setRel(a, b, r) { this.s.rel[a < b ? a + '|' + b : b + '|' + a] = r; }
   hostile(a, b) { return this.rel(a, b) === 'hostile'; }
   friendly(a, b) { const r = this.rel(a, b); return r === 'self' || r === 'ally'; }
+  /** The day until which side `f`, who broke an alliance with side `o`, may not march on them (js/envoys.js), or 0. */
+  heldOff(f, o) { const d = this.s?.hold?.[`${f}|${o}`] || 0; return d > this.s.day + 1e-6 ? d : 0; }
+  /** May side `f` march on side `o`'s towns now? */
+  mayStrike(f, o) { return this.hostile(f, o) && !this.heldOff(f, o); }
   // A chapter may open in another season (scenario `season: 'Autumn'`): its week 1 is the first week of that season.
   // (`s.shift`: the story has skipped ahead since, see setDate)
   seasonShift() { return this.s?.shift ?? Math.max(0, SEASONS.indexOf(C.scenario?.season)) * 12; }
@@ -393,7 +399,8 @@ class Game {
       for (const n of ADJ[c]) {
         if (!this.roadOpen(c, n, f)) continue;
         // stepping through hostile cities is costly (army stops there to fight)
-        const pen = n !== to && !this.friendly(this.s.cities[n].owner, f) ? 60 : 0;
+        const o = this.s.cities[n].owner;
+        const pen = n !== to && !this.friendly(o, f) ? (o && this.heldOff(f, o) ? 400 : 60) : 0;
         const d = dist[c] + roadLen(c, n) + pen;
         if (dist[n] === undefined || d < dist[n]) { dist[n] = d; prev[n] = c; if (!open.includes(n)) open.push(n); }
       }
@@ -475,7 +482,7 @@ class Game {
     const st = this.s.gens[genId];
     if (!st || st.status !== 'active' || st.army || !st.city) return null;
     const p = this.path(st.city, dest, st.faction);
-    if (!p || p.length < 2) return null;
+    if (!p || p.length < 2 || p.some((c) => this.heldOff(st.faction, this.s.cities[c].owner))) return null;
     const a = { id: this.s.nextId++, gen: genId, fac: st.faction, path: p, i: 0, t: 0, dest };
     // Officers of one side who set out at the same moment by the same road for the same place march as one
     // column, at the pace of the slowest, and so reach the enemy together (the player's order to several
@@ -512,7 +519,7 @@ class Game {
     a.i = 0;
     a.t = 1 - a.t;
     a.dest = from;
-    delete a.away; // a new order ends a withdrawal: he can be brought to battle again
+    delete a.away; delete a.pass; // a new order ends a withdrawal: he can be brought to battle again
     delete a.pace; delete a.file; delete a.plan; // and he leaves his column and its errand
     this.emit('army', a, 'recall');
     return true;
@@ -675,9 +682,12 @@ class Game {
       else { a.i++; a.t = 0; }
       return;
     }
-    if (this.friendly(cs.owner, a.fac)) {
+    // (the lord who broke an alliance lets the other strike first: his army turns back at the gate. `pass`: one on its
+    // way home when the alliance ended still has the road through that ally's towns)
+    const pass = a.pass && a.pass === cs.owner, held = !pass && this.heldOff(a.fac, cs.owner);
+    if (this.friendly(cs.owner, a.fac) || pass || held) {
       // allied city: pass through, or turn back if it was the destination
-      if (c !== a.dest && a.i + 2 < a.path.length) { a.i++; a.t = 0; }
+      if (!held && c !== a.dest && a.i + 2 < a.path.length) { a.i++; a.t = 0; }
       else if (!this.recall(a.id)) {
         // (the road behind him is barred: he goes on to the nearest town of his own, or waits in the ally's camp)
         const home = this.homeFrom(c, a.fac);
@@ -1407,6 +1417,8 @@ class Game {
     const s = this.s;
     s.week++;
     if ((s.week - 1 + this.seasonShift()) % 48 === 0) s.year++; // the year turns with the spring
+    if (!s.lords) settleDeeds(this); // (Warlords: as the week begins, js/lords.js)
+    comeHome(this);
     // the realm's ledger: taxes and harvest come in, the soldiers eat (Warlords: each lord's own, js/lords.js)
     this.supply();
     const led = {}; // by side: { ec, hungry } for each side a person leads
@@ -2079,6 +2091,9 @@ class Game {
         const g = pick(this.gensOf(f));
         if (g) this.addXp(g, 80);
       }
+      // (Warlords: the computer's officers settle where a player's do, a little firmer for want of medals and banquets)
+      if (s.lords) for (const id of this.gensOf(f)) { const st = s.gens[id], l = st.loyalty ?? 70; st.loyalty = l + Math.max(-1, Math.min(1, AI_LOYAL - l)); }
+      lordsCourt(this, f);
       this.aiMilitary(f);
     }
   }

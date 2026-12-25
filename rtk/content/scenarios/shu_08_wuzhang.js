@@ -633,6 +633,7 @@ const EVENTS = [
       ['feiyi', 'Sun Quan has made himself an Emperor, Chancellor. Some of us at home are extremely angry about it.'],
       ['zhugeliang', 'Write and congratulate him. We can be angry when we get to Luoyang.', WRY],
     ),
+    toast('<b>New in Domestic Affairs: alliances.</b> Send an envoy to Sun Quan, and Wei will have to look two ways.'),
     say('chencang',
       'Zhang Fei\'s boy goes after a general of Wei that night, along the edge of a ravine, in the dark. They could hear him shouting all the way.',
       ['zhugeliang', 'He had his father\'s voice. I used to tell him to keep it down.', GRIEF],
@@ -690,6 +691,25 @@ const EVENTS = [
       ['zhanghe', 'You fear Shu as if it were a tiger, sir! The whole realm is laughing at us! How are we to bear it?', ANGRY],
     ),
   ] },
+  // ── the alliance with Wu, if the player sends an envoy and Sun Quan agrees (trigger `pact`) ──
+  { id: 'wu_sworn', trigger: 'pact', when: { with: 'wu' }, actions: [
+    flag('wu_ally'),
+    { do: 'dialogue', where: { zh: '武昌', en: 'Wuchang' }, lines: [
+      ['narrator', 'They share out the lands of Wei on a sheet of silk, as if it were a cake. Neither of them owns any of it yet.'],
+      ['sunquan', 'Tell the Chancellor that I shall be before Hefei with a hundred thousand men. Tell him that it was my idea.', WRY],
+    ] },
+    say('nanzheng',
+      ['feiyi', 'We have given away four provinces that we do not own, Chancellor.'],
+      ['zhugeliang', 'It is the cheapest present I ever gave anybody. Now Sima Yi has to look two ways at once.', WRY],
+    ),
+    men(['simayi', 'simashi', 'simazhao', 'zhanghe', 'guohuai', 'caozhen', 'xiahouba'], 0.72),
+    fx({ annal: 'Shu and Wu swore an alliance, and shared out the lands of Wei between them on a sheet of silk.' }),
+    toast('<b>Sun Quan is your ally.</b> Part of the army of Wei goes east, to Hefei.'),
+  ] },
+  week('wu_hefei', { since: { ox_over: 1 }, flag: 'wu_ally', notFlag: 'lamps_over' },
+    men(['simayi', 'simashi', 'simazhao', 'guohuai', 'xiahouba'], 0.72),
+    toast('Sun Quan is before Hefei, as he promised. Sima Yi has to send men to look at him.'),
+  ),
   week('letter', { since: { wheat_over: 1 }, notFlag: 'mumen_over' },
     tent('qishan',
       'A letter comes from Li Yan, who has charge of the grain. "Wu has made peace with Wei. They are coming up the river. Come home at once."',
@@ -1172,12 +1192,17 @@ export default {
     { ...CAST.wanglang, faction: null, status: 'reserve', city: 'changan', lv: 18, find: 'story' },
     { id: 'yueying', faction: null, status: 'reserve', city: 'chengdu', lv: 20, find: 'story' },
   ].map((o) => ({ elusive: true, ...o })), // (nobody here dies before his year)
-  npcs: [who('liushan', 'shu'), who('yangyi', 'shu'), who('feiyi', 'shu'), who('jiangwan', 'shu'), who('tongzi'),
+  npcs: [who('sunquan', 'wu'), who('liushan', 'shu'), who('yangyi', 'shu'), who('feiyi', 'shu'), who('jiangwan', 'shu'), who('tongzi'),
     { id: 'mengjie', name: 'Meng Jie', zh: '孟節', faction: null, look: { body: 'old', skin: '#b98a5e', armor: '#6a7a5a', trim: '#b0a070', cloth: '#4a5a40', helm: 'none', hair: '#d8d8d0', beard: 'long' } },
     { id: 'jiangmu', name: 'Jiang Wei\'s mother', zh: '姜母', faction: null, look: { body: 'female', skin: '#d9a77f', armor: '#6a5a4a', trim: '#a89070', cloth: '#4a4038', helm: 'none', hair: '#a8a8a8', beard: 'none' } }],
 
   items: ['qinggang'],
   treasury: [],
+
+  // The Envoys page (js/envoys.js): officers of Wei can be won over, and once Chencang is taken Sun Quan can be asked for
+  // an alliance. His towns lie beyond this map (`off`): he marches on Hefei, and Wei sends men east (events `wu_*`).
+  envoys: { spy: { not: ['guohuai', 'caozhen', 'zhanghe', 'haozhao'] }, ally: { wu: { from: 'chencang_over', until: 'lamps_over', base: 0.45, gain: 'Sun Quan would march on Hefei, and Wei would have to send men east.',
+    why: [{ v: 0.15, text: 'Wei is his enemy too' }], off: { name: 'Sun Quan', zh: '吳', color: '#d33a2c', color2: '#ff9a8a', lord: 'sunquan' } } } },
 
   objectives: {
     text: 'Take Yuexi, and find the king of the south.',

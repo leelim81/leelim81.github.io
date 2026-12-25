@@ -22,7 +22,7 @@ import { game, GEN, CITY } from './game.js';
 import { esc } from './util.js';
 import { see } from './career.js';
 import { lordsSession as LD, openCouncil, play, dress, planCard, resultCard, askSiege, siegeBack, lordsOrder, lordsResult, sealOrders, goOn, mayGoOn, onMap } from './lords.js';
-import { LEDGER, plainState, diff, mergeCouncils, pack, unpack, read, tame } from './netstate.js';
+import { LEDGER, plain, plainState, diff, mergeCouncils, pack, unpack, read, tame } from './netstate.js';
 import { NetBattle } from './netbattle.js';
 
 const SEND_EVERY = 400; // ms between states while the armies march
@@ -45,7 +45,7 @@ export class Online {
     this.keys = []; // the words still in the room (host)
     this.line = Promise.resolve(); // states are packed and sent, or unpacked and taken, one after the other
     this.waiting = new Map(); // what the host has asked of a player: id → { seat, res, until, since }
-    this.orders = {}; // the councils in so far: seat → { w, ops, sealed }
+    this.orders = {}; // the councils in so far: seat → { w, ops, sealed, deeds }
     this.told = []; // words heard whose state has not come yet
     this.glide = new Map(); // where each army on the road is walking to, on a device that follows
     this.base = null; this.baseWeek = 0; this.sentWeek = 0;
@@ -375,7 +375,7 @@ export class Online {
   /** This device's lord has given the week's orders (js/lords.js). */
   async sealed(seat) {
     const s = game.s;
-    const mine = { w: s.week, ops: diff(this.base, plainState(game)), sealed: (s.lt.sealed?.[seat] || []).map((x) => [...x]) };
+    const mine = { w: s.week, ops: diff(this.base, plainState(game)), sealed: (s.lt.sealed?.[seat] || []).map((x) => [...x]), deeds: plain(s.lt.deeds?.[seat] || []) };
     this.sentWeek = s.week;
     this.orders[seat] = mine;
     this.room.up({ [`who/${this.room.me}/ready`]: true }).catch(() => {});
@@ -409,7 +409,7 @@ export class Online {
     this.app.queue(() => {
       this.merging = false;
       if (this.dead || !this.iHost || game.s.lt?.phase !== 'plan') return;
-      const o = mergeCouncils(this.hostBase, Object.entries(this.orders).filter(([, v]) => v.w === s.week).map(([i, v]) => ({ seat: +i, ops: v.ops, sealed: v.sealed })));
+      const o = mergeCouncils(this.hostBase, Object.entries(this.orders).filter(([, v]) => v.w === s.week).map(([i, v]) => ({ seat: +i, ops: v.ops, sealed: v.sealed, deeds: v.deeds })));
       o.lords.forEach((L, i) => { if (this.orders[i]?.w === s.week) delete L.away; else if (this.gone(i) && !L.fell) L.away = true; });
       this.adopt(o);
       this.hostBase = null;

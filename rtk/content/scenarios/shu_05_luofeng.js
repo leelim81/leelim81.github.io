@@ -195,6 +195,17 @@ const EVENTS = [
       ['zhangfei', 'I never even got to shout properly!'],
     ),
   ] },
+  // ── a caller in the evening: the Envoys page of Domestic Affairs ──
+  { id: 'spies', trigger: 'week', when: { weekGte: 2, notFlag: 'spies_out' }, actions: [
+    say('gongan',
+      ['maliang', 'The four governors cannot bear one another, my lord. Their officers cannot bear the governors.'],
+      ['zhugeliang', 'So before we send an army to a gate, we might send one man to it, in the evening, with something under his arm.'],
+      ['liubei', 'To do what?'],
+      ['zhugeliang', 'To listen, my lord. People who have never been listened to will do almost anything.', WRY],
+    ),
+    { do: 'flag', set: 'spies_out' },
+    toast('<b>New in Domestic Affairs: Envoys.</b> Win over an enemy officer in the next town.'),
+  ] },
   // ── an old man with a bow ──
   { id: 'changsha', trigger: 'week', when: { any: [{ owner: { wuling: 'player' } }, { weekGte: 5 }], notFlag: 'changsha_over' }, once: true, actions: [
     say('gongan',
@@ -1094,6 +1105,9 @@ export default {
 
   items: ['twinswords', 'dilu', 'greendragon', 'serpentspear', 'qinggang'],
   treasury: [],
+
+  // Espionage (js/envoys.js) is new in this chapter: Ma Liang and Zhuge Liang bring it up in week 2 (event `spies`).
+  envoys: { spy: { from: 'spies_out' } },
 
   objectives: {
     text: 'Take the four commanderies in the south: Wuling, Changsha, Lingling, and Guiyang.',

@@ -455,4 +455,9 @@ export default {
   "Guard the grain! And the jars! Guard the jars first!": "護住糧草！還有酒罈！先護酒罈！",
   "Cao Mengde. You have heard of me, {foe}. Most of it is true.": "曹孟德在此。你聽說過我，{foe}。多半是真的。",
   "Measure twice. Loose once.": "量兩回，放一回。",
+  "<0>New in Domestic Affairs: Envoys.</0> Win over an enemy officer in the next town.": "<0>內政新增：外交。</0>可策反鄰城的敵將。",
+  "Yuan Shao has four advisers, my lord, and each of them prays every night for the ruin of the other three.": "主公，袁紹有四位謀士，每人夜夜祈禱，盼着另外三人倒楣。",
+  "Officers in a house like that will open a door after dark, if the caller is clever, and has brought something.": "那樣的門庭裡，若來客機敏，又帶了東西，天黑之後自會有人開門。",
+  "Then send somebody clever. I shall miss him if he is caught.": "那就派個機敏的去。他若被擒，孤會想念他的。",
+  "And if he is not caught, my lord, there will be one more of us at this table.": "他若沒被擒，主公，這張桌邊便會多一個人。",
 };

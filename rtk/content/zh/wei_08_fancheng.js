@@ -391,4 +391,13 @@ export default {
   "Yunchang. Today I am only the king's officer.": "雲長。今天，我只是大王的將領。",
   "You showed me that stroke yourself, Yunchang, at Xuchang.": "這一招，還是當年在許昌，你教我的，雲長。",
   "Xu Gongming. This is the business of the state, {foe}. Nothing else.": "徐公明在此。此國家之事，{foe}，別無他意。",
+  "Lü Meng would cross the river two weeks sooner.": "呂蒙將提早兩週渡江。",
+  "Guan Yu insulted his son": "關羽曾辱其子",
+  "Wants Jing for himself": "自己也想要荊州",
+  "<0>New in Domestic Affairs: alliances.</0> Send an envoy after the letter, and Sun Quan may move sooner.": "<0>內政新增：結盟。</0>信已送出，再遣使者隨後前往，孫權或會提早動手。",
+  "I asked Guan Yu for his daughter, for my son. He said that a tiger's child does not marry a dog's. I have his words here.": "孤為子向關羽求娶其女。他說，虎女安能嫁犬子。這話，孤一直記着。",
+  "The barges are ready, my lord. I need not wait for letters to go up and down the river any more.": "主公，船隻已備妥。不必再等書信沿江來回了。",
+  "Then go two weeks sooner, Ziming. And wear something that nobody will look at.": "那便提早兩週動身，子明。穿些沒人會多看一眼的衣裳。",
+  "Cao Cao and Sun Quan swore an alliance against Guan Yu, and Lü Meng loaded his barges two weeks sooner.": "曹操與孫權立盟共討關羽，呂蒙提早兩週裝船。",
+  "<0>Sun Quan is your ally.</0> Wu will cross the river two weeks sooner.": "<0>孫權已是你的盟友。</0>吳軍將提早兩週渡江。",
 };

@@ -74,7 +74,7 @@ export default {
     // Wu keeps to its side of the river until the fire (event `east_wind` changes its mind).
     wu: { id: 'wu', name: 'Sun Quan', title: "Sun Quan's Wu", zh: '吳', ruler: 'sunquan', color: '#d33a2c', color2: '#ff9a8a', major: true, capital: 'sanjiang', ai: 'aggressive', aggression: 0, graceWeeks: 40, maxPlans: 2, maxAttackers: 2 },
   },
-  relations: [['shu', 'wu', 'allied']],
+  relations: [['shu', 'wu', 'ally']],
 
   cities: [
     // Cao Cao's ground: Xiangyang (Liu Cong's surrender), and the fleet camp of Jing's navy at Wulin

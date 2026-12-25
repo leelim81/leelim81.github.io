@@ -72,7 +72,8 @@ export function patch(o, ops) {
 /** What of the state belongs to the lord seated (js/game.js SEAT_KEYS): in a plain copy, seat 0's own. */
 export const LEDGER = ['gold', 'food', 'orders', 'hungry', 'rep', 'treasury', 'stats', 'domesticWeek', 'odds', 'lantern', 'talkWeek'];
 // what no council changes: the clock, who is at the table, and how the game was agreed
-const FIXED = new Set(['v', 'day', 'wk', 'week', 'year', 'over', 'overText', 'lt', 'lordsCfg', 'rivals', 'seat', 'player', 'facs', 'savedAt', 'difficulty', 'scenario']);
+const FIXED = new Set(['v', 'day', 'wk', 'week', 'year', 'over', 'overText', 'lt', 'lordsCfg', 'rivals', 'seat', 'player', 'facs', 'savedAt', 'difficulty', 'scenario',
+  'rel', 'pacts', 'hold', 'broke', 'wary', 'cold', 'offers', 'deeds']); // (alliances and errands: settled as the week begins, js/envoys.js)
 
 /**
  * The game as it stands, as plain data with seat 0's ledger in it (so two devices with different lords seated write
@@ -92,14 +93,16 @@ export function plainState(game) {
 
 /**
  * One week from several councils. `base` is the week they all began from (plainState), `sent` what each lord did with
- * it: [{ seat, ops, sealed }], ops being the changes of their own copy and sealed the marches kept under seal. A lord
+ * it: [{ seat, ops, sealed, deeds }], ops being the changes of their own copy, sealed the marches kept under seal, and
+ * deeds the errands (js/envoys.js). A lord
  * may change their own ledger, their towns, and their officers; the clock and the other lords' ledgers are not theirs.
  * Two lords who turned up the same treasure in the same week: the first seat keeps it.
  */
 export function mergeCouncils(base, sent) {
   const o = structuredClone(base), list = [...sent].sort((a, b) => a.seat - b.seat);
   let next = o.nextId || 1;
-  for (const { seat, ops, sealed } of list) {
+  const gone = new Set(); // (treasures on the road with an envoy)
+  for (const { seat, ops, sealed, deeds } of list) {
     const mine = (ops || []).filter(([p, v]) => {
       if (!Array.isArray(p)) return false;
       const k = p[0];
@@ -111,8 +114,9 @@ export function mergeCouncils(base, sent) {
     });
     patch(o, mine);
     if (o.lt) (o.lt.sealed ||= [])[seat] = (sealed || []).filter((x) => Array.isArray(x) && o.gens?.[x[0]]?.faction === o.lords?.[seat]?.fac && o.cities?.[x[1]]);
+    if (o.lt) (o.lt.deeds ||= [])[seat] = errands(deeds, o, seat, base, gone);
   }
-  if (o.lt?.sealed) for (let i = 0; i < (o.lords?.length || 0); i++) o.lt.sealed[i] ||= [];
+  if (o.lt?.sealed) for (let i = 0; i < (o.lords?.length || 0); i++) { o.lt.sealed[i] ||= []; (o.lt.deeds ||= [])[i] ||= []; }
   o.nextId = next;
   // one of each treasure
   const seen = new Set(), once = (a) => (a || []).filter((i) => !seen.has(i) && seen.add(i));
@@ -128,6 +132,31 @@ export function mergeCouncils(base, sent) {
     for (const g of Object.values(o.gens || {})) if (g.faction === L.fac && g.items) g.items = keep(g.items);
   });
   return o;
+}
+
+// The errands another device sends, cut down to what the rules allow: one of a kind, sent by an officer of that lord's own,
+// with a gift there is: a treasure that lord held when the week began or found in it, and that nobody else has.
+const GOLD = [0, 50, 100, 200];
+function errands(deeds, o, seat, base, gone) {
+  const L = o.lords?.[seat], out = [], once = new Set();
+  const held = (i) => Object.values(o.gens || {}).some((g) => g.items?.includes(i)) || [o, ...(o.lords || [])].some((B) => B.treasury?.includes(i));
+  const books = [base, ...(base.lords || []).slice(1)], had = (i) => books[seat]?.treasury?.includes(i) || !(books.some((B) => B?.treasury?.includes(i)) || Object.values(base.gens || {}).some((g) => g.items?.includes(i)));
+  for (const d of Array.isArray(deeds) ? deeds.slice(0, 12) : []) {
+    if (!isObj(d) || !L || typeof d.to !== 'string') continue;
+    const one = d.k === 'answer' ? `answer ${d.to}` : d.k;
+    if (once.has(one)) continue;
+    const x = { k: d.k, by: L.fac, to: d.to };
+    if (d.k === 'answer') { if (!o.facs?.[d.to]) continue; x.yes = d.yes === true; } else if (d.k === 'break') { if (!o.facs?.[d.to]) continue; } else if (d.k === 'spy' || d.k === 'envoy') {
+      if (!has(o.gens || {}, d.gen) || o.gens[d.gen].faction !== L.fac || o.gens[d.gen].status !== 'active' || !(d.k === 'spy' ? has(o.gens, d.to) : o.facs?.[d.to])) continue;
+      x.gen = d.gen;
+      x.gold = GOLD.includes(d.gold) ? d.gold : 0;
+      x.item = typeof d.item === 'string' && !gone.has(d.item) && !held(d.item) && had(d.item) ? d.item : null;
+      if (x.item) gone.add(x.item);
+    } else continue;
+    once.add(one);
+    out.push(x);
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
