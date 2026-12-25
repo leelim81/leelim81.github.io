@@ -266,7 +266,7 @@ button:disabled { cursor: default; }
 .vs .sd { display: flex; flex-direction: column; align-items: center; text-align: center; gap: calc(6px * var(--k)); }
 .vs .sd .por { width: min(170px * var(--k), 26vw, 17vh); aspect-ratio: 4/5; background: center / cover; border-radius: calc(4px * var(--k)); border: calc(2px * var(--k)) solid var(--fc); box-shadow: 0 0 calc(24px * var(--k)) var(--fc); }
 .vs .sd .nm { font-family: var(--disp); font-size: calc(18px * var(--k)); }
-.vs .sd .nm .zh { display: block; font-size: calc(26px * var(--k)); color: var(--paper); }
+.vs .sd .nm .zh { display: block; line-height: 1.2; font-size: calc(26px * var(--k)); color: var(--paper); }
 .vs .sd .info { font-size: calc(14px * var(--k)); color: #ddd; text-wrap: balance; } /* (a line too long for its column breaks in the middle, not before its last word) */
 .vs .mid { font-family: var(--disp); font-weight: 900; font-size: calc(44px * var(--k)); color: var(--red2); text-shadow: 0 0 calc(20px * var(--k)) rgba(210, 58, 44, .7); }
 .vs .title2 { text-align: center; font-family: var(--disp); letter-spacing: .2em; color: var(--gold2); margin-bottom: calc(10px * var(--k)); font-size: calc(16px * var(--k)); }

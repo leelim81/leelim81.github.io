@@ -3603,4 +3603,12 @@ export default {
   "Press your officer's portrait to give the officer an order.": "按下己方武將頭像，可向武將下達軍令。",
   "將令 Officer's orders": "將令",
   "<0>{0}</0>: officer's orders": "<0>{0}</0>：武將軍令",
+  "Every town on the map is {0}'s. The realm is one.": "天下城池盡歸{0}，四海一統。",
+  "The lords who are left know they are next, and now march against you.": "其餘諸侯自知難以倖免，紛紛起兵來攻。",
+  "Other lords still hold {0} on the map. Play on to take the whole realm.": "其他諸侯仍據有{0}。可續戰，一統天下。",
+  "Play on with no limit on the weeks, until one lord stands.": "可續戰，不限週數，直至僅存一位諸侯。",
+  "Play on{0}": "續戰{0}",
+  "Play on": "續戰",
+  "You asked to play on. The host takes the game up again.": "你已提出續戰，由房主重開戰局。",
+  "The game goes on.": "戰局繼續。",
 };

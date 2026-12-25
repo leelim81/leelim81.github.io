@@ -66,10 +66,10 @@ export function warText(g, st) {
   return w > g.war ? `<b class="up">WAR ${w}</b>` : `WAR ${w}`;
 }
 
-/** The gold seals on an officer's card: the treasure's character and its bonus, one under the other. */
+/** The gold seals on an officer's card: the treasure's character over its bonus, down the left edge, clear of the face. */
 export function gearSeals(st) {
   const l = gearOf(st);
-  return l.length ? `<span class="gseals">${l.map((it) => `<span class="gseal" title="${esc(it.name)}"><b class="zh">${gearMark(it)}</b>${it.stat === 'speed' ? `+${Math.round(it.bonus * 100)}%` : `+${it.bonus}`}</span>`).join('')}</span>` : '';
+  return l.length ? `<span class="gseals${l.length > 2 ? ' many' : ''}">${l.map((it) => `<span class="gseal" title="${esc(it.name)}"><b class="zh">${gearMark(it)}</b><i>${it.stat === 'speed' ? `${Math.round(it.bonus * 100)}%` : `+${it.bonus}`}</i></span>`).join('')}</span>` : '';
 }
 /** Only the characters, for a line with no room (a name on the map, a supporting army, the battle's bar). */
 export function gearDots(st) {
@@ -83,5 +83,5 @@ export function gearPlate(st) {
 /** The treasures of one side of the pre-battle panel: name, bonus, and what it does. */
 export function gearLines(g, st) {
   const l = gearOf(st);
-  return l.length ? `<div class="gears">${l.map((it) => `<div class="gline"><b class="gdot zh">${gearMark(it)}</b><span><em>${esc(it.name)}</em> <strong>${gearBonusText(it)}</strong><small>${gearEffects(g, st, it).join(' · ')}</small></span></div>`).join('')}</div>` : '';
+  return l.length ? `<div class="gears">${l.map((it) => `<div class="gline"><b class="gdot zh">${gearMark(it)}</b><span><em>${esc(it.name)}</em> <strong>${gearBonusText(it)}</strong><small>${gearEffects(g, st, it).map((x) => `<span>${x}</span>`).join(' ')}</small></span></div>`).join('')}</div>` : '';
 }
