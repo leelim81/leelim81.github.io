@@ -24,7 +24,8 @@
 // are remembered on this device as a convenience; the score lasts until the page is closed.
 import { Engine } from './engine.js';
 import { Audio } from './audio.js';
-import { el, esc, pick } from './util.js';
+import { el, esc, pick, sleep } from './util.js';
+import { loadVoices } from './voices.js';
 import { portrait, NEUTRAL } from './portraits.js';
 import { artName } from './arts.js';
 import { classBadge, classInfo } from './classes.js';
@@ -682,6 +683,7 @@ async function fight(app) {
   Engine.tint.setRGB(1, 1, 1);
   Engine.covered = false; // the title covers the canvas; a battle is drawn on it
   const p = app.battle.start(roundConfig());
+  await Promise.race([loadVoices(), sleep(4000)]);
   await Engine.warm?.(app.battle);
   await app.fade(false);
   const r = await p;

@@ -590,7 +590,7 @@ export const GENERALS = [
     { body: 'old', skin: '#9a5a34', helm: 'tribal', weapon: 'staff', mount: 'elephant', horse: '#7a7670', beard: 'full', hair: '#d0c8b8' },
     'Come, my beasts, feast!'),
   o('wutugu', 'Wutugu', '兀突骨', 'nanman', 'zangke', 7, 86, 66, 20, ['beast', 'shield'],
-    ['Rattan Armor Crush', '藤甲粉碎', 'quake', 1.15],
+    ['Rattan Armour Crush', '藤甲粉碎', 'quake', 1.15],
     { body: 'large', skin: '#7a4a2a', helm: 'tribal', weapon: 'club', mount: 'none', armor: '#6a5a2a' },
     'No blade can pierce me!'),
   o('jinhuansanjie', 'Jinhuan Sanjie', '金環三結', 'nanman', 'zangke', 4, 70, 56, 30, ['beast', 'sword'],
@@ -813,9 +813,9 @@ export const ITEMS = [
   { id: 'mengde', name: 'New Book of Mengde', zh: '孟德新書', stat: 'int', bonus: 6, desc: "Cao Cao's own annotated treatise on war." },
   { id: 'bookofpeace', name: 'Book of Peace', zh: '太平要術', stat: 'int', bonus: 10, desc: 'The forbidden scripture that birthed the Yellow Turbans.' },
   { id: 'baguamirror', name: 'Bagua Mirror', zh: '八卦鏡', stat: 'int', bonus: 7, desc: 'Reflects the eight trigrams, and the enemy’s plans.' },
-  { id: 'wineofvalor', name: 'Wine of Valor', zh: '溫酒', stat: 'hp', bonus: 120, desc: "Still warm when the hero returned with Hua Xiong's head." },
-  { id: 'rattanarmor', name: 'Rattan Armor', zh: '藤甲', stat: 'hp', bonus: 150, desc: 'Oil-soaked rattan that turns aside any blade.' },
-  { id: 'goldenarmor', name: 'Golden Scale Armor', zh: '金鱗甲', stat: 'hp', bonus: 80, desc: 'Gilded scales fit for a king.' },
+  { id: 'wineofvalor', name: 'Wine of Valour', zh: '溫酒', stat: 'hp', bonus: 120, desc: "Still warm when the hero returned with Hua Xiong's head." },
+  { id: 'rattanarmor', name: 'Rattan Armour', zh: '藤甲', stat: 'hp', bonus: 150, desc: 'Oil-soaked rattan that turns aside any blade.' },
+  { id: 'goldenarmor', name: 'Golden Scale Armour', zh: '金鱗甲', stat: 'hp', bonus: 80, desc: 'Gilded scales fit for a king.' },
 ];
 
 export const STORY = {

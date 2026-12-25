@@ -207,17 +207,17 @@ export default {
         { do: 'dialogue', scene: 'gate', where: { zh: '銅雀臺', en: 'The Bronze Bird Terrace' }, lines: [
           ['narrator', 'He has a red robe hung on a willow, a hundred paces off. Whoever hits the mark below it may put it on.'],
           ['narrator', 'Four officers hit it. Xiahou Yuan does it lying backwards. Then Xu Huang shoots through the branch, and rides under it.'],
-          ['xuhuang', 'I have got it on, my lord. That seemed to be the simplest way.'],
+          ['xuhuang', 'My thanks to the Chancellor for the robe!'],
           ['xuchu', 'Take it off.'],
           ['narrator', 'By the time that they have been pulled apart it is two robes. Cao Cao laughs, and gives every man there a bolt of brocade.'],
           ['caozhi', 'Father, I have made an ode on the terrace. You said to do it by supper, so I have done two.'],
           ['caopi', 'He had the first half ready yesterday.', { mood: 'wry' }],
-          ['caocao', '"I climb with my wise father, and am glad." Hm! It is really very good, Zijian. Zihuan, where is yours?'],
+          ['caocao', '"I climb with my wise father, and am glad." Hah! Not a word to change, Zijian. Zihuan, where is yours?'],
           ['caopi', '...I am still looking for a word, Father.'],
         ] },
         { do: 'dialogue', scene: 'moon', where: { zh: '銅雀臺', en: 'The Bronze Bird Terrace' }, lines: [
           ['caocao', 'They say that I want the throne. If there had been no me, how many men would be calling themselves emperor by now?', { mood: 'grave' }],
-          ['caocao', 'They say, then let him give up his soldiers, and go home. I should like that. I should be dead in a month, and my sons in two.', { mood: 'grave' }],
+          ['caocao', 'They say, then let him give up his soldiers, and go home. Gladly. I would be dead in a month, and my sons in two.', { mood: 'grave' }],
           ['narrator', 'He calls for a brush, to write a poem of his own. Someone comes up the steps with the news from the south.'],
           ['jiaxu', 'Sun Quan has married his sister to Liu Bei, my lord. And he has lent him Jing.'],
           ['narrator', 'The brush falls on the floor, and rolls under the table.'],
@@ -239,7 +239,7 @@ export default {
           ['narrator', 'Hongnong. Ma Chao and Han Sui, his father\'s sworn brother, have raised the west. A hundred thousand riders of Xiliang hold Tong Pass.'],
           ['xiahouyuan', 'They ride in white, my lord, every man. They say Ma Teng came to the capital as a guest, and that there was no plot.'],
           ['caocao', 'They say. And what do my own officers say, Miaocai, when I am out of the room?'],
-          ['xiahouyuan', 'That the west would have risen sooner or later, my lord. And that it has a better reason now than it had before.'],
+          ['xiahouyuan', 'That the west was always going to rise, my lord. And that this time we have handed it the reason ourselves.'],
         ] },
         { do: 'choice', id: 'mateng', kind: 'reaction', place: 'hongnong',
           prompt: 'Ma Teng died in the capital, and the west has risen for him. What does Cao Cao say of it?',
@@ -271,7 +271,7 @@ export default {
       actions: [
         { do: 'join', officer: 'dianwei', faction: 'player', city: 'hongnong', troops: 0.85 },
         { do: 'dialogue', place: 'hongnong', lines: [
-          ['dianwei', 'Riders, my lord? A horse stops when the man in front of it does not move. I will not move.'],
+          ['dianwei', 'Riders? Let them come, my lord. A horse stops if the man in front doesn\'t move. I don\'t move.'],
         ] },
       ],
     },
@@ -299,7 +299,7 @@ export default {
     {
       id: 'robe_words_coffin', trigger: 'battle_start', when: { att: 'machao', def: 'caocao', flag: 'robe_on', choice: { mateng: 1 } },
       actions: [{ do: 'dialogue', lines: [
-        ['machao', 'You sent my father home in a box, Cao Cao, with an escort and your regrets. I have come to answer the letter. Come down!', { mood: 'angry' }],
+        ['machao', 'You sent my father home in a BOX, Cao Cao! With flags, and a general\'s rites! I wanted him ALIVE! Come down!', { mood: 'angry' }],
       ] }],
     },
     {
@@ -308,7 +308,7 @@ export default {
         ['narrator', 'The riders of Xiliang go through the centre like a spear through cloth. Pang De rides at Ma Chao\'s right hand, on a white horse.'],
         ['narrator', 'A shout goes up among them: the one in the red robe is Cao Cao! He tears the robe from his shoulders and lets it fall.'],
         ['narrator', 'The one with the long beard is Cao Cao! He cuts the beard short with his own sword as he rides.'],
-        ['caohong', 'Ride, my lord! Do not look back. Cao Hong is behind you, and he is harder to cut through than a robe.'],
+        ['caohong', 'Ride, my lord! Do not look back! Ma Chao! You do not touch my lord! Cao Hong is here!'],
       ] }],
     },
     {
@@ -584,7 +584,7 @@ export default {
       actions: [
         { do: 'dialogue', place: 'weikou', lines: [
           ['narrator', 'Two hundred bouts. Both spears break, and they fight on with the halves, until Ma Chao\'s horse gives ground and the horns call him in.'],
-          ['machao', 'I have fought from Liang to the pass and not met his like. Tiger Marquis is the right name for him.'],
+          ['machao', 'I have been in hard fights, and never seen a man fight like Xu Chu. That is a tiger, and a mad one!'],
           ['xuchu', 'Mmh. He is good. Is there breakfast?'],
         ] },
         { do: 'effects', list: [{ loyalty: ['xuchu', 5] }, { deed: ['xuchu', 'Fought Ma Chao bare-chested between two armies at the Wei, and drove him off'] },
@@ -650,7 +650,7 @@ export default {
       id: 'parley_coffin', trigger: 'week', when: { since: { duel_over: 1 }, serves: { hansui: 'hansui' }, any: WEST, choice: { mateng: 1 } },
       actions: [
         { do: 'dialogue', place: 'weinan', lines: [
-          ['hansui', 'He sent Shoucheng\'s coffin home with a general\'s rites. I had not looked for that from him. I find I cannot forget it.'],
+          ['hansui', 'Shoucheng and I were sworn brothers. It was Mengde who sent him home with a general\'s rites, and not I. That sits badly with me.'],
         ] },
         { do: 'effects', list: [{ odds: ['hansui', 0.1] }] },
       ],
@@ -879,7 +879,7 @@ export default {
           ['narrator', 'Ma Chao reads the answer in his uncle\'s hand a third time, and holds it to the lamp. The ink is from the east. The hand is too good.'],
           ['machao', 'This is Cao Cao\'s work. All of it. The talk, the wine, the letter. And I let him lead me by the nose.', { mood: 'angry' }],
           ['narrator', 'But he has called his uncle a traitor before the whole army, and men have died for it. Han Sui rides out that night with ten riders.'],
-          ['yanxing', 'We were all deceived by the same hand, General. I would sooner fight the hand. The camp at Weinan rides with you.'],
+          ['yanxing', 'We were all deceived by the same hand, General. Let us go and cut it off! The camp at Weinan rides with you.'],
           ['jiaxu', 'I said blots, my lord. A man can doubt a blot for ever. A forgery he can catch. Now they are one army again, and angrier.'],
         ] },
         { do: 'effects', list: [{ remember: 'hansui_turned' }, { rep: { dread: 2 } }, { deed: ['hansui', 'Rode over to Cao Cao by night with ten men, when Ma Chao named him a traitor'] },
@@ -932,7 +932,7 @@ export default {
       id: 'pass_words', trigger: 'battle_start', when: { city: 'tongguan', kind: 'siege', player: true },
       actions: [{ do: 'dialogue', place: 'tongguan', lines: [
         ['narrator', 'Tong Pass: the great river on one hand, the mountains on the other, and between them a road wide enough for two carts.'],
-        ['caohong', 'Nine days they stood under this gate and shouted what they thought of my family, my lord. Today I answer them.'],
+        ['caohong', 'Nine days they stood under this gate, and cursed my family back to my grandfather! Today they get their answer!'],
       ] }],
     },
     {
@@ -975,7 +975,12 @@ export default {
       id: 'changan_words', trigger: 'battle_start', when: { city: 'changan', kind: 'siege', player: true },
       actions: [{ do: 'dialogue', place: 'changan', lines: [
         ['narrator', 'Chang\'an, the old capital of the Han. Its walls are twenty years out of repair, and the riders of the west hold them.'],
-        ['madai', 'My cousin is not at this gate, Cao Cao. I am. It comes to the same thing for the first man up the ladder.'],
+      ] }],
+    },
+    {
+      id: 'changan_madai', trigger: 'battle_start', when: { city: 'changan', kind: 'siege', player: true, fights: 'madai' },
+      actions: [{ do: 'dialogue', place: 'changan', lines: [
+        ['madai', 'My uncle rode into your capital, Cao Cao, and never rode out. Put up your ladders! I have been waiting for you!'],
       ] }],
     },
 
@@ -1052,14 +1057,13 @@ export default {
   banter: {
     machao: {
       style: 'fierce',
-      start: ['Riders of Xiliang! The one in the red robe!', 'For my father, and for my brothers. Forward!'],
+      start: ['For my father, and for my brothers. Forward!'],
       idle: ['Where is he? Find me Cao Cao!', 'The west does not kneel.'],
-      duelStart: ['Ma Mengqi of Xiliang. Say your name, {foe}, so that I know whom I have killed.'],
-      duelWin: ['Go back and tell Cao Cao who sent you home.'],
+      duelStart: ['Ma Mengqi. Say your name, {foe}, so that I know whom I have killed.'],
+      duelWin: ['Go home, and say that Ma Chao sent you.'],
       duelHit: ['Good. Again.'],
-      musou: ['Splendid Lion Charge!'],
       vs: {
-        caocao: { duelStart: ['Cao Cao! I have ridden a thousand li to stand this close to you.'] },
+        caocao: { duelStart: ['Cao Cao! I have ridden a thousand li to stand this close to you.'], duelWin: ['That one was for my father!'] },
         xuchu: { duelStart: ['So you are the Tiger Marquis. Come, then. Let us see what the name is worth.'] },
         hansui: { duelStart: ['Uncle. You have Cao Cao\'s wine on your breath.'] },
       },
@@ -1070,91 +1074,79 @@ export default {
       idle: ['Hold the line. He will ask for us soon.'],
       duelStart: ['Pang De of Nanan. I do not give ground, {foe}. Do not wait for it.'],
       duelWin: ['Stay down, {foe}.'],
-      musou: ['White Horse Charge!'],
-      vs: { caocao: { duelStart: ['Lord Cao. My lord wants your head. I have no quarrel with the rest of you.'] } },
+      vs: {
+        caocao: { duelStart: ['Lord Cao. My lord wants your head. I have no quarrel with the rest of you.'] },
+      },
     },
     madai: {
       style: 'steady',
-      start: ['Hold the wall for my cousin!'],
-      idle: ['He will come back for us. He always does.'],
-      duelStart: ['Ma Dai of Xiliang. You wanted the other Ma, {foe}. You have this one.'],
-      musou: ['Who dares come at me?'],
+      start: ['My cousin will be back. Until then you have me.'],
     },
     chengyi: {
       start: ['Guanzhong rides with Ma Chao!'],
       duelStart: ['Cheng Yi, a lord of Guanzhong. This is my country, {foe}.'],
     },
-    liangxing: {
-      style: 'fierce',
-      start: ['Ride them into the river!'],
-      duelStart: ['Liang Xing. You have a river behind you, {foe}. I mean to use it.'],
-    },
     hansui: {
       style: 'steady',
-      start: ['Steady, Xiliang. Let them come to us.', 'Old men win by waiting.'],
+      start: ['Old men win by waiting.'],
       idle: ['I have seen forty years of this. It ends when one side is tired.'],
       duelStart: ['Han Wenyue. I was fighting on this frontier before you were born, {foe}.'],
-      musou: ['Frontier Volley!'],
-      vs: { machao: { duelStart: ['Nephew. I held you on my knee. Put the spear down.'] }, caocao: { duelStart: ['Mengde. I had hoped we would only ever talk.'] } },
+      vs: {
+        caocao: { duelStart: ['Mengde. I had hoped we would only ever talk.'] },
+      },
     },
     yanxing: {
       style: 'proud',
       start: ['Yan Xing rides for the general!'],
       duelStart: ['Yan Xing of Jincheng. Ask Ma Chao about me, {foe}. He still has the scar.'],
       duelWin: ['Another spear broken. Well.'],
-      musou: ['Broken Lance!'],
-      vs: { machao: { duelStart: ['General. Last time the spear broke. I have brought a better one.'] } },
+      vs: {
+        machao: { duelStart: ['General. Last time the spear broke. I have brought a better one.'] },
+      },
     },
     yangqiu: {
-      start: ['Horse archers, loose as you ride!'],
-      duelStart: ['Yang Qiu of Anding. I would sooner not, {foe}. But here we are.'],
+      duelStart: ['Yang Qiu of Anding. I came to keep my valley, {foe}, not to die in yours.'],
     },
     caocao: {
       style: 'proud',
-      start: ['Steady. They are fast, not many.', 'The west is brave. Let it be brave against a wall.'],
-      idle: ['If that boy lives, I shall have no ground to be buried in.', 'Keep close. Keep the line.'],
-      duelStart: ['Cao Mengde. You have heard of me, {foe}. Most of it is true.'],
-      musou: ['Hegemon\'s Command!'],
-      vs: { machao: { duelStart: ['Ma Teng\'s boy. You ride like Lu Bu. Do you know how he ended?'] }, hansui: { duelStart: ['Wenyue. We should have stayed talking.'] } },
+      idle: ['Ten lords over there, and no two of them agree. Give them time.'],
+      vs: {
+        machao: { losing: ['If that boy lives, I shall have no ground to be buried in.'], duelStart: ['Ma Teng\'s boy. You ride like Lu Bu. Do you know how he ended?'] },
+        hansui: { duelStart: ['Wenyue. We should have stayed talking.'] },
+      },
     },
     xuchu: {
       style: 'fierce',
-      start: ['Mmh! Behind me, my lord!', 'Fight first. Eat after.'],
       idle: ['Mmh. Cold. Good. I do not get tired in the cold.'],
-      duelStart: ['Xu Zhongkang of Qiao! Come here, {foe}!'],
-      duelWin: ['Mmh. Too light, {foe}.'],
       musou: ['The Mad Tiger! Out of my way!'],
-      vs: { machao: { duelStart: ['Mmh. You asked for me. Here I am.'] }, pangde: { duelStart: ['Mmh. White horse. My lord wants you alive. Hold still.'] } },
+      vs: {
+        machao: { duelStart: ['Mmh. You asked for me. Here I am.'] },
+        pangde: { duelStart: ['Mmh. White horse. My lord wants you alive. Hold still.'] },
+      },
     },
     xiahouyuan: {
       style: 'fierce',
-      start: ['Three days\' march in one! Keep up!', 'Archers, mark the horses!'],
+      start: ['Archers, mark the horses!'],
       duelStart: ['Xiahou Miaocai. I got here before you did, {foe}. I always do.'],
-      musou: ['Divine Volley!'],
     },
     xuhuang: {
       style: 'steady',
       start: ['Dig in, then fight. In that order.'],
-      idle: ['Hold the stockade. Let them tire their horses.'],
-      duelStart: ['Xu Huang of Hedong. I would sooner do this once, {foe}.'],
-      musou: ['Great Axe Cleave!'],
+      idle: ['Let them tire their horses. We have legs.'],
+      duelStart: ['Xu Huang of Hedong, {foe}. Come and try the axe.'],
     },
     caoren: {
       style: 'steady',
       start: ['Shields up. Horses do not like shields.'],
-      duelStart: ['Cao Zixiao. You will find me hard to move, {foe}.'],
-      musou: ['Iron Wall!'],
+      duelStart: ['Cao Zixiao stands here, {foe}. Go round, or go home.'],
     },
     zhanghe: {
       style: 'proud',
       start: ['A cavalry fight. How elegant.'],
-      duelStart: ['Zhang He of Hejian. I will be quick, {foe}.'],
-      duelWin: ['Beautifully done. Next.'],
     },
     caohong: {
       style: 'fierce',
       start: ['Nine days I held my temper. Not today!'],
-      duelStart: ['Cao Hong. You shouted at my gate for nine days, {foe}. Now say it to me.'],
     },
     jiaxu: {
       start: ['Let them charge. Then let them wonder why we were ready.'],

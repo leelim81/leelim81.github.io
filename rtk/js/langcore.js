@@ -117,6 +117,8 @@ export class Book {
     L.pats.sort((a, b) => b.weight - a.weight || b.k.length - a.k.length); // (of two alike, the one that says more)
     this.memo.clear();
   }
+  // One line more, as it stands (js/lang.js spoke). Nothing else that is known depends on it.
+  teach(en, zh) { const L = (this.all.ui ||= layer()); L.words.set(en, zh); L.low.set(en.toLowerCase(), zh); this.memo.delete(en); this.memo.delete('\u0001' + en); }
   // The chapter on the table is asked first, then the interface, then the other chapters (the annals and the hall
   // quote them): one spelling can be two people, such as Zhang Bao.
   use(id) {

@@ -37,7 +37,7 @@ const ARROWS = [
           { do: 'flag', set: 'arrow_fight' },
           ARROW_FIGHT,
         ] },
-      { label: 'Straight in, first ashore', zh: '衝', set: 'arrows_braved', counsel: ['sunce', 'I will take the first boat. If you are quick, Father, you may have the second.'],
+      { label: 'Straight in, first ashore', zh: '衝', set: 'arrows_braved', counsel: ['sunce', 'The first boat\'s mine! If you\'re quick, Father, you can have the second.'],
         effects: [{ rep: { dread: 2 } }, { annal: 'Sun Jian rowed straight at Huang Zu\'s archers. His eldest son was the first man ashore, with three arrows in his shield.' }],
         actions: [
           { do: 'dialogue', place: 'jiangxia', lines: [
@@ -215,17 +215,17 @@ export default {
           ['zhuzhi', 'A letter from Yuan Shu, my lord. He says Liu Biao and his brother mean to divide the south between them, and that you should strike first.'],
           ['sunjian', 'Yuan Shu would sell me the wind if he could find a sack for it. But he is right about Liu Biao.'],
           ['wuguotai', 'You have four sons, and you have been home for eleven weeks. Is there no one in the south who can be angry in your place?'],
-          ['sunjian', 'He stood across my road, my lady. If I leave that where it lies, every man with a road will do it.'],
+          ['sunjian', 'He stood across my road, my lady. I mean to ride from one end of the world to the other. How can I leave a grudge unpaid?'],
           ['sunquan_boy', 'Father, who wants this war?'],
           ['sunjian', 'I do.'],
           ['sunquan_boy', 'Yuan Shu wants it too, and he has never given us anything that he did not weigh first. I only wondered what he thinks he is buying.'],
-          ['sunce', 'Quan, it is a fight, not a shop! Father, if you are going, you are not going without me.'],
-          ['sunjian', 'Your brother asks good questions, Ce. Unfortunately I have already built the boats.', { mood: 'wry' }],
+          ['sunce', 'Quan, it\'s a fight, not a shop! Father, if you\'re going, I\'m going!'],
+          ['sunjian', 'He asks better questions than my captains do, Ce. Too late! The boats are built, and they are pulling at their ropes.', { mood: 'wry' }],
         ] },
         { do: 'choice', id: 'sail', kind: 'decision', place: 'changsha',
           prompt: 'The fleet is ready at Baqiu. Huang Zu, Liu Biao\'s general, holds the river mouth at Xiakou. When does Sun Jian sail?',
           options: [
-            { label: 'Now, while they are laughing', zh: '急', set: 'sail_now', history: true, counsel: ['sunce', 'They think we are still licking our cuts, Father. Let us go and correct them.'],
+            { label: 'Now, while they are laughing', zh: '急', set: 'sail_now', history: true, counsel: ['sunce', 'They think we\'re still licking our cuts, Father! Let\'s go now, and show them the teeth!'],
               effects: [{ loyalty: ['sunce', 4] }, { annal: 'Sun Jian sailed against Liu Biao with the first thaw, before the news of his boats had reached Xiakou.' }],
               actions: [
                 { do: 'losses', officers: ['huangzu', 'chensheng'], troops: 0.75 },
@@ -305,7 +305,7 @@ export default {
       id: 'fan_taken', trigger: 'capture', when: { city: 'fancheng', to: 'player' },
       actions: [{ do: 'dialogue', place: 'fancheng', lines: [
         ['chengpu', 'Fancheng is open. Huang Zu threw away his helmet and his horse, and walked out in the middle of the spearmen.'],
-        ['sunjian', 'That is twice he has got away from me, in vegetables and on foot. I shall begin to take it personally.'],
+        ['sunjian', 'Twice he has got away from me! Once under the turnips, and once on his own feet! Next time, nail his boots to the floor!'],
       ] }],
     },
     {
@@ -335,7 +335,7 @@ export default {
         { do: 'choice', id: 'banner', kind: 'decision', place: 'xianshan',
           prompt: 'The wind has broken the commander\'s banner before the walls of Xiangyang. Han Dang asks Sun Jian to go home. What does he say?',
           options: [
-            { label: 'A wind is a wind. We stay', zh: '留', set: 'banner_stay', history: true, counsel: ['sunce', 'We have won every fight, Father. Are we to go home because of the weather?'],
+            { label: 'A wind is a wind. We stay', zh: '留', set: 'banner_stay', history: true, counsel: ['sunce', 'We\'ve won every single fight, Father! And we\'re to run home from a bit of wind?'],
               effects: [{ annal: 'The wind broke Sun Jian\'s banner before Xiangyang. Han Dang asked him to go home. He sent for a longer pole.' }],
               actions: [{ do: 'dialogue', place: 'xianshan', lines: [
                 ['sunjian', 'I have won every fight since the thaw, and that city is as good as in my hand. Shall I hand it back over a stick?'],
@@ -498,7 +498,7 @@ export default {
         { do: 'status', officer: 'lugong', status: 'dead' },
         { do: 'dialogue', place: 'xianshan', lines: [
           ['narrator', 'Half the boats burn. Huang Zu stands up in his own to watch them, and Huang Gai, who has swum forty yards in armour, takes him by the belt.'],
-          ['huanggai', 'You will do, sir. Mind the step.', { mood: 'angry' }],
+          ['huanggai', 'Got you! Stand still, sir! If you go in the water, I am not swimming for you twice!', { mood: 'angry' }],
         ] },
       ],
     },
@@ -571,7 +571,7 @@ export default {
             { label: 'Send Huang Zu home first, free', zh: '義', set: 'envoy_free', counsel: ['sunquan_boy', 'If we ask a price, he can say no to the price. If we give him his friend, he can only say no to me.'],
               effects: [{ rep: { virtue: 3 } }, { remember: 'huangzu_freed' }, { annal: 'On his brother\'s advice Sun Ce sent Huang Zu home free, and then let the boy walk into Xiangyang with nothing in his hands.' }],
               actions: [{ do: 'dialogue', place: 'xianshan', lines: [
-                ['huanggai', 'Let him go? I swam for that man!'],
+                ['huanggai', 'Let him go? My lord, I carried that man here on my own back!'],
                 ['sunce', 'I would sooner cut him in half. ...Untie him, Gongfu. Give him his boots.', { mood: 'grief' }],
                 ['sunce', 'I hope you are right, Quan. I hope you are always this right.', { mood: 'grave' }],
               ] }] },
@@ -615,7 +615,7 @@ export default {
           ['kuailiang', 'My lord, I must say this. Jiangdong is a boy of sixteen and four old men. March tonight, and it is ours.'],
           ['kuailiang', 'Give back the body, and we give them time.'],
           ['kuailiang', 'And this one is the more dangerous of the two. Look at him. In ten years you will wish you had listened to me.'],
-          ['sunquan_boy', 'He is right, my lord. It would be a good time to attack us. I would do it.'],
+          ['sunquan_boy', 'He is right, my lord. If you mean to attack us, tonight is the night. In your place I would do it.'],
           ['sunquan_boy', 'Only, you would have to do it past me, and I should still be sitting here, asking.'],
           ['liubiao', 'I have two sons older than you. They have never in their lives asked me for anything but horses.', { mood: 'grief' }],
           ['liubiao', 'Wentai had better luck than he knew. ...No, Zirou. I will not have it said that I made war on a coat.'],
@@ -626,7 +626,7 @@ export default {
       id: 'audience_trade', trigger: 'week', when: { since: { envoy_gone: 1 }, notFlag: 'tiger_home', flag: 'envoy_trade' },
       actions: [{ do: 'dialogue', place: 'xiangyang', lines: [
         ['liubiao', 'Bring me Huang Zu alive, and you shall have your father. The best timber in the city, and my own white horses to draw it.'],
-        ['huanjie', 'He is at the river, my lord, and he has been fed. He did not care for the soup.'],
+        ['huanjie', 'He is at the river, my lord, and nobody has laid a finger on him. My young lord gave the order himself, and he was weeping when he gave it.'],
       ] }],
     },
     {
@@ -663,7 +663,7 @@ export default {
     {
       id: 'jiangling_taken', trigger: 'capture', when: { city: 'jiangling', to: 'player' },
       actions: [{ do: 'dialogue', place: 'jiangling', lines: [
-        ['zhuzhi', 'Jiangling has paid its taxes to Liu Biao three years in advance, my lord. I have explained that this was unwise.'],
+        ['zhuzhi', 'The people here have paid Liu Biao three years\' tax in advance, my lord. Let them off this year. They will remember who did it.'],
       ] }],
     },
     {
@@ -706,8 +706,8 @@ export default {
           ['narrator', 'The mouth of the Han at night. Two old men are fishing for arrows with a boathook.'],
           ['handang', 'I am from Liaoxi. I had never seen a boat until I was thirty.'],
           ['huanggai', 'I saw you see one. You asked where its legs were.'],
-          ['handang', 'He laughed so hard that he fell in. Do you remember? He fell in, in full armour, and came up still laughing.'],
-          ['huanggai', 'Yes. Well. Pass me the hook.'],
+          ['handang', 'Our lord laughed so hard that he fell in, in full armour. He came up still laughing.'],
+          ['huanggai', 'Thirty-seven years old, and still the first man in. One of these days... Pass me the hook.'],
         ] },
       ],
     },

@@ -31,12 +31,12 @@ const TAN_FIGHT = { do: 'fight', att: 'caimao', def: 'liubei', road: ['xiangyang
 const GATES_FIGHT = { do: 'fight', att: 'zhaoyun', def: 'caoren', road: ['xinye', 'fancheng'], sup: { zhaoyun: ['guanyu', 'zhangfei'], caoren: ['lidian'] } };
 
 const HILL = { at: 0.5, heal: 0.2, atk: 1.25, def: 1.3, secs: 25, zh: '義', en: 'NOT DOWN THIS HILL', line: 'I was told to hold Xiapi. This is as much of it as I have left. Come up, then.' };
-const PARASOL = { at: 0.6, heal: 0.15, atk: 1.3, def: 1.15, secs: 20, zh: '斬', en: 'ONE HEAD, AS AGREED', line: 'I owe Lord Cao for a horse and a coat. Stand still, sir. It will be quick.' };
-const ARROW = { at: 0.45, heal: 0.25, atk: 1.2, def: 1.2, secs: 20, zh: '拔箭', en: 'WITH THE OTHER HAND', line: 'You shot well, sir. I have still got the other arm.' };
+const PARASOL = { at: 0.6, heal: 0.15, atk: 1.3, def: 1.15, secs: 20, zh: '斬', en: 'ONE HEAD, AS AGREED', line: 'I owe Lord Cao for a horse and a coat. Yan Liang! Your head will pay for both!' };
+const ARROW = { at: 0.45, heal: 0.25, atk: 1.2, def: 1.2, secs: 20, zh: '拔箭', en: 'WITH THE OTHER HAND', line: 'You have had one arm of mine. Now meet the other.' };
 const THIRTY = { at: 0.5, heal: 0.2, atk: 1.25, def: 1.25, secs: 25, zh: '歸心', en: 'I AM GOING HOME', line: 'I have come through five gates, General. You are not even a gate.' };
-const DILU = { at: 0.55, heal: 0.2, atk: 1.15, def: 1.3, secs: 25, zh: '的盧', en: 'NOW, DILU', line: 'They say that you kill your riders. If you mean to, this would be the time.' };
+const DILU = { at: 0.55, heal: 0.2, atk: 1.15, def: 1.3, secs: 25, zh: '的盧', en: 'NOW, DILU', line: 'Dilu! Dilu! Today you will be the death of me!' };
 const LOCK = { at: 0.55, heal: 0.18, atk: 1.15, def: 1.2, secs: 25, zh: '金鎖', en: 'THE LOCK TURNS', line: 'Shut the Life gate! Shut Scene! Shut all of them, and keep him in there!' };
-const AGAIN = { at: 0.5, heal: 0.2, atk: 1.25, def: 1.15, secs: 25, zh: '再入', en: 'IN AGAIN', line: 'Zhao Zilong of Changshan. I came in by the south-east. I should like to see the rest of it.' };
+const AGAIN = { at: 0.5, heal: 0.2, atk: 1.25, def: 1.15, secs: 25, zh: '再入', en: 'IN AGAIN', line: 'Zhao Zilong of Changshan! In at the south-east, and out at the west!' };
 
 // A night behind a gate that is his: his men come up, and the ladies see to whatever is bleeding.
 const rest = (city) => ({ do: 'join', officer: 'guanyu', faction: 'shu', city, troops: 0.9 });
@@ -52,11 +52,11 @@ const RECONCILED = [
   say('gucheng', [
     ['narrator', 'They catch the boy who was carrying Cai Yang\'s flag. Zhang Fei asks him about Xuchang, and asks him again, and a third time.'],
     ['narrator', 'So the boy tells it: the three conditions, the wall down the middle of the house, the gold with the seals on, the coat on top of the coat.'],
-    ['zhangfei', 'He went and asked after your health every three days? From the other side of a door?', GRAVE],
+    ['zhangfei', 'Every three days, he came and asked how you were? Through a door?', GRAVE],
     ['ganfuren', 'For half a year, Third Brother. In the rain, sometimes.'],
     ['zhangfei', 'Second Brother. Hit me.', GRIEF],
     ['guanyu', 'Get up, Yide. You are frightening the horses.'],
-    ['zhangfei', 'Hit me, or I shall go on crying!', GRIEF],
+    ['zhangfei', 'Hit me, or I won\'t stop crying!', GRIEF],
     ['narrator', 'It can be heard on Crouching Ox Hill. The bandits up there think that somebody has died.'],
   ]),
   { do: 'toast', text: '<b>Zhang Fei opens Gucheng.</b> Two brothers out of three.' },
@@ -72,7 +72,7 @@ const TO_JING = [
   ], scene: 'river' },
   say(null, [
     ['liubei', 'Any one of you could have been a minister to a king. You came with me, and I have not got enough ground to stand a needle in.', GRIEF],
-    ['guanyu', 'The founder of the Han lost to Xiang Yu for five years, Brother. Then he won one. There are only a few more to lose.', WRY],
+    ['guanyu', 'The founder of the Han lost to Xiang Yu again and again. Then he won once, and it lasted four hundred years. Do not lose heart, Brother.', WRY],
     ['sunqian', 'Liu Biao of Jing is across this river. He has nine commanderies, a great many books, and your surname. I will go and ask.'],
   ], 'river'),
   { do: 'owner', city: 'xinye', faction: 'shu' },
@@ -147,10 +147,10 @@ export default {
   ],
 
   officers: [
-    { id: 'guanyu', faction: 'shu', city: 'house', lv: 17, items: ['greendragon'], quote: 'I surrendered to the Han. I was very clear about it at the time.' },
+    { id: 'guanyu', faction: 'shu', city: 'house', lv: 17, items: ['greendragon'], quote: 'I surrendered to the Han, and not to Cao Cao. If any man says otherwise, let him say it to my face.' },
     // the others, wherever they are
     { id: 'liubei', faction: null, status: 'hidden', city: 'gucheng', lv: 17, elusive: true, find: 'story', items: ['twinswords'], quote: 'I have lost everything I ever had, several times. The people keep coming back.' },
-    { id: 'zhangfei', faction: null, status: 'hidden', city: 'gucheng', lv: 17, find: 'story', items: ['serpentspear'], quote: 'I took a town. I asked nicely first. Nobody mentions that.' },
+    { id: 'zhangfei', faction: null, status: 'hidden', city: 'gucheng', lv: 17, find: 'story', items: ['serpentspear'], quote: 'I took a town! I asked nicely FIRST! Nobody ever mentions that!' },
     { id: 'zhaoyun', faction: null, status: 'hidden', city: 'gucheng', lv: 17, find: 'story', quote: 'I looked in every province for a lord. He was the one who had nothing.' },
     { ...CAST.sunqian, faction: null, status: 'hidden', city: 'gucheng', lv: 13, find: 'story' },
     { ...CAST.jianyong, faction: null, status: 'hidden', city: 'gucheng', lv: 13, find: 'story' },
@@ -182,7 +182,7 @@ export default {
     { ...CAST.kuaiyue, faction: 'liubiao', city: 'xiangyang', lv: 13, hold: true, elusive: true },
     { ...CAST.yiji, faction: 'liubiao', city: 'xiangyang', lv: 11, hold: true, elusive: true },
     { id: 'caoren', faction: 'wei', city: 'fancheng', lv: 19, elusive: true },
-    { id: 'lidian', faction: 'wei', city: 'fancheng', lv: 17, elusive: true, name: 'Li Dian', zh: '李典', war: 74, lead: 78, int: 74, troops: ['spear', 'archer'], special: { name: 'Scholar\'s Ambush', zh: '儒將伏兵', kind: 'arrows', power: 1.0 }, look: { body: 'male', skin: '#e3b48c', ...WEI, helm: 'cap', hair: '#1a1410', beard: 'none', weapon: 'bow', mount: 'horse', horse: '#7a5434', cape: false }, quote: 'I should like it written down that I advised against this.' },
+    { id: 'lidian', faction: 'wei', city: 'fancheng', lv: 17, elusive: true, name: 'Li Dian', zh: '李典', war: 74, lead: 78, int: 74, troops: ['spear', 'archer'], special: { name: 'Scholar\'s Ambush', zh: '儒將伏兵', kind: 'arrows', power: 1.0 }, look: { body: 'male', skin: '#e3b48c', ...WEI, helm: 'cap', hair: '#1a1410', beard: 'none', weapon: 'bow', mount: 'horse', horse: '#7a5434', cape: false }, quote: 'I advised against this. Write that down, before we march.' },
     { id: 'lvkuang', faction: 'wei', city: 'wan', lv: 16, name: 'Lü Kuang', zh: '呂曠', war: 70, lead: 64, int: 38, troops: ['cavalry', 'spear'], special: { name: 'A New Coat for Hebei', zh: '河北降將', kind: 'pierce', power: 0.95 }, look: { body: 'big', skin: '#d9a77f', ...WEI, helm: 'horned', hair: '#1a1410', beard: 'full', weapon: 'spear', mount: 'horse', horse: '#5a4030', cape: false }, quote: 'We changed sides once. It did not hurt at all.' },
     { id: 'lvxiang', faction: 'wei', city: 'wan', lv: 15, name: 'Lü Xiang', zh: '呂翔', war: 66, lead: 62, int: 42, troops: ['shield', 'sword'], special: { name: 'One Left, One Right', zh: '兄弟夾擊', kind: 'sweep', power: 0.95 }, look: { body: 'male', skin: '#e3b48c', ...WEI, helm: 'plume', hair: '#2a2018', beard: 'goatee', weapon: 'sword', mount: 'horse', horse: '#7a5434', cape: false }, quote: 'My brother goes left, and I go right. It has always worked before.' },
   ],
@@ -236,7 +236,7 @@ export default {
           ['narrator', 'Three hundred men, and no water. The whole of Cao Cao\'s army is standing round the bottom, stamping its feet.'],
           ['guanyu', 'Is that smoke from the town?', GRAVE],
           ['narrator', 'It is only cooking. But his brother\'s two wives are inside those walls, and he was the one who was told to guard them.'],
-          ['xuchu', 'Ho, up there! The Chancellor says that nobody is to put a scratch on you! It is making things very difficult!'],
+          ['xuchu', 'Ho! Up there! The Chancellor says no scratches on you! Not one! ...How am I meant to do that?'],
         ], 'snow'),
         { do: 'flag', set: 'hill_fight' },
         HILL_FIGHT,
@@ -263,7 +263,7 @@ export default {
           ['zhangliao', 'He gave you his wives to look after. They will hear about it from a stranger. And you can read, and fight, and you want to be a song.'],
           ['narrator', 'Guan Yu looks at the town for a long time. The snow has settled on his shoulders, and he has not noticed.'],
           ['guanyu', 'Three things, then. I surrender to the Han, and not to Cao Cao. My brother\'s wives have his full pay, and nobody goes through their door.'],
-          ['guanyu', 'And on the day that I hear where he is, I go to him. A hundred li or ten thousand. If one of those is missing, I am staying up here.'],
+          ['guanyu', 'And on the day that I hear where he is, I go to him, if it is ten thousand li. Refuse me one of the three, and I die on this hill.'],
         ], 'snow'),
         say('xuchang', [
           ['caocao', '"To the Han." I am the Han. Granted.', WRY],
@@ -380,9 +380,9 @@ export default {
           ['narrator', 'The seal of the Marquis of Hanshou hangs from a beam in the front room, on a red cord. It turns round once or twice, and stops.'],
         ]),
         say('xuchang', [
-          ['xiahoudun', 'Three thousand horse, my lord, and I will have him back here for supper.', ANGRY],
+          ['xiahoudun', 'Three thousand horse, my lord! I will drag him back here by that beard!', ANGRY],
           ['caocao', 'He told me that he would do this. He told me before he had eaten a single meal. Nobody is to chase him.'],
-          ['caocao', 'You may all look at that seal, though. Take your time.', GRAVE],
+          ['caocao', 'Gold could not move him, and rank could not turn him. ...Look well at that seal, all of you.', GRAVE],
           ['caocao', 'He is with a cart. He will be going slowly. ...Fetch me a coat. Not mine. A good one.'],
         ]),
         { do: 'camera', city: 'xuchang', distance: 34 },
@@ -403,7 +403,7 @@ export default {
                 say(null, [
                   ['narrator', 'The Green Dragon Blade comes down, slowly, and goes in under the collar. He swings the coat round his shoulders in one turn.'],
                   ['guanyu', 'Thank you for the coat. We shall meet again, Lord Cao.'],
-                  ['xuchu', 'That was rude!', ANGRY],
+                  ['xuchu', 'Didn\'t get down. Didn\'t bow. That\'s RUDE!', ANGRY],
                   ['caocao', 'He was one man, and we were twenty. I should have thought less of him if he had got down.', GRAVE],
                 ], 'pass'),
                 { do: 'toast', text: 'He is away before the news is. Dongling Pass has had no warning.' },
@@ -475,7 +475,7 @@ export default {
         rest('luoyang'),
         say('luoyang', [
           ['ganfuren', 'You are bleeding, Brother-in-law.'],
-          ['guanyu', 'Only on the one side, my lady.', WRY],
+          ['guanyu', 'One arrow, my lady. He has had it back.', WRY],
           ['narrator', 'She ties it up with a strip off her own sleeve, through the curtain of the cart, so that neither of them has to look at the other.'],
         ]),
       ],
@@ -501,7 +501,7 @@ export default {
               actions: [
                 { do: 'losses', officer: 'bianxi', troops: 0.65 },
                 say('sishui', [
-                  ['guanyu', 'Is this supper kindly meant, Lord Bian, or not? I ask because your curtains have feet.'],
+                  ['guanyu', 'Is this supper kindly meant, Lord Bian, or ill? ...Then why is there an axe behind every curtain?'],
                   ['narrator', 'There are two hundred of them, and they come out all in the wrong order.'],
                 ], 'moon'),
                 { do: 'toast', text: 'The ambush is sprung too early. A third of Bian Xi\'s men are out of the fight.' },
@@ -527,7 +527,7 @@ export default {
         { do: 'status', officer: 'bianxi', status: 'dead' },
         rest('sishui'),
         say('sishui', [
-          ['guanyu', 'But for you, sir, I should have been chopped up small.'],
+          ['guanyu', 'But for you, Master, I should be dead. Guan Yu does not forget it.'],
           ['puqing', 'I shall go and be a cloud somewhere. We shall meet once more, General. On a hill. You are going to ask me for something.', GRAVE],
           ['guanyu', 'What shall I ask for?'],
           ['puqing', 'I have not got it with me. I am still looking for it.', GRAVE],
@@ -567,7 +567,7 @@ export default {
         rest('xingyang'),
         say('xingyang', [
           ['narrator', 'A few li out, there are torches on the road behind him, and Wang Zhi in front of them with a spear.'],
-          ['guanyu', 'I had no quarrel with you. You gave me a bed. You even saw to the firewood.', ANGRY],
+          ['guanyu', 'I had no quarrel with you! Why would you burn me in my bed, and two ladies with me?', ANGRY],
           ['narrator', 'He does it in one stroke, at the belt, and does not stop to look. That is five men, and four gates.', GRAVE],
         ], 'burning'),
       ],
@@ -592,7 +592,7 @@ export default {
         { do: 'join', officer: 'sunqian', faction: 'shu', city: 'ferry', troops: 0.4 },
         rest('ferry'),
         say('ferry', [
-          ['guanyu', 'Five gates, and six men. I ate his dinners, and I have killed his officers.', GRIEF],
+          ['guanyu', 'Six men. I did not wish for the death of one of them. Now Lord Cao will say that I forget a kindness.', GRIEF],
           ['narrator', 'A boat is coming the other way. There is a man standing up in it, waving his hat.'],
           ['sunqian', 'General Guan! Turn round! He is not there!'],
           ['sunqian', 'He got away from Yuan Shao a week ago. He has gone to Runan. In the south. You came out by the wrong side of Xuchang.', WRY],
@@ -654,10 +654,10 @@ export default {
         say('woniu', [
           ['narrator', 'Some bandits come out of the trees at Crouching Ox Hill. The largest looks at the beard, drops his spear, and lies down in the road.'],
           ['zhoucang', 'It is him! It is General Guan! I saw you in the year of the yellow scarves, sir! I was on the other side! I was running away!'],
-          ['zhoucang', 'I have been a bandit ever since, for want of anything better. Let me hold your horse. Let me hold anything.'],
+          ['zhoucang', 'I\'ve been a bandit ever since. I never knew what else to be! Let me hold your horse, sir! Let me hold ANYTHING!'],
           ['guanyu', 'That is eighty-two pounds.'],
           ['narrator', 'Zhou Cang takes the blade in one hand, and looks down at it like a man who has been given somebody\'s baby.'],
-          ['zhoucang', 'There is a town south of here, sir. A big black fellow asked the magistrate for some rice, and when he said no, threw him over the wall.'],
+          ['zhoucang', 'There\'s a town south of here, sir. Some big black fellow asked the magistrate for rice. He said no, and got thrown over the wall!'],
           ['guanyu', 'Has he got a loud voice?'],
           ['zhoucang', 'We can hear him from here.', WRY],
         ], 'pass'),
@@ -674,11 +674,11 @@ export default {
           ['narrator', 'Sun Qian goes in with the good news. Zhang Fei listens to all of it without a word, puts his armour on, and calls for his horse.'],
           ['guanyu', 'Yide! Brother!'],
           ['narrator', 'The spear goes past his ear. He has dropped his blade to hold out both his arms, and only Red Hare gets him out of the way.'],
-          ['zhangfei', 'Do not "brother" me! You ate his dinners! You wore his hat! You are a marquis! Come on, Marquis! One of us is stopping here!', ANGRY],
+          ['zhangfei', 'Don\'t you "brother" me! You left big brother! You went over to Cao Cao, and he made you a MARQUIS! Come on, Marquis! One of us dies here!', ANGRY],
           ['ganfuren', 'Third Brother! He did not know where any of you were! He had us to think of!'],
-          ['zhangfei', 'He has fooled you as well, sister. A loyal man would be dead. He has come here to catch me.', ANGRY],
+          ['zhangfei', 'He\'s fooled you too, sister! A loyal man dies first! He doesn\'t serve two masters! He\'s only come here to catch me!', ANGRY],
           ['guanyu', 'If I had come to catch you, I would have brought an army.'],
-          ['zhangfei', 'Oh? And what is that?', GRAVE],
+          ['zhangfei', 'Oh yes? Then what\'s that?', GRAVE],
           ['narrator', 'There is dust all along the north road. In front of it is a flag, and on the flag it says CAI.', GRAVE],
         ]),
         { do: 'choice', id: 'drums', kind: 'decision', place: 'gucheng',
@@ -688,7 +688,7 @@ export default {
               effects: [{ annal: 'At Gucheng Zhang Fei would not believe a word. Guan Yu asked him to beat a drum three times.' }],
               actions: [say('gucheng', [
                 ['guanyu', 'You want to know whose man I am. Beat that drum. Three rolls. You shall have his head before the third.'],
-                ['zhangfei', 'Three? I will do it myself! And I shall not do it slowly!', ANGRY],
+                ['zhangfei', 'Three! And I\'ll beat them myself! And I won\'t beat them slow!', ANGRY],
               ])] },
             { label: 'Walk to the point of the spear', zh: '信', set: 'spear_walked', counsel: ['mifuren', 'He will not do it to empty hands. I have known him for years. He only sounds like that.'],
               effects: [{ rep: { virtue: 3 } }, { annal: 'At Gucheng Zhang Fei would not believe a word. Guan Yu walked up to the spear with his hands empty until it touched his coat.' }],
@@ -697,7 +697,7 @@ export default {
                 { do: 'join', officer: 'zhangfei', faction: 'shu', city: 'gucheng', troops: 0.7 },
                 say('gucheng', [
                   ['narrator', 'He walks until the point is against his chest. It is shaking. It has never been known to shake.'],
-                  ['guanyu', 'It is the old coat, Yide. Look at it. Mind the elbow.', GRAVE],
+                  ['guanyu', 'This is elder brother\'s coat, Yide. I have worn it on top of Cao Cao\'s, all this time. Look at it.', GRAVE],
                   ['zhangfei', '...Get behind me.', GRIEF],
                   ['zhangfei', 'YOU! WITH THE FLAG! I AM TALKING TO MY BROTHER!', ANGRY],
                 ]),
@@ -760,13 +760,13 @@ export default {
         say('gucheng', [
           ['narrator', 'Liu Bei offers to go and win Liu Biao over. Jian Yong offers to go too, and keep an eye on him. Yuan Shao thanks them both.'],
           ['narrator', 'So one evening there is a man in the gate at Gucheng, with a pair of swords, and very large ears.'],
-          ['guanyu', 'Brother. I can explain all of it.', GRIEF],
+          ['guanyu', 'Elder brother. I ate Cao Cao\'s rice for half a year. I have to answer to you for it.', GRIEF],
           ['liubei', 'Did you think that I would ask you to?', GRIEF],
           ['narrator', 'The three of them hold on to each other in the road. It is some time before anybody can get a cart past.'],
         ]),
         say('gucheng', [
           ['narrator', 'And there is a man in white, who has come down from the north with one horse. His lord Gongsun Zan burned himself in a tower.'],
-          ['zhaoyun', 'I have been through every province, my lord, looking for somebody to follow. I kept coming back to the one who had nothing.'],
+          ['zhaoyun', 'I have ridden everywhere to choose a lord, and found none like you. Now I may follow you. If it costs me my life, I have no regrets.'],
           ['narrator', 'An old farmer called Guan gives Guan Yu his second son to bring up, since he has none here. The boy is called Ping.'],
         ]),
         { do: 'effects', list: [{ bond: ['liubei', 'zhaoyun', 'friend'] }, { deed: ['zhaoyun', 'Came to Liu Bei at Gucheng, when Liu Bei had nothing, and stayed.'] }, { annal: 'At Gucheng they were all in one place again: three brothers, two wives, some scholars, and a man in white called Zhao Yun.' }] },
@@ -783,7 +783,7 @@ export default {
         { do: 'narrate', lines: ['Five years go by. The barley comes up at Xinye, and is cut, and comes up again. Nobody attacks anybody.'], scene: 'garden' },
         say('xiangyang', [
           ['liubiao', 'What is it, cousin? You went out to wash your hands, and you have come back in tears.'],
-          ['liubei', 'I used to live in the saddle. There was no flesh on my thighs. I looked down just now, and there is a great deal.', GRIEF],
+          ['liubei', 'I used to live in the saddle, and my thighs were all bone. Just now I looked down, and they have grown soft.', GRIEF],
           ['liubei', 'I am getting old. I have done nothing. The days go by like something running downhill.', GRIEF],
           ['liubei', 'If I had one piece of ground to stand on, I should not be afraid of any man alive!'],
           ['narrator', 'He has had three cups. Behind Liu Biao\'s chair there is a screen, and behind the screen is Lady Cai, who does not drink.', GRAVE],
@@ -877,7 +877,7 @@ export default {
         say('fancheng', [
           ['caoren', 'Liu Bei is buying horses, and laying in grain. The Chancellor wants him swept up before it becomes a war.'],
           ['lvkuang', 'Give us five thousand men, my lord. We have been on this side for a year, and we have not done anything yet.'],
-          ['lidian', 'There is a new man in Xinye. I should like to know his name first.'],
+          ['lidian', 'There is a new man in Xinye. We ought to find out who he is, before we send anybody.'],
         ]),
         { do: 'objective', text: 'The Lü brothers are marching on Xinye from Wan. Meet them at the wall, or on the road.' },
       ],
@@ -953,10 +953,10 @@ export default {
         { do: 'join', officer: 'liufeng', faction: 'shu', city: 'fancheng', troops: 0.7 },
         say('fancheng', [
           ['narrator', 'Cao Ren comes home to Fancheng at daybreak and shouts for the gate. A drum answers. The man on the wall has a very long beard.'],
-          ['guanyu', 'I have had this town since midnight, General. You had left it open.', WRY],
+          ['guanyu', 'I took this town at midnight, General. Go and look for another.', WRY],
           ['narrator', 'The magistrate gives them dinner. A tall young man stands behind his chair, and Liu Bei cannot stop looking at him.'],
-          ['liubei', 'My nephew, he says. The parents are dead. I should like to bring him up as my son. Liu Feng. What do you think?'],
-          ['guanyu', 'You have a baby coming, Brother. What do you want with a caterpillar off somebody else\'s tree?', GRAVE],
+          ['liubei', 'The magistrate\'s nephew. He has no father, and no mother. I would make him my son, Yunchang. Liu Feng! Is that not a good name?'],
+          ['guanyu', 'You have a child of your own coming, Brother. Why take a caterpillar off another man\'s tree? There will be trouble from this.', GRAVE],
           ['narrator', 'The young man has heard all of it.', GRAVE],
         ]),
         { do: 'effects', list: [{ annal: 'Guan Yu took Fancheng while Cao Ren was out. Liu Bei adopted a son there, Liu Feng, and Guan Yu said in front of him that it was a mistake.' }] },
@@ -989,7 +989,7 @@ export default {
         { do: 'choice', id: 'trees', kind: 'decision', place: 'xinye',
           prompt: 'Xu Shu has gone round the end of a wood, and Liu Bei cannot see him any more. What does he do?',
           options: [
-            { label: 'Cut down those trees', zh: '伐', set: 'trees_cut', history: true, counsel: ['zhangfei', 'Which trees? All of them? All right. Somebody get me an axe.'],
+            { label: 'Cut down those trees', zh: '伐', set: 'trees_cut', history: true, counsel: ['zhangfei', 'Which trees? ALL of them? Right! Where\'s an axe?'],
               effects: [{ remember: 'trees_cut' }, { rep: { virtue: 2 } }, { annal: 'When Xu Shu left, Liu Bei wanted to cut down a wood, because it was in the way of his looking after him.' }],
               actions: [say('xinye', [
                 ['sunqian', 'The trees, my lord? What for?'],
@@ -1054,11 +1054,11 @@ export default {
         { do: 'date', year: 206, season: 'Winter' },
         say('longzhong', [
           ['narrator', 'The twelfth month. They say that he is at home. Halfway there it starts to snow, until the hills look like jade, and the woods like silver.'],
-          ['zhangfei', 'Nobody fights in this. The armies have all gone in. And we are out in it, looking for a farmer who is not going to be there.', ANGRY],
+          ['zhangfei', 'It\'s too cold even to fight! And here we are out in it, looking for some farmer who won\'t even be at home!', ANGRY],
           ['narrator', 'A young man in a wrap is reading by the stove, and humming. Liu Bei bows to the floor, and makes the speech he has prepared.'],
           ['zhugejun', 'You want my brother. I am Zhuge Jun. There are three of us. I am the other one.', WRY],
           ['zhugejun', 'He went out yesterday with a friend. On the river in a boat, or up a mountain to see a monk, or playing chess in a cave. I never know.'],
-          ['zhangfei', 'HE IS NOT IN. It is snowing. Can we go?', ANGRY],
+          ['zhangfei', 'He\'s not in! It\'s snowing! Can we go now?', ANGRY],
           ['narrator', 'The ink has frozen. Liu Bei breathes on the brush until it will write, and leaves a letter.'],
         ], 'snow'),
         say('longzhong', [
@@ -1066,7 +1066,7 @@ export default {
           ['huangchengyan', '"One night of north wind, and ten thousand li of cloud. Somebody up there is fighting jade dragons. Look at the scales come down."'],
           ['liubei', 'Master Zhuge! At last! You must be frozen!'],
           ['huangchengyan', 'I am his father-in-law. I was coming to see if he was at home.', WRY],
-          ['zhangfei', 'HE IS NOT.', ANGRY],
+          ['zhangfei', 'HE\'S NOT!', ANGRY],
         ], 'snow'),
         { do: 'effects', list: [{ annal: 'Liu Bei went to Longzhong in the snow, and made his speech to the wrong man twice.' }] },
       ],
@@ -1079,7 +1079,7 @@ export default {
         say('xinye', [
           ['narrator', 'Spring. Liu Bei has a day chosen by the stars. He eats no meat for three days, and washes, and puts on a clean coat.'],
           ['guanyu', 'You have called on him twice, Brother. That is already too much. I think he keeps out of the way because there is nothing in him.'],
-          ['zhangfei', 'You two stay here. I will go. I will take a rope.'],
+          ['zhangfei', 'You two stay here! I\'ll go! All I need\'s a bit of rope!'],
         ]),
         say('longzhong', [
           ['narrator', 'There is still a little snow in the corners of the yard.'],
@@ -1087,7 +1087,7 @@ export default {
           ['tongzi', 'He is asleep.'],
           ['narrator', 'Liu Bei tells his brothers to wait at the gate, and goes and stands at the bottom of the steps with his hands folded.'],
           ['narrator', 'The sun moves round the yard. A hen walks across it, and looks at him, and goes away. After an hour Zhang Fei looks over the fence.'],
-          ['zhangfei', 'He is standing there like a footman! And that fellow is lying on his bed pretending! I am going round the back to set fire to the house!', ANGRY],
+          ['zhangfei', 'Big brother\'s standing there like a servant! And he\'s lying in bed, pretending! I\'ll go round the back and set the house on fire!', ANGRY],
         ], 'garden'),
         { do: 'choice', id: 'third', kind: 'decision', place: 'longzhong',
           prompt: 'He is at home, and he is asleep, and it is the third time. Zhang Fei wants to burn the house down. What does Liu Bei do?',
@@ -1100,7 +1100,7 @@ export default {
                 ['tongzi', 'Uncle Liu is here. He has been standing out there for some time. He would not let me call you.'],
                 ['narrator', 'He has to change his coat. That is another half an hour. At the gate there is a noise like somebody biting a fence.', WRY],
               ], 'garden')] },
-            { label: 'Let Yide cough', zh: '咳', set: 'dragon_coughed', counsel: ['zhangfei', 'I will only cough, Brother. I will not touch anything. I will only cough.'],
+            { label: 'Let Yide cough', zh: '咳', set: 'dragon_coughed', counsel: ['zhangfei', 'I\'ll only cough, big brother! I won\'t touch a thing! Just one cough. A little one.'],
               effects: [{ loyalty: ['zhangfei', 6] }, { annal: 'On the third visit he was at home, and asleep. Zhang Fei was allowed to cough. It brought down part of the fence.' }],
               actions: [say('longzhong', [
                 ['narrator', 'Zhang Fei coughs. Every bird leaves the hill. Some reeds come off the roof, and the hen is not seen again.'],
@@ -1122,9 +1122,9 @@ export default {
         ], 'garden'),
         say('longzhong', [
           ['liubei', 'Come down with me, sir. Tell me every day what I am doing wrong.'],
-          ['liubei', 'I know that you like this hill. But if you stay on it, what is to become of everybody?', GRIEF],
+          ['liubei', 'I know that you love this hill. But if you will not come down from it, sir, what is to become of the people?', GRIEF],
           ['narrator', 'He weeps until the front of his coat is wet, and both sleeves. Nobody has ever been able to decide if he does it on purpose.'],
-          ['zhugeliang', '...You do mean it.', GRAVE],
+          ['zhugeliang', '...You do mean it. Then you shall have the use of me, General, for as long as I last.', GRAVE],
           ['zhugeliang', 'Jun. I have been asked three times, and I have to go. Do not let the fields go to weeds. I will be back when it is finished.'],
           ['narrator', 'It is a fine morning. They go down the hill together, talking, and neither of them looks round.', GRAVE],
         ], 'garden'),
@@ -1156,7 +1156,7 @@ export default {
           ['liubei', 'Mine sold mats. When I said that I was going to the war she told me that I had better come back with something.'],
           ['xushu', 'And have you?'],
           ['liubei', 'Not yet. I have some very good friends.', WRY],
-          ['xushu', 'I should like you to meet her. She would see through you in a minute. ...I mean that she would like it, all the way through.'],
+          ['xushu', 'You must meet her one day. She would see through you before you sat down. ...I mean that she would like it, all the way through.'],
         ] },
       ],
     },
@@ -1164,19 +1164,19 @@ export default {
 
   banter: {
     guanyu: {
-      duelStart: ['I am in a hurry. Do not take it personally.'],
+      duelStart: ['I have no quarrel with you. Stand aside, and live.'],
       vs: {
-        qinqi: { duelStart: ['Fetch a boat, boy. It is not too late to fetch a boat.'] },
-        caiyang: { duelStart: ['I am sorry about your nephew. I have only got until the third drum.'] },
+        qinqi: { duelStart: ['Fetch a boat, boy. It is not too late.'] },
+        caiyang: { duelStart: ['I grieve for your nephew. But I have only three rolls of the drum.'] },
         yanliang: { duelStart: ['Do not get up.'] },
-        xiahoudun: { duelStart: ['One eye is enough to read a letter with, General.'] },
+        xiahoudun: { duelStart: ['I know what became of that eye, General. I shall not hold back.'] },
       },
     },
-    zhangfei: { vs: { caiyang: { duelStart: ['You could not have come TOMORROW?'] } } },
-    qinqi: { start: ['No pass, no boat. It is written on the board.'], duelStart: ['My uncle will hear about this!'] },
+    zhangfei: { vs: { caiyang: { duelStart: ['Couldn\'t you have come tomorrow? I\'m BUSY!'] } } },
+    qinqi: { start: ['No pass, no boat! And all the boats are mine!'], vs: { guanyu: { duelStart: ['You\'ve only killed nobodies so far! Would you dare to kill ME?'] } } },
     caiyang: { duelStart: ['Beat your drum. I have nothing left to be home for.'], duelWin: ['That was for the boy.'] },
-    kongxiu: { start: ['There is a form for this.'], duelStart: ['You have not signed anything!'] },
-    bianxi: { start: ['Nobody has touched the beef. What a waste.'] },
-    caoren: { duelStart: ['You came in by the right gate. That was luck.'], vs: { zhaoyun: { duelStart: ['You went OUT. Why have you come in again?'] } } },
+    kongxiu: { start: ['Nine days! Could you not wait nine days for an answer?'], duelStart: ['You have not signed anything!'] },
+    bianxi: { start: ['It would all have been so quick. Now we must do it the noisy way.'] },
+    caoren: { vs: { zhaoyun: { duelStart: ['You came in by the right gate. That was luck. This will not be.'] } } },
   },
 };

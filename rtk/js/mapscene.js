@@ -7,6 +7,7 @@ import { makeFlag, flagMaterial, WIND, treeGeos, mat, buildGeneral, animateGener
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bannerTexture, skyMaterial } from './textures.js';
 import { roleOf } from './economy.js';
+import { gearDots } from './gear.js';
 import { makeNoise2D, fbm, ridged, distToPolyline, distToSegment, pointInPoly, clamp, lerp, smoothstep, el, esc, mulberry32, hexToRgb, SVG, sealCls } from './util.js';
 import { portrait } from './portraits.js';
 import { FX } from './fx.js';
@@ -1102,6 +1103,7 @@ export class MapScene {
     lab.style.setProperty('--fc', F.color);
     lab.querySelector('.p').style.backgroundImage = `url(${portrait(g)})`;
     lab.lastElementChild.textContent = g.name;
+    lab.insertAdjacentHTML('beforeend', gearDots(game.st(a.gen))); // a famous weapon or horse on the road shows from afar
     lab.addEventListener('click', (e) => { e.stopPropagation(); this.onPick?.({ kind: 'army', id: a.id }); });
     this.labelRoot.appendChild(lab);
     this.tokens.set(a.id, { gm, flag, lab, walk: 0, pos: new THREE.Vector3(), yaw: 0, a });

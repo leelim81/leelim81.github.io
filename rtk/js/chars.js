@@ -409,13 +409,13 @@ function saddleGeo(u, clothCol, trimCol, crowd=false) {
 }
 
 // An awakened officer's weapon is larger and burns with his colour (its materials become his own).
-function glowWeapon(w, color) {
+function glowWeapon(w, color, much = 0.32) {
   const seen = new Map();
   w.traverse((o) => {
     if (!o.isMesh || !o.material) return;
     if (!seen.has(o.material)) {
       const m = o.material.clone();
-      if (m.emissive) { m.emissive = new THREE.Color(color); m.emissiveIntensity = 0.32 * Math.min(1, Math.max(0.08, ((m.metalness ?? 0.5) - 0.45) / 0.45)); } // the metal glows, the shaft keeps its wood
+      if (m.emissive) { m.emissive = new THREE.Color(color); m.emissiveIntensity = much * Math.min(1, Math.max(0.08, ((m.metalness ?? 0.5) - 0.45) / 0.45)); } // the metal glows, the shaft keeps its wood
       seen.set(o.material, m);
     }
     o.material = seen.get(o.material);
@@ -522,6 +522,7 @@ export class CharRig {
     const arm = () => {
       const w = weaponFor(this.weaponKind, { trim: AM ? AM[0] : L.trim, regalia: AM });
       w.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+      if (!AW && opts.gear) glowWeapon(w, opts.gear, 0.5); // a famous weapon (js/gear.js) shines in its own colour
       if (AW) { glowWeapon(w, AM[2]); godWeapon(w, this.weaponKind, AW.weapon, AM[0], AM[2], auraColor(gen, fac)); }
       if (han) w.scale.multiplyScalar(HAN_WEAPON * (AW ? 1.12 : 1));
       return w;

@@ -345,7 +345,7 @@ export default {
                 { do: 'supply', food: 130 },
                 { do: 'toast', text: 'Yuan Shu sends 130 food tonight, and more every four weeks.' },
               ] },
-            { label: 'Put the sword on the map', zh: '劍', set: 'grain_sword', counsel: ['huanggai', 'He has a granary, and you have the only sharp thing in the tent. I would mention both.'],
+            { label: 'Put the sword on the map', zh: '劍', set: 'grain_sword', counsel: ['huanggai', 'We have asked him nicely eleven times, my lord. I say show him the edge.'],
               effects: [{ rep: { dread: 3 } }, { annal: 'Sun Jian laid his blade across Yuan Shu\'s floor and left with every cart in Nanyang. Yuan Shu never forgave it.' }],
               actions: [
                 { do: 'dialogue', place: 'nanyang', lines: [
@@ -387,8 +387,8 @@ export default {
     {
       id: 'sishui_words', trigger: 'battle_start', when: { city: 'sishui', def: 'huaxiong', player: true },
       actions: [{ do: 'dialogue', place: 'sishui', lines: [
-        ['huaxiong', 'The kitten came back! Did you bring me another scarf, Sun Jian? I am starting a collection.', { pose: 'taunt' }],
-        ['sunjian', 'I brought the man who goes with it.', { mood: 'angry' }],
+        ['huaxiong', 'The kitten came back! Which of you is wearing the red hat today, Sun Jian? I\'d hate to chase the wrong one!', { pose: 'taunt' }],
+        ['sunjian', 'I am wearing it. Come down here and take it off me!', { mood: 'angry' }],
       ] }],
     },
     {
@@ -407,7 +407,7 @@ export default {
         { do: 'effects', list: [{ annal: 'Sun Jian\'s army killed Hua Xiong at Sishui Gate, while the lords at Suanzao were still choosing a champion.' }] },
         { do: 'dialogue', place: 'sishui', lines: [
           ['narrator', 'Hua Xiong is dead in his own gateway. In his saddlebag they find a scrap of red cloth, folded small, like something worth keeping.'],
-          ['sunjian', 'Take it to the burnt post at Luyang. Tie it on. Tell him... tell him it is done.', { mood: 'grief' }],
+          ['sunjian', 'That is ours. Give it to me. ...I will take it back to Luyang with my own hands.', { mood: 'grief' }],
           ['huanggai', 'And the lords, my lord? Shall I send them his helmet?'],
           ['sunjian', 'Send it. Perhaps they will pour a drink into it.', { mood: 'wry' }],
         ] },
@@ -420,10 +420,10 @@ export default {
         { do: 'dialogue', place: 'suanzao', lines: [
           ['narrator', 'Hua Xiong, bored with waiting, rides to the lords\' own camp and shakes a red scarf at it on the end of a pole.'],
           ['narrator', 'Yu She rides out to him, and then Pan Feng. Neither rides back.'],
-          ['guanyu', 'I will bring you his head.'],
+          ['guanyu', 'I will go. I will take Hua Xiong\'s head, and lay it before this tent.'],
           ['yuanshu', 'Who is that? A mounted archer? Have we no generals left, that an archer answers for us? Put him out!', { mood: 'angry' }],
           ['caocao', 'Hua Xiong will not know he is an archer. Pour him a cup first. It is a cold morning.'],
-          ['guanyu', 'Keep it warm.'],
+          ['guanyu', 'Pour the wine. I go now, and I shall come back for it.'],
           ['narrator', 'The drums shake the tent. There is one great shout, and then hooves. He sets the head on the table and drinks. The wine is still warm.'],
         ] },
         { do: 'status', officer: 'huaxiong', status: 'dead' },
@@ -443,7 +443,7 @@ export default {
     {
       id: 'liubei_grave', trigger: 'week', when: { flag: 'hua_dead', notFlag: 'liubei_met', weekGte: 6, status: { zumao: 'dead' } },
       actions: [{ do: 'dialogue', place: 'luyang', lines: [
-        ['liubei', 'General Sun. I am Liu Bei, of Zhuo. I never met Zu Mao. I should like to pour this for him, if you will show me where.'],
+        ['liubei', 'General Sun. I am Liu Bei, of Zhuo. I never met Zu Mao. We have brought him a drink. Will you show us where he lies?'],
         ['sunjian', 'The lords sent a clerk to ask for the number of my dead. You are the first to ask for a name. Who do you serve?'],
       ] }],
     },
@@ -476,7 +476,7 @@ export default {
         { do: 'dialogue', place: 'hulao', lines: [
           ['narrator', 'News from the north road. Before Hulao Gate three brothers have fought Lu Bu, wheeling round him like figures on a lantern.'],
           ['narrator', 'After a hundred passes it was Lu Bu who turned his horse.'],
-          ['zhaocen', 'He is back inside, and the gate is shut. The men on the wall saw his plumes go by, bent in half.'],
+          ['handang', 'Our scout saw his plumes go in under the gate, my lord. They were bent in half. He has not come out since.'],
         ] },
         { do: 'fort', city: 'hulao', value: 2 },
         { do: 'losses', officer: 'lubu', troops: 0.7, hp: 0.8 },
@@ -520,8 +520,8 @@ export default {
             { label: 'Tear up the list', zh: '拒', set: 'offer_torn', history: true, counsel: ['handang', 'Say it loudly, my lord. The men are listening behind the tent.'],
               effects: [{ rep: { virtue: 3 } }, { loyalty: ['handang', 4] }, { loyalty: ['chengpu', 4] }, { annal: 'Dong Zhuo offered Sun Jian a marriage and a list of offices to fill in. He tore up the list and marched on Dagu.' }],
               actions: [{ do: 'dialogue', place: 'yangren', lines: [
-                ['sunjian', 'Tell him this. He has buried an emperor and robbed the rest. I will show his family to the four seas, and then I will sleep well.', { mood: 'angry' }],
-                ['sunjian', 'Marriage! I would sooner marry you to my horse, Li Jue. Go, while the gate is open.'],
+                ['sunjian', 'Tell him: he has defied Heaven and thrown down the throne. Until his head hangs before the four seas, I shall not close my eyes in death!', { mood: 'angry' }],
+                ['sunjian', 'Marry into THAT house? I do not kill messengers, Li Jue. Go, and go quickly, or I will grind your bones to powder!'],
               ] }] },
             { label: 'Ask for time to think', zh: '緩', set: 'offer_kept', counsel: ['chengpu', 'A man who thinks he is buying you does not attack you. Three weeks, my lord. I could use three weeks.'],
               effects: [{ rep: { virtue: -2 } }, { loyalty: ['handang', -4] }, { annal: 'Sun Jian kept Dong Zhuo\'s matchmaker waiting three weeks for an answer, and used them to feed his army.' }],
@@ -607,6 +607,7 @@ export default {
           ['narrator', 'Xu Rong is waiting for him on the Bian river, with a good many more.'],
           ['caocao', 'So this is what it is like, Wentai.', { mood: 'grief', pose: 'loss' }],
         ] },
+        { do: 'flag', set: 'cao_lost' },
       ],
     },
 
@@ -617,7 +618,7 @@ export default {
         ['narrator', 'There are no people in the streets of Luoyang. There are no streets. One man sits a red horse where the south gate was.'],
         ['lubu', 'He took the boy emperor and a million people west on foot, and set fire to what they could not carry. And he left me to hold the door.'],
         ['sunjian', 'You are the best soldier alive, Fengxian. How do you sleep?'],
-        ['lubu', 'I am never asked. Come here.', { mood: 'angry' }],
+        ['lubu', 'Nobody asks Lu Bu that. ...Nobody asks Lu Bu anything. Come here!', { mood: 'angry' }],
       ] }],
     },
     {
@@ -626,13 +627,18 @@ export default {
         note: '<b>Lu Bu holds the door.</b> He only has to be hurt badly enough to leave it.' }],
     },
     {
-      id: 'luoyang_taken', trigger: 'capture', when: { city: 'luoyang', to: 'player' },
+      id: 'luoyang_ashes', trigger: 'capture', when: { city: 'luoyang', to: 'player' },
       actions: [
         { do: 'narrate', lines: [
           'Sun Jian walks into the capital of the Han with a wet cloth over his mouth. For two hundred li around, not a dog barks.',
           'He puts out the fires. He closes the tombs, one by one, with his own men\'s hands.',
           'He pitches his tent on the floor of the Hall of Virtue, where there is no longer any hall.',
         ] },
+      ],
+    },
+    { // (Cao Cao comes in from the Bian river only if he was beaten there)
+      id: 'luoyang_mengde', trigger: 'capture', when: { city: 'luoyang', to: 'player', flag: 'cao_lost', status: { caocao: 'active' } },
+      actions: [
         { do: 'dialogue', place: 'luoyang', lines: [
           ['narrator', 'On the third evening, one rider comes in from the east with his arm tied up in a strip of banner. He leads a horse that is not his.'],
           ['caocao', 'I owe you a cup of wine, Wentai. I started with five thousand men and a full jar. I have about five hundred, and no jar.'],
@@ -641,10 +647,16 @@ export default {
           ['sunjian', 'I was ten li behind him. Ten li. I could see his lamps before he put them out.', { mood: 'grief' }],
           ['caocao', 'Then learn what I have learned. We did not fail to beat Dong Zhuo. We proved that nobody wanted him beaten by you.'],
           ['sunjian', 'And you? What do you want?'],
-          ['caocao', 'This morning? To sleep. After that I think I shall stop asking other men for permission.', { mood: 'wry' }],
+          ['caocao', 'Tonight? To sleep. After that I think I shall stop asking other men for permission.', { mood: 'wry' }],
           ['caocao', 'Go home, Wentai. Whatever you find in these ashes, do not let them see you pick it up.'],
         ] },
+      ],
+    },
+    {
+      id: 'luoyang_taken', trigger: 'capture', when: { city: 'luoyang', to: 'player' },
+      actions: [
         { do: 'dialogue', place: 'luoyang', lines: [
+          ['sunjian', 'The emperor\'s star is dim, Demou. Traitors ruin the state, the people are in mud and fire, and the capital is empty.', { mood: 'grief' }],
           ['narrator', 'That night a sentry sees light standing on a well south of the Zhen Palace, in five colours, like oil on water. They lower a man on a rope.'],
           ['handang', 'A lady of the court, my lord. She has been down there some while. This was tied round her neck, in brocade.'],
           ['chengpu', 'A red box. A gold lock. Open it... A seal, my lord. Four inches of jade, five dragons on it, and one corner mended with gold.'],
@@ -711,7 +723,7 @@ export default {
                 ] },
                 { do: 'flag', set: 'alliance_left' },
               ] },
-            { label: 'Swear nothing to such men', zh: '斥', set: 'oath_refused', counsel: ['huanggai', 'Then we go out through Yan Liang, my lord. Good. I have been wanting to meet him.'],
+            { label: 'Swear nothing to such men', zh: '斥', set: 'oath_refused', counsel: ['huanggai', 'Swear? To THEM? Never, my lord! Let Yan Liang stand in the doorway. We will go out over him!'],
               effects: [{ rep: { dread: 2, virtue: 1 } }, { annal: 'Asked to swear before the lords, Sun Jian told them which of them had kept the last oath, and cut his way out of the camp.' }],
               actions: [
                 { do: 'dialogue', place: 'suanzao', lines: [
@@ -772,7 +784,7 @@ export default {
     {
       id: 'hulao_open', trigger: 'capture', when: { city: 'hulao', to: 'player' },
       actions: [{ do: 'dialogue', place: 'hulao', lines: [
-        ['handang', 'Hulao Gate, my lord. I counted four hundred steps up. I do not believe I shall count them down.'],
+        ['handang', 'Four hundred steps up, my lord. I counted. Somebody else can count them going down.'],
         ['sunjian', 'Let the men sit on Lu Bu\'s wall for an hour. They will tell their grandchildren it was a week.'],
       ] }],
     },
@@ -786,13 +798,13 @@ export default {
     {
       id: 'zhuzhi_found', trigger: 'search', when: { city: 'yingchuan', owner: { yingchuan: 'player' }, serves: { zhuzhi: 'wu' } },
       actions: [{ do: 'dialogue', place: 'yingchuan', lines: [
-        ['zhuzhi', 'They paid, General. For all of it, in coin, and one of them came back with my change. I should like to see how that is done.'],
-        ['sunjian', 'It is done by being hungry, and by Huang Gai standing at the door. Welcome, Junli.'],
+        ['zhuzhi', 'They paid, General. For all of it, in coin, and one of them ran back with my change. How do you get soldiers to do that?'],
+        ['sunjian', 'They have been hungry themselves. And Huang Gai was standing at the door. Come with us, Junli!'],
       ] }],
     },
     {
       id: 'find_wine', trigger: 'search', when: { city: 'sishui', owner: { sishui: 'player' } },
-      actions: [{ do: 'item', item: 'wineofvalor' }, { do: 'toast', text: 'Treasure found in Hua Xiong\'s stores: Wine of Valor.' }],
+      actions: [{ do: 'item', item: 'wineofvalor' }, { do: 'toast', text: 'Treasure found in Hua Xiong\'s stores: Wine of Valour.' }],
     },
     {
       id: 'find_sword', trigger: 'search', when: { city: 'yanshi', owner: { yanshi: 'player' } },

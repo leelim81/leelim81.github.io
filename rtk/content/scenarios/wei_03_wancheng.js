@@ -247,10 +247,10 @@ export default {
           'She is the aunt of the man who has just knelt to him. By the second night, everyone in Wan knows.',
         ] },
         { do: 'dialogue', place: 'wan', lines: [
-          ['zhangxiu', 'He takes my city, and I kneel. He takes my uncle\'s widow, and I am to pour his wine?'],
+          ['zhangxiu', 'He took my city, and I knelt. Now my uncle\'s widow! Cao Cao, you shame me too far!'],
           ['jiaxu', 'Do not shout, General. Ask him a small favour: leave to move your camps nearer his, for fear of deserters.'],
           ['jiaxu', 'And send Hu Che\'er to drink with the giant at his tent door. His halberds weigh eighty jin. Even that man must sleep.'],
-          ['hucheer', 'Eighty jin? I have carried a calf across a river. I can carry two iron sticks out of a tent.'],
+          ['hucheer', 'Eighty jin? Hah! I carry five hundred, and run seven hundred li in a day! He\'ll wake up with two empty hands.'],
         ] },
         { do: 'dialogue', place: 'yushui', lines: [
           ['yujin', 'My lord, Zhang Xiu asks leave to move four camps inside our lines. He says his men are deserting.'],
@@ -269,7 +269,7 @@ export default {
           ['hucheer', 'Sleep, big man. I will look after these for you.'],
           ['narrator', 'Then drums, on every side at once, and fire in the horse lines.'],
           ['dianwei', 'My halberds. Where are my halberds?'],
-          ['dianwei', 'No matter. Give me that man\'s sword. Wake my lord, get him to the river, and do not look back at this gate.'],
+          ['dianwei', 'Never mind them! Give me that man\'s sword! Wake my lord, get him to the river, and don\'t look back at this gate!'],
         ] },
         { do: 'relation', a: 'wei', b: 'zhangxiu', rel: 'hostile' },
         // most of the guard is asleep or drunk in the horse lines: Dian Wei has the few men at the tent door
@@ -314,7 +314,7 @@ export default {
       actions: [
         { do: 'dialogue', place: 'yushui', lines: [
           ['narrator', 'The horns at the river fall silent: Cao Cao is across. Dian Wei looks at the dead heaped before the gate, then at the dark behind him.'],
-          ['dianwei', 'He is away. Then I am finished here. Stand aside, or do not. It is the same to me.'],
+          ['dianwei', 'My lord\'s away! Then I\'m done here. Move, or I\'ll move you.'],
           ['narrator', 'He walks out through them with a broken sword and a dead man\'s shield. No one in Zhang Xiu\'s army cares to be next.'],
         ] },
         { do: 'effects', list: [{ flag: 'dianwei_lives' }, { remember: 'dianwei_lives' }, { deed: ['dianwei', 'Held the gate at the Yu river without his halberds, and walked away'] },
@@ -403,7 +403,7 @@ export default {
         { do: 'dialogue', place: 'wuyin', lines: [
           ['narrator', 'Wuyin, at dawn. The survivors come in by tens. Cao Cao counts them himself, twice.'],
           ['yujin', 'Dian Wei held the gate until you were across, my lord. He is standing there still. They are afraid to take him down.'],
-          ['caocao', 'I have lost my eldest son, and my brother\'s son with him. I find that I can bear it.'],
+          ['caocao', 'My eldest son is dead, and my brother\'s son with him. That is a father\'s grief. I can carry it.'],
           ['caocao', 'It is Dian Wei I weep for. Let every man here see it, and know what his lord owes him.'],
           ['narrator', 'He says it for the army to hear. Those who stood nearest say he meant every word, and that it was not the whole of it.'],
         ] },
@@ -439,8 +439,8 @@ export default {
           ['narrator', 'Wuyin, at dawn. Near noon a last man walks in from the south road, alone, with a broken sword and a stranger\'s shield.'],
           ['dianwei', 'My lord. I lost the halberds.'],
           ['caocao', 'Ten days of wine. It cost me a horse, a camp and a thousand men, and it should have cost me the two of you.'],
-          ['caoang', 'Then you have been let off lightly, Father.'],
-          ['caocao', 'I have. I know it. Zhang Xiu will find that I learn quickly when I am ashamed.'],
+          ['caoang', 'And the lady, Father? Nobody has asked what it cost her.'],
+          ['caocao', 'No. Nobody has. ...Zhang Xiu will find that I learn quickly when I am ashamed.'],
         ] },
       ],
     },
@@ -616,7 +616,7 @@ export default {
       actions: [
         { do: 'dialogue', place: 'yushui', lines: [
           ['narrator', 'The camp at the Yu river is ash and trampled reeds. The gatepost still stands.'],
-          ['dianwei', 'This is the place. I should like to meet the man who took my halberds, my lord. I have thought about him a good deal.'],
+          ['dianwei', 'Here. This is the place. The one who took my halberds is mine, my lord. Nobody else touches him!'],
         ] },
       ],
     },
@@ -691,8 +691,8 @@ export default {
       id: 'spear_king', trigger: 'battle_start', when: { officer: 'zhangxiu', player: true, flag: 'raid_over' },
       actions: [
         { do: 'dialogue', lines: [
-          ['zhangxiu', 'I knelt to you, Cao Mengde. I gave you a city without a siege. And you made a servant of my uncle\'s widow.'],
-          ['zhangxiu', 'Say I was wrong to draw this spear. Say it in front of your own men, if you can.'],
+          ['zhangxiu', 'I KNELT to you, Cao Mengde! I gave you a city, and not a man lost! And you took my uncle\'s widow like a cup off a table!'],
+          ['zhangxiu', 'Tell me I was wrong to draw this spear! Tell me, in front of your own men!'],
           ['caocao', 'You were not wrong, General. You were late, that is all, and I mean to be later still.'],
         ] },
       ],
@@ -711,7 +711,7 @@ export default {
       actions: [
         { do: 'flag', set: 'thief_met' },
         { do: 'dialogue', lines: [
-          ['hucheer', 'You! They told me you were dead at the gate. I have your halberds on my saddle. Fine iron. Heavy.'],
+          ['hucheer', 'You! They told me you were dead at the gate! ...I\'ve got your halberds here, big man. Fine iron. Heavy!'],
           ['dianwei', 'I know what they weigh. Put them down, and stand where you stood that night. I am awake now.'],
         ] },
         { do: 'battle', duel: true, left: 'dianwei', fate: 'captured', title: 'The Thief of Halberds', titleZh: '盜戟之賊', music: 'duel' },
@@ -765,7 +765,7 @@ export default {
         { do: 'dialogue', place: 'xiangyang', lines: [
           ['kuaiyue', 'Cao Cao has Wan, Governor. If Zhang Xiu falls, the next wall he looks at is ours.'],
           ['liubiao', 'I asked heaven for one quiet year. Very well. Send Wen Pin north, and tell him to come back.'],
-          ['wenpin', 'I will bring the army back, Governor. Whether I bring Wan back with it is for Cao Cao to say.'],
+          ['wenpin', 'I will bring your army back, Governor, every man I can. Wan I cannot promise you.'],
         ] },
         { do: 'ai', faction: 'liubiao', aggression: 0.6 },
         { do: 'march', officer: 'wenpin', dest: 'wan' },
@@ -930,7 +930,7 @@ export default {
       actions: [
         { do: 'nighttalk', pair: ['caocao', 'guojia'], effects: [{ loyalty: ['guojia', 5] }], lines: [
           ['narrator', 'Night. Guo Jia has drawn the walls of Wan in spilled wine on the table, and is frowning at them.'],
-          ['guojia', 'Zhang Xiu is a spear. Someone else is the hand. I should like to meet the hand.'],
+          ['guojia', 'Zhang Xiu is a spear. Somebody else is the hand. Get me the hand, my lord, and you may keep the spear.'],
           ['caocao', 'Jia Wenhe. He served Dong Zhuo, then Li Jue, then Zhang Xiu. Every master fell. He never did.'],
           ['guojia', 'Then he is not loyal to masters. He is loyal to staying alive. That is a thing you can bargain with, my lord.'],
           ['caocao', 'You want me to forgive the man who planned that night, Fengxiao.'],
@@ -944,11 +944,10 @@ export default {
   banter: {
     zhangxiu: {
       style: 'proud',
-      start: ['Riders of Xiliang! Show them what my uncle left me!', 'I knelt once. Never again.'],
+      start: ['I knelt once. Never again.'],
       idle: ['Is this the army that feasted in my city?', 'Hold the line. Jia Xu says they tire before we do.'],
       duelStart: ['Zhang Xiu of Wuwei. My spear has a name, {foe}. You will not live to learn it.'],
       duelWin: ['Go back and tell Cao Cao what a surrender costs.'],
-      duelHit: ['A scratch. The north breeds harder men than you.'],
       musou: ['Hundred Birds Bow to the Phoenix!'],
       vs: {
         caocao: { duelStart: ['Cao Mengde. My aunt sends no greeting.'], duelWin: ['For my uncle\'s house.'] },
@@ -958,57 +957,59 @@ export default {
     },
     jiaxu: {
       style: 'wise',
-      start: ['Let them come to the wall they have chosen. I chose it for them.'],
+      start: ['They have found our weak side. I left it out for them.'],
       idle: ['He will do the clever thing. Clever men always do.', 'Do not chase. Wait. Then chase.'],
       duelStart: ['You have come a long way to fight an old clerk, {foe}.'],
       duelWin: ['I have outlived four masters. You were not going to be the one.'],
-      musou: ['Night Raid at Wancheng!'],
-      vs: { caocao: { duelStart: ['Lord Cao. I am told you hold no grudge against a man who serves his master well.'] }, guojia: { duelStart: ['You are the young one who sees through walls. Good. I was growing bored.'] } },
+      vs: {
+        caocao: { duelStart: ['Lord Cao. They say you bear no grudge against a man who serves his lord.'] },
+        guojia: { duelStart: ['You are the young one who sees through walls. Good. I was growing bored.'] },
+      },
     },
     hucheer: {
       style: 'fierce',
       start: ['Ha! Which of you has something worth stealing?'],
-      idle: ['I carry five hundred jin and walk seven hundred li a day. Keep up!'],
       duelStart: ['Hu Che\'er! I took a giant\'s halberds. I will take your head too, {foe}.'],
       duelWin: ['Lighter than the halberds.'],
       duelHit: ['Ow! You hit like the big one.'],
       vs: {
         dianwei: { duelStart: ['You were asleep the last time we met. I liked you better that way.'], duelHit: ['Not the face! I only took what was lying about!'] },
-        xuchu: { duelStart: ['You are as big as the dead one. Do you sleep as well as he did?'] },
+        xuchu: { duelStart: ['Another big one! Do you sleep as well as he did?'] },
       },
     },
     dianwei: {
       style: 'fierce',
-      start: ['None will reach my lord!', 'This gate is shut.'],
-      idle: ['Stay back from Lord Cao!', 'Next. Who is next?'],
-      duelStart: ['Dian Wei of Chenliu. Come and try my lord\'s guard, {foe}.'],
-      duelWin: ['Go back and tell them who stands at the gate.'],
-      musou: ['No one passes this gate!'],
-      vs: { hucheer: { duelStart: ['You poured the wine. I remember your face.'], duelWin: ['Mine. Give them here.'] }, zhangxiu: { duelStart: ['You sent a thief first. Now come yourself.'] } },
+      start: ['Nobody gets by. Not the front way. Not the side way.'],
+      vs: {
+        hucheer: { duelStart: ['You poured the wine. I remember your face.'], duelWin: ['Mine. Give them here.'] },
+        zhangxiu: { duelStart: ['You sent a thief first. Now come yourself.'] },
+      },
     },
     xuchu: {
       style: 'fierce',
-      start: ['Mmh! Time to fight!', 'Fight first. Eat after.'],
-      idle: ['Is that all of them? I am still hungry.'],
-      duelStart: ['Xu Zhongkang of Qiao! Come here, {foe}!'],
-      duelWin: ['Mmh. Too light, {foe}.'],
-      musou: ['The Mad Tiger! Out of my way!'],
-      vs: { hucheer: { duelStart: ['You drank with Dian Wei. Now drink with me.'], duelWin: ['That was for the gate.'] } },
+      start: ['My lord sleeps when I am awake. So I am awake.'],
+      idle: ['Somebody stole from the big man. I am still cross.'],
+      vs: {
+        hucheer: { duelStart: ['You drank with Dian Wei. Now drink with me.'], duelWin: ['That was for the gate.'] },
+      },
     },
     caoang: {
       style: 'steady',
-      start: ['Hold the bank! My father is behind us!', 'Stand with me. We do not break tonight.'],
+      start: ['Stand with me. We do not break.'],
       idle: ['I am Cao Mengde\'s son. I will not be the one who runs.'],
       duelStart: ['Cao Ang, eldest son of Cao Cao. You will go no further, {foe}.'],
-      duelWin: ['Tell my father I held.'],
-      vs: { zhangxiu: { duelStart: ['You knelt to my father, General. I watched you do it.'] } },
+      duelWin: ['My father taught me that one. Himself.'],
+      vs: {
+        zhangxiu: { duelStart: ['You knelt to my father, General. I watched you do it.'] },
+      },
     },
     guojia: {
       style: 'wise',
-      start: ['Ten reasons we win, my lord. I will name them after.'],
       idle: ['They are braver than they are patient. Wait for it.'],
       duelStart: ['I am ill and I dislike exercise, {foe}. Let us be quick.'],
-      vs: { jiaxu: { duelStart: ['The hand behind the spear. I have wanted to meet you.'] } },
+      vs: {
+        jiaxu: { duelStart: ['The hand behind the spear. I have wanted to meet you.'] },
+      },
     },
     yujin: {
       style: 'steady',
@@ -1019,17 +1020,17 @@ export default {
     wenpin: {
       style: 'steady',
       start: ['Jing does not want this war. Jing will finish it all the same.'],
-      idle: ['Hold. We came to cut a road, not to die on it.'],
-      duelStart: ['Wen Pin of Wan. This was my home before it was your prize, {foe}.'],
-      vs: { caocao: { duelStart: ['Lord Cao. You are a long way from your grain carts.'] } },
+      idle: ['Hold. Nobody in Jing promised to die for Zhang Xiu.'],
+      duelStart: ['Wen Pin. Wan was my home before it was your prize, {foe}.'],
+      vs: {
+        caocao: { duelStart: ['Lord Cao. You are a long way from your grain carts.'] },
+      },
     },
     zhangxian: {
-      start: ['Xiliang lancers, with me! They are still rubbing their eyes!'],
       duelStart: ['Zhang Xian rides for the Spear King. Out of the saddle, {foe}!'],
     },
     leixu: {
-      start: ['Drums on every side! Let them count us wrong!'],
-      duelStart: ['Lei Xu. You will not see the ford tonight, {foe}.'],
+      duelStart: ['Lei Xu. Look behind you, {foe}. No? I would.'],
     },
   },
 };

@@ -19,6 +19,7 @@ import { installUiScale } from './uiscale.js';
 import { installKeys, screenKey } from './keys.js';
 import { appKey, topOf, watchHints, hintKeys } from './appkeys.js';
 import { GLYPHS } from './glyphs.js';
+import { loadVoices } from './voices.js';
 
 // text and controls grow on large screens (foldables, tablets, desktop) before anything is drawn
 installUiScale();
@@ -48,6 +49,7 @@ function warmGlyphs() {
   // (the brush font lacks some traditional characters, such as 關 and 戰: those come from Noto Serif TC)
   const go = () => { try { for (const f of ['32px "Ma Shan Zheng"', '700 32px "Noto Serif TC"']) document.fonts?.load?.(f, GLYPHS).catch(() => {}); } catch (e) { /* no font loading */ } };
   if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 1500);
+  setTimeout(loadVoices, 2500); // what every officer has to say: wanted at the first battle or affair, not before
 }
 
 function hasWebGL() {

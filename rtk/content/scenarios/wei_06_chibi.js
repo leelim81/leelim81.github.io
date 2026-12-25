@@ -115,7 +115,7 @@ export default {
     ang_lives: { line: ['caoang', 'Father, the south has never seen an army like this one. Let it see that we can also be merciful.'] },
     letters_burned: { line: ['xunyou', 'Half the officers on this march wrote to Yuan Shao once, my lord. They have followed you a thousand li since you burned the letters.'] },
     letters_read: { line: ['xunyou', 'Some of the men on this march wrote to Yuan Shao once, my lord. They have served you very carefully since.'] },
-    zhangliao_spared: { line: ['zhangliao', 'At Hulao you spared me when nobody would have blamed you for the other thing, my lord. I am still repaying it.'] },
+    zhangliao_spared: { line: ['zhangliao', 'At Hulao you could have had my head, my lord. I have been paying for it ever since, and I am not done.'] },
   },
 
   officers: [
@@ -253,7 +253,7 @@ export default {
       actions: [
         { do: 'join', officer: 'dianwei', faction: 'player', city: 'xiangyang', troops: 0.85 },
         { do: 'dialogue', place: 'xiangyang', lines: [
-          ['dianwei', 'A river, my lord? I cannot swim. I will stand in the middle of the boat, and nobody will get past me there either.'],
+          ['dianwei', 'A river? I can\'t swim, my lord. Put me in the middle of the boat. Nobody will get past me there either.'],
         ] },
       ],
     },
@@ -268,7 +268,7 @@ export default {
           ['narrator', 'Of all the officers of Jing, Wen Pin comes last to Xiangyang. He is weeping when he kneels.'],
           ['caocao', 'General, why are you so late?'],
           ['wenpin', 'I could not keep my lord\'s land whole, Lord Cao. I was ashamed to come early. I am ashamed to come at all.'],
-          ['caocao', 'You are a loyal man. Come and be loyal to me. I will see that it is worth your while.'],
+          ['caocao', 'At last, a loyal man. All the others came in smiling. Serve me as you served him, General.'],
         ] },
         { do: 'toast', text: '<b>Wen Pin</b> has joined you at Xiangyang.' },
       ],
@@ -315,7 +315,7 @@ export default {
             { label: 'No arrows. Take him alive', zh: '活', history: true, counsel: ['caohong', 'A man like that should be taken alive, my lord. Give the word along the line: no arrows, no crossbows.'],
               effects: [{ flag: 'zilong_spared' }, { rep: { virtue: 3 } },
                 { annal: 'At Changban, Cao Cao forbade his archers to shoot at Zhao Yun, wanting him alive. Zhao Yun carried Liu Bei\'s son out of the army.' }] },
-            { label: 'Loose', zh: '射', counsel: ['xiahoudun', 'Nobody has been able to catch him, my lord. An arrow does not need to catch anyone.'],
+            { label: 'Loose', zh: '射', counsel: ['xiahoudun', 'Fifty officers, my lord, and we sit here and admire him? Shoot, before he makes it sixty!'],
               effects: [{ flag: 'zilong_shot' }, { rep: { dread: 2 } },
                 { annal: 'At Changban, Cao Cao\'s archers shot at Zhao Yun as he broke out with Liu Bei\'s son. He was hurt, and got away.' }],
               actions: [{ do: 'losses', officer: 'zhaoyun', hp: 0.6 }, { do: 'toast', text: 'Zhao Yun is hurt, and will be slow to heal.' }] },
@@ -395,7 +395,7 @@ export default {
     {
       id: 'bridge_words', trigger: 'battle_start', when: { def: 'zhangfei', flag: 'bridge_fight' },
       actions: [{ do: 'dialogue', lines: [
-        ['zhangfei', 'Hah! Only one of you? Big brother will be disappointed. He told me to expect the whole army.'],
+        ['zhangfei', 'Hah! Is that all? Cao Cao has a million men, and he sends me ONE? Come on, then! I\'ll have you for breakfast!'],
       ] }],
     },
     {
@@ -437,7 +437,7 @@ export default {
         { do: 'choice', id: 'rest', kind: 'decision', place: 'jiangling',
           prompt: 'Jia Xu counsels a season of rest in Jiangling. Does the army rest, or go down the river now?',
           options: [
-            { label: 'Down the river now', zh: '進', history: true, counsel: ['caocao', 'Sun Quan is nineteen and his officers are arguing. If we wait, they stop arguing.'],
+            { label: 'Down the river now', zh: '進', history: true, counsel: ['caocao', 'Sun Quan is young, and his officers are shouting at each other. If we wait, they will stop.'],
               effects: [{ flag: 'pressed_on' }, { rep: { dread: 2 } }, { annal: 'At Jiangling, Cao Cao did not rest the army, and took the fleet down the Yangzi at once.' }] },
             { label: 'Rest in Jiangling', zh: '休', counsel: ['jiaxu', 'Men from the north need a season to learn the water, my lord. Let them learn it in harbour, not on the river.'],
               effects: [{ flag: 'rested' }, { rep: { virtue: 2 } }, { loyalty: ['jiaxu', 5] }, { annal: 'At Jiangling, Cao Cao heeded Jia Xu and rested the army before he went down the river.' }],
@@ -787,7 +787,7 @@ export default {
         { do: 'ai', faction: 'wu', aggression: 0.75, graceWeeks: 0 },
         { do: 'dialogue', place: 'chibi', lines: [
           ['narrator', 'The ashes on the north bank are cold. Zhou Yu brings the fleet across to finish what the fire began.'],
-          ['zhouyu', 'Whatever is left at Wulin, take it. Lord Cao went west, and Liu Bei is waiting for him there.'],
+          ['zhouyu', 'I burned the fleet, and Liu Bei has the chase! Then Wulin is mine. All of it, and before noon!'],
         ] },
         { do: 'toast', text: '<b>Zhou Yu crosses the river.</b> Wu marches on Wulin.' },
       ],
@@ -846,7 +846,7 @@ export default {
     {
       id: 'laugh_two_bridge', trigger: 'battle_start', when: { city: 'hulu', kind: 'siege', player: true, fights: 'caocao', flag: 'fire', choice: { bridge: 0 } },
       actions: [{ do: 'dialogue', place: 'hulu', lines: [
-        ['zhangfei', 'You stopped at my bridge! Big brother laughed for a week! There is no bridge here, so you will have to fight.'],
+        ['zhangfei', 'You stopped at my bridge! One of me, and all of you! There is no bridge here to stop at, so come on!'],
       ] }],
     },
     {
@@ -988,72 +988,58 @@ export default {
   banter: {
     zhaoyun: {
       style: 'steady',
-      start: ['Zilong of Changshan. Stand aside.', 'The young lord is safe. Now for the rest of you.'],
-      idle: ['Steady. One more pass.', 'Keep close to the banner.'],
-      duelStart: ['Zhao Zilong of Changshan. Guard yourself, {foe}.'],
-      duelWin: ['Go home, {foe}. I have a road to watch.'],
-      musou: ['Dragon, rise!'],
-      vs: { xiahouen: { duelStart: ['That sword is too good for you, {foe}.'] }, caocao: { duelStart: ['Lord Cao. You held your archers once. I hold my spear now.'] } },
+      duelWin: ['Go home, {foe}. I have a long ride yet.'],
+      vs: {
+        xiahouen: { duelStart: ['That sword is too good for you, {foe}.'] },
+        caocao: { duelStart: ['Lord Cao. You held your archers once. I hold my spear now.'] },
+      },
     },
     zhangfei: {
       style: 'fierce',
-      start: ['Hah! Zhang Yide of Yan is here!', 'Who will come and fight me to the death?'],
       idle: ['Come on! I have been waiting all day!', 'Big brother said to hold. I am holding! Hah!'],
-      duelStart: ['Zhang Yide of Yan! You first, {foe}!'],
-      duelWin: ['Hah! Next!'],
-      musou: ['Roar of Changban!'],
-      vs: { xuchu: { duelStart: ['The fat tiger! Come, let us see who is louder!'] } },
+      vs: {
+        xuchu: { duelStart: ['Xu Chu! They call you a tiger? Come, let us see who is louder!'] },
+      },
     },
     guanyu: {
       style: 'proud',
       start: ['Guan Yunchang holds this road.'],
-      idle: ['I owe him nothing now. Nothing.'],
-      duelStart: ['Guan Yu of Hedong. Guard yourself, {foe}.'],
       duelWin: ['Go back to your lord, {foe}.'],
-      musou: ['Green Dragon, rise!'],
-      vs: { caocao: { duelStart: ['Lord Cao. Do not make me do this.'] }, xuchu: { duelStart: ['Xu Chu. Your lord is behind you. Stand aside.'] } },
+      vs: {
+        caocao: { idle: ['I owe him nothing now. Nothing.'], duelStart: ['Lord Cao. Do not make me do this.'] },
+        xuchu: { duelStart: ['Xu Chu. Your lord is behind you. Stand aside.'] },
+      },
     },
     ganning: {
       style: 'fierce',
-      start: ['Hear the bells? Gan Xingba is here!', 'Light boats, in among them!'],
-      idle: ['They cannot turn their big ships. Keep moving!'],
+      start: ['Hear the bells? Gan Xingba is here!'],
       duelStart: ['Gan Xingba, of the silk sails. You will hear my bells in your sleep, {foe}.'],
-      duelWin: ['Ring the bells!'],
-      musou: ['Silk Sail Raid!'],
     },
     huanggai: {
       style: 'fierce',
-      start: ['The old general of Wu brings a gift. Light them!', 'Into the fleet!'],
       idle: ['The scars on my back were worth it.'],
       duelStart: ['Huang Gongfu. I served three lords of Wu, {foe}. You will not stop me now.'],
-      musou: ['Bitter Ruse Blaze!'],
     },
     zhouyu: {
       style: 'proud',
-      start: ['The wind has come. Every ship, forward!', 'A weak plank in a fleet. I hear it from here.'],
-      idle: ['Burn the flagship. Find Cao Cao.'],
+      idle: ['Find me Cao Cao. The rest of this is only noise.'],
       duelStart: ['Zhou Gongjin of Wu. You have no ear for this music, {foe}.'],
-      musou: ['Flames of the Red Cliffs!'],
     },
     chengpu: {
       start: ['The old men of Wu are not finished yet.'],
       duelStart: ['Cheng Demou. I fought beside Sun Jian, {foe}.'],
     },
     zhoutai: {
-      start: ['Through the fire. Follow me.'],
       duelStart: ['Zhou Youping. I have more scars than you have years, {foe}.'],
     },
     lumeng: {
-      start: ['Wu! Board them!'],
-      duelStart: ['Lu Ziming. I have been reading, {foe}. Now I fight.'],
+      board: ['Wu! Board them!'],
     },
     caimao: {
-      start: ['Every ship, cast off!', 'Archers to the rails!'],
       idle: ['The river is ours. It was ours before Lord Cao came.'],
       duelStart: ['Cai Mao, admiral of Jing. You fight on my water, {foe}.'],
     },
     wenpin: {
-      start: ['Jiangling\'s men, with me!'],
       duelStart: ['Wen Pin. I keep what I am given to keep, {foe}.'],
     },
     caochun: {
@@ -1062,30 +1048,18 @@ export default {
     },
     xiahouen: {
       start: ['Lord Cao\'s second sword is here!'],
-      duelStart: ['Xiahou En. This is the Qinggang Sword, {foe}. Look at it.'],
     },
     caocao: {
       style: 'proud',
-      start: ['Eight hundred thousand men. Forward!', 'Steady. They have the river. We have the numbers.'],
-      idle: ['Fengxiao would have seen this coming.', 'Keep close. Keep moving.'],
-      duelStart: ['Cao Mengde. You have heard of me, {foe}. Most of it is true.'],
-      musou: ['Hegemon\'s Command!'],
-      vs: { guanyu: { duelStart: ['Yunchang. I had hoped to meet you somewhere else.'] }, zhaoyun: { duelStart: ['Zhao Zilong. I wanted you alive. I still do.'] } },
+      losing: ['Fengxiao would have seen this coming.'],
+      vs: {
+        guanyu: { duelStart: ['Yunchang. I had hoped to meet you somewhere else.'] },
+        zhaoyun: { duelStart: ['Zhao Zilong. I wanted you alive. I still do.'] },
+      },
     },
     xuchu: {
       style: 'fierce',
-      start: ['Mmh! Behind me, my lord!', 'Fight first. Eat after.'],
       idle: ['Mmh. Wet. Cold. Hungry.'],
-      duelStart: ['Xu Zhongkang of Qiao! Come here, {foe}!'],
-      duelWin: ['Mmh. Too light, {foe}.'],
-      musou: ['The Mad Tiger! Out of my way!'],
-    },
-    zhangliao: {
-      style: 'steady',
-      start: ['Zhang Wenyuan rides for Lord Cao.'],
-      idle: ['Keep the lord in the middle. Always the middle.'],
-      duelStart: ['Zhang Liao of Mayi. You will get a clean fight from me, {foe}.'],
-      musou: ['Liao is coming!'],
     },
   },
 };

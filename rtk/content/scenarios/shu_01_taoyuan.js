@@ -17,15 +17,15 @@ const FIRST_WHEN = { notFlag: 'first_over', serves: { chengyuanzhi: 'yellow', li
 const FIRST = [
   { do: 'flag', set: 'first_over' },
   { do: 'dialogue', place: 'ji', lines: [
-    ['zoujing', 'Fifty thousand of them, Governor, on Mount Daxing. I have three thousand men, and two hundred of those have been missing since Tuesday.'],
-    ['liuyan', 'There is a man outside called Liu. He says that he is some sort of nephew of mine.'],
+    ['zoujing', 'Fifty thousand of them, Governor, on Mount Daxing! I have three thousand men, and two hundred of those ran off in the night.'],
+    ['liuyan', 'There is a man at the gate called Liu, of the imperial house. We have counted back the generations. It seems that he is my nephew.'],
     ['zoujing', 'How many has he got?'],
     ['liuyan', 'Five hundred. He asks if he may go in front.', { mood: 'wry' }],
   ] },
   { do: 'dialogue', place: 'daxing', lines: [
     ['liubei', 'You have turned your backs on your country! Get down off your horses, and go home to your fields!'],
     ['chengyuanzhi', 'The blue sky is dead! Who is that? Is that a man with sandals round his neck? Deng Mao, go and get me his ears!', { mood: 'angry' }],
-    ['zhangfei', 'Mine! That one is mine! Get out of the way!'],
+    ['zhangfei', 'MINE! That one\'s mine! Out of the way, all of you!'],
   ] },
   { do: 'flag', set: 'first_fight' },
   FIRST_FIGHT,
@@ -99,8 +99,8 @@ export default {
 
   officers: [
     { id: 'liubei', faction: 'shu', city: 'zhuo', lv: 8, quote: 'I make sandals. But I have read that my ancestor was an emperor, and I cannot seem to put it down.' },
-    { id: 'guanyu', faction: 'shu', city: 'zhuo', lv: 9, quote: 'I killed a man in Xie, for a good reason. I have been selling beans for six years.' },
-    { id: 'zhangfei', faction: 'shu', city: 'zhuo', lv: 9, quote: 'I have a house, a field, a good deal of pork, and no patience whatever!' },
+    { id: 'guanyu', faction: 'shu', city: 'zhuo', lv: 9, quote: 'A man in Xie thought that nobody would stop him. I stopped him. For six years since, I have pushed a cart of beans.' },
+    { id: 'zhangfei', faction: 'shu', city: 'zhuo', lv: 9, quote: 'I\'ve got a house, a field, a whole well full of pork, and no patience at all!' },
     { ...CAST.jianyong, faction: 'shu', city: 'zhuo', lv: 6 },
     // the Han
     { ...CAST.zoujing, faction: 'han', city: 'ji', lv: 7 },
@@ -159,12 +159,12 @@ export default {
           'At Zhuo a notice goes up on the gate, asking for volunteers. A man with a bundle of straw sandals reads it, and sighs.',
         ] },
         { do: 'dialogue', place: 'zhuo', lines: [
-          ['zhangfei', 'A big fellow like you, and all you can do for your country is breathe out?', { mood: 'angry' }],
-          ['liubei', 'I am Liu Bei. They say that I am descended from an emperor. I have a mother to keep, and eleven pairs of sandals. That is why I was sighing.'],
-          ['zhangfei', 'Zhang Fei! Yide! I sell wine and kill pigs. I have some money. Come and have a drink, and we will spend it.', { mood: 'wry' }],
+          ['zhangfei', 'A big man like you, and he stands there and SIGHS? Why aren\'t you out fighting for your country?', { mood: 'angry' }],
+          ['liubei', 'I am Liu Bei, of the blood of the Han. I want to end this, and give the people peace. I have eleven pairs of sandals. So I sighed.'],
+          ['zhangfei', 'Zhang Fei! Yide! I sell wine and kill pigs, and I\'ve got money! Come and have a drink, and we\'ll spend it all on soldiers!', { mood: 'wry' }],
           ['narrator', 'In the wine shop a very tall man puts down a cart. He has a face like a ripe date, and the longest beard that either of them has ever seen.'],
           ['guanyu', 'Wine, quickly. I am going into the city to join the army.'],
-          ['zhangfei', 'You are the one who lifted my stone off the well! I hung my pork down there. I wrote "Whoever lifts this may have the meat!"'],
+          ['zhangfei', 'So it was you that had my stone off the well! I hang my pork down there! "Whoever lifts this can have the meat," I wrote!'],
           ['guanyu', 'It was good meat. The stone was in the way.', { mood: 'wry' }],
         ] },
         { do: 'narrate', scene: 'garden', lines: [
@@ -174,22 +174,22 @@ export default {
         { do: 'dialogue', place: 'zhuo', scene: 'garden', lines: [
           ['liubei', 'Then I am the eldest. ...I have never been the eldest of anything.', { mood: 'grave' }],
           ['guanyu', 'Brother.', { mood: 'grave' }],
-          ['zhangfei', 'Brother! Brother! That is enough kneeling. Who is going to eat this ox?'],
+          ['zhangfei', 'Big brother! Second brother! That\'s enough kneeling! Who\'s going to help me eat this ox?'],
           ['zhangshiping', 'Excuse me. I sell horses in the north, only there is a war in the way. I saw your smoke. How many men have you got?'],
-          ['liubei', 'Three. Five hundred, by Thursday. We have no horses, and nothing to hit anyone with.'],
-          ['zhangshiping', 'I have fifty horses, some silver, and a thousand pounds of good steel. I would sooner that you had them than the other side.'],
+          ['liubei', 'Three today. Five hundred, the day after tomorrow. They are brave men, sir. But we have no horses, and no blades.'],
+          ['zhangshiping', 'Then take mine. Fifty good horses, some silver, a thousand pounds of steel. The yellow scarves would have had them off me by the next hill.'],
         ] },
         { do: 'choice', id: 'steel', kind: 'decision', place: 'zhuo',
           prompt: 'A thousand pounds of steel, and one smith in Zhuo. It will make three great weapons for three men, or five hundred plain spears.',
           options: [
-            { label: 'Three weapons, with names', zh: '鑄', set: 'steel_names', history: true, counsel: ['zhangfei', 'Eighteen feet long! Eighteen! I have always wanted something that I could not get through a door!'],
+            { label: 'Three weapons, with names', zh: '鑄', set: 'steel_names', history: true, counsel: ['zhangfei', 'Eighteen feet long! EIGHTEEN! I\'ve always wanted something I couldn\'t get through a door!'],
               effects: [{ annal: 'The best smith in Zhuo made a pair of swords for Liu Bei, the Green Dragon for Guan Yu, and for Zhang Fei a spear eighteen feet long.' }],
               actions: [
                 { do: 'item', item: 'twinswords', to: 'liubei' }, { do: 'item', item: 'greendragon', to: 'guanyu' }, { do: 'item', item: 'serpentspear', to: 'zhangfei' },
                 { do: 'dialogue', place: 'zhuo', lines: [
                   ['guanyu', 'Eighty-two pounds. It is a little light.', { mood: 'wry' }],
                   ['liubei', 'The men have hoes, Yunchang.'],
-                  ['guanyu', 'Then I had better go in front of them.'],
+                  ['guanyu', 'Then I shall walk in front of them.'],
                 ] },
                 { do: 'toast', text: 'The three great weapons are made: Twin Swords, Green Dragon, and Serpent Spear.' },
               ] },
@@ -199,9 +199,9 @@ export default {
                 { do: 'rally', in: 'zhuo', faction: 'shu', troops: 0.5 }, { do: 'supply', gold: 40, food: 60 },
                 { do: 'flag', set: 'weapons_owed' },
                 { do: 'dialogue', place: 'zhuo', lines: [
-                  ['zhangfei', 'And what am I supposed to use?', { mood: 'angry' }],
+                  ['zhangfei', 'And what do I get? What do I hit them with?', { mood: 'angry' }],
                   ['liubei', 'What did you use on the pigs?'],
-                  ['zhangfei', '...That is a very good question, Brother.', { mood: 'wry' }],
+                  ['zhangfei', '...Hah! The long cleaver! Why didn\'t I think of that?', { mood: 'wry' }],
                 ] },
                 { do: 'toast', text: 'Every volunteer has a real spear: full ranks. The smith keeps back a little steel, in case.' },
               ] },
@@ -227,7 +227,7 @@ export default {
         { do: 'effects', list: [{ deed: ['zhangfei', 'Killed Deng Mao with the first thrust of the first battle.'] }, { deed: ['guanyu', 'Cut Cheng Yuanzhi in two at Mount Daxing.'] }, { annal: 'At Mount Daxing five hundred volunteers met fifty thousand Turbans. Zhang Fei took one general, and Guan Yu the other. The rest sat down.' }] },
         { do: 'dialogue', place: 'daxing', lines: [
           ['narrator', 'It is over as fast as it can be told. Fifty thousand men look at two horses with nobody on them, and begin to throw down their spears.'],
-          ['zhangfei', 'Is that all? Is that all it is? Why does nobody do this?'],
+          ['zhangfei', 'What, is that all? Is that all there is to it? Why doesn\'t everybody do this?'],
           ['liubei', 'They are farmers, Yide. ...Let them go home. And give them something to eat first, or they will only have to come back.', { mood: 'grave' }],
         ] },
         { do: 'objective', text: 'Take Anxi and Julu. A black wind lies on the Quyang road, and Lu Zhi\'s trench is all round Guangzong.', towns: ['anxi', 'julu'], then: 'A black wind lies on the Quyang road, and Lu Zhi\'s trench is all round Guangzong. Fill the ranks.' },
@@ -240,7 +240,7 @@ export default {
         { do: 'item', item: 'twinswords', to: 'liubei' }, { do: 'item', item: 'greendragon', to: 'guanyu' }, { do: 'item', item: 'serpentspear', to: 'zhangfei' },
         { do: 'dialogue', place: 'zhuo', lines: [
           ['zhangshiping', 'The smith had a little left over. And after Daxing people keep coming in with ploughshares, and asking what else he needs.'],
-          ['zhangfei', 'Eighteen feet! Brother, look! Look at the end of it! It wiggles!', { mood: 'wry' }],
+          ['zhangfei', 'Eighteen feet! Big brother, look! Look at the end of it! It WIGGLES!', { mood: 'wry' }],
         ] },
         { do: 'toast', text: 'The three great weapons are made after all: Twin Swords, Green Dragon, and Serpent Spear.' },
       ],
@@ -252,17 +252,17 @@ export default {
         { do: 'flag', set: 'qing_over' },
         { do: 'dialogue', place: 'ji', lines: [
           ['liuyan', 'A letter from Qingzhou, nephew. The Turbans have been round the walls for a month. The Inspector writes that he has started on the horses.'],
-          ['zoujing', 'I can lend you five thousand. They are not very good. I will bring them myself. I have been behind this desk since the war began.'],
-          ['liubei', 'Mine were not very good, a month ago.'],
+          ['zoujing', 'Since Daxing I have five thousand men, and not one of them has ever fought anybody. Take them. I will come too. I am sick of this desk.'],
+          ['liubei', 'Nor had mine, sir, a month ago. They will learn. I am only sorry that they must.'],
         ] },
         { do: 'join', officer: 'zoujing', faction: 'shu', city: 'zhuo', troops: 0.8 },
         { do: 'choice', id: 'gongs', kind: 'decision', place: 'qingzhou',
           prompt: 'There are ten of them to every one of us, and there is a hill on either side of the road. How do we go at them?',
           options: [
-            { label: 'Run away, and beat the gongs', zh: '伏', set: 'gongs_trap', history: true, counsel: ['guanyu', 'A thousand men behind the left hill, with me. A thousand behind the right, with Yide. And you must run, Brother. Do try to look afraid.'],
+            { label: 'Run away, and beat the gongs', zh: '伏', set: 'gongs_trap', history: true, counsel: ['guanyu', 'A thousand men behind the left hill, with me. A thousand behind the right, with Yide. You will run, Brother. At the gongs, turn round.'],
               effects: [{ flag: 'gongs' }, { annal: 'At Qingzhou, Liu Bei ran away for two li. Then somebody beat a gong, and there was a brother on either side of the road.' }],
               actions: [{ do: 'losses', officer: 'guanhai', troops: 0.6 }] },
-            { label: 'Straight up the road', zh: '正', set: 'gongs_none', counsel: ['zhangfei', 'Gongs! Hills! Brother, they are standing there! They are all looking at us!'],
+            { label: 'Straight up the road', zh: '正', set: 'gongs_none', counsel: ['zhangfei', 'Gongs? Hills? Big brother, they\'re standing right THERE! They\'re all looking at us! Let\'s just go and hit them!'],
               effects: [{ deed: ['zhangfei', 'Led the charge up the Qingzhou road, against ten to one.'] }, { annal: 'At Qingzhou, Liu Bei went straight up the road at ten times his numbers. Zhang Fei always said that it was his idea, and it was.' }],
               actions: [{ do: 'level', officer: 'zhangfei', add: 1 }, { do: 'level', officer: 'guanyu', add: 1 }, { do: 'toast', text: 'Zhang Fei and Guan Yu rise a level. They will need it.' }] },
           ] },
@@ -282,7 +282,7 @@ export default {
         { do: 'supply', gold: 60, food: 140 },
         { do: 'effects', list: [{ rep: { virtue: 2 } }, { annal: 'Liu Bei relieved Qingzhou. The city opened its stores to his men, and there were still two horses.' }] },
         { do: 'dialogue', place: 'qingzhou', lines: [
-          ['liubei', 'My old teacher is at Guangzong, fighting Zhang Jiao himself. He taught me to read. I was not good at it. I should like to be of use to him.'],
+          ['liubei', 'My teacher Lu Zhi is at Guangzong, facing Zhang Jiao himself. He taught me to read, and got small thanks for it. Now I can go and help him.'],
         ] },
         { do: 'toast', text: 'Qingzhou is saved, and gives you 60 gold and 140 food.' },
       ],
@@ -302,13 +302,13 @@ export default {
           'Ten days later the brothers meet a column on the Julu road. In the middle is a cart, and on the cart a cage, and in the cage is Lu Zhi.',
         ] },
         { do: 'dialogue', place: 'xindu', lines: [
-          ['zhangfei', 'Stand still, all of you! Brother, give me that key! No? Then I will do without!', { mood: 'angry' }],
+          ['zhangfei', 'Stand still, the lot of you! Where\'s the key? No key? Then I don\'t need a key!', { mood: 'angry' }],
           ['luzhi', 'Yide, put that down. If you kill these men, then I am a rebel, and he was right. The court will hear me in the end.'],
         ] },
         { do: 'choice', id: 'cage', kind: 'decision', place: 'xindu',
           prompt: 'Zhang Fei has one hand on the lock. The guards have gone quite white. What does Liu Bei do for his teacher?',
           options: [
-            { label: 'Hold Zhang Fei\'s arm', zh: '止', set: 'cage_held', history: true, counsel: ['guanyu', 'He is asking you, Brother, and not Yide. He wants to go. I should not like it either.'],
+            { label: 'Hold Zhang Fei\'s arm', zh: '止', set: 'cage_held', history: true, counsel: ['guanyu', 'He has said that he will go to the court and answer. Let him keep his word, Brother. I would do the same.'],
               effects: [{ rep: { virtue: 1 } }, { annal: 'Zhang Fei would have broken Lu Zhi\'s cage open on the road. Liu Bei held his arm until the cart was out of sight. It took both hands.' }],
               actions: [
                 { do: 'dialogue', place: 'xindu', lines: [
@@ -323,8 +323,8 @@ export default {
               effects: [{ flag: 'luzhi_vouched' }, { rep: { virtue: 3 } }, { annal: 'Liu Bei spent all that he had to have his teacher\'s case written down, and put in front of somebody. A year later somebody read it.' }],
               actions: [{ do: 'supply', gold: -60 }, { do: 'dialogue', place: 'xindu', lines: [
                 ['luzhi', 'Every man who saw it, and signed? And what did you pay for this with?'],
-                ['liubei', 'We were not using it, sir.', { mood: 'wry' }],
-                ['luzhi', 'You were a very poor student, Xuande. I believe that I was looking at the wrong thing.', { mood: 'grief' }],
+                ['liubei', 'It was only money, sir. You were my teacher.', { mood: 'wry' }],
+                ['luzhi', 'You never got one page of the Odes by heart, Xuande. I see now that I set you the wrong examination.', { mood: 'grief' }],
               ] }] },
           ] },
         { do: 'status', officer: 'luzhi', status: 'reserve' },
@@ -342,7 +342,7 @@ export default {
           ['narrator', 'On the way home they hear shouting behind the hills. The whole plain is yellow. In front of it, going very fast, is an army of the Han.'],
           ['guanyu', 'They have a big banner in the middle. "Zhang Jiao, General of Heaven."'],
           ['liubei', 'Then that is where we are going. Whoever that is, he is one of ours.'],
-          ['zhangjiao', 'The blue sky is dead! I was a schoolmaster who failed his examinations, and look, look how they run from me!'],
+          ['zhangjiao', 'The blue sky is dead. I told them so for ten years, quite gently, with a bowl of water in my hand. Nobody ran from me then.'],
         ] },
         { do: 'losses', officer: 'zhangjiao', troops: 0.6, hp: 0.8 }, // he has been chasing the Han since morning
         { do: 'flag', set: 'jiao_fight' },
@@ -365,23 +365,23 @@ export default {
           ['dongzhuo', 'Well! Well fought. And what offices do you three hold?'],
           ['liubei', 'None, sir.'],
           ['narrator', 'Dong Zhuo looks at him, and then at his shoes. Then he turns round, without saying anything, and goes in to his dinner.'],
-          ['zhangfei', 'We bled for that! For that! Let go of me! I am only going to talk to his neck!', { mood: 'angry' }],
+          ['zhangfei', 'We bled for that? For THAT? Let go of me! I\'m only going to have a word with his neck!', { mood: 'angry' }],
         ] },
         { do: 'choice', id: 'dong', kind: 'reaction', place: 'xindu',
           prompt: 'Zhang Fei has got as far as the tent rope, with Guan Yu holding on to his belt.',
           options: [
-            { label: 'Three we are, and three we go', zh: '去', set: 'dong_left', history: true, counsel: ['guanyu', 'If he goes in there, he will come out in pieces, and I shall have to go in after him, and then you will. It is hardly worth it for that man.'],
+            { label: 'Three we are, and three we go', zh: '去', set: 'dong_left', history: true, counsel: ['guanyu', 'There is no honour in that tent, Brother, and none to be had by killing what sits in it. Let us go.'],
               effects: [{ bond: ['guanyu', 'zhangfei', 'friend'] }, { loyalty: ['guanyu', 4] }, { annal: 'They saved Dong Zhuo\'s life. When he heard that they held no office, he would not speak to them. Zhang Fei was carried away from his tent.' }],
               actions: [{ do: 'dialogue', place: 'xindu', lines: [
                 ['liubei', 'He has an appointment from the court. If you kill him we are rebels. If you must go, then we three go together, somewhere else.'],
-                ['zhangfei', 'I ought to have done it. ...I want you to remember, both of you, that I said that I ought to have done it.', { mood: 'grave' }],
+                ['zhangfei', 'I should\'ve done it. ...You remember that, both of you! When he\'s grown too big to hit, you remember I said so!', { mood: 'grave' }],
               ] }] },
             { label: 'Let him shout', zh: '罵', set: 'dong_shouted', counsel: ['jianyong', 'Only shout, Yide. No touching. I will hold your spear. Dear me, it is heavy.'],
               effects: [{ rep: { dread: 2 } }, { loyalty: ['zhangfei', 6] }, { annal: 'They saved Dong Zhuo\'s life, and he would not speak to them. So Zhang Fei stood outside his tent, and spoke to him, until it was dark.' }],
               actions: [
                 { do: 'level', officer: 'zhangfei', add: 1 },
                 { do: 'dialogue', place: 'xindu', lines: [
-                  ['zhangfei', 'Eleven pounds of pork a day, I would say! For thirty years! I have hung better than you from a hook!', { mood: 'angry' }],
+                  ['zhangfei', 'Eleven pounds of pork a day, for thirty years! And not one word of thanks in the whole of it! I\'ve hung better on a hook!', { mood: 'angry' }],
                   ['narrator', 'The whole of the Han army comes out of its tents to listen. Dong Zhuo is seen to have closed the flap.'],
                 ] },
                 { do: 'toast', text: 'Zhang Fei feels a great deal better: he rises a level.' },
@@ -397,17 +397,17 @@ export default {
         { do: 'flag', set: 'paper_over' },
         { do: 'dialogue', place: 'quyang', scene: 'storm', lines: [
           ['narrator', 'Before Quyang, Zhang Bao lets down his hair, and points a sword. It goes dark at noon. Out of a black cloud come horsemen without number.'],
-          ['zhangfei', 'I put my spear through one, Brother, and there was nothing in it! It made a noise like a lantern!', { mood: 'grave' }],
-          ['liubei', 'The men will not go back in there. I am not sure that I would go back in there.'],
+          ['zhangfei', 'I put my spear through one, big brother, and there was nothing in it! It rustled! Like a lantern!', { mood: 'grave' }],
+          ['liubei', 'The men will not go back in, and I cannot find it in me to order them. I was afraid in there myself.'],
         ] },
         { do: 'choice', id: 'blood', kind: 'decision', place: 'quyang',
           prompt: 'They are only paper. But it is very hard to remember that in the dark, when they are coming at you. How do we fight a ghost?',
           options: [
-            { label: 'Buckets of blood, on the hill', zh: '破', set: 'blood_hill', history: true, counsel: ['guanyu', 'Pig, and sheep, and dog. The old women in Xie always used it on a haunted house. Five hundred men with buckets, up on the hill, and wait.'],
+            { label: 'Buckets of blood, on the hill', zh: '破', set: 'blood_hill', history: true, counsel: ['guanyu', 'The blood of pigs, sheep and dogs. In Xie they throw it on a haunted house. Give me five hundred men with buckets, and that hill.'],
               if: { resourceAtLeast: { food: 40 } },
               actions: [{ do: 'supply', food: -40 }],
               effects: [{ flag: 'blood_ready' }, { annal: 'At Quyang, Zhang Bao called up a black wind full of riders. Liu Bei\'s men emptied buckets of blood on it, and it came down as wet paper.' }] },
-            { label: 'I go in first, by myself', zh: '先', set: 'blood_none', counsel: ['zhangfei', 'If you go, I go! I am not afraid of them! I only do not like it when they do not have any faces!'],
+            { label: 'I go in first, by myself', zh: '先', set: 'blood_none', counsel: ['zhangfei', 'If you go, I go! I\'m not scared of them! I just don\'t like it when they\'ve got no FACES!'],
               effects: [{ rep: { virtue: 2 } }, { loyalty: ['zhangfei', 5] }, { loyalty: ['guanyu', 5] }, { annal: 'At Quyang, Liu Bei walked into Zhang Bao\'s black cloud alone, tearing up paper horsemen, and calling out to his men what they were made of.' }],
               actions: [{ do: 'level', officer: 'liubei', add: 1 }, { do: 'rally', in: ['anxi', 'zhuo', 'daxing'], faction: 'shu', troops: 0.25 }] },
           ] },
@@ -431,7 +431,7 @@ export default {
         { do: 'losses', officer: 'zhangbao', troops: 0.35 }, { do: 'fort', city: 'quyang', add: -2 },
         { do: 'dialogue', place: 'quyang', lines: [
           ['narrator', 'When the light comes back the field is covered with small horses cut out of yellow paper, and beans. Zhang Bao has an arrow in his left arm.'],
-          ['zhangfei', 'Beans! Yunchang, look! They are yours!', { mood: 'wry' }],
+          ['zhangfei', 'Beans! Second brother, look! They\'re yours!', { mood: 'wry' }],
         ] },
         { do: 'toast', text: 'Zhang Bao is penned in at Quyang with a third of his men. <b>Take it.</b>' },
       ],
@@ -479,7 +479,7 @@ export default {
         { do: 'choice', id: 'book', kind: 'decision', place: 'guangzong',
           prompt: 'This book put half a million people into yellow scarves. The Han general in charge will want it. What does Liu Bei do with it?',
           options: [
-            { label: 'Burn it with him', zh: '焚', set: 'book_ash', history: true, counsel: ['guanyu', 'A man who cannot keep his book out of a war ought not to have written one. Burn it, Brother.'],
+            { label: 'Burn it with him', zh: '焚', set: 'book_ash', history: true, counsel: ['guanyu', 'It was given to him to heal with, and he raised an army with it. That is a broken trust. Burn it, Brother.'],
               effects: [{ flag: 'book_burned' }, { rep: { virtue: 3 } }, { annal: 'Liu Bei burned the Book of Great Peace at Guangzong, with the man who had believed it.' }],
               actions: [
                 { do: 'item', item: 'bookofpeace', remove: true },
@@ -534,7 +534,7 @@ export default {
           'Zhang Fei rides by. He has had a few cups. He asks them why they are crying.',
         ] },
         { do: 'dialogue', place: 'anxi', lines: [
-          ['zhangfei', 'Look up, Inspector! Do you know me?', { mood: 'angry' }],
+          ['zhangfei', 'You there, that robs the people! Look up! Do you know me?', { mood: 'angry' }],
           ['narrator', 'He has the inspector out by the hair, and tied to the hitching post, and is breaking switches off a willow tree. He is on his tenth.'],
           ['duyou', 'Constable! Constable Liu! Save my life!', { mood: 'grief' }],
         ] },
@@ -545,9 +545,9 @@ export default {
               effects: [{ flag: 'seal_hung' }, { rep: { virtue: 3 } }, { annal: 'At Anxi, Zhang Fei thrashed the inspector with a willow tree. Liu Bei stopped him, and hung his own seal on the man\'s neck, and left.' }],
               actions: [{ do: 'dialogue', place: 'anxi', lines: [
                 ['liubei', 'Yide. Stop. ...That is enough. That is quite enough, there is no more tree.'],
-                ['liubei', 'You ought to die for what you have done to these people. I will not do it. Here is the seal, sir. I find that it does not suit me.', { mood: 'grave' }],
+                ['liubei', 'You have done these people harm, and by rights you should die for it. I give you your life. I give you this seal as well. We are going.', { mood: 'grave' }],
               ] }] },
-            { label: 'Take the switch from Zhang Fei', zh: '鞭', set: 'inspector_whip', counsel: ['zhangfei', 'What, all by yourself? You never let me have... Brother? Brother, you are doing it wrong, it is more in the wrist.'],
+            { label: 'Take the switch from Zhang Fei', zh: '鞭', set: 'inspector_whip', counsel: ['zhangfei', 'What, all by yourself? You never let ME... Big brother? Big brother, you\'re doing it wrong! It\'s all in the wrist!'],
               effects: [{ flag: 'whip_held' }, { rep: { dread: 4 } }, { loyalty: ['zhangfei', 8] }, { annal: 'At Anxi, Liu Bei gave the inspector two hundred strokes, himself. The novelists say that it was Zhang Fei. The historians know better.' }],
               actions: [
                 { do: 'level', officer: 'liubei', add: 1 },
@@ -603,7 +603,7 @@ export default {
         { do: 'rally', in: 'suanzao', faction: 'shu', troops: 0.5 },
         { do: 'dialogue', place: 'suanzao', lines: [
           ['yuanshu', 'And there is your mounted archer!', { mood: 'wry' }],
-          ['guanyu', 'I said that I would be back. I did not say how often.', { mood: 'grave' }],
+          ['guanyu', 'Keep the wine warm. I am not finished with him.', { mood: 'grave' }],
         ] },
       ],
     },
@@ -616,8 +616,8 @@ export default {
           ['narrator', 'They hear the drums, and a shout as if the hills had come down. Then hoofs. Something is thrown on the floor of the tent.'],
           ['guanyu', 'Now I will drink that.'],
           ['caocao', 'It is still warm.', { mood: 'grave' }],
-          ['zhangfei', 'My brother has cut off Hua Xiong\'s head! What are we waiting for? Go through the gate, and take Dong Zhuo alive!'],
-          ['yuanshu', 'We are ministers of the Han, and hold our tongues! And here is some county policeman\'s footman, giving orders!', { mood: 'angry' }],
+          ['zhangfei', 'My brother\'s had Hua Xiong\'s head off! So what are we waiting for? In through the gate, and take Dong Zhuo alive!'],
+          ['yuanshu', 'Great ministers of the Han are minding their manners here! And some county constable\'s foot archer comes shouting orders at us!', { mood: 'angry' }],
           ['narrator', 'That night an ox and some wine come to the brothers\' tent, without a name on them. Zhang Fei says that it is the short one, with the eyes.'],
         ] },
         { do: 'effects', list: [{ deed: ['guanyu', 'Killed Hua Xiong at Sishui, and drank the wine while it was warm.'] }, { annal: '190. Guan Yu, a mounted archer, killed Hua Xiong before the lords of the alliance, and came back to his wine. It was still warm.' }] },
@@ -662,7 +662,7 @@ export default {
           ['narrator', 'Lu Bu feints at his face, and is through the gap, and gone, back to the gate, trailing his halberd. Zhang Fei chases him as far as the wall.'],
           ['zhangfei', 'He ran! Did you see? You all saw! He ran!'],
           ['guanyu', 'It took three of us, Yide.', { mood: 'grave' }],
-          ['zhangfei', 'Well, there are three of us!'],
+          ['zhangfei', 'Well, there ARE three of us! That\'s the whole point of us!'],
         ] },
         { do: 'effects', list: [{ deed: ['liubei', 'Rode in beside his brothers against Lu Bu, before Hulao Gate.'] }, { deed: ['zhangfei', 'Went out alone against Lu Bu, and held him for fifty passes.'] },
           { annal: 'At Hulao Gate three men whom nobody had heard of fought Lu Bu, and he was the one who turned his horse. After that people had heard of them.' }] },
@@ -675,7 +675,7 @@ export default {
       id: 'night_tree', trigger: 'week', when: { since: { first_over: 1 }, notFlag: 'first_fight' },
       actions: [
         { do: 'nighttalk', city: 'zhuo', pair: ['zhangfei', 'liubei'], title: 'Who Is Eldest', effects: [{ loyalty: ['zhangfei', 5] }], lines: [
-          ['zhangfei', 'We should have climbed for it. That big peach tree. First to the top is the eldest. I would have won.'],
+          ['zhangfei', 'We should\'ve climbed for it. That big peach tree. First one to the top\'s the eldest. I\'d have won.'],
           ['liubei', 'You would. Yunchang would have been half way up, with his sleeves tucked in.'],
           ['zhangfei', 'And where would you be?'],
           ['liubei', 'At the bottom, holding the trunk. That is where a tree starts, Yide.', { mood: 'wry' }],
