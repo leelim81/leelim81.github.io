@@ -124,6 +124,7 @@ export class NetBattle {
       update: (go, dt, raw) => { go(dt, raw); this.lead1(); },
       giveOrder: (go, o, list, side = 0) => { go(o, list, side); this.say('order', { s: side, o, c: (list || bs.armies[side].corps).map((c) => c.i) }); },
       vsOrder: (go, side, o) => { if (side === this.me) go(side, o); },
+      commandOfficer: (go, side, id, quiet) => { if (side !== this.me && !quiet) return; go(side, id, quiet); this.told(side); },
       pressMusou: (go, side = 0) => { if (side === this.me || this.remote || bs.wantsMusou(side)) go(side); },
       requestDuel: (go, side) => { if (side === this.me || bs.armies[side].ai) go(side); },
       duelChoose: (go, m, side = 0) => { if (side === this.me) go(m, side); },
@@ -150,7 +151,7 @@ export class NetBattle {
     if (!this.on || !bs?.armies || this.ending) return;
     // a player who has gone: the computer leads that army until they are back
     const E = bs.armies[this.foe], away = this.room.goneFor(this.foeUid) > GONE;
-    if (E.ai !== away) { E.ai = away; vsDuelPads(bs, bs.duel?.phase === 'choose'); }
+    if (E.ai !== away) { E.ai = away; if (away && E.cmd) { this.call('commandOfficer', this.foe, 'auto', true); this.told(this.foe); } vsDuelPads(bs, bs.duel?.phase === 'choose'); }
     if (now - this.sentAt < (bs.mode === 'duel' ? 1000 : SNAP)) return;
     this.sentAt = now;
     this.say('s', {
@@ -159,11 +160,14 @@ export class NetBattle {
       c: bs.armies.map((a) => a.corps.map((c) => [c.alive, r2(c.cx ?? 0), r2(c.cz ?? 0), r2(c.morale), r2(Math.max(0, c.rout || 0)), orderAt(c.order)])),
     }, true);
   }
+  // an officer's own order (js/command.js), as it stands on the leader's field
+  told(s) { const a = this.bs.armies?.[s]; if (a) this.say('cmd', { s, c: a.cmd || 'auto', x: r2(a.G.x), z: r2(a.G.z) }); }
   // what the other player has pressed
   asked(k, d) {
     const bs = this.bs, s = this.foe;
     if (!bs.armies || bs.result) return;
     if (k === 'order') this.call('vsOrder', s, String(d.o));
+    else if (k === 'cmd') { this.call('commandOfficer', s, String(d.c)); this.told(s); }
     else if (k === 'musou') { this.remote = true; try { this.call('pressMusou', s); } finally { this.remote = false; } if (bs.armies[s].musou >= 100 && !bs.wantsMusou(s)) this.say('no'); }
     else if (k === 'duel') this.call('requestDuel', s);
     else if (k === 'ans') { if (bs.dare && bs.dare.side === this.me) bs.answerDare(bs.armies[this.me], !!d.y); }
@@ -176,6 +180,7 @@ export class NetBattle {
     this.wrap({
       update: (go, dt, raw) => { if (this.on) this.follow1(raw); if (bs.armies) go(dt, raw); if (this.on && bs.armies) this.ease(raw); },
       vsOrder: (go, side, o) => { if (!mine(side) || bs.dare) return; go(side, o); this.pressAt = performance.now(); this.say('order', { o }); },
+      commandOfficer: (go, side, id, quiet) => { if (!quiet && (!mine(side) || bs.dare)) return; go(side, id, quiet); if (!quiet) this.say('cmd', { c: id }); },
       pressMusou: (go, side = 0) => { const a = bs.armies?.[side]; if (!mine(side) || bs.dare || a.musou < 100 || a.G.dead || performance.now() - (this.musAt || 0) < 700) return; this.musAt = performance.now(); Audio.sfx('select'); this.say('musou'); },
       requestDuel: (go, side) => { if (mine(side) && bs.duelReady(side)) { Audio.sfx('select'); this.say('duel'); } },
       answerDare: (go, a, yes) => { if (bs.dare && a.side === this.foe && performance.now() < bs.dare.until - 40) this.say('ans', { y: !!yes }); },
@@ -279,6 +284,12 @@ export class NetBattle {
         if (!list.length || list.every((c) => c.order === d.o)) return; // (our own, already going)
         for (const c of list) { c.orderCd = 0; if (d.o === 'retreat') c.retreatCd = 0; }
         if (list.length === a.corps.filter((c) => c.alive > 0).length) this.call('vsOrder', d.s, d.o); else this.call('giveOrder', d.o, list, d.s);
+        return;
+      }
+      case 'cmd': {
+        const own = d.s === this.me;
+        if ((a.cmd || 'auto') !== d.c) this.call('commandOfficer', d.s, String(d.c), own); // (our own is in force here since the press)
+        if (a.cmd) a.cmdAt = { x: d.x, z: d.z };
         return;
       }
       case 'no': Audio.sfx('cancel'); bs.msg('No enemy is near enough for that Musou.', 'bad'); return;

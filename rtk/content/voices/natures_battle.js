@@ -1474,6 +1474,143 @@ export default {
       "Round the side, and take care. Don't get cut off.|從旁邊繞，千萬小心，別落了單。",
     ],
   },
+  // his own orders (js/command.js): the player tells the officer himself what to do
+  cmd_hunt: {
+    righteous: [
+      "{foe} answers to me. Keep the rest off my back.|{foe}交給我。其餘的，替我擋着。",
+      "You and I will settle this, {foe}. The sooner the better.|{foe}，這事你我來了斷。越快越好。",
+    ],
+    fierce: [
+      "{foe}! Stay where you are! I'm coming!|{foe}！站着別動！我來了！",
+      "Out of my way! I want {foe}!|都閃開！我要的是{foe}！",
+    ],
+    proud: [
+      "At last, somebody worth the walk. {foe}!|總算有個值得走一趟的。{foe}！",
+      "Leave {foe} to me. For anyone else it would be a contest.|{foe}留給我。換了別人，還得比上一比。",
+    ],
+    cunning: [
+      "Take the head and the rest falls over. {foe} it is.|打蛇打頭。就是{foe}了。",
+      "I've watched {foe} fight. I know where to stand.|{foe}的打法我看過了。該站哪裡，我心裡有數。",
+    ],
+    fickle: [
+      "{foe} must be worth something. I'll go and see.|{foe}總該值點什麼。我去瞧瞧。",
+      "If I get {foe}, write down that it was me.|我要是拿下{foe}，可得記清楚，是我拿的。",
+    ],
+    craven: [
+      "Me? After {foe}? ...You did say me.|我？去打{foe}？……你說的真是我。",
+      "I'm going, I'm going! Is anybody coming with me?|我去，我去！有誰陪我一塊去嗎？",
+    ],
+    steady: [
+      "Right. {foe}, then. One thing at a time.|好。那就{foe}。一件一件來。",
+      "I'll see to {foe}. You see to the line.|{foe}我來對付。陣線你們看好。",
+    ],
+    kind: [
+      "If {foe} gives up, the rest can go home. I'll ask.|{foe}若肯罷手，大家都能回家。我去問一聲。",
+      "I'll go for {foe}. Fewer of you will be hurt that way.|我去找{foe}。這樣，你們能少傷幾個。",
+    ],
+  },
+  cmd_ranks: {
+    righteous: [
+      "Their line is a wall. I'll open a door in it.|他們的陣是一堵牆。我去開一道門。",
+      "Follow the gap I make. I'll make it wide.|跟着我衝開的口子走。我會開得寬些。",
+    ],
+    fierce: [
+      "How many are there? Doesn't matter! Come on!|有多少人？管他呢！來！",
+      "All at once! I'm in a hurry!|一起上！我趕時間！",
+    ],
+    proud: [
+      "The small ones first, then. As you like.|那就先收拾小的。依你。",
+      "They came in rows. How thoughtful. Easier to count.|還排成隊來。真周到，好數。",
+    ],
+    cunning: [
+      "I'll leave {foe} with nobody to give orders to.|我讓{foe}一個能使喚的人都不剩。",
+      "Start with the ones who keep looking behind them.|先打那些老往後看的。",
+    ],
+    fickle: [
+      "The ordinary ones? I could do that all day.|打小兵？這個我能打一整天。",
+      "Easier than {foe}. I like this plan.|比打{foe}省力。這主意我喜歡。",
+    ],
+    craven: [
+      "Soldiers. Only soldiers. I can manage soldiers.|小兵。就打小兵。小兵我能行。",
+      "Not {foe}? You're sure? Right! Here I go!|不用打{foe}？當真？好！我上！",
+    ],
+    steady: [
+      "Into the ranks. One cut, then the next.|進陣。一刀，再一刀。",
+      "Thin them out first. The rest gets simpler.|先把人打散。剩下的就好辦了。",
+    ],
+    kind: [
+      "Put your spears down and I'll go past you!|放下長矛，我就不打你們！",
+      "I'd sooner scatter them than kill them. Go on, run!|我寧可把他們趕散，也不想多殺。快跑！",
+    ],
+  },
+  cmd_hold: {
+    righteous: [
+      "This spot is mine. Let them come and ask for it.|這塊地歸我守。想要，就自己來討。",
+      "I'll stand here till I hear otherwise.|沒有別的軍令，我不離開這裡。",
+    ],
+    fierce: [
+      "Here? HERE? ...Fine! Whoever comes, gets it!|就這裡？不動？……行！誰來誰倒楣！",
+      "I'm not moving! Come over here and try me!|我不走了！有本事過來！",
+    ],
+    proud: [
+      "I shall be here. They may come in any order they like.|我就在此處。誰先誰後，他們隨意。",
+      "A mountain doesn't chase anybody. They walk to it.|山不追人。人自己會走過來。",
+    ],
+    cunning: [
+      "I'll wait here. Somebody always gets impatient.|我就在這裡等。總有人先沉不住氣。",
+      "I stand still, and they wonder what I'm hiding.|我站着不動，他們就要猜我藏了什麼。",
+    ],
+    fickle: [
+      "Stand here? Now that's an order I can follow.|站着就行？這樣的軍令我愛聽。",
+      "I'll mind this spot. Nobody's offered me a better one.|我守這塊地。反正也沒人給我更好的。",
+    ],
+    craven: [
+      "I'm staying here. I'm not shaking. It's the wind.|我就待在這裡。我沒發抖，是風。",
+      "Nobody gets past me! I hope nobody tries!|誰也別想過去！但願沒人想過去！",
+    ],
+    steady: [
+      "Here, then. Look round and I'll still be here.|那就這裡。你回頭看，我還在。",
+      "Feet down. That's most of it.|腳站穩。這就成了大半。",
+    ],
+    kind: [
+      "I'll be right here. Come to me if you're hurt.|我就在這裡。受了傷的，到我這邊來。",
+      "Anyone who's tired, get behind me. I'll stand a while.|累了的到我身後去。我先頂一陣。",
+    ],
+  },
+  cmd_back: {
+    righteous: [
+      "As ordered. Call, and I'll be in front again.|遵命。一聲召喚，我就回到陣前。",
+      "I'll go back, but not out of sight.|我退後，但不離開你們眼前。",
+    ],
+    fierce: [
+      "Back? Me? There are still some standing!|退？我？他們還有人站着呢！",
+      "One breath! Then I'm going back in!|就喘一口氣！喘完我再上！",
+    ],
+    proud: [
+      "I'll watch from here. Do try to make it interesting.|我就在後面看着。你們打得精彩些。",
+      "Very well. Let them wonder where I've gone.|也好。讓他們猜我去哪了。",
+    ],
+    cunning: [
+      "I see more from the back anyway.|在後面，反倒看得更清楚。",
+      "Let them think I've had enough. Good.|讓他們以為我打不動了。正好。",
+    ],
+    fickle: [
+      "Back? Gladly. The rest of you carry on.|退後？求之不得。你們接着打。",
+      "Somebody has to guard the rear. I volunteer.|後面總得有人守。我自告奮勇。",
+    ],
+    craven: [
+      "Back! Yes! Back! What a good order!|退！對！退！這軍令下得真好！",
+      "I'm only going to see if the rear is still there!|我就是去看看，後面還在不在！",
+    ],
+    steady: [
+      "Getting my breath. Keep the line as it is.|我歇口氣。陣線照舊。",
+      "A step back, then. I'm no use to you flat on the ground.|那就退一步。我倒下了，對你們也沒用。",
+    ],
+    kind: [
+      "I'll be right behind you. Send the wounded to me.|我就在你們身後。傷了的，送到我這裡。",
+      "Let me catch my breath, and then I'll take your place.|容我喘口氣，再來替你們。",
+    ],
+  },
   // What the enemy commander says to a lord whose name goes before him. The lord may have sent an officer
   // in his place, so these speak to that side ("you", "that banner") and name {foe} only where either will do.
   // they spare nobody

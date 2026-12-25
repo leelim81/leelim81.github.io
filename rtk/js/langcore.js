@@ -235,6 +235,9 @@ export class Book {
     // a name and what is said of it ("Archers: Speed 4.2 · …", "Ironclad: On foot behind a great shield …")
     const of = /^([A-Z][^:.!?\n]{1,40}): (\S[\s\S]*)$/.exec(s);
     if (of) { const a = this.known(of[1], depth + 1), z = a == null ? null : this.known(of[2], depth + 1, 1) ?? this.arg(of[2], depth + 1); if (z != null) return tidy(`${a}：${z}`); }
+    // (and who said it stands before the colon, in a tag of its own: the plates that open a battle)
+    const told = /^:\s+(“[\s\S]*”)$/.exec(s);
+    if (told) { const a = this.look(told[1], depth + 1); if (a != null) return `：${a}`; }
     // something said, in quotation marks
     const q = /^(“|")([\s\S]*)(”|")([.,;:!?]?)$/.exec(s);
     if (q) { const a = this.arg(q[2], depth + 1); if (a != null) return tidy(`「${a}」${punct(q[4])}`); }
