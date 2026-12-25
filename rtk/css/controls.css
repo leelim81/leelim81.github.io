@@ -360,6 +360,8 @@ html.keys .vs-dare .vd-btns button kbd { left: auto; right: calc(4px * var(--k))
 .vsr-side .nm i { display: block; font-style: normal; font-size: calc(20px * var(--k)); color: #fff; }
 .vsr-side .ln { grid-column: 2; font-size: calc(12px * var(--k)); line-height: 1.3; color: var(--paper); }
 .vsr-side .tally { position: absolute; top: calc(2px * var(--k)); right: calc(10px * var(--k)); font-family: var(--disp); font-weight: 700; font-size: calc(30px * var(--k)); line-height: 1.2; color: var(--fc2); }
+.vsr-on { margin: calc(2px * var(--k)) 0 0; max-width: calc(560px * var(--k)); text-align: center; text-wrap: balance; font-size: calc(14px * var(--k)); line-height: 1.4; color: var(--gold2); }
+.vsr .btn .zh { margin-right: .4em; }
 .vsr .row { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(10px * var(--k)); margin-top: calc(6px * var(--k)); }
 .vsr .btn { min-width: calc(120px * var(--k)); }
 @media (max-width: 520px) {
@@ -823,9 +825,17 @@ html.keys .mh-ctl .ic.endturn[data-kc]::before { left: 50%; }
 /* ---------- treasures an officer carries 寶 (js/gear.js): the same gold seal on every screen ---------- */
 .gdot { display: inline-grid; place-items: center; flex: none; width: 1.5em; height: 1.5em; font-family: var(--zh); font-style: normal; font-weight: 700; font-size: calc(12px * var(--k)); line-height: 1; color: #2a1606; background: linear-gradient(150deg, #ffe9ae, #e9b64c 55%, #b97b22); border-radius: calc(3px * var(--k)); box-shadow: 0 0 calc(7px * var(--k)) rgba(255, 200, 90, .55), inset 0 0 0 1px rgba(255, 246, 214, .7); text-shadow: none; vertical-align: middle; }
 b.up { color: #ffd873; }
-.gseals { position: absolute !important; top: calc(24px * var(--k)); right: calc(4px * var(--k)); display: flex; flex-direction: column; align-items: flex-end; gap: calc(3px * var(--k)); }
-.gseal { display: flex; align-items: center; gap: calc(3px * var(--k)); padding: calc(1px * var(--k)) calc(5px * var(--k)) calc(1px * var(--k)) calc(3px * var(--k)); font-size: calc(11px * var(--k)); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.25; color: #2a1606; background: linear-gradient(150deg, #ffe9ae, #e9b64c 55%, #c98a2c); border-radius: calc(3px * var(--k)); box-shadow: 0 0 calc(8px * var(--k)) rgba(255, 200, 90, .5), inset 0 0 0 1px rgba(255, 246, 214, .6); }
-.gseal .zh { font-size: calc(13px * var(--k)); }
+/* (on a card the seals have a strip of their own beside the portrait, which is drawn a little smaller: a seal never lies on a face, whichever way the officer looks) */
+.ocard:has(> .gseals) { --strip: calc(22px * var(--k)); background-size: calc(100% - var(--strip)) auto; background-position: right top; background-color: #0b0906; }
+.ocard:has(> .gseals)::after { background: linear-gradient(0deg, rgba(0, 0, 0, .96) 24%, rgba(0, 0, 0, 0) 56%); }
+.ocard > .gseals { position: absolute; z-index: 1; left: 0; top: 0; bottom: 0; width: var(--strip); display: flex; flex-direction: column; align-items: center; gap: calc(2px * var(--k)); padding-top: calc(23px * var(--k)); }
+.ocard > .gseals::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, #1c0f08, #3a1d10 70%, #2a150b); box-shadow: inset calc(-1px * var(--k)) 0 0 rgba(233, 182, 76, .55); -webkit-mask: linear-gradient(#000 60%, transparent 78%); mask: linear-gradient(#000 60%, transparent 78%); }
+.ocard:has(> .gseals) .ty { left: 0; width: var(--strip); padding: 0; text-align: center; background: none; }
+.gseal { display: flex; flex-direction: column; align-items: center; width: calc(18px * var(--k)); padding: calc(1px * var(--k)) 0; font-size: calc(11px * var(--k)); font-weight: 700; font-variant-numeric: tabular-nums; line-height: .95; color: #2a1606; background: linear-gradient(150deg, #ffe9ae, #e9b64c 55%, #c98a2c); border-radius: calc(3px * var(--k)); box-shadow: 0 0 calc(7px * var(--k)) rgba(255, 200, 90, .4), inset 0 0 0 1px rgba(255, 246, 214, .6); }
+.gseal .zh { font-size: calc(13px * var(--k)); line-height: .98; }
+.gseal i { font-style: normal; letter-spacing: -.02em; }
+.gseals.many .gseal { height: calc(17px * var(--k)); justify-content: center; }
+.gseals.many .gseal i { display: none; } /* (three of them: the characters alone) */
 .gears { display: flex; flex-direction: column; gap: calc(4px * var(--k)); width: 100%; }
 .gline { display: flex; align-items: center; gap: calc(7px * var(--k)); padding: calc(4px * var(--k)) calc(8px * var(--k)) calc(4px * var(--k)) calc(5px * var(--k)); text-align: left; font-size: calc(13px * var(--k)); line-height: 1.2; background: linear-gradient(90deg, rgba(233, 182, 76, .24), rgba(233, 182, 76, .06)); border: 1px solid rgba(233, 182, 76, .5); border-radius: calc(4px * var(--k)); }
 .gline .gdot { font-size: calc(15px * var(--k)); }
@@ -833,6 +843,8 @@ b.up { color: #ffd873; }
 .gline em { font-style: normal; font-weight: 700; color: #fff3d3; }
 .gline strong { color: #ffd873; white-space: nowrap; }
 .gline small { display: block; font-size: calc(12px * var(--k)); color: #d9d0bd; }
+.gline small span { display: inline-block; } /* ("HP +32" goes to the next line whole) */
+.gline small span:not(:last-child)::after { content: ' ·'; }
 .odetail .gears { margin: calc(6px * var(--k)) 0; }
 .odetail .v.up { color: #ffd873; font-weight: 700; }
 .ob .obn .gdot { font-size: calc(11px * var(--k)); margin-left: calc(4px * var(--k)); }
@@ -845,6 +857,12 @@ b.up { color: #ffd873; }
 .mgears .gdot { font-size: calc(11px * var(--k)); margin-right: calc(5px * var(--k)); }
 .citypick button .gdot { font-size: calc(14px * var(--k)); color: #2a1606; margin-right: calc(3px * var(--k)); }
 .gdot.zh { color: #2a1606; }
+/* (one side with two treasures and the other with none: the two portraits still stand level, with VS between them) */
+@media (min-width: 700px) and (min-height: 481px) {
+  .vs .sides { --por: min(170px * var(--k), 26vw, 17vh); align-items: start; }
+  .vs .sides .mid { display: grid; place-items: center; height: calc(var(--por) * 1.25); }
+}
+@media (min-width: 1000px) and (min-height: 481px) and (min-aspect-ratio: 1/1) { .vs .sides { --por: min(130px * var(--k), 14vh); } }
 @media (max-height: 480px), (orientation: portrait), (max-width: 699px) {
   .vs .sides > .sd > .gears, .vs .sides > .sd:last-child > .gears { grid-column: 1 / -1; }
   .vs .gears { gap: calc(3px * var(--k)); margin-top: calc(3px * var(--k)); }

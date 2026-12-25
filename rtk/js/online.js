@@ -21,7 +21,7 @@ import { RUN } from './persona.js';
 import { game, GEN, CITY } from './game.js';
 import { esc } from './util.js';
 import { see } from './career.js';
-import { lordsSession as LD, openCouncil, play, dress, planCard, resultCard, askSiege, siegeBack, lordsOrder, lordsResult, sealOrders } from './lords.js';
+import { lordsSession as LD, openCouncil, play, dress, planCard, resultCard, askSiege, siegeBack, lordsOrder, lordsResult, sealOrders, goOn, mayGoOn, onMap } from './lords.js';
 import { LEDGER, plainState, diff, mergeCouncils, pack, unpack, read, tame } from './netstate.js';
 import { NetBattle } from './netbattle.js';
 
@@ -142,6 +142,36 @@ export class Online {
     app.title();
     this.ui.told(why);
   }
+  /** The game is over: the host tells the others. (Called by the card at the end too: no frame runs under it.) */
+  ended() {
+    if (this.over || this.dead) return;
+    this.over = true;
+    if (this.iHost) this.telling = this.send().then(() => this.over && this.room.up({ 'meta/phase': 'over' })).catch(() => {});
+  }
+  /** From the card at the end: the game goes on. The host takes it up for everyone still here; a guest asks the host. */
+  async playOn(button) {
+    if (this.dead || this.reopening || !game.s?.over) return;
+    if (!this.iHost) {
+      if (button) { button.disabled = true; setTimeout(() => { button.disabled = false; }, 8000); } // (the host may be gone, or back in the room)
+      this.app.toast('You asked to play on. The host takes the game up again.', 4000);
+      this.answer('on', 1);
+      return;
+    }
+    if (!mayGoOn()) return;
+    this.reopening = true;
+    try {
+      await this.telling; // (the end has been told to everyone first)
+      await this.room.up({ 'meta/phase': 'play' });
+      if (this.dead || !goOn()) return;
+      this.over = false;
+      this.first = game.s.lt.phase === 'plan'; // (the week has turned: the councils open for everyone, in week())
+      this.send({ k: 'on' });
+      this.app.hold = false;
+      onMap(this.app);
+      this.app.toast('The game goes on.');
+      if (!this.first && game.s.lt.phase === 'play') play(this.app, true);
+    } catch (e) { console.warn('online: not taken up again', e.message); } finally { this.reopening = false; }
+  }
   /** From the card at the end: back to the room for another game, or away. */
   after(a) {
     if (a === 'title') { this.quit(); return; }
@@ -261,6 +291,7 @@ export class Online {
         break;
       case 'fight': if (mine) this.fightFor(d); else this.wait([d.seat], placeOf(d.e)); break;
       case 'busy': this.wait(d.seats, d.at); break;
+      case 'on': this.over = false; app.toastQ = []; onMap(app, false); app.toast('The game goes on.'); break; // (the game goes on after its end: the councils are called next, or the week runs on)
       case 'free': this.busy = null; break;
       case 'settled': if (this.own?.id === d.id) { this.own = null; app.abandon(); app.toast('Your battle was settled on the field without you.'); this.resync(); } this.busy = null; break;
       case 'host': if (game.s.lt?.phase !== 'plan') { this.own = null; this.fight?.stop(); app.abandon(); this.busy = null; this.resync(); } break;
@@ -293,7 +324,9 @@ export class Online {
   }
   answer(id, v) { return this.room.up({ [`in/${this.room.key()}`]: { u: this.room.me, k: 'ans', d: JSON.stringify({ id, v }) } }).catch((e) => console.warn('online: not answered', e.message)); }
   onAnswer(v) {
-    const d = v?.k === 'ans' && read(v.d), W = d && this.waiting.get(d.id);
+    const d = v?.k === 'ans' && read(v.d);
+    if (d?.id === 'on') { if (this.seats.some((x) => x.u === v.u)) this.playOn(); return; }
+    const W = d && this.waiting.get(d.id);
     if (!W || this.seats[W.seat]?.u !== v.u) return;
     this.waiting.delete(d.id);
     W.res(d.v ?? null);
@@ -619,7 +652,7 @@ export class Online {
       this.late ||= now;
       if (now - this.late > 6000) { this.late = 0; app.abandon(); this.opening = false; LD.council = false; LD.ending = false; sealOrders(this.seat); app.toast('<b>Time is up.</b> Your orders have been sent.'); dress(app); this.sealed(this.seat); }
     } else this.late = 0;
-    if (s.over && !this.over) { this.over = true; if (this.iHost) this.send().then(() => r.up({ 'meta/phase': 'over' })).catch(() => {}); }
+    if (s.over) this.ended();
     if (now - this.stripT > 500) { this.stripT = now; this.strip(); this.mind(now); }
   }
   // the line at the foot of the screen: who is being waited for, and what the host may do about it

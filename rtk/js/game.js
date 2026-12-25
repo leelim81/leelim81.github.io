@@ -306,13 +306,17 @@ class Game {
   /**
    * Has a game of Warlords been decided by a fall? With computer lords at the table (`s.rivals`, maybe none): when
    * one lord is left standing, or every player has fallen. A game saved before there were computer lords at the
-   * table: when one player is left, or (a player alone) when that one falls.
+   * table: when one player is left, or (a player alone) when that one falls. Played on after that (`lordsCfg.on` is
+   * 'realm', js/lords.js goOn): when the last player falls, or one lord holds every town (oneRealm).
    */
   lordsDone() {
     const s = this.s, up = this.seatsAlive().length;
+    if (s.lordsCfg?.on === 'realm') return up === 0;
     if (!s.rivals) return up <= (s.lords.length > 1 ? 1 : 0);
     return up === 0 || up + s.rivals.filter((R) => !R.fell).length <= 1;
   }
+  /** Is every town on the map one lord's? */
+  oneRealm() { const l = Object.values(this.s.cities); return l.every((c) => c.owner === l[0].owner); }
   /** The seats whose houses still stand. */
   seatsAlive() { const s = this.s; return (s.lords || []).map((L, i) => i).filter((i) => !s.lords[i].fell); }
   /** Begin a game of Warlords from a new game of `facs[0]`: every other lord's ledger starts as the first's did. */
@@ -1278,7 +1282,8 @@ class Game {
     if (C.scenario) this.checkObjectives();
     else if (s.lords) {
       // (with others at the table, one lord holding every town has already seen them fall; alone, this is the end)
-      if (!s.over && !s.rivals && s.lords.length === 1 && Object.values(s.cities).every((c) => c.owner === s.lords[0].fac)) { s.over = 'lords'; this.emit('over', 'lords'); }
+      // (and so it is for the last lord at the table, who has played on)
+      if (!s.over && (s.lordsCfg?.on === 'realm' || (!s.rivals && s.lords.length === 1)) && this.oneRealm() && this.isHuman(Object.values(s.cities)[0].owner)) { s.over = 'lords'; this.emit('over', 'lords'); }
     }
     else if (!s.over && Object.values(s.cities).every((c) => c.owner === s.player)) {
       s.over = 'victory';

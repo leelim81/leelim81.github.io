@@ -1101,8 +1101,8 @@ export class App {
     const mx = game.maxTroops(id);
     const F = fac(st.faction || st.captor);
     const c = el('button', 'ocard' + (on ? ' on' : ''), `
-      <span class="ty zh">${TROOPS[st.type].zh[0]}</span><span class="lv">Lv${st.lv}</span>${gearSeals(st)}
-      ${st.status === 'captive' ? '<span class="st">Captive</span>' : ''}
+      <span class="ty zh">${TROOPS[st.type].zh[0]}</span><span class="lv">Lv${st.lv}</span>
+      ${st.status === 'captive' ? '<span class="st">Captive</span>' : ''}${gearSeals(st)}
       <span class="nm">${esc(g.name)}</span><span class="tc">${Math.round(st.troops)}</span><span class="tb"><i style="width:${(st.troops / mx) * 100}%"></i></span>${hurtBar(id)}`);
     c.style.backgroundImage = `url(${portrait(g)})`;
     c.style.setProperty('--fc', F.color);
