@@ -822,7 +822,7 @@ html.keys .mh-ctl .ic.endturn[data-kc]::before { left: 50%; }
 
 /* ---------- treasures an officer carries 寶 (js/gear.js): the same gold seal on every screen ---------- */
 .gdot { display: inline-grid; place-items: center; flex: none; width: 1.5em; height: 1.5em; font-family: var(--zh); font-style: normal; font-weight: 700; font-size: calc(12px * var(--k)); line-height: 1; color: #2a1606; background: linear-gradient(150deg, #ffe9ae, #e9b64c 55%, #b97b22); border-radius: calc(3px * var(--k)); box-shadow: 0 0 calc(7px * var(--k)) rgba(255, 200, 90, .55), inset 0 0 0 1px rgba(255, 246, 214, .7); text-shadow: none; vertical-align: middle; }
-.up { color: #ffd873; }
+b.up { color: #ffd873; }
 .gseals { position: absolute !important; top: calc(24px * var(--k)); right: calc(4px * var(--k)); display: flex; flex-direction: column; align-items: flex-end; gap: calc(3px * var(--k)); }
 .gseal { display: flex; align-items: center; gap: calc(3px * var(--k)); padding: calc(1px * var(--k)) calc(5px * var(--k)) calc(1px * var(--k)) calc(3px * var(--k)); font-size: calc(11px * var(--k)); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.25; color: #2a1606; background: linear-gradient(150deg, #ffe9ae, #e9b64c 55%, #c98a2c); border-radius: calc(3px * var(--k)); box-shadow: 0 0 calc(8px * var(--k)) rgba(255, 200, 90, .5), inset 0 0 0 1px rgba(255, 246, 214, .6); }
 .gseal .zh { font-size: calc(13px * var(--k)); }
@@ -853,3 +853,47 @@ html.keys .mh-ctl .ic.endturn[data-kc]::before { left: 50%; }
   .gline { padding: calc(2px * var(--k)) calc(6px * var(--k)) calc(2px * var(--k)) calc(4px * var(--k)); font-size: calc(12px * var(--k)); }
   .gline small { font-size: calc(11px * var(--k)); }
 }
+
+/* ---------- 將令 an officer's own orders (js/command.js): the portrait is the button ---------- */
+button.bh-por { position: relative; padding: 0; pointer-events: auto; touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: transform .08s, filter .2s; }
+button.bh-por:active { transform: scale(.95); }
+button.bh-por.open { filter: brightness(1.2); outline: calc(2px * var(--k)) solid #ffe08a; outline-offset: calc(1px * var(--k)); }
+.bhud.versus button.bh-por { touch-action: none; }
+.ocmd-now { position: absolute; left: 0; right: 0; bottom: 0; padding: calc(1px * var(--k)) 0 calc(2px * var(--k)); font: 700 calc(11px * var(--k)) / 1.25 var(--ui); letter-spacing: .02em; text-align: center; white-space: nowrap; overflow: hidden; color: #e8dcc0; background: rgba(10, 7, 5, .8); border-top: 1px solid rgba(232, 201, 138, .5); }
+.ocmd-now.set { color: #2a1606; background: linear-gradient(180deg, #ffe9a6, #d9a441); }
+html.keys .bhud button.bh-por kbd { left: auto; right: calc(-5px * var(--k)); top: calc(-6px * var(--k)); }
+.bhud.dueling button.bh-por, .bhud.duelonly button.bh-por { pointer-events: none; }
+.bhud.dueling .ocmd-now, .bhud.dueling button.bh-por kbd { display: none !important; }
+/* the seal beside his name on the field, while he is under an order */
+.glabel i.ocm { display: inline-grid; place-items: center; width: 1.5em; height: 1.5em; margin-left: calc(4px * var(--k)); border: 0; border-radius: calc(2px * var(--k)); overflow: visible; font-style: normal; font-weight: 700; font-size: calc(11px * var(--k)); line-height: 1; color: #2a1606; background: linear-gradient(180deg, #ffe9a6, #d9a441); text-shadow: none; }
+
+.ocmd { position: absolute; z-index: 10; pointer-events: auto; box-sizing: border-box; border: 1px solid rgba(232, 201, 138, .6); border-radius: calc(6px * var(--k)); background: linear-gradient(180deg, rgba(34, 22, 15, .97), rgba(16, 10, 8, .97)); box-shadow: 0 calc(8px * var(--k)) calc(24px * var(--k)) rgba(0, 0, 0, .6); animation: ocmdIn .14s; }
+@keyframes ocmdIn { from { opacity: 0; } } /* (it does not move: a quick finger is already on its way to a button) */
+.ocmd-b { position: relative; display: flex; align-items: center; gap: calc(9px * var(--k)); min-width: 0; text-align: left; color: var(--paper); border: 1px solid transparent; border-radius: calc(4px * var(--k)); -webkit-tap-highlight-color: transparent; }
+.ocmd-b > i.zh { flex: none; display: grid; place-items: center; width: calc(32px * var(--k)); height: calc(32px * var(--k)); border-radius: calc(3px * var(--k)); font-style: normal; font-weight: 700; font-size: calc(19px * var(--k)); line-height: 1; color: #f3dfb0; background: rgba(232, 201, 138, .14); border: 1px solid rgba(232, 201, 138, .45); }
+.ocmd-b.on { background: rgba(232, 201, 138, .14); border-color: rgba(255, 216, 102, .75); }
+.ocmd-b.on > i.zh { color: #2a1606; background: linear-gradient(180deg, #ffe9a6, #d9a441); }
+.ocmd-b:active { background: rgba(232, 201, 138, .24); }
+/* one player: a card, with what each order does */
+.ocmd.card { width: min(300px * var(--k), 100% - 24px * var(--k)); overflow-y: auto; display: flex; flex-direction: column; gap: calc(3px * var(--k)); padding: calc(6px * var(--k)); }
+.ocmd-h { display: flex; align-items: center; justify-content: space-between; gap: calc(8px * var(--k)); padding-left: calc(6px * var(--k)); font-size: calc(12px * var(--k)); color: var(--muted); }
+.ocmd-h b { font-family: var(--disp); font-size: calc(14px * var(--k)); color: var(--gold2); }
+.ocmd-x { position: relative; flex: none; width: calc(28px * var(--k)); height: calc(26px * var(--k)); border-radius: calc(4px * var(--k)); font-size: calc(13px * var(--k)); color: var(--muted); background: rgba(255, 255, 255, .06); }
+.ocmd-x::after { content: ""; position: absolute; inset: calc(-9px * var(--k)) calc(-8px * var(--k)); }
+.ocmd.card .ocmd-b { min-height: calc(46px * var(--k)); padding: calc(4px * var(--k)) calc(7px * var(--k)); }
+.ocmd.card .ocmd-b > span { flex: 1; min-width: 0; }
+.ocmd.card .ocmd-b b { display: block; font-size: calc(14px * var(--k)); line-height: 1.25; color: #fff3d3; }
+.ocmd.card .ocmd-b small { display: block; font-size: calc(12px * var(--k)); line-height: 1.25; color: #d9d0bd; }
+html.keys .bhud .ocmd.card .ocmd-b kbd { position: static; flex: none; transform: none; }
+/* a phone on its side has 280 px under the portrait: two columns, and the words stay */
+@media (max-height: 480px) and (orientation: landscape) {
+  .ocmd.card { width: min(560px * var(--k), 100% - 24px * var(--k)); display: grid; grid-template-columns: 1fr 1fr; }
+  .ocmd-h { grid-column: 1 / -1; }
+}
+/* two players: a row of five, and the fight goes on */
+.ocmd.row { display: flex; gap: calc(4px * var(--k)); padding: calc(4px * var(--k)); }
+.ocmd.row .ocmd-b { flex-direction: column; justify-content: center; gap: calc(2px * var(--k)); width: calc(50px * var(--k)); min-height: calc(50px * var(--k)); padding: calc(3px * var(--k)) 0; text-align: center; touch-action: none; }
+.ocmd.row .ocmd-b > i.zh { width: calc(26px * var(--k)); height: calc(26px * var(--k)); font-size: calc(16px * var(--k)); }
+.ocmd.row .ocmd-b span { font-size: calc(11px * var(--k)); line-height: 1.15; font-weight: 600; white-space: nowrap; }
+html.keys .bhud .ocmd.row .ocmd-b kbd { left: 1px; top: 1px; min-width: calc(12px * var(--k)); padding: 0 calc(2px * var(--k)); font-size: calc(9px * var(--k)); line-height: 1.3; }
+@media (prefers-reduced-motion: reduce) { .ocmd { animation: none; } button.bh-por:active { transform: none; } }

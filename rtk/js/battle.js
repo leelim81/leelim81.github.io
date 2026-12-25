@@ -29,6 +29,7 @@ import { MOVE, BASIC, COUNTER, SPIRIT_MAX, SPIRIT_GAIN, outcome as duelOutcome, 
 import { auraColor } from './hanchar.js';
 import { portrait } from './portraits.js';
 import { gearDots, gearGlow, gearPlate } from './gear.js';
+import { CMD, portraitHTML, wireCommand, toggleCommand, closeCommand, closeCommands, commandTick, commandHolds, commandKey, showCommand, mayCommand } from './command.js';
 const _aimV = new THREE.Vector3();
 import { clamp, lerp, rand, pick, chance, angleLerp, smoothstep, makeNoise2D, el, esc, shade, SVG } from './util.js';
 const RULERS = new Set(Object.values(REALM).map((f) => f.ruler)); // (in a match without lords, such a one still serves nobody)
@@ -1104,7 +1105,7 @@ export class BattleScene {
     const VK = { ORDERS, ORDER_FX, orderMult, ORDER_CD, RETREAT_CD, DARE_CD, SWAP_CD }; // the rules the Versus pads read (js/versus.js)
     const side = (a, cls) => `
       <div class="bh-side ${cls}" style="--fc:${a.fac.color};--fc2:${a.fac.color2 || '#fff'}">
-        <div class="bh-por" style="background-image:url(${portrait(a.gen, undefined, !!a.gs.awake)})"></div>
+        ${portraitHTML(this, a, portrait(a.gen, undefined, !!a.gs.awake))}
         <div class="bh-info">
           <div class="bh-name${a.gs.awake ? ' awake' : ''}">${classBadge(a.gen)}<span class="zh">${esc(a.gen.zh || '')}</span><span class="en"> ${esc(a.gen.name)}</span> <small>Lv${a.gs.lv}</small>${a.gs.awake ? AWAKE_MARK : ''}${gearDots(a.gs.gear)}</div>
           <div class="bar hp"><u></u><i></i><b></b></div>
@@ -1228,6 +1229,7 @@ export class BattleScene {
       h.prepend(l);
       this.clabels.push({ c, el: l, n: l.querySelector('span'), o: l.querySelector('em'), v: {} });
     }
+    wireCommand(this);
     this._banterAt = 0;
     this.setOrder(0, 'advance', true);
     this.setOrder(1, 'advance', true);
@@ -1391,6 +1393,7 @@ export class BattleScene {
 
   beginPlan(o) {
     const B = this.armies[1];
+    closeCommands(this);
     Audio.sfx('select');
     const mine = this.selCorps();
     const plans = mine.map((c) => this.planOf(c, o, { label: mine.length > 1 ? c.T.zh[0] : '' }));
@@ -1546,7 +1549,10 @@ export class BattleScene {
 
   // A tap on the open field puts the plan away; a tap on one of your armies picks it (again: back to all).
   onTap(x, y) {
-    if (this.dare || this.versus) return;
+    if (this.dare) return;
+    if (!this.versus && this.ocmd?.[0]) { Audio.sfx('close'); closeCommand(this, 0); return; }
+    if (!this.plan && !this.drawMode && x !== undefined) { const s = this.officerAt(x, y); if (s >= 0 && toggleCommand(this, s)) return; }
+    if (this.versus) return;
     if (this.plan) { Audio.sfx('cancel'); this.endPlan(); return; }
     if (this.drawMode && x !== undefined) { this.drawTap(x, y); return; }
     const a = this.armies?.[0];
@@ -1561,6 +1567,43 @@ export class BattleScene {
       if (d < bd) { bd = d; best = c; }
     }
     if (best) this.select(this.sel === best ? null : best);
+  }
+
+  // The side whose officer, one that a player leads, stands under a finger: on the figure or on the name over it. Or -1.
+  officerAt(x, y) {
+    const v = new THREE.Vector3(), w = window.innerWidth, h = window.innerHeight, k = Math.min(w, h) < 560 ? 26 : 32;
+    let best = -1, bd = Infinity;
+    for (const a of this.armies || []) {
+      if (!mayCommand(this, a.side)) continue;
+      const at = (y0) => { v.set(a.G.x, (a.G.y || 0) + y0, a.G.z).project(this.camera); return v.z > 1 ? null : [(v.x * 0.5 + 0.5) * w, (-v.y * 0.5 + 0.5) * h]; };
+      const lo = at(0), hi = at(a.G.gm.height * 1.2 + 1.2);
+      if (!lo || !hi) continue;
+      const d = Math.hypot(x - clamp(x, Math.min(lo[0], hi[0]), Math.max(lo[0], hi[0])), y - clamp(y, hi[1] - 22, lo[1]));
+      if (d < k && d < bd) { bd = d; best = a.side; }
+    }
+    return best;
+  }
+
+  // 將令: what the officer does with their own hands, until told otherwise (js/command.js). `auto`: their own judgement.
+  commandOfficer(side, id, quiet = false) {
+    const a = this.armies?.[side], c = CMD[id];
+    if (!a || !c || a.G.dead) return;
+    const G = a.G, same = (a.cmd || 'auto') === id;
+    a.cmd = id === 'auto' ? null : id;
+    a.cmdAt = { x: G.x, z: G.z };
+    G.target = null; G.retarget = 0; G.stuckT = 0;
+    showCommand(this, side);
+    if (quiet) return;
+    const pan = this.versus ? { pan: side ? 0.4 : -0.4 } : undefined;
+    Audio.sfx(same ? 'select' : 'confirm', pan);
+    if (same) return;
+    if (!(this.dark && this.versus)) this.msg(`<b style="color:${a.fac.color2 || '#fff'}">${esc(a.gen.name)}</b>: <span class="mv">${c.name(a)}</span>`);
+    if (id !== 'auto') {
+      this.say(side, `cmd_${id}`, true);
+      if (id === 'hunt') { const F = a.enemy.G; this.fx.ring(F.x, F.z, 0.8, 4.5, a.fac.color, 0.9, 0.2, 3); }
+      else this.fx.ring(G.x, G.z, 0.8, 4, a.fac.color, 0.7, 0.2, 3);
+    }
+    this.signal?.('cmd');
   }
 
 
@@ -1587,7 +1630,7 @@ export class BattleScene {
     this.drawMode = on;
     if (on) this.coachHold = false; // the lesson's hold gives way to Manual's own pause
     this.dropStroke();
-    if (on) this.endPlan();
+    if (on) { this.endPlan(); if (!this.versus) closeCommands(this); }
     const pause = on && this.manualPauses();
     this.hud.classList.toggle('drawing', on);
     this.hud.classList.toggle('manual-paused', pause);
@@ -1622,6 +1665,17 @@ export class BattleScene {
     ];
     // a player who found the button before the lesson came starts at the drawing
     this.guide(this.drawMode ? steps.slice(1) : steps, (skipped) => { this.coachHold = false; this.onManualTaught?.(skipped); });
+  }
+
+  // 將令 The officer's own orders are shown once, in a battle after the lessons on Manual.
+  teachCommand() {
+    if (!this.guide || this.versus || this.coop) return;
+    try { if (localStorage.getItem('rtk.cmdTip')) return; } catch (e) { return; }
+    setTimeout(() => {
+      if (!this.armies || !mayCommand(this, 0) || this.plan || this.drawMode || this.ocmd?.[0]) return;
+      try { localStorage.setItem('rtk.cmdTip', '1'); } catch (e) { /* private window */ }
+      this.guide([{ text: `<b>${esc(this.armies[0].gen.name)}</b> takes orders too. Tap the portrait.`, target: '.bh-side.left .bh-por', until: 'cmdOpen', timeout: 8 }]);
+    }, 6500);
   }
 
   // the ghost finger's stroke for the lesson: from one of the player's armies most of the way toward the enemy
@@ -2308,7 +2362,7 @@ export class BattleScene {
 
   // ---------------- keys (a PC: js/keys.js) ----------------
   // 1 to 5 are the orders (the same key again, or Enter, gives the one on the card; Esc puts it away), Space is
-  // Musou, M Manual, D Duel, F the speed, C the automatic camera, Tab the next army, and Esc Withdraw. A challenge
+  // Musou, M Manual, D Duel, G the officer's own orders (then 1 to 5), F the speed, C the automatic camera, Tab the next army, and Esc Withdraw. A challenge
   // is answered with Y or N, and in a duel 1 to 4 are the moves. The arrows move the camera and + and - bring it
   // nearer or further (keyCamera, every frame). In Versus each player has their own keys (js/versus.js).
   // Returns true when the key was used.
@@ -2318,6 +2372,7 @@ export class BattleScene {
     if (this.armies[0].ai || this.coachHold) return false; // watching, or being shown where to tap
     // the second commander's keys (0 9 8 7 6, or the number pad) are theirs whatever Player 1 has open
     if (this.p2Corps() && this.mode === 'fight' && !this.dare && coopKey(this, code)) return true;
+    if (this.mode === 'fight' && !this.dare && commandKey(this, code)) return true;
     const digit = +(/^(?:Digit|Numpad)([1-9])$/.exec(code)?.[1] || 0);
     if (this.dare) {
       const d = code === 'KeyY' || code === 'Enter' || code === 'NumpadEnter' ? '1' : code === 'KeyN' ? '0' : null;
@@ -2392,8 +2447,9 @@ export class BattleScene {
     if (this.plan && this.mode !== 'fight') this.endPlan();
     if (this.dare?.until && performance.now() >= this.dare.until) this.answerDare(this.armies[this.dare.side], false);
     // the clock stops while an order, or a challenge, is being considered, and in Manual mode in single player
-    let sdt = this.plan || this.dare || this.manualPaused || this.coachHold ? 0 : dt;
-    Audio.focusScore(!!(this.plan || this.dare || this.manualPaused || this.coachHold));
+    commandTick(this, dt);
+    let sdt = this.plan || this.dare || this.manualPaused || this.coachHold || commandHolds(this) ? 0 : dt;
+    Audio.focusScore(!!(this.plan || this.dare || this.manualPaused || this.coachHold || commandHolds(this)));
     if (this.speedUp && this.mode === 'fight') sdt *= 2;
     // while a finger draws a path the battle slows right down, so the line can be drawn with care (this matters in
     // multiplayer, where Manual does not pause; in single player the clock is already stopped)
@@ -2524,6 +2580,7 @@ export class BattleScene {
         else if (!A.ai && A.alive && B.alive && this.cfg.manual !== false) {
           let seen = 0;
           try { seen = +(localStorage.getItem('rtk.manualTip') || 0); localStorage.setItem('rtk.manualTip', String(seen + 1)); } catch (e) { /* private mode */ }
+          if (seen >= 2) this.teachCommand();
           if (seen < 2) setTimeout(() => this.armies && this.mode === 'fight' && !this.drawMode && this.msg(this.manualPauses() ? '<b>行軍 Manual</b>: tap it to pause the battle, drag paths from your armies, then tap Done.' : '<b>行軍 Manual</b>: tap it, then drag a path from one of your armies to lead them by hand.'), 5200);
         }
         const [up, dn] = fm > 1 ? [A, B] : [B, A];
@@ -3616,6 +3673,8 @@ export class BattleScene {
     this.labels[army.side].querySelector('span').textContent = nxt.gen.name;
     const gb = this.labels[army.side].querySelector('.cls');
     if (gb) gb.outerHTML = classBadge(nxt.gen);
+    if (army.cmd) this.commandOfficer(army.side, 'auto', true); // (the next officer has had no orders yet)
+    closeCommand(this, army.side);
     this.msg(`${esc(nxt.gen.name)} rides in!`, this.versus ? '' : 'good');
     this.fx.ring(army.G.x, army.G.z, 1, 6, army.fac.color, 0.6);
     Audio.sfx(gm.mounted ? 'gallop' : 'brace', { pan: army.side ? .4 : -.4 });
@@ -3780,7 +3839,11 @@ export class BattleScene {
     G.lanceCd = (G.lanceCd ?? 3) - dt;
     G.bashCd = (G.bashCd ?? 3) - dt;
     if (a.cls === 'mage' || a.cls === 'archer') [gx, gz, engage] = this.backPost(G, a, dt);
-    else {
+    else if (a.cmd) {
+      const go = this.officerByOrder(G, a, dt);
+      if (!go) return; // (off on a Lance Charge)
+      [gx, gz, engage] = go;
+    } else {
       const rider = a.cls === 'rider' && G.gm.mounted;
       if (G.retarget <= 0 || (G.target && G.target.dead)) {
         G.retarget = 0.3;
@@ -3859,6 +3922,65 @@ export class BattleScene {
     }
   }
 
+  // An officer under an order of their own (將令, js/command.js), if they fight hand to hand. Returns where to go and
+  // whether they are at grips ([gx, gz, engage], gx undefined: stay), or null when a Lance Charge has begun.
+  officerByOrder(G, a, dt) {
+    const e = a.enemy, cmd = a.cmd, F = e.G.dead ? null : e.G, fight = this.mode === 'fight', d0 = a.dir;
+    if (G.retarget <= 0 || G.target?.dead) {
+      G.retarget = 0.3;
+      G.target = cmd === 'hunt' ? F || this.nearestMan(G, e) : cmd === 'ranks' ? this.nearestMan(G, e, F) || F : this.nearestEnemy(G, e, cmd === 'hold' ? 4.5 : 3.2);
+      G.near = this.nearestMan(G, e, null, 3.4); // (whoever is in the way)
+    }
+    const dist = (t) => Math.hypot(t.x - G.x, t.z - G.z), inReach = (t) => t && !t.dead && dist(t) < 2.4 + (t.rad || 0.5);
+    const face = (t) => { if (!(G.whirl > 0)) G.yaw = angleLerp(G.yaw, Math.atan2(t.x - G.x, t.z - G.z), Math.min(1, dt * 8)); };
+    const strike = (t) => {
+      face(t);
+      if (a.cls === 'armor' && fight && G.bashCd <= 0 && !G.gm.mounted && this.frontCount(G, e, BASH_R - 1) >= 3) this.shieldBash(G, a);
+      else if (G.cdT <= 0) this.generalAttack(G, a);
+      return [undefined, undefined, true];
+    };
+    // held up by the press: after a moment of getting nowhere they turn on whoever is in the way
+    const via = (x, z) => {
+      G.stuckT = Math.hypot(G.vx, G.vz) < G.speed * 0.3 && G.near ? (G.stuckT || 0) + dt : Math.max(0, (G.stuckT || 0) - dt * 1.5);
+      if (inReach(G.near) && G.stuckT > 0.35) return strike(G.near);
+      if (inReach(G.near) && G.cdT <= 0) this.generalAttack(G, a); // (a cut at them in passing)
+      return [x, z, false];
+    };
+    const t = G.target;
+    if (cmd === 'hunt' || cmd === 'ranks') {
+      if (!t) return [undefined, undefined, false];
+      const d = dist(t);
+      if (a.cls === 'rider' && G.gm.mounted && fight && G.lanceCd <= 0 && d > LANCE_MIN && d < LANCE_MAX && this.lanceCharge(G, a, t, d)) return null;
+      return inReach(t) ? strike(t) : via(t.x, t.z);
+    }
+    let px = a.cmdAt.x, pz = a.cmdAt.z;
+    if (cmd === 'back') {
+      // behind the rearmost army still standing; with none left, away from their officer
+      let h = null;
+      for (const c of a.corps) if (c.alive >= 3 && !(c.rout > 0) && (!h || d0 * c.cx < d0 * h.cx)) h = c;
+      if (h) { px = h.cx - d0 * (h.hd + 8); pz = h.cz; } else { px = -d0 * (FX_X - 6); pz = F ? G.z + Math.sign(G.z - F.z || 1) * 8 : G.z; }
+      px = clamp(px, -FX_X + 2, FX_X - 2); pz = clamp(pz, -FX_Z + 2, FX_Z - 2);
+    }
+    const off = Math.hypot(px - G.x, pz - G.z);
+    if (inReach(t) && (cmd === 'hold' || off < 4 || G.pressT > 0.5)) return strike(t);
+    if (off > (cmd === 'hold' ? 1.4 : 2.5)) return [px, pz, false];
+    if (F && Math.hypot(G.vx, G.vz) < 0.8) face(t && !t.dead ? t : F);
+    return [undefined, undefined, false];
+  }
+
+  // The nearest soldier of the enemy, those beside `shun` (their officer) counted as further off.
+  nearestMan(u, enemy, shun = null, maxR = 999) {
+    let best = null, bd = maxR;
+    for (const m of enemy.units) {
+      if (m.dead) continue;
+      let d = Math.hypot(m.x - u.x, m.z - u.z);
+      if (d >= bd) continue;
+      if (shun && (m.x - shun.x) ** 2 + (m.z - shun.z) ** 2 < 36) d += 12;
+      if (d < bd) { bd = d; best = m; }
+    }
+    return best;
+  }
+
   // Foes standing in front of an officer within r metres.
   frontCount(G, e, r) {
     const ax = Math.sin(G.yaw), az = Math.cos(G.yaw);
@@ -3922,20 +4044,29 @@ export class BattleScene {
   // reach. The Strategist never strikes and runs from any foe who comes close; the Archer steps back from one
   // and looses at whatever is in bowshot. Returns [gx, gz, engage] (gx undefined: stay where he is).
   backPost(G, a, dt) {
-    const e = a.enemy, mage = a.cls === 'mage', d0 = a.dir;
+    const e = a.enemy, mage = a.cls === 'mage', d0 = a.dir, cmd = a.cmd || 'auto'; // (an order of their own: js/command.js)
     // he keeps behind the rearmost of his armies still standing (not the one that rides off round the flank)
     let h = a.home;
     for (const c of a.corps) if (c.alive >= 5 && !(c.rout > 0) && (h.alive < 5 || h.rout > 0 || d0 * c.cx < d0 * h.cx)) h = c;
     if (G.retarget <= 0 || G.target?.dead || G.threat?.dead) {
       G.retarget = 0.3;
       G.threat = this.nearestEnemy(G, e, mage ? MAGE_FLEE : ARCHER_KITE);
-      G.target = mage ? null : this.nearestEnemy(G, e, ARCHER_RANGE);
+      G.target = mage ? null : cmd === 'ranks' ? this.nearestMan(G, e, e.G.dead ? null : e.G) : cmd === 'hunt' && !e.G.dead ? e.G : this.nearestEnemy(G, e, ARCHER_RANGE);
+      G.mark = !mage || (cmd !== 'hunt' && cmd !== 'ranks') ? null : cmd === 'hunt' && !e.G.dead ? e.G : this.nearestMan(G, e);
       // an Archer looses at a Strategist in bowshot before anyone else
-      if (!mage && !e.G.dead && e.cls === 'mage' && Math.hypot(e.G.x - G.x, e.G.z - G.z) < ARCHER_RANGE) G.target = e.G;
+      if (!mage && cmd === 'auto' && !e.G.dead && e.cls === 'mage' && Math.hypot(e.G.x - G.x, e.G.z - G.z) < ARCHER_RANGE) G.target = e.G;
       if (!mage && !G.target && (a.alive === 0 || e.alive === 0) && !e.G.dead) G.target = e.G; // nobody else left: go after the officer
     }
+    // sent forward, they go no further than the middle of their foremost army while one stands: bow and spell work from
+    // among their own men, not out in front of them
+    const forward = (t) => {
+      let lim = Infinity;
+      for (const c of a.corps) if (c.alive >= 5 && !(c.rout > 0)) lim = lim === Infinity ? d0 * c.cx : Math.max(lim, d0 * c.cx);
+      const gx = d0 * Math.min(d0 * t.x, lim), gz = lim === Infinity || d0 * t.x < lim ? t.z : clamp(t.z, h.cz - 9, h.cz + 9);
+      return Math.hypot(gx - G.x, gz - G.z) > 1.4 ? [gx, gz, false] : [undefined, undefined, false];
+    };
     const th = G.threat && !G.threat.dead && Math.hypot(G.threat.x - G.x, G.threat.z - G.z) < (mage ? MAGE_FLEE : ARCHER_KITE) + 1.5 ? G.threat : null;
-    if (th && !(G.pressT > 1)) {
+    if (th && cmd !== 'hold' && !(G.pressT > 1)) {
       // away from the foe, and toward his own men if he has any
       let ux = G.x - th.x, uz = G.z - th.z;
       const l = Math.hypot(ux, uz) || 1;
@@ -3956,10 +4087,17 @@ export class BattleScene {
         return [undefined, undefined, true];
       }
       if (t === e.G && (a.alive === 0 || e.alive === 0)) return [t.x, t.z, false];
+      if (cmd === 'hunt' || cmd === 'ranks') return forward(t);
     }
+    if (G.mark && !G.mark.dead) {
+      // a Strategist sent forward stands where the foe is under the hex and within a spell, and no nearer
+      const d = Math.hypot(G.mark.x - G.x, G.mark.z - G.z), want = Math.max(MAGE_FLEE + 2, a.auraR * 0.8);
+      return d > want + 1 ? forward(G.mark) : [undefined, undefined, false];
+    }
+    if (cmd === 'hold') return Math.hypot(a.cmdAt.x - G.x, a.cmdAt.z - G.z) > 1.4 ? [a.cmdAt.x, a.cmdAt.z, false] : [undefined, undefined, false];
     if (h.alive <= 0) return [undefined, undefined, false];
-    const back = mage ? MAGE_BACK : ARCHER_BACK;
-    if (h.order === 'retreat' || h.order === 'hold') {
+    const back = (mage ? MAGE_BACK : ARCHER_BACK) + (cmd === 'back' ? 12 : 0);
+    if (cmd !== 'back' && (h.order === 'retreat' || h.order === 'hold')) {
       // the army braces or falls back round him: he stays where he is unless it has left him behind
       const far = Math.hypot(h.cx - G.x, h.cz - G.z) > back + h.hd + 10;
       return far ? [h.anchorX - d0 * back * 0.5, h.anchorZ, false] : [undefined, undefined, false];
@@ -4125,13 +4263,13 @@ export class BattleScene {
         const d = Math.hypot(dx, dz);
         if (d > reach + (o.rad || 0.5)) return;
         if ((dx * ax + dz * az) / (d || 1) < -0.2) return;
-        cand.push([o.isGen ? -1 : d, o, dx, dz, d]);
+        cand.push([o.isGen ? (a.cmd === 'ranks' ? 99 : -1) : d, o, dx, dz, d]); // (told to break the ranks, the officer strikes theirs only when nobody else is in reach)
       });
       cand.sort((p, q) => p[0] - q[0]);
       let men = 0;
       const cap = GEN_SWEEP + (gs.war >= 90 ? 1 : 0);
       for (const [, o, dx, dz, d] of cand) {
-        if (o.isGen) { hits++; this.dealDamage(G, a, o, gs.vsGen * GEN_VS_GEN); continue; }
+        if (o.isGen) { if (men && a.cmd === 'ranks') continue; hits++; this.dealDamage(G, a, o, gs.vsGen * GEN_VS_GEN); continue; }
         if (men >= cap) continue;
         men++; hits++;
         this.dealDamage(G, a, o, gs.atk * genVsTroop(gs.war));
@@ -4314,6 +4452,7 @@ export class BattleScene {
     if (this.versus && this.mode === 'musou' && this.musouActive && this.musouActive !== a) { this.musouWish(side); return; }
     if (this.mode !== 'fight') return;
     if (side === 0) this.endPlan();
+    closeCommand(this, side);
     if (this.musouActive) { this.musouWish(side); return; }
     this._musouWant[side] = 0;
     if (!selfMove(a.gen)) {

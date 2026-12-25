@@ -27,16 +27,18 @@ import { clamp, esc } from './util.js';
 import { keysOn, keyName } from './keys.js';
 import { portrait } from './portraits.js';
 import { MOVE, SPIRIT_MAX, signatureOf, handHTML } from './duel.js';
+import { toggleCommand, closeCommand, CMDS } from './command.js';
 
 // The keys mirror each other as the pads do (js/hudlayout.js): each player's Advance is under the little finger of
 // the hand at their own end of the keyboard, and their Musou under the thumb or the edge of that hand. Listed in
 // the order of the orders: Advance, Charge, Flank, Hold, Fall Back.
-// Above them, the row of letters: the challenge to a duel, and a team's three officers. A challenge is answered
+// Above them, the row of letters: the challenge to a duel, and a team's three officers. Below that row, A and L open
+// the officer's own orders (js/command.js), and the order keys choose among them. A challenge is answered
 // with the first two order keys (accept, refuse), and in a duel the first three are Strike, Guard and Break and
 // the Musou key is the signature move.
 export const VS_KEYS = [
-  { ord: ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'], musou: 'Space', duel: 'KeyQ', team: ['KeyW', 'KeyE', 'KeyR'] },
-  { ord: ['Digit0', 'Digit9', 'Digit8', 'Digit7', 'Digit6'], musou: 'Enter', duel: 'KeyP', team: ['KeyO', 'KeyI', 'KeyU'] },
+  { ord: ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'], musou: 'Space', duel: 'KeyQ', cmd: 'KeyA', team: ['KeyW', 'KeyE', 'KeyR'] },
+  { ord: ['Digit0', 'Digit9', 'Digit8', 'Digit7', 'Digit6'], musou: 'Enter', duel: 'KeyP', cmd: 'KeyL', team: ['KeyO', 'KeyI', 'KeyU'] },
 ];
 const DUEL_MOVES = ['strike', 'guard', 'break'];
 // the second player may sit at the number pad instead (1 to 5, in the order of the orders, and its Enter)
@@ -287,12 +289,13 @@ export function pause(bs, why = '') {
         <tr><th></th><th style="color:${bs.armies[0].fac.color2}">${vsWho(bs, 0)}</th><th style="color:${bs.armies[1].fac.color2}">${vsWho(bs, 1)}</th></tr>
         ${V.K.ORDERS.map((o, i) => `<tr><td>${o.zh} ${o.name}</td><td><kbd>${keyName(VS_KEYS[0].ord[i])}</kbd></td><td><kbd>${keyName(VS_KEYS[1].ord[i])}</kbd></td></tr>`).join('')}
         <tr><td>無雙 Musou</td><td><kbd>${keyName(VS_KEYS[0].musou)}</kbd></td><td><kbd>${keyName(VS_KEYS[1].musou)}</kbd></td></tr>
+        <tr><td>將令 Officer's orders</td><td><kbd>${keyName(VS_KEYS[0].cmd)}</kbd></td><td><kbd>${keyName(VS_KEYS[1].cmd)}</kbd></td></tr>
         <tr><td>一騎討 Duel</td><td><kbd>${keyName(VS_KEYS[0].duel)}</kbd></td><td><kbd>${keyName(VS_KEYS[1].duel)}</kbd></td></tr>
         ${bs.armies.some((a) => a.tag) ? `<tr><td>Call in an officer</td><td>${VS_KEYS[0].team.map((k) => `<kbd>${keyName(k)}</kbd>`).join(' ')}</td><td>${VS_KEYS[1].team.map((k) => `<kbd>${keyName(k)}</kbd>`).join(' ')}</td></tr>` : ''}
         <tr><td>Pause</td><td colspan="2"><kbd>Esc</kbd></td></tr>
       </table>
       <p class="vs-tip">${vsWho(bs, 1)} can also use the number pad: <kbd>1</kbd> to <kbd>5</kbd> for the orders and its <kbd>Enter</kbd> for Musou.</p>`
-    : `<p class="vs-tip">Each player has a pad in their own corner: five orders and 無雙 Musou. Under each portrait: pause, 一騎討 Duel${bs.armies.some((a) => a.tag) ? ', and the team (press an officer to call him in)' : ''}. To pause, both players press their pause buttons.</p>`;
+    : `<p class="vs-tip">Each player has a pad in their own corner: five orders and 無雙 Musou. Under each portrait: pause, 一騎討 Duel${bs.armies.some((a) => a.tag) ? ', and the team (press an officer to call him in)' : ''}. To pause, both players press their pause buttons.</p><p class="vs-tip">Press your officer's portrait to give the officer an order.</p>`;
   V.card.innerHTML = `<div class="panel modal">
       <h2><span class="zh">暫停</span>Paused</h2>
       ${why === 'away' ? '<p>The battle stopped while the game was out of sight.</p>' : ''}
@@ -571,6 +574,8 @@ export function versusKey(bs, code) {
   }
   for (let s = 0; s < 2; s++) {
     const i = ordKey(s);
+    if (i >= 0 && bs.ocmd?.[s]) { bs.commandOfficer(s, CMDS[i].id); closeCommand(bs, s); return true; }
+    if (mine(s) && sets(s).some((K1) => code === K1.cmd)) return toggleCommand(bs, s);
     if (i >= 0) { flash(V.els[s].ord[i]); bs.vsOrder(s, K.ORDERS[i].id); return true; }
     if (musouKey(s)) { flash(V.els[s].musou); bs.pressMusou(s); return true; }
     if (mine(s) && sets(s).some((K1) => code === K1.duel)) { flash(V.els[s].duel); bs.requestDuel(s); return true; }
