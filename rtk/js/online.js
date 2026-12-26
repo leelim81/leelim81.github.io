@@ -19,7 +19,7 @@
 import { Audio } from './audio.js';
 import { Engine } from './engine.js';
 import { RUN } from './persona.js';
-import { game, GEN, CITY } from './game.js';
+import { game, GEN, CITY, gearBonus } from './game.js';
 import { esc } from './util.js';
 import { see } from './career.js';
 import { C } from './content.js';
@@ -473,6 +473,7 @@ export class Online {
       const o = mergeCouncils(this.hostBase, Object.entries(this.orders).filter(([, v]) => v.w === s.week).map(([i, v]) => ({ seat: +i, ops: v.ops, sealed: v.sealed, deeds: v.deeds })),
         (L, id, f) => { (L.news ||= []).push(`${GEN[id]?.name || id} has taken service with ${C.FACTIONS[f]?.name || f} after all.`); while (L.news.length > 6) L.news.shift(); });
       o.lords.forEach((L, i) => { if (this.orders[i]?.w === s.week) delete L.away; else if (this.gone(i) && !L.fell) L.away = true; });
+      for (const g of Object.values(o.gens)) if (g.bonus === null) g.bonus = gearBonus(g); // (a treasure that two devices claimed: the one who lost it)
       this.adopt(o);
       this.hostBase = null;
       play(this.app);

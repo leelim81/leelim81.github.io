@@ -145,29 +145,28 @@ export function mergeCouncils(base, sent, tell = null) {
     if (o.lt?.sealed?.[i]) o.lt.sealed[i] = o.lt.sealed[i].filter((x) => x[0] !== id);
     tell?.(o.lords[i], id, o.lords[by].fac);
   }
-  // one of each treasure
-  const seen = new Set(), once = (a) => (a || []).filter((i) => !seen.has(i) && seen.add(i));
-  for (const g of Object.values(base.gens || {})) for (const i of g.items || []) seen.add(i);
-  for (const t of [base.treasury, ...(base.lords || []).map((L) => L.treasury)]) for (const i of t || []) seen.add(i);
-  const old = new Set(seen);
-  seen.clear();
-  const keep = (a) => (a || []).filter((i) => old.has(i) || once([i]).length);
-  const books = [o, ...(o.lords || []).slice(1)];
+  // One of each treasure, whatever two devices say. One that was there as the week began stays with the lord who had it
+  // (in their treasury, or with an officer who is theirs now), who may have handed it on; a new one goes to the first seat.
+  const seen = new Set(), at = new Map(), books = [o, ...(o.lords || []).slice(1)], were = [base, ...(base.lords || []).slice(1)];
+  were.forEach((B, i) => { for (const x of B?.treasury || []) at.set(x, { seat: i }); });
+  for (const [id, g] of Object.entries(base.gens || {})) for (const x of g.items || []) at.set(x, { id });
   (o.lords || []).forEach((L, i) => {
-    const B = books[i];
+    const B = books[i], has1 = (x) => { const w = at.get(x), fac = w?.id ? o.gens?.[w.id]?.faction : null; return !w || w.seat === i || (w.id && (fac === L.fac || base.gens[w.id].faction === L.fac)); };
+    const keep = (a) => a.filter((x) => has1(x) && !seen.has(x) && seen.add(x));
+    for (const g of Object.values(o.gens || {})) if (g.faction === L.fac && g.items) { const k = keep(g.items); if (k.length < g.items.length) { g.items = k; g.bonus = null; } }
     if (B?.treasury) B.treasury = keep(B.treasury);
-    for (const g of Object.values(o.gens || {})) if (g.faction === L.fac && g.items) g.items = keep(g.items);
   });
   return o;
 }
 
 // The errands another device sends, cut down to what the rules allow: one of a kind, sent by an officer of that lord's own,
-// with a gift there is: a treasure that lord held when the week began or found in it, and that nobody else has.
+// with a gift there is: a treasure that lord held when the week began (in the treasury, or with an officer) or found in it,
+// and that nobody else has.
 const GOLD = [0, 50, 100, 200];
 function errands(deeds, o, seat, base, gone) {
   const L = o.lords?.[seat], out = [], once = new Set();
   const held = (i) => Object.values(o.gens || {}).some((g) => g.items?.includes(i)) || [o, ...(o.lords || [])].some((B) => B.treasury?.includes(i));
-  const books = [base, ...(base.lords || []).slice(1)], had = (i) => books[seat]?.treasury?.includes(i) || !(books.some((B) => B?.treasury?.includes(i)) || Object.values(base.gens || {}).some((g) => g.items?.includes(i)));
+  const books = [base, ...(base.lords || []).slice(1)], had = (i) => books[seat]?.treasury?.includes(i) || Object.values(base.gens || {}).some((g) => g.faction === L?.fac && g.items?.includes(i)) || !(books.some((B) => B?.treasury?.includes(i)) || Object.values(base.gens || {}).some((g) => g.items?.includes(i)));
   for (const d of Array.isArray(deeds) ? deeds.slice(0, 12) : []) {
     if (!isObj(d) || !L || typeof d.to !== 'string') continue;
     const one = d.k === 'answer' ? `answer ${d.to}` : d.k;

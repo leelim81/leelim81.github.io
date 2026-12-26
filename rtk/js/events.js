@@ -336,6 +336,7 @@ export class EventSystem {
         const st = s.gens[a.officer];
         if (!st) break;
         const f = facId(a.faction);
+        if (f !== s.player) game.gearLeaves(a.officer);
         game.removeArmy(a.officer);
         st.status = 'active';
         st.faction = f;
@@ -350,7 +351,7 @@ export class EventSystem {
       case 'status': {
         const st = s.gens[a.officer];
         if (!st) break;
-        if (a.status !== 'active') { game.removeArmy(a.officer); st.city = null; }
+        if (a.status !== 'active') { game.gearLeaves(a.officer, a.status === 'dead'); game.removeArmy(a.officer); st.city = null; }
         if (a.status !== 'captive') delete st.captor; // a prisoner the story sets free (Liu Bei gone south from Runan)
         st.status = a.status;
         game.emit('roster', a.officer);
