@@ -284,7 +284,7 @@ export default {
   "Mmh. I gave it to a man with a hurt leg. I am faster than him on foot.": "唔。給了一個傷了腿的。俺走路比他快。",
   "If Fengxiao had lived, I would not have come here. I keep thinking that. Is it a weak thing to think?": "奉孝若在，我不會到這裡來。我老是這麼想。這麼想，是軟弱嗎？",
   "Mmh. It is a sad thing, my lord. Not weak. Eat. Tomorrow we walk again.": "唔。是難過，主公。不是軟弱。吃吧。明天還要走。",
-  "Three weeks to spring. If Cao Cao is not home in Jiangling by the end of week 24, the campaign is lost.": "距春天還有3週。第24週結束時，曹操若未回到江陵，此役告敗。",
+  "Four weeks to spring. If Cao Cao is not home in Jiangling by the end of week 24, the campaign is lost.": "距春天還有4週。第24週結束時，曹操若未回到江陵，此役告敗。",
   "That sword is too good for you, {foe}.": "那口劍，你不配，{foe}。",
   "Lord Cao. You held your archers once. I hold my spear now.": "曹公。當日您止住了弓箭，今日我也止住這一槍。",
   "Come on! I have been waiting all day!": "來呀！俺等了一整天了！",

@@ -17,10 +17,12 @@
 //
 // js/lords.js calls on this object (`LD.net`) where the game on one device would pass the device round.
 import { Audio } from './audio.js';
+import { Engine } from './engine.js';
 import { RUN } from './persona.js';
 import { game, GEN, CITY } from './game.js';
 import { esc } from './util.js';
 import { see } from './career.js';
+import { C } from './content.js';
 import { lordsSession as LD, openCouncil, play, dress, planCard, resultCard, askSiege, siegeBack, lordsOrder, lordsResult, sealOrders, goOn, mayGoOn, onMap } from './lords.js';
 import { LEDGER, plain, plainState, diff, mergeCouncils, pack, unpack, read, tame } from './netstate.js';
 import { NetBattle } from './netbattle.js';
@@ -66,21 +68,26 @@ export class Online {
     LD.net = this;
     if (window.__rtk) window.__rtk.net = this; // (for the checks)
     this.hook();
-    const r = this.room, touch = () => { this.touched = performance.now(); this.warned = false; };
+    const r = this.room, touch = () => { this.touched = this.pressed = performance.now(); this.warned = false; };
     for (const ev of ['pointerdown', 'keydown']) window.addEventListener(ev, touch, true);
-    this.idle = IDLE_SECS; this.touched = performance.now();
+    this.idle = IDLE_SECS; this.touched = this.pressed = performance.now();
+    if (begin) this.n0 = 0;
+    this.round = r.meta?.game | 0;
+    // (a told scene covers the map and no frame is drawn, but the table's time runs on)
+    const beat = setInterval(() => { if (Engine.covered) this.frame(); }, 250);
     this.offs.push(
-      () => { for (const ev of ['pointerdown', 'keydown']) window.removeEventListener(ev, touch, true); },
+      () => { clearInterval(beat); for (const ev of ['pointerdown', 'keydown']) window.removeEventListener(ev, touch, true); },
       r.on('host', (mine, was) => this.newHost(mine, was)),
       r.on('closed', (why) => this.closed(why)),
       r.on('link', (on) => { if (!on) this.app.toast('The connection was lost. Trying to get it back.', 4000); this.strip(); }),
-      r.on('who', () => { this.strip(); if (this.iHost) this.collect(); }),
+      r.on('who', (now, was) => { this.strip(); if (this.iHost) { this.reloaded(now, was); this.collect(); } }),
+      // (still reading the last card when the host begins the next game: on to it)
+      r.on('meta', (m) => { if (m.phase === 'play' && (m.game | 0) !== this.round && !this.iHost) { this.app.toast('The next game begins.'); this.after('again'); } }),
       r.c.watch(r.path('snap'), (v) => { this.lastSnap = v; this.onSnap(v); }),
       r.c.feed(r.path('pub'), (v) => this.onWord(v)),
     );
     if (this.iHost) this.hostOn();
     if (begin) {
-      this.n0 = 0;
       this.first = true;
       this.app.startLords(begin.facs, begin.weeks, begin.clock, begin.rivals, true); // (which ends in resume)
     }
@@ -90,8 +97,11 @@ export class Online {
   mind(now) {
     const s = game.s, all = s.lt?.phase === 'play' && !s.over && !this.fight && (this.iHost || this.own) ? document.querySelectorAll('.modal:not(.lplan)') : [];
     const card = all[all.length - 1] || null;
-    if (card !== this.card) { this.card = card; this.touched = now; this.warned = false; }
+    if (card !== this.card) { this.card = card; this.touched = this.cardAt = now; this.warned = false; }
     if (!card) return;
+    // (the menu, the settings: nobody else can stop the week, so the host's do not stop it for long)
+    const wrap = card.parentNode;
+    if (this.iHost && !this.own && wrap?.dataset?.dismiss === '1') { if (now - this.cardAt > 20000) { wrap.click(); this.app.toast('The others are waiting: the week goes on.', 4000); } return; }
     const idle = (now - this.touched) / 1000;
     if (idle > this.idle) {
       this.touched = now; this.warned = false;
@@ -151,6 +161,7 @@ export class Online {
   /** From the card at the end: the game goes on. The host takes it up for everyone still here; a guest asks the host. */
   async playOn(button) {
     if (this.dead || this.reopening || !game.s?.over) return;
+    if (!this.iHost && !this.room.here(this.room.host)) { this.app.toast('The host has gone. Go back to the room to play another game.', 5000); return; }
     if (!this.iHost) {
       if (button) { button.disabled = true; setTimeout(() => { button.disabled = false; }, 8000); } // (the host may be gone, or back in the room)
       this.app.toast('You asked to play on. The host takes the game up again.', 4000);
@@ -212,18 +223,31 @@ export class Online {
     return this.line;
   }
   onSnap(v) {
-    if (this.iHost || this.dead || typeof v?.z !== 'string' || !(v.n > this.n)) return;
+    // (the host too takes the first one: they have loaded the page again, and their game is where they left it)
+    const mine = () => this.iHost && this.n0 !== null;
+    if (mine() || this.dead || typeof v?.z !== 'string' || !(v.n > this.n)) return;
     this.line = this.line.then(async () => {
       // (a slow device takes the newest and leaves out what came between)
-      if (this.iHost || this.dead || !(v.n > this.n) || this.lastSnap?.n > v.n) return;
+      if (mine() || this.dead || !(v.n > this.n) || (!this.iHost && this.lastSnap?.n > v.n)) return;
       const o = await unpack(v.z);
       if (!Array.isArray(o?.lords) || !o.cities || !o.gens) return;
       this.n = v.n;
       if (this.n0 === null) { // the first: the map is built for it
+        const plan = o.lt?.phase === 'plan' && !o.over, r = this.room;
+        const ord = plan ? await r.c.get(r.path('ord')).catch(() => null) : null;
+        if (this.dead) return;
         this.n0 = v.n;
+        this.since = performance.now();
+        if (this.iHost && plan) this.hostBase = structuredClone(o);
+        // (this council has been held: its orders are in, and stand)
+        const held = plan && ord?.[r.me]?.w === o.week;
+        if (held) this.sentWeek = o.week;
         for (const k of LEDGER) if (k in o) o.lords[0][k] = o[k];
         if (this.seat > 0 && o.lords[this.seat]) { for (const k of LEDGER) if (k in o.lords[this.seat]) o[k] = o.lords[this.seat][k]; o.seat = this.seat; o.player = o.lords[this.seat].fac; }
         this.app.loadGame(JSON.stringify(o));
+        if (held && !o.lords[this.seat]?.fell) this.app.toast('Your orders for this week are in.', 5000);
+        if (this.iHost && plan) this.onOrders(ord || {});
+        else if (this.iHost && !o.over) this.send({ k: 'host' }); // (whatever this device was waiting for is asked again)
       } else this.take(o);
       this.hear();
     }).catch((e) => console.warn('online: not read', e.message));
@@ -276,11 +300,11 @@ export class Online {
   act(d) {
     const app = this.app, mine = d.seat === this.seat;
     switch (d.k) {
-      case 'council': this.busy = null; this.fight?.stop(); app.queue(() => this.council()); break;
+      case 'council': this.busy = null; this.since = performance.now(); this.fight?.stop(); app.queue(() => this.council()); break;
       case 'march':
         this.busy = null;
         if (LD.council || this.opening || (app.running && this.sentWeek !== d.week && !game.s.lords[this.seat]?.fell)) { app.abandon(); app.toast('The week began without your orders.'); }
-        LD.council = false; this.opening = false;
+        LD.council = false; LD.ending = false; this.opening = false; // (the card that ends the turn may have been swept away unanswered)
         app.closeSheet(); dress(app); app.map.updateRoutes(); app.updateHud(true);
         Audio.sfx('march');
         app.toast(`<b>Week ${game.s.week}</b>: the armies march.`);
@@ -290,10 +314,13 @@ export class Online {
         this.echo(d.name, d.a);
         break;
       case 'fight': if (mine) this.fightFor(d); else this.wait([d.seat], placeOf(d.e)); break;
-      case 'busy': this.wait(d.seats, d.at); break;
+      case 'busy': this.wait(d.seats, d.at); this.busy.lost = d.back === this.seat; break;
       case 'on': this.over = false; app.toastQ = []; onMap(app, false); app.toast('The game goes on.'); break; // (the game goes on after its end: the councils are called next, or the week runs on)
       case 'free': this.busy = null; break;
-      case 'settled': if (this.own?.id === d.id) { this.own = null; app.abandon(); app.toast('Your battle was settled on the field without you.'); this.resync(); } this.busy = null; break;
+      case 'settled':
+        if (this.own?.id === d.id) { this.own = null; app.abandon(); app.toast('Your battle was settled on the field without you.'); this.resync(); } else if (mine) app.toast('Your battle was settled on the field without you.');
+        this.busy = null;
+        break;
       case 'host': if (game.s.lt?.phase !== 'plan') { this.own = null; this.fight?.stop(); app.abandon(); this.busy = null; this.resync(); } break;
       case 'ask': if (mine) app.queue(async () => { this.sitHome(); this.answer(d.id, await this.asked[d.kind](d.d, d.secs)); }); break;
       case 'back': app.toast(`<b>${esc(this.name(game.seatOf(d.f)))}</b> steps back: ${esc(GEN[d.id]?.name || '')} falls back on a town of their own.`); break;
@@ -326,12 +353,46 @@ export class Online {
   onAnswer(v) {
     const d = v?.k === 'ans' && read(v.d);
     if (d?.id === 'on') { if (this.seats.some((x) => x.u === v.u)) this.playOn(); return; }
+    if (d?.id === 'nudge') { this.nudged(this.seats.findIndex((x) => x.u === v.u)); return; }
     const W = d && this.waiting.get(d.id);
     if (!W || this.seats[W.seat]?.u !== v.u) return;
     this.waiting.delete(d.id);
     W.res(d.v ?? null);
   }
   giveUp(id) { const W = this.waiting.get(id); if (W) { this.waiting.delete(id); W.res(null); } }
+  /** A player who has loaded the page again knows nothing of what they were asked, or of a battle they were in. */
+  reloaded(now, was) {
+    this.seats.forEach((x, i) => {
+      const t = now?.[x.u]?.tab, t0 = was?.[x.u]?.tab;
+      if (i === this.seat || !t || !t0 || t === t0) return;
+      const B = this.busy;
+      for (const [id, W] of [...this.waiting]) if (W.seat === i) this.giveUp(id);
+      if (this.fight && B?.seats.includes(i)) this.send({ k: 'busy', seats: B.seats, at: B.at, back: i }); // (it goes on without them: js/netbattle.js)
+    });
+  }
+  /** Another player waits for the host's own orders. A device nobody has touched for a while ends its turn as it stands. */
+  nudge() {
+    if (this.askedAt && performance.now() - this.askedAt < 10000) return;
+    this.askedAt = performance.now();
+    this.answer('nudge', 1);
+    this.app.toast(`<b>${esc(this.name(this.seats.findIndex((x) => x.u === this.room.host)))}</b> has been reminded. If nobody is at that device, the week goes on.`, 5000);
+  }
+  nudged(i) {
+    const s = game.s, left = this.missing();
+    if (i < 0 || !this.iHost || s?.lt?.phase !== 'plan' || !left.includes(this.seat) || performance.now() - (this.nudgeAt || -1e9) < 5000) return;
+    this.nudgeAt = performance.now();
+    if (performance.now() - this.pressed < IDLE_SECS * 1000 || performance.now() - (this.since || 0) < IDLE_SECS * 1000) { this.app.toast(`<b>${esc(this.name(i))}</b> is waiting for your orders.`, 5000); Audio.sfx('drum'); return; }
+    this.cutShort('The week began without you: nobody had touched this device for a while.');
+  }
+  /** The council open on this device ends with what has been ordered in it. */
+  cutShort(why) {
+    const { app } = this;
+    app.abandon(); this.opening = false; LD.council = false; LD.ending = false;
+    sealOrders(this.seat);
+    app.toast(why, 5000);
+    dress(app);
+    this.sealed(this.seat);
+  }
   asked = {
     plan: (d, secs) => planCard(this.app, structuredClone(d.e), d.k, secs),
     siege: (d, secs) => askSiege(this.app, d.e, d.W, d.next, secs),
@@ -409,7 +470,8 @@ export class Online {
     this.app.queue(() => {
       this.merging = false;
       if (this.dead || !this.iHost || game.s.lt?.phase !== 'plan') return;
-      const o = mergeCouncils(this.hostBase, Object.entries(this.orders).filter(([, v]) => v.w === s.week).map(([i, v]) => ({ seat: +i, ops: v.ops, sealed: v.sealed, deeds: v.deeds })));
+      const o = mergeCouncils(this.hostBase, Object.entries(this.orders).filter(([, v]) => v.w === s.week).map(([i, v]) => ({ seat: +i, ops: v.ops, sealed: v.sealed, deeds: v.deeds })),
+        (L, id, f) => { (L.news ||= []).push(`${GEN[id]?.name || id} has taken service with ${C.FACTIONS[f]?.name || f} after all.`); while (L.news.length > 6) L.news.shift(); });
       o.lords.forEach((L, i) => { if (this.orders[i]?.w === s.week) delete L.away; else if (this.gone(i) && !L.fell) L.away = true; });
       this.adopt(o);
       this.hostBase = null;
@@ -454,7 +516,7 @@ export class Online {
       this.send({ k: 'free' });
       return undefined;
     }
-    this.send({ k: 'settled', id });
+    this.send({ k: 'settled', id, seat });
     app.toast(`${esc(this.name(seat))} did not answer: the battle was settled on the field.`);
     this.onField(e);
     return undefined;
@@ -525,6 +587,8 @@ export class Online {
     const lead = seats.includes(this.seat) ? this.seat : seats[0];
     const B = { k: 'battle', id: this.id(), e, order, seats, lead, field: app.fieldOf(e) };
     const R = lead === this.seat ? null : this.reply(B.id, lead, FIGHT_SECS);
+    this.wait(seats, placeOf(e));
+    if (!seats.includes(this.seat)) this.busy.id = B.id; // (which the host may have settled, when it goes on for too long)
     this.room.up({ bt: null }).catch(() => {});
     this.send(B);
     const r = seats.includes(this.seat) ? await this.battle(B, R) : await R;
@@ -536,7 +600,7 @@ export class Online {
     const res = game.applyResult(e, result);
     this.sitHome();
     app.map.refreshOwners();
-    const said = { e: { kind: e.kind, city: e.city, att: e.att, def: e.def, attFac: e.attFac, defFac: e.defFac }, W: res.W, L: res.L, fate: res.fate || null, lines: res.lines.map((l) => ({ t: l.t, c: l.c || '' })), r: { timeout: !!result.timeout, sides: result.sides.map((x) => ({ troops: x?.troops ?? 0, kos: x?.kos || 0, corps: (x?.corps || []).map((c) => ({ gen: c.gen || null })) })) } };
+    const said = { e: { kind: e.kind, city: e.city, att: e.att, def: e.def, attFac: e.attFac, defFac: e.defFac }, W: res.W, L: res.L, fate: res.fate || null, lines: res.lines.map((l) => ({ t: l.t, c: l.c || '', ...(l.name && { name: l.name }) })), r: { timeout: !!result.timeout, sides: result.sides.map((x) => ({ troops: x?.troops ?? 0, kos: x?.kos || 0, corps: (x?.corps || []).map((c) => ({ gen: c.gen || null })) })) } };
     this.send({ k: 'result', res: said });
     await this.result(said, true);
     if (res.nextDefender && !s.over && game.s === s && s.cities[e.city]?.owner === e.defFac) {
@@ -650,7 +714,7 @@ export class Online {
     // our own time is up with a panel still open: what has been ordered goes
     if (s.lordsCfg?.clock && (LD.council || this.opening) && s.lt?.left === 0) {
       this.late ||= now;
-      if (now - this.late > 6000) { this.late = 0; app.abandon(); this.opening = false; LD.council = false; LD.ending = false; sealOrders(this.seat); app.toast('<b>Time is up.</b> Your orders have been sent.'); dress(app); this.sealed(this.seat); }
+      if (now - this.late > 6000) { this.late = 0; this.cutShort('<b>Time is up.</b> Your orders have been sent.'); }
     } else this.late = 0;
     if (s.over) this.ended();
     if (now - this.stripT > 500) { this.stripT = now; this.strip(); this.mind(now); }
@@ -667,13 +731,16 @@ export class Online {
       if (LD.council || this.opening) { this.ui.strip(null); return; }
       const left = this.missing().filter((i) => i !== this.seat);
       if (!left.length) { this.ui.strip(null); return; }
-      const can = this.iHost && this.sentWeek === s.week && (now - (this.since || now) > 60000 || left.some((i) => !this.here(i)));
-      this.ui.strip(`Waiting for ${names(left)} to give orders.`, can ? [{ label: 'Go on without them', fn: () => this.collect(true) }] : []);
+      const long = now - (this.since || now) > 60000, can = this.iHost && (this.sentWeek === s.week || s.lords[this.seat]?.fell) && (long || left.some((i) => !this.here(i)));
+      // (when it is the host the others wait for, nobody else can go on: they are reminded)
+      const host = !this.iHost && long && left.every((i) => this.seats[i].u === r.host);
+      this.ui.strip(`Waiting for ${names(left)} to give orders.`, can ? [{ label: 'Go on without them', fn: () => this.collect(true) }] : host ? [{ label: 'Remind them', fn: () => this.nudge() }] : []);
       return;
     }
     const B = this.busy;
-    if (B && !B.seats.includes(this.seat)) {
-      const can = this.iHost && B.id && now - B.since > 90000;
+    if (B?.lost) this.ui.strip(`Your battle at ${esc(B.at)} is being fought without you.`);
+    else if (B && !B.seats.includes(this.seat)) {
+      const can = this.iHost && B.id && now - B.since > (B.seats.length > 1 ? 180000 : 90000); // (two players at each other take longer)
       this.ui.strip(B.seats.length > 1 ? `${names(B.seats)} are in battle at ${esc(B.at)}.` : `${names(B.seats)} is in battle at ${esc(B.at)}.`, can ? [{ label: 'Settle it for them', fn: () => this.giveUp(B.id) }] : []);
     } else this.ui.strip(null);
   }

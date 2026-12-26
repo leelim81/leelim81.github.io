@@ -4,7 +4,8 @@
 //     annals: { path: [text] }, talks: { talkId: 'seen' | 'missed' }, lines: { talkId: [[who, text], ...] },
 //     met: { officer: 1 }, awake: { officer: 1 },   (the Hall of Heroes, js/hall.js, and the Versus roster)
 //     seals: { chapter: { win, swift, whole, hard: when, best: weeks } }, vets: { path: { officer: { chapter: 1 } } },
-//     relics: { path: { item: chapter number } }, badges: { id: when }, tally: { what: how many }, losses: { chapter: n },
+//     relics: { path: { item: chapter number } }, fame: { path: { chapter: { virtue, dread } } } (the name it ended with),
+//     badges: { id: when }, tally: { what: how many }, losses: { chapter: n },
 //     bag: [ids last taken], settled: 1 }           (the career: js/career.js)
 // Works without localStorage (node tools, private browsing): it then lives in memory only.
 const KEY = 'rtk.profile';
@@ -12,7 +13,7 @@ let cache = null;
 const store = () => { try { return globalThis.localStorage || null; } catch (e) { return null; } };
 
 function blank() {
-  return { v: 1, memory: {}, deeds: {}, annals: {}, talks: {}, lines: {}, from: {}, met: {}, awake: {}, seals: {}, vets: {}, relics: {}, badges: {}, tally: {}, losses: {}, bag: [] };
+  return { v: 1, memory: {}, deeds: {}, annals: {}, talks: {}, lines: {}, from: {}, met: {}, awake: {}, seals: {}, vets: {}, relics: {}, fame: {}, badges: {}, tally: {}, losses: {}, bag: [] };
 }
 
 export function profile() {
@@ -86,6 +87,7 @@ export function forgetPath(path) {
   delete p.annals[path];
   delete p.vets[path];
   delete p.relics[path];
+  if (p.fame) delete p.fame[path];
   for (const [k, v] of Object.entries(p.from)) {
     if (v !== path) continue;
     const [kind, a, ...rest] = k.split('|');

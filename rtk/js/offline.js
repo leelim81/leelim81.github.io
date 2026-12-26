@@ -96,6 +96,7 @@ async function fetchAll(mine) {
 // Stop: what has arrived stays. Remove: it all goes, and is not fetched again by itself.
 export async function stopDownload() {
   if (ticket) ticket.off = true;
+  if (run) say({ state: 'stopping' }); // (the files already on the way finish first)
   wanted(false);
   await run;
   await look().catch(() => say({ state: 'none' }));

@@ -230,7 +230,7 @@ export default {
           ['zhangfei', 'What, is that all? Is that all there is to it? Why doesn\'t everybody do this?'],
           ['liubei', 'They are farmers, Yide. ...Let them go home. And give them something to eat first, or they will only have to come back.', { mood: 'grave' }],
         ] },
-        { do: 'objective', text: 'Take Anxi and Julu. A black wind lies on the Quyang road, and Lu Zhi\'s trench is all round Guangzong.', towns: ['anxi', 'julu'], then: 'A black wind lies on the Quyang road, and Lu Zhi\'s trench is all round Guangzong. Fill the ranks.' },
+        { do: 'objective', text: 'Take Anxi and Julu. A black wind lies on the Quyang road, and Lu Zhi\'s trench is all round Guangzong.', towns: ['anxi', 'julu'], then: 'A black wind lies on the Quyang road, and Lu Zhi\'s trench is all round Guangzong. Fill the ranks, and wait for word.' },
         { do: 'toast', text: 'Mount Daxing is yours, and the men there with it.' },
       ],
     },
@@ -247,7 +247,7 @@ export default {
     },
     // ───────── Qingzhou ─────────
     {
-      id: 'qingzhou', trigger: 'week', when: { week: 3, notFlag: 'first_fight', serves: { guanhai: 'yellow' } },
+      id: 'qingzhou', trigger: 'week', when: { weekGte: 3, notFlag: 'first_fight', serves: { guanhai: 'yellow' } },
       actions: [
         { do: 'flag', set: 'qing_over' },
         { do: 'dialogue', place: 'ji', lines: [

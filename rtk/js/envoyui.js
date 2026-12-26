@@ -313,7 +313,7 @@ export async function envoyScene(app, r, f = game.s.player) {
     const V = counsel(r);
     const yes = await app.ask('<span class="zh">盟</span>An offer of alliance', `<div class="ev-offer">${por(r.gen, r.by)}<div>
         <p><b>${ln}</b> offers an alliance. No war between you, prisoners go home, and either army may cross the other's land.${away ? ` With it comes a gift: <b>${esc(away)}</b>.` : ''}${r.foe ? ` ${ln} fears <b>${esc(lordName(r.foe))}</b>.` : ''}</p>
-        ${V ? `<div class="adv g-${V.A.grade}"><i class="adv-por" style="background-image:url(${url(V.A.id, f)})"></i><div class="adv-b"><p class="adv-h"><span>Adviser</span> <b>${esc(GEN[V.A.id].name)}</b> ${mark(V.A.int)}</p>
+        ${V ? `<div class="advb g-${V.A.grade}"><i class="adv-por" style="background-image:url(${url(V.A.id, f)})"></i><div class="adv-b"><p class="adv-h"><span>Adviser</span> <b>${esc(GEN[V.A.id].name)}</b> ${mark(V.A.int)}</p>
           ${V.text ? `<p class="adv-say">“${esc(V.text)}”</p>` : ''}<div class="adv-odds"><span class="${V.yes ? 'good' : 'bad'}">${V.yes ? 'Advises you to accept' : 'Advises you to decline'}</span></div></div></div>` : ''}
         <p class="ev-cost">You can change your answer on the Envoys page until your turn ends.</p></div></div>`, [{ label: 'Decline', v: false, cls: 'ghost' }, { label: 'Accept', v: true, cls: 'primary' }]);
     answer(game, r.by, yes);

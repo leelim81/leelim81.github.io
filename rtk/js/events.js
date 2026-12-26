@@ -51,7 +51,7 @@ export function applyEffects(list, src = '?', opts = {}) {
           const n = clampN(+n0 || 0, -LIMITS.rep, LIMITS.rep);
           if (n !== n0) warn(src, `rep ${side} ${n0} clamped to ${n}`);
           const was = s.rep[side] || 0;
-          s.rep[side] = clampN(was + n, 0, 100);
+          game.addRep({ [side]: n });
           if (s.rep[side] !== was) notes.push(`${side === 'virtue' ? 'Virtue' : 'Dread'} ${s.rep[side] > was ? '+' : ''}${s.rep[side] - was}`);
         }
         break;
@@ -141,7 +141,7 @@ export class EventSystem {
       let held = false; // after a choice, the rest of the event waits for the player's answer
       for (const a of ev.actions) {
         if (a.do === 'choice') {
-          if (this.autoChoose) this.choose(a, this.autoChoose(a, ev), ev, pres);
+          if (this.autoChoose) { let i = this.autoChoose(a, ev); const P = this.priced(a); if (P[i]?.short) i = P.findIndex((p) => !p.short); this.choose(a, i, ev, pres); }
           else { pres.push({ do: 'choice', a, ev }); held = true; }
         } else if (held && !PRESENT.has(a.do)) pres.push({ do: 'apply', a, ctx, ev });
         else if (PRESENT.has(a.do)) { pres.push(a); if (a.do === 'dialogue' || a.do === 'narrate') s.storyWeek = s.week; }
@@ -194,6 +194,21 @@ export class EventSystem {
       pre.push({ do: 'toast', text: `<b>夜話 Night Talk</b> · Rest ${t.pair.map(nameOf).join(' and ')} in the same city until a quiet week begins.` });
       return;
     }
+  }
+
+  // What an answer costs, and whether it can be paid. The price is what its own `supply` actions take, or what its gate
+  // asks (`if: { resourceAtLeast: { gold, food } }`): { gold, food, short }. (Neither was looked at, and a treasury with
+  // nothing in it bought a wall for 80 gold.) Two answers that cannot be paid are both open: the story has to go on,
+  // and takes what there is.
+  priced(a) {
+    const s = game.s;
+    const list = (a.options || []).map((o) => {
+      const need = o.if?.resourceAtLeast || {}, of = (k) => Math.max(need[k] || 0, -(o.actions || []).reduce((n, x) => n + (x.do === 'supply' ? x[k] || 0 : 0), 0), 0);
+      const gold = of('gold'), food = of('food');
+      return { gold, food, short: gold > s.gold || food > s.food };
+    });
+    if (list.every((p) => p.short)) for (const p of list) p.short = false;
+    return list;
   }
 
   // A choice was made: record it, apply the option's effects, and show what changed.
@@ -581,7 +596,7 @@ export class EventSystem {
         case 'narrate': await app.narrate(a.lines, a.scene); break;
         case 'dialogue': await app.dialogue(a.lines, this.seat(a.place), { ...(a.scene ? { scene: a.scene } : {}), ...(a.where ? { where: a.where } : {}) }); break; // (where: { zh, en }, a place that is not on the map)
         case 'choice': {
-          const at = this.seat(a.a.place), i = await app.choice(at === a.a.place ? a.a : { ...a.a, place: at });
+          const at = this.seat(a.a.place), i = await app.choice({ ...a.a, place: at, prices: this.priced(a.a) });
           const sub = [];
           this.choose(a.a, i, a.ev, sub);
           await this.play(sub);

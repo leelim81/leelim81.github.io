@@ -980,7 +980,7 @@ export default {
     // The deadline is near.
     {
       id: 'spring_warning', trigger: 'week', when: { week: 21, flag: 'fire' },
-      actions: [{ do: 'toast', text: 'Three weeks to spring. If Cao Cao is not home in Jiangling by the end of week 24, the campaign is lost.' }],
+      actions: [{ do: 'toast', text: 'Four weeks to spring. If Cao Cao is not home in Jiangling by the end of week 24, the campaign is lost.' }],
     },
   ],
 

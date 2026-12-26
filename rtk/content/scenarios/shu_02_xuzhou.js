@@ -1230,6 +1230,7 @@ export default {
           n('They are driven back inside, and drop the bar across the gate. It is Zhang Fei who carries him in.'),
           ['zhangfei', 'There\'s a thin place on the north side. I saw it. When you can stand up, big brother, we\'ll go again.', grave]),
         rally('xiaopei', 0.3),
+        { do: 'toast', text: 'One more chance. If Liu Bei is stopped again, he is taken.' },
       ],
     },
     {

@@ -376,7 +376,7 @@ export default {
   "Guandu is yours again. The door to Xuchang is shut.": "官渡已奪回。許昌的大門關上了。",
   "Yuan Shao holds Guandu. One week left to take it back.": "袁紹佔着官渡。只剩1週可奪回。",
   "Treasure found in the archives of Xuchang: <0>Sun Tzu's Art of War</0>, with Cao Cao's own notes in the margins. He has it again.": "許昌書庫中尋得寶物：<0>孫子兵法</0>，頁邊有曹操親筆批注。物歸原主。",
-  "Four weeks to winter. If Yuan Shao's camp at Yangwu still stands at the end of week 30, the campaign is lost.": "距冬天還有4週。第30週結束時，袁紹的陽武大營若仍在，此役告敗。",
+  "Five weeks to winter. If Yuan Shao's camp at Yangwu still stands at the end of week 30, the campaign is lost.": "距冬天還有5週。第30週結束時，袁紹的陽武大營若仍在，此役告敗。",
   "Night. Zhang Liao has been sent to sound out the guest. They both know it, and neither says so.": "入夜。張遼奉命來探客人的口風。兩人心裡都明白，誰也沒說破。",
   "Yunchang. Lord Cao treats you better than any man in this army. Will you stay?": "雲長。曹公待你，比待軍中任何人都厚。你肯留下嗎？",
   "I know how he treats me, Wenyuan. But I swore with my brother to live and die together. I cannot break it.": "他待我如何，我知道，文遠。但我與兄長誓同生死，不可背之。",

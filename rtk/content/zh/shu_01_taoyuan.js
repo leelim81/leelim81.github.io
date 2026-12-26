@@ -94,7 +94,7 @@ export default {
   "What, is that all? Is that all there is to it? Why doesn't everybody do this?": "完了？這就完了？這麼容易，怎麼沒人來幹？",
   "They are farmers, Yide. ...Let them go home. And give them something to eat first, or they will only have to come back.": "他們是種田的，翼德。……放他們回家。先給口飯吃，不然他們只好再來。",
   "Take Anxi and Julu. A black wind lies on the Quyang road, and Lu Zhi's trench is all round Guangzong.": "攻下安喜與鉅鹿。曲陽道上颳着黑風，廣宗四周是盧植的長壕。",
-  "A black wind lies on the Quyang road, and Lu Zhi's trench is all round Guangzong. Fill the ranks.": "曲陽道上颳着黑風，廣宗四周是盧植的長壕。先把兵力補滿。",
+  "A black wind lies on the Quyang road, and Lu Zhi's trench is all round Guangzong. Fill the ranks, and wait for word.": "曲陽道上颳着黑風，廣宗四周是盧植的長壕。先把兵力補滿，等候消息。",
   "Mount Daxing is yours, and the men there with it.": "大興山歸你了，山上的人也歸你了。",
   "The smith had a little left over. And after Daxing people keep coming in with ploughshares, and asking what else he needs.": "鐵匠還剩了一點鐵。大興山一仗之後，不斷有人扛着犁頭進來，問他還缺什麼。",
   "Eighteen feet! Big brother, look! Look at the end of it! It WIGGLES!": "一丈八！大哥快看！看那矛頭！它會扭！",

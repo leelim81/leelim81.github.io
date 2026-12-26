@@ -11,6 +11,7 @@ import { ownNames } from './lang.js';
 export const ROOM_MAX = 4;
 export const NAME_STORE = 'rtk.online.name', ROOM_STORE = 'rtk.online.room', OWN_STORE = 'rtk.online.own';
 const HOST_GRACE = 20000, HOST_STEP = 6000; // how long a host may be gone; how much longer each next in line waits
+const LOBBY_GRACE = 120000; // before a game has begun: they may be in another app, sending the link
 const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k) || 'null'); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* private mode */ } return null; };
 
 /** Which build of the game this is, from the page's list of its files: two players must have the same (but for js/netconfig.js: the relay's own copy of the game names the relay its own way). */
@@ -60,7 +61,7 @@ export async function joinRoom(code, name) {
   if (meta.build !== buildId()) throw Object.assign(new Error('Your game and the host\'s are not the same version. Reload the page on both devices, then try again.'), { reload: true });
   if (!who[c.uid]) {
     if (meta.phase !== 'lobby') throw new Error('That game has already begun.');
-    if (Object.keys(who).length >= ROOM_MAX) throw new Error('That room is full.');
+    if (Object.values(who).filter((w) => !w?.left).length >= ROOM_MAX) throw new Error('That room is full.');
   }
   try { await c.up(who[c.uid] ? { [`${R}/who/${c.uid}/name`]: name, [`${R}/who/${c.uid}/on`]: true, [`${R}/who/${c.uid}/away`]: false, [`${R}/who/${c.uid}/left`]: null } : { [`${R}/who/${c.uid}`]: mine(name) }); } catch (e) {
     throw new Error('The host has closed that room to you.');
@@ -94,6 +95,7 @@ export class Room {
   async open() {
     store(ROOM_STORE, this.code);
     const c = this.c, me = `who/${this.me}`;
+    this.cameAt = c.now(); // (what was said before is not news)
     await this.up({ [`${me}/tab`]: this.tab });
     this.offs.push(c.link((on) => {
       this.linked = on;
@@ -112,7 +114,10 @@ export class Room {
       const once = () => { if (n > 0 && --n === 0) res(); };
       let a = false, b = false;
       this.offs.push(c.watch(this.path('meta'), (v) => { const was = this.meta; this.meta = tame(v); if (!a) { a = true; once(); } if (!this.meta?.host) this.closed('ended'); else { this.emit('meta', this.meta, was); this.seeHost(); } }));
-      this.offs.push(c.watch(this.path('who'), (v) => { const was = this.who; this.setWho(v || {}); if (!b) { b = true; once(); } if (!this.who[this.me]) this.closed('out'); else { if (this.who[this.me].tab && this.who[this.me].tab !== this.tab) { this.closed('tab'); return; } this.emit('who', this.who, was); this.seeHost(); } }));
+      this.offs.push(c.watch(this.path('who'), (v) => { const was = this.who; this.setWho(v || {}); if (!b) { b = true; once(); } if (!this.who[this.me]) this.closed('out'); else { if (this.who[this.me].tab && this.who[this.me].tab !== this.tab) { this.closed('tab'); return; }
+        // (a line lost and taken up again: the service may notice the loss later than the return, and mark us gone)
+        if (this.linked && this.who[this.me].on === false && !this.who[this.me].left) this.up({ [`${me}/on`]: true, [`${me}/away`]: !!document.hidden }).catch(() => {});
+        this.emit('who', this.who, was); this.seeHost(); } }));
     });
     this.offs.push(c.feed(this.path('chat'), (v, k) => {
       if (!v || typeof v.t !== 'string') return;
@@ -145,10 +150,13 @@ export class Room {
   seeHost() { const h = this.host; if (h === this.hadHost) return; const was = this.hadHost; this.hadHost = h; this.emit('host', this.iHost, was); }
   // the host is gone: the first of the others still here takes the game over (each next in line waits a little longer)
   watchHost() {
-    if (this.shut || !this.meta || this.iHost || !this.linked || document.hidden || this.meta.phase === 'over') return;
+    if (this.shut || !this.meta || this.iHost || !this.linked || document.hidden) return;
+    const { phase } = this.meta;
+    if (phase === 'over' && !this.inLobby) return; // (whoever is back in the room may open the next game; nobody else is moved from the last card)
     const order = (this.meta.seats?.length ? this.meta.seats.map((s) => s.u) : this.people().map((p) => p.u)).filter((u) => u !== this.host && this.here(u));
     const k = order.indexOf(this.me);
-    if (k < 0 || this.goneFor(this.host) < HOST_GRACE + k * HOST_STEP || this.taking) return;
+    // (a host in the lobby may be in another app, sending the link to a friend)
+    if (k < 0 || this.goneFor(this.host) < (phase === 'lobby' ? LOBBY_GRACE : HOST_GRACE) + k * HOST_STEP || this.taking) return;
     this.taking = true;
     this.up({ 'meta/host': this.me }).catch(() => {}).finally(() => { this.taking = false; });
   }

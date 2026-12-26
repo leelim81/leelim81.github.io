@@ -15,7 +15,7 @@ function live(el, paint) {
   requestAnimationFrame(() => { el._shown = true; });
   return el;
 }
-const word = () => ({ busy: `${share()}%`, ready: 'Ready' })[offline.state] || 'Download';
+const word = () => ({ busy: `${share()}%`, ready: 'Ready', stopping: 'Stopping…' })[offline.state] || 'Download';
 
 export function offlinePanel(app) {
   const m = app.modal('<h2><span class="zh">離線</span>Play offline</h2><div class="body off-body" role="status"></div><div class="row off-row"></div>', 'offline', { dismiss: true });
@@ -32,6 +32,9 @@ export function offlinePanel(app) {
     if (st === 'busy') {
       body.innerHTML = `<p>The whole game is coming to this device. You can play while it does.</p><div class="off-bar"><i style="width:${share()}%"></i></div><p class="off-n">${mb(offline.got)} of ${mb(offline.of)} MB</p>`;
       btn('Stop', stopDownload); btn('Close', () => m.close(), 'primary');
+    } else if (st === 'stopping') {
+      body.innerHTML = '<p>Stopping…</p>';
+      btn('Close', () => m.close(), 'primary');
     } else if (st === 'ready') {
       body.innerHTML = '<p>The whole game is on this device. You can play it offline.</p>';
       btn('Remove', removeOffline); btn('Done', () => m.close(), 'primary');

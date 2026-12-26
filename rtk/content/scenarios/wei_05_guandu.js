@@ -1102,7 +1102,7 @@ export default {
     // The deadline is near.
     {
       id: 'winter_warning', trigger: 'week', when: { week: 26, notFlag: 'camp_taken' },
-      actions: [{ do: 'toast', text: 'Four weeks to winter. If Yuan Shao\'s camp at Yangwu still stands at the end of week 30, the campaign is lost.' }],
+      actions: [{ do: 'toast', text: 'Five weeks to winter. If Yuan Shao\'s camp at Yangwu still stands at the end of week 30, the campaign is lost.' }],
     },
 
     // Night Talks: a lantern on the map for one week.

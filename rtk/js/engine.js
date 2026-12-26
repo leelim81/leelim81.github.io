@@ -553,7 +553,7 @@ export class Gestures {
     target.addEventListener('contextmenu', (e) => e.preventDefault());
   }
   down(e) {
-    if (!this.enabled) return;
+    if (!this.enabled || e.button > 0) return; // (the right and middle buttons of a mouse do nothing)
     this.t.setPointerCapture?.(e.pointerId);
     this.pts.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY });
     if (this.pts.size === 1) {

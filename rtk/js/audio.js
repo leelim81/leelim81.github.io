@@ -1374,7 +1374,12 @@ function makeDecks() {
     el.addEventListener('error', () => {
       if (fileCur !== d || !d.url) return;
       warn('music file failed: ' + d.url);
+      d.url = ''; // (asked for again, it is fetched again: with the address kept, the deck held a dead file and stayed silent)
       fileCur = null;
+      const next = d.then;
+      d.then = null;
+      // (a sting that never sounded: what was to follow it comes at once)
+      if (next && curName === d.name) { curName = next; if (fileMusic(next)) return; cur = new Player(next); players.add(cur); return; }
       const synth = TRACKS[d.name] ? d.name : (d.name === 'siege' ? 'battle' : null);
       if (synth && curName === d.name) { cur = new Player(synth); players.add(cur); }
     });

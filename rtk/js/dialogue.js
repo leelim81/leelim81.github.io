@@ -158,7 +158,7 @@ export function conversation(app, lines, place, opts = {}) {
       done = true;
       cancelAnimationFrame(anim);
       d.remove();
-      app.modalDepth--;
+      app.modalDepth = Math.max(0, app.modalDepth - 1);
       Engine.covered = wasCovered;
       if (city && !app.sheet && app.mode === 'map') app.map.flyToCity(place,40,1);
       if (lastFocus?.isConnected) lastFocus.focus({preventScroll:true});

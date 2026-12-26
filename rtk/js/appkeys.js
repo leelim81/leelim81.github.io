@@ -5,7 +5,7 @@
 // what is on top of the screen and presses the button a mouse would press: every key is a click on something the
 // player can see, so a key can do nothing a tap cannot.
 //
-//   the map        Space pause or go on · 1 and 2 the speed · A Affairs · O Officers · H the capital · M March
+//   the map        Space pause or go on · 1 and 2 the speed · A Affairs · O Officers · H the capital · N your name · J the objectives · M March
 //                  (with a city's sheet open) · E End turn (Warlords) · Esc closes a sheet, calls off a march,
 //                  or opens the Council ·
 //                  the arrows move the map, + and - bring it nearer or further
@@ -26,7 +26,7 @@ const LEAVES = /^(back|cancel|close|done|resume)$/i;
 const leaves = (t) => LEAVES.test(t) || ['Back', 'Cancel', 'Close', 'Done', 'Resume'].some((w) => tr(w) === t); // (in the player's language)
 
 // What takes the screen now: the last thing laid over the game that has not begun to leave.
-const KINDS = [['modal-wrap', 'modal'], ['dlg', 'talk'], ['narr', 'narr'], ['choice', 'choice'], ['chcard', 'card'], ['title', 'title'],
+const KINDS = [['modal-wrap', 'modal'], ['dlg', 'talk'], ['narr', 'narr'], ['choice', 'choice'], ['chcard', 'card'], ['cer', 'card'], ['title', 'title'],
   ['chronicle', 'screen'], ['chintro', 'screen'], ['hall', 'screen'], ['annals', 'screen'], ['ending', 'screen'],
   ['record', 'screen'], ['prep', 'screen'], ['merits', 'screen']];
 export function topOf(app) {
@@ -84,6 +84,8 @@ function mapKey(app, code) {
     case 'KeyA': return press(h.querySelector('[data-a=affairs]'));
     case 'KeyO': return press(h.querySelector('[data-a=roster]'));
     case 'KeyH': return press(h.querySelector('[data-a=home]'));
+    case 'KeyN': return press(h.querySelector('[data-a=name]')); // (your name: Virtue and Dread)
+    case 'KeyJ': return press(h.querySelector('.mh-obj:not(.lords)'));
     case 'KeyE': return press(h.querySelector('[data-a=endturn]')); // (Warlords: this lord's orders are given)
     case 'KeyM': {
       // March: with nobody picked yet, everyone in the city
@@ -120,16 +122,20 @@ export function appKey(app, code, e) {
       if (code === 'Space' || ENTER(code) || code === 'ArrowRight') { n.click(); return true; }
       return false;
     case 'card':
-      if (code === 'Space' || ENTER(code)) { n.click(); return true; }
+      if (code === 'Space' || ENTER(code) || (code === 'Escape' && n.classList.contains('cer'))) { n.click(); return true; }
       return false;
     case 'choice': {
       const opts = [...n.querySelectorAll('.ch-opt')].filter(seen);
       if (!opts.length || n.classList.contains('decided')) return false;
       const on = opts.findIndex((b) => b.classList.contains('on'));
       const d = digitOf(code);
-      if (d && d <= opts.length) return press(opts[d - 1]); // the first press picks, the same key again seals it
+      if (d && d <= opts.length) return opts[d - 1].disabled || press(opts[d - 1]); // the first press picks, the same key again seals it
       if (ENTER(code)) return on >= 0 ? press(opts[on]) : false;
-      if (DIR[code]) { const i = on < 0 ? (DIR[code] > 0 ? 0 : opts.length - 1) : on + DIR[code]; return i >= 0 && i < opts.length && i !== on ? press(opts[i]) : true; }
+      if (DIR[code]) { // (an answer that cannot be paid is stepped over)
+        let i = on < 0 ? (DIR[code] > 0 ? 0 : opts.length - 1) : on + DIR[code];
+        while (opts[i]?.disabled) i += DIR[code];
+        return opts[i] ? press(opts[i]) : true;
+      }
       return false;
     }
     case 'modal': {

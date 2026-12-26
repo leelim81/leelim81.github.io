@@ -317,6 +317,8 @@ export default {
   "You are a good man in the wrong place, sir. Nobody will hurt you. Go where you like.": "先生是好人，只是站錯了地方。沒有人會傷你。想去哪裡，請便。",
   "A man eight feet tall is waiting at the gate with something in a bag. It is the White Tiger, or the part of him that talked.": "一個八尺大漢等在城門口，手裡提着個口袋。裡頭是白虎，或者說，是他會說話的那一截。",
   "Dong Xi. He came to my village for wine and did not want to pay. Is there work here?": "董襲。他到我們村裡喝酒，不想給錢。這兒有活幹嗎？",
+  "A man eight feet tall is waiting at the gate with his sleeves rolled up.": "一個八尺大漢捲着袖子，等在城門口。",
+  "Dong Xi. The White Tiger came to my village for wine and did not want to pay. I hear that you had a word with him. Is there work here?": "董襲。白虎到我們村裡喝酒，不想給錢。聽說你教訓過他了。這兒有活幹嗎？",
   "Yuan Shu has had the stone on his table for two years. He has read every prophecy with his name in it, and had a few more written.": "那塊石頭在袁術桌上擺了兩年。凡有他名字的讖語，他都讀過了，又請人新寫了幾條。",
   "The Han is finished. My family has had four generations in the three highest seats. There is only the one seat left. I have measured it.": "漢室完了。我家四世三公，高位都坐遍了，只差那一張。我已經量過尺寸。",
   "My lord, Cao Cao holds the Emperor, Lu Bu holds Xu, and there has been no rice in the south since spring.": "主公，天子在曹操手裡，徐州在呂布手裡，江淮從春天起就沒有米了。",

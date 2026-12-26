@@ -65,6 +65,12 @@ const COL = {
   bank: lin('#8a8458'), steppe: lin('#a7a45f'), hill: lin('#3d6052'), rock: lin('#7c7262'), high: lin('#958d72'), snow: lin('#eef1f4'), forest: lin('#20483b'),
 };
 
+// three.js keeps the buffers of a line until it is told to let go, and the routes are drawn anew every second and a half.
+function wipe(group) {
+  group.traverse((o) => { if (o === group) return; o.geometry?.dispose?.(); for (const m of [].concat(o.material || [])) m.dispose?.(); });
+  group.clear();
+}
+
 export class MapScene {
   constructor(uiRoot) {
     this.uiRoot = uiRoot;
@@ -979,7 +985,7 @@ export class MapScene {
 
   // Every name on the map again: the language has changed (js/lang.js).
   relabel() {
-    for (const ct of Object.values(this.cities)) { ct.label?.remove(); ct.owner = undefined; }
+    for (const ct of Object.values(this.cities)) { ct.label?.remove(); ct.owner = undefined; ct.under = undefined; }
     this.buildLabels();
     this.refreshOwners();
     for (const tk of this.tokens.values()) if (tk.a) tk.lab.lastElementChild.textContent = GEN[tk.a.gen]?.name || '';
@@ -1136,7 +1142,7 @@ export class MapScene {
 
   // ---------- paths ----------
   showPath(path, color = 0xffd27a) {
-    this.pathGroup.clear();
+    wipe(this.pathGroup);
     if (!path || path.length < 2) return;
     const m = new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(1.8), transparent: true, opacity: 0.85, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
     for (let i = 0; i < path.length - 1; i++) {
@@ -1145,10 +1151,10 @@ export class MapScene {
       this.pathGroup.add(this.ribbon(pts, 0.6, m, 0.18, 0, false, 'drape'));
     }
   }
-  clearPath() { this.pathGroup.clear(); }
+  clearPath() { wipe(this.pathGroup); }
 
   updateRoutes() {
-    this.routeGroup.clear();
+    wipe(this.routeGroup);
     const s = game.s;
     if (!s) return;
     for (const a of s.armies) {
@@ -1204,9 +1210,10 @@ export class MapScene {
     const p = v.clone().project(this.camera);
     return { x: (p.x * 0.5 + 0.5) * window.innerWidth, y: (-p.y * 0.5 + 0.5) * window.innerHeight, vis: p.z < 1 && p.z > -1 };
   }
-  pickAt(x, y) {
+  // (`towns`: only a town will do, as when a march is given its goal)
+  pickAt(x, y, towns = false) {
     let best = null, bd = 44;
-    for (const [id, tk] of this.tokens) {
+    if (!towns) for (const [id, tk] of this.tokens) {
       const p = this.screenOf(tk.pos.clone().setY(tk.pos.y + 1.5));
       const d = Math.hypot(p.x - x, p.y - y);
       if (p.vis && d < bd) { bd = d; best = { kind: 'army', id }; }

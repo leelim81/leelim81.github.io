@@ -771,7 +771,21 @@ export default {
       ],
     },
     {
-      id: 'kuaiji_taken', trigger: 'capture', when: { city: 'kuaiji', to: 'player' },
+      // (the White Tiger was taken before this, or has sworn to Sun Ce: there is no bag)
+      id: 'kuaiji_taken_quiet', trigger: 'capture', when: { city: 'kuaiji', to: 'player', notServes: { yanbaihu: 'yanbaihu' } },
+      actions: [
+        { do: 'status', officer: 'wanglang', status: 'reserve' },
+        { do: 'join', officer: 'dongxi', faction: 'wu', city: 'kuaiji', troops: 0.8 },
+        { do: 'dialogue', place: 'kuaiji', lines: [
+          ['wanglang', 'I have served the Han for thirty years, General. I wrote to it for help. I am still waiting for the answer.'],
+          ['sunce', 'You are a good man in the wrong place, sir. Nobody will hurt you. Go where you like.'],
+          ['narrator', 'A man eight feet tall is waiting at the gate with his sleeves rolled up.'],
+          ['dongxi', 'Dong Xi. The White Tiger came to my village for wine and did not want to pay. I hear that you had a word with him. Is there work here?'],
+        ] },
+      ],
+    },
+    {
+      id: 'kuaiji_taken', trigger: 'capture', when: { city: 'kuaiji', to: 'player', serves: { yanbaihu: 'yanbaihu' } },
       actions: [
         { do: 'status', officer: 'wanglang', status: 'reserve' },
         { do: 'status', officer: 'yanbaihu', status: 'dead' },

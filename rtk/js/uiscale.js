@@ -66,7 +66,11 @@ export function uiScale() {
 
 function apply() {
   if (typeof document === 'undefined') return;
-  document.documentElement?.style?.setProperty?.('--k', String(uiScale()));
+  const k = uiScale();
+  document.documentElement?.style?.setProperty?.('--k', String(k));
+  // --tx: how much larger the chosen text size makes things here. For what is sized by the window and not by --k:
+  // the words of a story scene, the opening menu, the Chronicle.
+  document.documentElement?.style?.setProperty?.('--tx', String(TEXT_SIZES[text] > 1 ? Math.round((k / uiScaleFor(window.innerWidth, window.innerHeight)) * 100) / 100 : 1));
   // screens that place things by script (the battle HUD, the tutorial bubble) lay out again on a resize
   try { window.dispatchEvent(new Event('resize')); } catch (e) { /* no window events */ }
 }

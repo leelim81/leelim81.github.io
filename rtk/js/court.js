@@ -146,6 +146,19 @@ const FEIGN = {
   kind: ['If it will end the fighting sooner… yes. I swear.'],
 };
 
+// home from the prison of a house that has fallen
+const HOME = {
+  righteous: ['They asked me every day to kneel. My knees are stiff now, but not from kneeling.', 'I counted the days on the wall, my lord. I never once counted you out.'],
+  fierce: ['Who has my horse? Somebody tell me who has my horse!', 'I shouted at them for weeks. I have no voice left. Give me a spear instead.'],
+  proud: ['Say nothing of how I was taken. I shall repay it on the field.', 'The bread was poor and the company was worse. Where do you want me?'],
+  cunning: ['Guards talk, my lord. I have had weeks with nothing to do but listen.', 'A prison is a quiet place to think. I have thought of several things.'],
+  fickle: ['I told them you would come. I told them so every day! Well, most days.', 'They offered me a good post, you know. I said no. More or less at once.'],
+  craven: ['Is that real soup? May I sit nearer the fire?', 'If it is all the same to you, my lord, I should like to guard something indoors for a while.'],
+  steady: ['The gate stood open, so I walked home. What needs doing?', 'I am thinner, my lord, and otherwise the same. Put me to work.'],
+  kind: ['There were others in those cells, my lord. I have brought them with me. They are hungry.', 'One of the guards had a sick child. He let me write a letter. It never reached you, then?'],
+};
+export const homeLine = (g) => pick(HOME[nature(g)] || HOME.steady);
+
 const LAST = {
   righteous: {
     plain: ['I die loyal. Tell {old}… I did not kneel.', 'My body you may take. My loyalty, never.', 'I have no regrets. Strike true.'],
@@ -510,7 +523,7 @@ export const warnLine = (name) => pick([
 // ---- persuasion ----
 // The chance a captive agrees, the chance that agreement is a lie, and the reasons behind both. `why` lists
 // what helps and what stands in the way, in the player's words, for the court card.
-export function persuadeOdds(c) {
+export function persuadeOdds(c, plain = false) {
   const { g, st, lord, rep, nature: n } = c;
   const cha = charisma(lord);
   const why = [];
@@ -552,7 +565,10 @@ export function persuadeOdds(c) {
   // taken a third time after two releases: the captive gives in for good (see YIELD)
   const yields = !c.blood && !steadfast && !c.lordOfOld && c.spared >= 2 && !['fickle', 'cunning', 'craven'].includes(n);
   if (yields) { p = 0.95; f = 0; why.unshift({ d: 1, text: 'Spared twice already: ready to yield.' }); }
-  return { p, feign: f, cha, why, yields };
+  // what each side of the player's name is worth here: the chance without it, taken away (a new lord starts at Virtue 20)
+  const sans = (k, v) => { const rep2 = { ...rep, [k]: v }; return p - persuadeOdds({ ...c, rep: rep2, face: face(rep2) }, true).p; };
+  const parts = plain || !p || yields ? { virtue: 0, dread: 0 } : { virtue: sans('virtue', REP0.virtue), dread: sans('dread', 0) };
+  return { p, feign: f, cha, why, yields, parts };
 }
 export const oddsWord = (p) => (p >= 0.7 ? 'Likely to agree' : p >= 0.45 ? 'Might agree' : p >= 0.25 ? 'Unlikely' : p > 0 ? 'Almost certainly refuses' : 'Will never serve you');
 

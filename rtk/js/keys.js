@@ -54,10 +54,13 @@ export function screenKey(code) {
 export function installKeys(handler) {
   mark();
   mq?.addEventListener?.('change', mark);
-  const typing = (t) => !!t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || ''));
+  // Words are being typed, or a list is being walked. (A slider or a tick box is neither: the keys went dead after one.)
+  const TYPED = /^(?:|text|search|url|tel|email|password|number|date|time)$/;
+  const typing = (t, code) => !!t && (t.isContentEditable || t.tagName === 'TEXTAREA' || (t.tagName === 'INPUT' && TYPED.test(t.type || '')) || (t.tagName === 'SELECT' && code !== 'Escape'));
   let used = new Set(); // keys the handler took on the way down: their key-up is swallowed too
   window.addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || typing(e.target, e.code)) return;
+    if (document.querySelector('.lang-wait')) { e.preventDefault(); return; } // (another language is on its way: js/lang.js)
     if (!pressed && !/^(Shift|Control|Alt|Meta)/.test(e.code)) { pressed = true; mark(); }
     held.add(e.code);
     if (e.repeat) { if (used.has(e.code)) e.preventDefault(); return; }

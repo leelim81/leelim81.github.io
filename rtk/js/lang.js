@@ -152,12 +152,13 @@ export function langRow(then, cls = '') {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'lang' + (k === lang ? ' on' : ''); b.dataset.lang = k; b.lang = k;
     b.setAttribute('aria-pressed', String(k === lang));
-    NATIVE.call(b, name); // (each language in its own characters, whatever is showing)
+    asTyped(b, name); // (each language in its own characters, whatever is showing)
     b.addEventListener('click', async (e) => {
       e.stopPropagation();
       if (k === lang || row.dataset.busy) return;
       row.dataset.busy = '1'; b.classList.add('wait');
-      try { await setLang(k); then?.(k); } catch (err) { console.warn('language', err); } finally { delete row.dataset.busy; b.classList.remove('wait'); }
+      const wait = curtain(k);
+      try { await setLang(k); wait.remove(); then?.(k); } catch (err) { console.warn('language', err); wait.sorry(); } finally { delete row.dataset.busy; b.classList.remove('wait'); }
     });
     row.appendChild(b);
   }
@@ -165,5 +166,31 @@ export function langRow(then, cls = '') {
 }
 const NATIVE = typeof Node === 'undefined' ? null : Object.getOwnPropertyDescriptor(Node.prototype, 'textContent').set;
 /** Put words on the page as they are, in whatever language they were written: what a player typed. */
-export const asTyped = (node, text) => { NATIVE.call(node, text); return node; };
+export const asTyped = (node, text) => { if (NATIVE) NATIVE.call(node, text); else node.textContent = text; return node; };
+// The words of a language come over the line the first time (some megabytes with its letters). Until they are here the
+// screen is held: whatever was opened meanwhile was swept away when they came, and a scene swept away never ended.
+// js/keys.js holds the keys back as well. If they do not come, it says so.
+const COMING = { en: 'Loading…', 'zh-Hans': '载入中…', 'zh-Hant': '載入中…' };
+const LOST = { 'zh-Hans': '中文文本载入失败，请检查网络。', 'zh-Hant': '中文文本載入失敗，請檢查網路。' };
+function curtain(k) {
+  const n = document.createElement('div');
+  n.className = 'lang-wait';
+  n.setAttribute('role', 'status');
+  const p = document.createElement('p');
+  p.lang = k;
+  asTyped(p, COMING[k] || COMING.en);
+  n.appendChild(p);
+  for (const type of ['click', 'pointerdown']) n.addEventListener(type, (e) => e.stopPropagation());
+  document.body?.appendChild(n);
+  return {
+    remove: () => n.remove(),
+    sorry: () => {
+      n.classList.add('lost');
+      asTyped(p, `${LOST[k] ? `${LOST[k]} ` : ''}The words could not be loaded. Check your connection.`);
+      const go = () => n.remove();
+      n.addEventListener('click', go);
+      setTimeout(go, 5000);
+    },
+  };
+}
 if (globalThis.window) window.__lang = { tr, setLang, missed, get lang() { return lang; } };

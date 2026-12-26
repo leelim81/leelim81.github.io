@@ -50,6 +50,7 @@ import { keysOn, keyName, screenKeys } from './keys.js';
 import { see, bump } from './career.js';
 import { noteBadges } from './record.js';
 import { settle, sealDeeds, sent } from './envoys.js';
+import { aweLine, fadeLine, nameTag, did } from './reputeui.js';
 import { tells, rumour } from './envoyui.js';
 
 /** How long a game may be: a number of weeks, or 0 for no limit (until one lord is left). */
@@ -165,7 +166,7 @@ function wire(app) {
     const s = game.s;
     if (!s?.lords || LD.echo) return;
     const L = s.lords[s.seat];
-    note(L, `Taxes +${ec.gold} gold. Harvest ${ec.food}, the soldiers ate ${ec.upkeep}: food ${ec.net >= 0 ? '+' : '−'}${Math.abs(ec.net)}.`);
+    note(L, `Taxes +${ec.gold}${ec.name?.gold ? ` (威 +${ec.name.gold})` : ''} gold. Harvest ${ec.food}${ec.name?.food ? ` (仁 +${ec.name.food})` : ''}, the soldiers ate ${ec.upkeep}: food ${ec.net >= 0 ? '+' : '−'}${Math.abs(ec.net)}.`);
     if (ec.hungry) note(L, 'The granaries are empty: no replacements arrive, and soldiers are deserting.');
   });
   game.on('city', (c, old, nw) => {
@@ -176,6 +177,10 @@ function wire(app) {
       else if (old === L.fac) note(L, `${CITY[c].name} is lost to ${fac(nw).name}.`);
     }
   });
+  // what a lord's name did while the week played out (js/repute.js): a rank lost, a neighbour who thought better of it, a gate
+  game.on('name', (x) => { const s = game.s; if (s?.lords && !LD.echo && x.to < x.from) note(s.lords[s.seat], fadeLine(x)); });
+  game.on('awe', (x) => { const s = game.s, L = s?.lords?.find((l) => l.fac === x.to); if (L && !LD.echo && L.aweWk !== s.week) { L.aweWk = s.week; note(L, `威 ${aweLine(x)}`); } });
+  game.on('gate', (x) => { const L = game.s?.lords?.find((l) => l.fac === x.by); if (L && !LD.echo) note(L, `威 ${CITY[x.city].name} opens its gate: nobody inside will fight you.`); });
   game.on('week', () => {
     const s = game.s;
     if (!s?.lords || s.over) return;
@@ -228,8 +233,8 @@ function fallCard(app, i) {
 }
 /** A desertion or a betrayal in a lord's court is told to that lord, when their council opens. */
 export function lordsDrama(d) {
-  const s = game.s;
-  (s.lords[s.seat].inbox ||= []).push(d);
+  const s = game.s, L = (d.kind === 'home' && s.lords.find((x) => x.fac === d.faction)) || s.lords[s.seat]; // (a prison opened by somebody else's war)
+  (L.inbox ||= []).push(d);
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -477,7 +482,7 @@ export function resumeLords(app) {
  *  the map is theirs. `left`: the seconds they have, when the councils are timed. */
 export async function openCouncil(app, seat, left) {
   const s = game.s, lt = s.lt, L = s.lords[seat];
-  LD.council = false;
+  LD.council = LD.ending = false;
   app.closeSheet();
   game.sit(seat);
   app.reseat();
@@ -528,6 +533,7 @@ async function council(app) {
   lordsHud(app);
 }
 
+const coverClock = (left) => `${clockText(left)} left of this council.`;
 function coverCard(app, seat) {
   const s = game.s, L = s.lords[seat], F = C.FACTIONS[L.fac], g = GEN[F.ruler], d = game.date(), cfg = s.lordsCfg || {};
   const news = (L.news || []).slice(-6), n = s.lords.length, away = lookAway(seat);
@@ -542,7 +548,7 @@ function coverCard(app, seat) {
           <p class="lc-when">Week ${s.week}${cfg.weeks ? ` of ${cfg.weeks}` : ''} · ${d.season} ${d.year}</p>
           ${body}
           ${away ? `<p class="lc-pass"><b>${away}</b> What is ordered now stays sealed until the week begins.</p>` : ''}
-          ${cfg.clock ? `<p class="lc-clock"><span class="zh">時</span> ${s.lt?.left != null ? `${clockText(s.lt.left)} left of this council.` : `${cfg.clock / 60} minutes for this council, from when it opens. When the time is up, the turn ends with what has been ordered.`}</p>` : ''}
+          ${cfg.clock ? `<p class="lc-clock"><span class="zh">時</span> <span>${s.lt?.left != null ? coverClock(s.lt.left) : `${cfg.clock / 60} minutes for this council, from when it opens. When the time is up, the turn ends with what has been ordered.`}</span></p>` : ''}
           <div class="row"><button class="btn primary"><span class="zh">議</span>Open my council</button></div>
         </div>
       </div>`, 'lcover');
@@ -604,6 +610,8 @@ async function endTurnNow(app, s, lt) {
 }
 // the next lord's council, or the week when every lord has given orders
 async function nextCouncil(app, lt) {
+  app.dropNotes(); // (what this lord was told, a march and where it goes above all, is not for the next one)
+  if (app.feedEl) app.feedEl.innerHTML = '';
   lt.k++;
   lt.base = null;
   lt.left = null;
@@ -637,6 +645,8 @@ function showClock() {
   const v = clockText(lt.left);
   if (c._v !== v) { c._v = v; c.querySelector('.v').textContent = v; c.setAttribute('aria-label', `${v} left in this council`); }
   c.classList.toggle('low', lt.left <= 30);
+  const cover = LD.net && document.querySelector('.lcover .lc-clock span:last-child'); // (online the time runs while the news is read)
+  if (cover && cover.textContent !== coverClock(lt.left)) cover.textContent = coverClock(lt.left);
 }
 function timeUp(app) {
   const s = game.s, lt = s.lt;
@@ -677,8 +687,8 @@ export function play(app, resumed = false) {
     lt.deeds = s.lords.map(() => []);
     settle(game);
     for (const { seat, g, dest, was } of go) {
-      const L = s.lords[seat], own = s.cities[dest].owner;
-      const no = own !== L.fac && game.friendly(own, L.fac) ? `${GEN[g].name} did not march: ${CITY[dest].name} is an ally's town now.`
+      const L = s.lords[seat], own = s.cities[dest].owner, st = s.gens[g];
+      const no = st?.faction !== L.fac ? `${GEN[g].name} did not march: another lord has won them over.` : own !== L.fac && game.friendly(own, L.fac) ? `${GEN[g].name} did not march: ${CITY[dest].name} is an ally's town now.`
         : foes(g, dest).some((c) => !was.includes(c)) ? `${GEN[g].name} did not march: the road to ${CITY[dest].name} is closed.` : '';
       if (no) { (L.news ||= []).push(no); if (L.news.length > 6) L.news.shift(); } else game.march(g, dest);
     }
@@ -981,7 +991,8 @@ export function resultCard(app, res, secs = 0) {
     return `<div class="rs-side ${w ? 'w' : 'l'}"><div class="rs-por" style="background-image:url(${portrait(g, fac(f))})"><span class="zh">${w ? '勝' : '敗'}</span></div>
       <b>${esc(g.name)}</b><small>${esc(who(game.seatOf(f)))} · ${sd.troops ?? Math.round(st?.troops || 0)} troops left${sd.kos ? ` · ${sd.kos} KO` : ''}</small>${fate ? `<em>${fate}</em>` : ''}</div>`;
   };
-  const lines = res.lines.map((l, i) => `<div class="${l.c === 'lvup' ? 'lvup' : ''}" style="--i:${i}">${esc(l.t)}</div>`).join('');
+  const mark = { virtue: 'Virtue', dread: 'Dread' }; // (online the card is written from what the host sent)
+  const lines = res.lines.map((l, i) => { const N = Object.hasOwn(mark, l.name) ? mark[l.name] : ''; return `<div class="${l.c === 'lvup' ? 'lvup' : N ? 'nm-line' : ''}" style="--i:${i}">${N ? nameTag(did(l.name, N)) + ' ' : ''}${esc(l.t)}</div>`; }).join('');
   return new Promise((done) => {
     const m = app.modal(`<div class="big win">勝</div>
       <h2 style="justify-content:center">${seals(wf)}${esc(who(game.seatOf(wf)))} wins the field</h2>

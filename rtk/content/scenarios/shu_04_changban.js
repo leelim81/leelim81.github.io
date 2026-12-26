@@ -912,7 +912,7 @@ export default {
   blurb: 'Liu Bei has a strategist at last, and no walls, and half a million men coming down on him. He also has a hundred thousand people who want to come too.',
   region: { lon: [111.0, 115.4], lat: [29.3, 34.1] },
   camera: { city: 'xinye', distance: 60 },
-  resources: { gold: 190, food: 520 },
+  resources: { gold: 190, food: 600 },
   castleScale: 0.78,
   ending: { victory: { zh: '長坂雄風', city: 'changban' }, defeat: { zh: '攜民渡江', city: 'fancheng' } },
 
