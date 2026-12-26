@@ -5,7 +5,7 @@ import { textSize, setTextSize, uiScale } from './uiscale.js';
 import { classBadge, classInfo, CLASSES } from './classes.js';
 import { gearSeals, gearDots, gearLines, gearMark, gearBonusText, gearGain, gearOf, gearEffects, gearGoodFor, warText } from './gear.js';
 import { Audio } from './audio.js';
-import { game, Game, CITY, GEN, ITEM, fac, DAY_SEC, ADJ, difficultyFor, WALL_DEF, DRILL, LORDS_SLOT } from './game.js';
+import { game, Game, CITY, GEN, ITEM, fac, DAY_SEC, ADJ, difficultyFor, WALL_DEF, DRILL, LORDS_SLOT, ORDERS_MAX } from './game.js';
 import { FACTIONS } from './data.js';
 import { C, useScenario, useConquest, useWarlordsMap } from './content.js';
 import { indexContent } from './game.js';
@@ -1471,7 +1471,7 @@ export class App {
         const pos = reset ? 0 : area.scrollTop;
         const danger = ec.weeks < 2;
         Audio.council(danger);
-        $('.balance',m).innerHTML = `<span>Orders <b>${s.orders}</b></span>
+        $('.balance',m).innerHTML = `<span>Orders <b>${s.orders}</b><em class="${s.orders >= ORDERS_MAX ? 'minus' : ''}">${signed(Math.min(game.weekOrders(), ORDERS_MAX - s.orders))}/wk</em></span>
           <span>Gold <b>${Math.round(s.gold)}</b><em>${signed(ec.gold)}/wk</em></span>
           <span>Food <b>${Math.round(s.food)}</b><em class="${ec.net < 0 ? 'minus' : ''}">${signed(ec.net)}/wk</em></span>
           <button class="nm-b" data-name title="Your name: what Virtue and Dread do for you"><span class="virtue"><b class="zh">仁</b>${s.rep.virtue}</span><span class="dread"><b class="zh">威</b>${s.rep.dread}</span></button>`;
@@ -1504,7 +1504,7 @@ export class App {
           (!active.length ? '<p class="quiet">No orders to issue here. Review the court or return to the map.</p>' : '') +
           (tab === 'advice' || tab === 'cities' ? till : '');
         area.scrollTop = pos;
-        if (!log.textContent) log.textContent = 'Unused orders carry over, up to 12. Trading costs no orders.';
+        if (!log.textContent) log.textContent = `Each week brings ${game.weekOrders()} orders. Unused ones carry over, up to ${ORDERS_MAX}. Trading costs none.`;
       };
       let quiet = 0; // (the list is drawn again under the finger: a second tap at once would buy whatever lies there now)
       const say = r => {

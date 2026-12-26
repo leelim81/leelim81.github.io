@@ -37,7 +37,7 @@ import { Engine } from './engine.js';
 import { Audio } from './audio.js';
 import { C } from './content.js';
 import * as FULL from './data.js';
-import { game, Game, GEN, CITY, fac, LORDS_SLOT, LORDS_SLOTS, WALL_DEF, DRILL } from './game.js';
+import { game, Game, GEN, CITY, fac, LORDS_SLOT, LORDS_SLOTS, WALL_DEF, DRILL, ORDERS_MAX } from './game.js';
 import { el, esc, sleep, sealHTML, countDown } from './util.js';
 import { gearLines, warText } from './gear.js';
 import { loadVoices } from './voices.js';
@@ -595,13 +595,19 @@ function errands() {
   const l = sent(game, game.s.player).filter((d) => d.gen).map((d) => GEN[d.gen].name);
   return l.length ? ` On an errand: ${l.map(esc).join(' and ')}.` : '';
 }
+// the orders of the court not used, for the same card: they carry over, but only so many
+function unspent(s) {
+  const n = s.orders, lost = n + game.weekOrders() - ORDERS_MAX;
+  return n <= 0 ? '' : lost > 0 ? ` ${plural(n, 'order')} of the court ${n === 1 ? 'is' : 'are'} unspent. No more than ${ORDERS_MAX} can be kept, so ${lost} of next week's will be lost.`
+    : ` ${plural(n, 'order')} of the court ${n === 1 ? 'is' : 'are'} unspent and will carry over.`;
+}
 async function endTurnNow(app, s, lt) {
   if (!LD.council || game.s !== s || s.lt !== lt || lt.phase !== 'plan') return;
   const seat = LD.net ? s.seat : lt.order[lt.k];
   const n = fresh(seat).filter((a) => a.i === 0 && a.t === 0).length;
   const next = lt.order.slice(lt.k + 1).find((i) => !s.lords[i].fell), last = next === undefined, seats = s.lords.length;
   const ok = await app.ask(LD.net ? 'End your turn?' : `End ${who(seat)}'s turn?`,
-    `<p>${n ? `${plural(n, 'officer')} will march when the week begins.` : 'No army is ordered to march this week.'}${errands()}${s.orders > 0 ? ` ${plural(s.orders, 'order')} of the court ${s.orders === 1 ? 'is' : 'are'} unspent and will keep.` : ''}</p>
+    `<p>${n ? `${plural(n, 'officer')} will march when the week begins.` : 'No army is ordered to march this week.'}${errands()}${unspent(s)}</p>
      <p>${LD.net ? LD.net.endWords() : seats === 1 ? 'The week then plays out.' : last ? `${seats === 2 ? 'Both lords have' : 'Every lord has'} then given their orders, and the week plays out.` : `Then pass the device to ${who(next)}.`}</p>`,
     [{ label: 'Back', v: false, cls: 'ghost' }, { label: 'End turn', v: true, cls: 'primary' }]);
   if (!ok || !LD.council) return;

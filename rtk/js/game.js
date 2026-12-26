@@ -86,6 +86,8 @@ const FLOOD_DESERT = 0.15; // share of its men a garrison loses each week in a f
 const RALLY_AT = 0.45, RALLY_TO = 0.7, RALLY_WEEKS = 5; // see rally()
 const AI_LOYAL = 70; // where the loyalty of a computer lord's officers settles in Warlords (a player's: 57 at the start, see courtWeek)
 const REWARD_LOYALTY = 15; // a medal's own worth, before the lord's name
+/** The most orders a lord can keep: what is not used carries over up to here. */
+export const ORDERS_MAX = 12;
 const NO_ORDERS = () => ({ ok: false, msg: 'No orders left this week.' });
 const NO_GOLD = (n) => ({ ok: false, msg: `Not enough gold: that costs ${n}.` });
 const SAVE_PREFIX = 'rtk.save.';
@@ -1519,7 +1521,7 @@ class Game {
     });
     this.rally();
     this.aiWeek();
-    this.eachSeat(() => { s.orders = Math.max(0, Math.min(12, (s.orders || 0) + 2 + Math.floor(this.citiesOf(s.player).length / 4) + (famine?.orders ?? 0))); });
+    this.eachSeat(() => { s.orders = Math.max(0, Math.min(ORDERS_MAX, (s.orders || 0) + this.weekOrders(s.week))); });
     this.weekTurn = true; // (the week has ended: the week limits are judged now, after the week's story)
     this.emit('week', s.week);
     if (C.scenario) this.checkObjectives();
@@ -1608,6 +1610,8 @@ class Game {
 
   // ---------- domestic actions (player) ----------
   canAct() { return this.s.orders > 0; }
+  /** The orders that week `wk` brings the lord seated (the next one, unless told): two, and one more for every four towns. A famine takes from them. */
+  weekOrders(wk = this.s.week + 1) { const s = this.s, F = s.famine && wk <= s.famine.until ? s.famine : null; return 2 + Math.floor(this.citiesOf(s.player).length / 4) + (F?.orders ?? 0); }
   spend() { this.s.orders = Math.max(0, this.s.orders - 1); }
   // 築 Build: raise a city's walls, farms or markets by one level.
   buildInfo(c, kind) {
