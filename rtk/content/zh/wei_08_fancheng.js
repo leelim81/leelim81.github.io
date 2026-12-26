@@ -400,4 +400,10 @@ export default {
   "Then go two weeks sooner, Ziming. And wear something that nobody will look at.": "那便提早兩週動身，子明。穿些沒人會多看一眼的衣裳。",
   "Cao Cao and Sun Quan swore an alliance against Guan Yu, and Lü Meng loaded his barges two weeks sooner.": "曹操與孫權立盟共討關羽，呂蒙提早兩週裝船。",
   "<0>Sun Quan is your ally.</0> Wu will cross the river two weeks sooner.": "<0>孫權已是你的盟友。</0>吳軍將提早兩週渡江。",
+  "At Hefei, Zhang Liao chased me over half a bridge with eight hundred men. And now his King would like a favour of me?": "合肥城下，張遼八百人，追得孤躍馬過斷橋。如今他家魏王，倒有事要來求孤？",
+  "He tells that story himself, my lord. He always ends it with how well you jumped.": "魏王自己也常講這件事。每回講到末了，總要誇一句吳侯那一躍。",
+  "These are Guan Yu's letters to Fan, my lord, telling it to open its gates. You are in none of them. He does not think that you will move.": "這是關羽射進樊城的勸降書。信裡沒有一個字提到吳侯。他料定吳侯不會動。",
+  "No. He would not. ...Leave them with me. I should like Lü Meng to read them, as soon as he has finished being ill.": "嗯，他是會這麼想。……信留下罷。等呂蒙的病「養好」了，孤要他也看看。",
+  "Say that I do it. Say that Guan Yu is gone. Whose is Jing then, Cao Cao's or mine?": "就算孤動了手，就算關羽去了。那荊州歸誰？歸曹公，還是歸孤？",
+  "Yours, my lord, under the Emperor's own seal. The King would sooner read your name on that map than have Guan Yu's one day longer.": "歸吳侯，有天子詔書為憑。魏王說，寧可看見圖上寫着孫氏，也不願再看「關」字多寫一日。",
 };

@@ -47,7 +47,9 @@ button { font-variant-numeric:tabular-nums }
 .front-menu button:nth-child(2){animation-delay:.07s}.front-menu button:nth-child(3){animation-delay:.14s}.front-menu button:nth-child(4){animation-delay:.21s}
 .front-menu button:before,.front-menu button:after { position:absolute; content:""; left:0; right:0; height:1px; top:0; background:linear-gradient(90deg,transparent,#f5ce816b 28%,#f5ce816b 60%,transparent) }
 .front-menu button:after { top:auto; bottom:0 }
-.front-menu.seven { margin-top:clamp(10px,3.5vh,60px) } .front-menu.seven button { min-height:clamp(36px,6.1vh,100px) }
+/* what is not play itself shares the last row */
+.front-sub { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:clamp(4px,1vh,14px) }
+.front-menu .front-sub button { padding:0 0 0 14%; gap:.6em; letter-spacing:.04em; font-size:clamp(13px,min(1.4vw,2.3vh),36px); animation-delay:.28s }
 .front-menu button.start { color:#fff7e6; background:linear-gradient(95deg,transparent,#852318 12%,#b43524 50%,#942819d9 80%,transparent) }
 .front-menu button.start:before,.front-menu button.start:after { background:linear-gradient(90deg,transparent,#f3dba3 28%,#da9855 60%,transparent) }
 .front-menu .zh { color:var(--gold2); font-size:1.46em }
@@ -263,9 +265,35 @@ button { font-variant-numeric:tabular-nums }
 .ev-why span { padding:calc(3px * var(--k)) calc(8px * var(--k)); border:var(--line); border-radius:calc(12px * var(--k)); background:#0a121a80; font-size:calc(13px * var(--k)) }
 .ev-why b { font-weight:500; color:var(--paper) }
 .ev-why .up { color:#a6e397 } .ev-why .dn { color:#ff9f8b }
+.ev-gain { margin:calc(6px * var(--k)) 0 0; color:#ffe2a8; font-size:calc(14px * var(--k)) }
+.modal.envoy .row { align-items:center } .modal.envoy .row .ev-note { flex:1 1 0; margin:0; min-width:0; text-align:left }
 .ev-note { margin:calc(8px * var(--k)) 0 0; color:#cfd6d9; font-size:calc(14px * var(--k)) }
 .ev-note.big { font-size:calc(15px * var(--k)) }
 .ev-cost { color:#ffc7ae }
+
+/* 謀 the adviser (js/adviser.js): a face, a name with INT and what it is worth, the words, and the forecast */
+.adv { --g:#e6b04a; display:flex; align-items:flex-start; gap:calc(10px * var(--k)); margin:calc(10px * var(--k)) 0; padding:calc(8px * var(--k)) calc(10px * var(--k)); text-align:left; border:1px solid color-mix(in srgb,var(--g) 42%,transparent); border-radius:2px; background:linear-gradient(120deg,#16212cd9,#0a121ac4) }
+.adv.g-high { --g:#8fd07f } .adv.g-low { --g:#e5806a }
+.adv-por { flex:none; width:calc(54px * var(--k)); height:calc(64px * var(--k)); border:1px solid var(--g); border-radius:2px; background:#0a121a center top/cover }
+.adv-b { flex:1; min-width:0 }
+.modal .adv p { margin:0; text-align:left }
+.adv-h { display:flex; flex-wrap:wrap; align-items:center; gap:calc(2px * var(--k)) calc(7px * var(--k)); font-size:calc(14px * var(--k)); line-height:1.25 }
+.adv-h > span:first-child { color:var(--gold2); font-size:calc(12px * var(--k)); letter-spacing:.05em }
+.adv-h b { color:#fff3dc }
+.adv-int { display:inline-flex; align-items:center; gap:calc(5px * var(--k)); padding:0 0 0 calc(7px * var(--k)); border:1px solid #e6b04a88; border-radius:calc(10px * var(--k)); color:#f1e4c8; font-size:calc(12px * var(--k)); line-height:1.5; font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden }
+.adv-int i { padding:0 calc(8px * var(--k)) 0 calc(6px * var(--k)); font-style:normal; font-weight:700; color:#20160a; background:#e6b04a }
+.adv-int.high { border-color:#8fd07f88 } .adv-int.high i { background:#8fd07f; color:#0d1f0a }
+.adv-int.low { border-color:#e5806a88 } .adv-int.low i { background:#e5806a; color:#2a0b05 }
+.modal .adv-say { margin-top:calc(3px * var(--k)); color:#efe6d2; font-size:calc(15px * var(--k)); line-height:1.35 }
+.adv-odds { margin-top:calc(5px * var(--k)); display:flex; flex-wrap:wrap; align-items:baseline; gap:calc(2px * var(--k)) calc(12px * var(--k)); color:#d6dbdc; font-size:calc(14px * var(--k)) }
+.adv-odds > div { flex:1 0 100% }
+.adv-odds b { color:#fff3dc } .adv-odds .good b,.adv-odds span.good { color:#a6e397 } .adv-odds .bad b,.adv-odds span.bad { color:#ff9f8b } .adv-odds .even b { color:#ffd68a }
+.adv-odds > span { flex:none; max-width:100% }
+.adv-odds > span:first-child b { font-size:calc(18px * var(--k)); font-variant-numeric:tabular-nums }
+.adv-odds small { color:#b9b2a2; font-size:calc(12px * var(--k)) }
+.adv .ev-why { margin-top:calc(6px * var(--k)) }
+.adv-lesson { color:#ffe2a8 }
+.toast .adv-int { vertical-align:middle }
 .ev-offer { display:flex; gap:calc(14px * var(--k)); align-items:flex-start }
 .ev-offer > .cv-por { flex:none; width:calc(84px * var(--k)); height:calc(104px * var(--k)) }
 .ev-offer p { margin:0 0 calc(8px * var(--k)) }
@@ -298,6 +326,8 @@ button { font-variant-numeric:tabular-nums }
 /* (a card with few words is low: the seal in the corner stays off the faces) */
 @media (orientation:landscape) and (max-height:560px){ .cer-envoy .cer-card:has(.cer-quote) > .cer-stage { padding-top:calc(58px * var(--k)) } }
 @media(max-width:620px){
+ .ev-key b { display:block }
+ .modal.envoy .row { flex-wrap:wrap } .modal.envoy .row .ev-note { flex:1 0 100% }
  .ev-plan { grid-template-columns:1fr 1fr } .ev-gift { grid-column:1/-1; grid-row:2 }
  .ev-gifts { grid-template-columns:repeat(4,1fr) 1.7fr } .ev-gifts .it { grid-column:auto }
  .ev-who { flex-direction:column; align-items:center; text-align:center } .ev-who span { align-items:center }
@@ -309,6 +339,12 @@ button { font-variant-numeric:tabular-nums }
 @media(max-height:480px) and (min-width:621px){
  .modal.envoy { padding-block:calc(10px * var(--k)) } .modal.envoy h2 { margin-bottom:calc(6px * var(--k)) } .modal.envoy .row { margin-top:calc(8px * var(--k)) }
  .ev-odds { margin-top:calc(8px * var(--k)) } .ev-why { margin-top:calc(6px * var(--k)) } .ev-note { margin-top:calc(5px * var(--k)) }
+ /* a phone on its side: five gifts in one row, smaller faces, and everything fits without scrolling */
+ .modal.envoy { width:min(800px * var(--k),100%) } .modal.envoy .row .btn { min-height:calc(42px * var(--k)) }
+ .ev-plan { grid-template-columns:1fr minmax(0,1.5fr) 1fr } .ev-gifts { grid-template-columns:repeat(4,1fr) 1.6fr } .ev-gifts .it { grid-column:auto }
+ .ev-who { padding:calc(6px * var(--k)) } .ev-who .cv-por { width:calc(46px * var(--k)); height:calc(58px * var(--k)) }
+ .ev-odds .adv { margin:0; padding:calc(6px * var(--k)) calc(10px * var(--k)) } .ev-odds .ev-bar { height:calc(10px * var(--k)) } .ev-odds .ev-key { margin-top:calc(2px * var(--k)) } .ev-odds .ev-key b { font-size:calc(17px * var(--k)) }
+ .modal .ev-odds .adv-say { font-size:calc(14px * var(--k)) }
 }
 
 /* Field and campaign controls */

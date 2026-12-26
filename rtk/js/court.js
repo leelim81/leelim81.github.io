@@ -373,6 +373,7 @@ export function captiveLine(kind, c) {
   let src = null;
   // his own words to this very captor come before all else; his own in general, when nothing lies between the two
   const x = atCourt(c), own = OWN_WORDS.has(kind);
+  if (kind === 'mood' && c.spy) { const t = voice(g, 'spyCell', x); if (t) return t; } // (taken by night, not on the field)
   if (own && hasOwn(g, kind, x)) return voice(g, kind, x, { only: 'own' });
   const sp = SPEC[`${c.lord?.id}>${g.id}`]?.[kind] || SPEC[g.id]?.[kind];
   if (sp && Math.random() < (own && hasOwn(g, kind, x, 0) ? 0.4 : 0.8)) src = sp;

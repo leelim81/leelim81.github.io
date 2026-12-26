@@ -4,15 +4,23 @@
 export const BATTLE = new Set(['start', 'idle', 'winning', 'losing', 'hurt', 'alone', 'kill', 'musou', 'duelStart', 'duelTaunt', 'duelWin', 'duelHit', 'duelClash',
   'victory', 'defeat', 'flanking', 'flanked', 'rout', 'routing', 'board', 'ram', 'rammed', 'burning', 'fireships', 'seasick',
   'order_advance', 'order_charge', 'order_hold', 'order_retreat', 'order_flank', 'cmd_hunt', 'cmd_ranks', 'cmd_hold', 'cmd_back', 'fear', 'respect', 'grateful', 'mockFool', 'mockGullible', 'avenge', 'again']);
-export const AFFAIR = new Set(['reward', 'envy', 'train', 'levelup', 'banquet', 'bestow', 'farm', 'market', 'fort', 'levy', 'report', 'trail', 'volunteers', 'found', 'foundJoin', 'foundRefuse',
-  'spyAsk', 'spyJoin', 'spyNo', 'spyCaught', 'spyTrap', 'allyAsk', 'allyYes', 'allyNo', 'allyEnd', 'allyHurt']); // (the envoys: js/envoys.js)
-export const COURT = new Set(['mood', 'refuse', 'join', 'last', 'thanks', 'plea']);
+export const AFFAIR = new Set(['reward', 'envy', 'train', 'levelup', 'banquet', 'bestow', 'farm', 'market', 'fort', 'levy', 'report', 'trail', 'volunteers', 'found', 'foundJoin', 'foundRefuse']);
+// (the envoys, js/envoys.js: said on the painted stage of js/envoyui.js, or written in a letter)
+export const TALK = new Set(['spyGo', 'spyAsk', 'spyHear', 'spyPitch', 'spyJoin', 'spyNo', 'spyTrap', 'spyCaught', 'spyLetter', 'spyLost',
+  'allyGo', 'allyAsk', 'allyHear', 'allyPitch', 'allyFor', 'allyAgainst', 'allyYes', 'allyNo', 'allyEnd', 'allyHurt']);
+// (the adviser, js/adviser.js: before an errand, a word with a captive, a march, or a battle, by how it looks to them)
+export const ADVICE = new Set(['advGood', 'advEven', 'advPoor']);
+export const COURT = new Set(['mood', 'refuse', 'join', 'last', 'thanks', 'plea', 'spyCell']);
 export const LORD = new Set(['invite', 'ask', 'free', 'doom', 'welcome']);
 // what may stand after the @, and what it takes
 export const COND = {
-  lord: 'id', with: 'id', vs: 'id', vslord: 'id', ruler: '', 'year>=': 'year', 'year<': 'year',
+  lord: 'id', with: 'id', vs: 'id', vslord: 'id', there: 'id', fear: 'id', ruler: '', 'year>=': 'year', 'year<': 'year',
   water: '', siege: '', wall: '', field: '', night: '', rain: '', snow: '', few: '', many: '',
   spear: '', sword: '', cavalry: '', archer: '', shield: '', spring: '', summer: '', autumn: '', winter: '', front: '', cut: '', poor: '', hungry: '', open: '',
+  gold: '', treasure: '', bare: '', again: '', friend: '', bad: '', great: '', small: '', virtue: '', dread: '', // (an errand to another house)
+  unhappy: '', loyal: '', devoted: '', grudge: '', hates: '', mate: '', debt: '', fall: '', plain: '', // (the officer to be won over)
+  spy: '', ally: '', court: '', march: '', fight: '', sharp: '', dim: '', risk: '', // (what the adviser is asked about, and how good a head he has)
+  foe: '', near: '', old: '', strong: '', weak: '', lead: '', broke: '', // (the lord to be allied with)
 };
 
 const term = (s) => {
@@ -44,11 +52,12 @@ export function parseLine(raw) {
   return p;
 }
 
-/** Does the moment allow the line? `x`: { lord, ruler, vs, vslord, with(id), year, is: Set of plain words }. */
+/** Does the moment allow the line? `x`: { lord, ruler, vs, vslord, with(id), there(id), fear, year, is: Set of plain words }. */
 export function holds(cond, x) {
   const one = ({ k, v }) => {
     if (k === 'lord' || k === 'vs' || k === 'vslord') return x[k] === v;
-    if (k === 'with') return !!x.with?.(v);
+    if (k === 'with' || k === 'there') return !!x[k]?.(v);
+    if (k === 'fear') return x.fear === v;
     if (k === 'year>=') return x.year != null && x.year >= +v;
     if (k === 'year<') return x.year != null && x.year < +v;
     return !!x.is?.has(k);
@@ -56,5 +65,5 @@ export function holds(cond, x) {
   return cond.every((c) => c.any.some(one) !== c.not);
 }
 // how much a line says about this very moment: a foe or a friend by name weighs more than the weather
-const WEIGHT = { vs: 4, vslord: 3, with: 2, lord: 1, ruler: 1, 'year>=': 0, 'year<': 0 };
+const WEIGHT = { vs: 4, vslord: 3, there: 3, fear: 3, with: 2, lord: 1, ruler: 1, 'year>=': 0, 'year<': 0 };
 export const weight = (cond) => cond.reduce((n, c) => n + (c.not ? 0 : Math.max(...c.any.map((t) => WEIGHT[t.k] ?? 2))), 0);

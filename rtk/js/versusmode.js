@@ -41,6 +41,7 @@ import { DEMO } from './edition.js';
 import { fullGameCard } from './demo.js';
 import { bump, see } from './career.js';
 import { noteBadges } from './record.js';
+import { mark } from './adviser.js';
 import { onlineOn, onlineScreen } from './onlineui.js';
 
 const KINGDOMS = [['all', '', 'All'], ['wei', '魏', 'Wei'], ['shu', '蜀', 'Shu'], ['wu', '吳', 'Wu'], ['other', '群', 'Others']];
@@ -596,9 +597,10 @@ export function scoutRecall(s) {
 function planScreen(app, s, done) {
   const S = VS.series, N = VS.rules.team, P = S.plans[s];
   const rc = scoutRecall(s);
-  const scout = !rc.played ? 'Scouts: nothing to report yet. This is the first round of the match.'
-    : !rc.depth ? `Scouts: ${esc(rc.best.name)} (INT ${Math.round(rc.int)}) recalls nothing of the rival's formations. A cleverer officer would.`
-      : `Scouts: ${esc(rc.best.name)} (INT ${Math.round(rc.int)}) recalls the rival's last ${rc.seen.length > 1 ? `${rc.seen.length} formations` : 'formation'}: <b>${rc.seen.map((f) => `<span class="nw">${FORMATIONS[f].zh} ${FORMATIONS[f].name}</span>`).join(' → ')}</b>.`;
+  const head = `<b>${esc(rc.best.name)}</b> ${mark(Math.round(rc.int))}`;
+  const scout = !rc.played ? 'Nothing to report yet. This is the first round of the match.'
+    : !rc.depth ? `${head} recalls nothing of the rival's formations. A cleverer officer would.`
+      : `${head} recalls the rival's last ${rc.seen.length > 1 ? `${rc.seen.length} formations` : 'formation'}: <b>${rc.seen.map((f) => `<span class="nw">${FORMATIONS[f].zh} ${FORMATIONS[f].name}</span>`).join(' → ')}</b>.`;
   const gate = S.field === 'gate' ? ` ${S.holder === s ? 'You hold the gate.' : `Player ${2 - s} holds the gate.`}` : '';
   const m = el('div', `vsetup vplan p${s + 1}`, `
     <div class="vsu-top" style="${sideStyle(s)}">

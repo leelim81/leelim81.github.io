@@ -11,7 +11,10 @@ import { uiScale } from './uiscale.js';
 export const MOMENT_STEPS = [
   // (shown as a line of the battle panel itself, not a bubble: on a phone a bubble there covers Fight)
   { id: 'm_formation', on: 'prebattle', nth: 2, inline: true,
-    text: 'Pick the formation that beats the one your scouts see. Green chips mean you have the edge.' },
+    text: 'Pick the formation that beats the one your adviser expects. Green chips mean you have the edge.' },
+  // (a line under the adviser's words, in the planner of an errand or in the battle panel: js/adviser.js)
+  { id: 'm_adviser', on: 'adviser', inline: true,
+    text: 'Your officer with the highest INT advises you. The higher the INT, the nearer the forecast comes.' },
   { id: 'm_corps', on: 'battleCorps', target: '.bh-corps', until: 'order', scene: 'battle', timeout: 9,
     text: 'Tap an army\'s badge to give it its own order. <b>全 All</b> orders them together.' },
   { id: 'm_withdraw', on: 'losing', target: '.bhud .ub.wd', until: 'never', scene: 'battle', timeout: 8,
@@ -28,7 +31,7 @@ export const MOMENT_STEPS = [
   { id: 'm_envoys', on: 'envoysTab', target: '.council [data-tab="envoys"]', until: 'envoysPage', modal: true,
     text: 'Officers are sent to other houses from here.' },
   { id: 'm_spy_odds', on: 'spyPlan', target: '.ev-key', until: 'envoySent', modal: true, below: true,
-    text: '<b>Green</b>: they join you. <b>Grey</b>: they refuse. <b>Red</b>: your envoy is jailed. A gift or a cleverer envoy moves the bar.' },
+    text: '<b>Green</b>: they join you. <b>Red</b>: your envoy is jailed. A gift or a cleverer envoy moves both.' },
 ];
 const TAUGHT = 'rtk.taught';
 const taught = () => { try { return JSON.parse(localStorage.getItem(TAUGHT) || '{}'); } catch (e) { return {}; } };
