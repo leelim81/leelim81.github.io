@@ -27,13 +27,14 @@ import { nature, natureOf, bond, close, closeTo } from './persona.js';
 import { charisma } from './court.js';
 import { maxTroops } from './troops.js';
 import { clamp, chance, pick } from './util.js';
+import { realmView, atWar, since, beside, foesOf, WAR } from './warview.js';
 
 /** The gold an envoy may carry. */
 export const GIFTS = [0, 50, 100, 200];
 export const WARY = 3;   // weeks before an officer who said no hears another envoy of the same house
 export const COLD = 3;   // and a lord who turned an alliance down
 export const HOLD = 7;   // days the one who broke an alliance waits, from the moment the other has heard of it
-const JOIN = [0.02, 0.75], ALLY = [0.03, 0.85];
+const JOIN = [0.02, 0.75], ALLY = [0.03, 0.85], PACT = [0.03, 0.95];
 
 const key = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 const sum = (l, fn) => l.reduce((n, x) => n + fn(x), 0);
@@ -70,9 +71,9 @@ export function lords(g) {
 export const realm = (g) => Object.keys(g.s.facs).filter((f) => g.s.facs[f].alive && lordOf(f) && g.citiesOf(f).length);
 /** Has side `f` a place at the table? (Without Warlords: everyone has.) */
 export const seated = (g, f) => !g.s.lords || [...g.s.lords, ...(g.s.rivals || [])].some((X) => X.fac === f);
-/** A ruler without a place at the table only defends, until he has an ally: then he marches on the others as well, this boldly. */
-export const BOLD = 0.45;
-export const emboldened = (g, f) => !!g.s.lords && !C.scenario && !seated(g, f) && !!allyOf(g, f);
+/** How boldly side `f`, whose own boldness is `a`, plays in Warlords: a ruler without a place at the table a little less
+ *  than one who has (the game is between those), and anyone with an ally at his back a little more. */
+export const boldness = (g, f, a = g.s.aiMods?.[f]?.aggression ?? C.FACTIONS[f]?.aggression ?? 0.4) => clamp(a * (seated(g, f) ? 1 : 0.85) + (allyOf(g, f) ? 0.1 : 0), 0.05, 0.95);
 
 // ---------------------------------------------------------------------------------------------------------------
 // who may be sent, and to whom
@@ -222,18 +223,52 @@ function nameParts(g, f, n) {
 const might = (g, f) => sum(g.gensOf(f), (id) => g.power(id));
 const share = (g, f) => g.citiesOf(f).length / Math.max(1, Object.keys(g.s.cities).length);
 const neighbours = (g, a, b) => g.citiesOf(a).some((c) => ADJ[c].some((n) => g.s.cities[n].owner === b));
-/** The lord side `f` has most to fear: the strongest of the others (not `but`), and how it measures up to f's own strength.
- *  (Warlords: a ruler who only defends is half as much to be feared as one at the table.) */
+/** The lord side `f` has most to fear: the strongest of the others (not `but`), and how it measures up to f's own strength. */
 export function threat(g, f, but = null) {
   const own = Math.max(1, might(g, f));
   let best = null;
   for (const x of g.s.lords ? realm(g) : lords(g)) {
     if (x === f || x === but || !g.hostile(f, x)) continue;
-    const r = (might(g, x) / own) * (neighbours(g, f, x) ? 1 : 0.7) * (seated(g, x) || emboldened(g, x) ? 1 : 0.5);
+    const r = (might(g, x) / own) * (neighbours(g, f, x) ? 1 : 0.7);
     if (!best || r > best.r) best = { f: x, r };
   }
   return best;
 }
+/**
+ * Warlords: what an alliance with side `o` is worth to side `f` as the war stands, [{ key, v, text }] (`text` is said to
+ * `o`: "you"). The same view of the realm that sends his armies out (js/warview.js): a lord makes peace where peace helps
+ * him, and not with the one he can beat or the one who is beating everybody.
+ */
+export function gains(g, f, o, W = realmView(g)) {
+  const s = g.s, r = [], add = (key, v, text) => { if (Math.abs(v) >= 0.005) r.push({ key, v, text }); };
+  const near = beside(g, f), next = near.includes(o), mine = Math.max(1, W.L[f]?.might || 0), his = W.L[o]?.might || 0;
+  const T = threat(g, f, o);
+  // who else he has to fear, and whether the other is fighting the same lord
+  if (T) add('threat', clamp((T.r - 0.8) * 0.2, 0, 0.2), `Fears ${lordName(T.f)}`); else add('threat', -0.3, 'Has nobody else to fear');
+  const both = foesOf(g, f, W, o).find((x) => atWar(g, o, x));
+  if (both) add('common', 0.15, `You both fight ${lordName(both)}`);
+  else { const at = foesOf(g, f, W, o).sort((a, b) => W.L[b].might - W.L[a].might)[0]; if (at && W.L[at].might > mine * 0.8) add('common', 0.08, `At war with ${lordName(at)}`); }
+  // and could he help? A friend who stands at the enemy's back is worth more than one at the far end of the realm
+  if (T && !both) { if (beside(g, T.f).includes(o)) { if (T.r > 0.8) add('back', 0.08, `You stand at ${lordName(T.f)}'s back`); } else if (!next) add('far', -0.15, 'You are too far away to help'); }
+  // one lord is running away with the realm: with him, or against him?
+  const m = W.L[o]?.towns / Math.max(1, Object.keys(s.cities).length);
+  if (W.top === o && W.all.length > 2 && m > 0.3) add('lead', -clamp((m - 0.3) * 1.5, 0.03, 0.35), 'You hold the most towns');
+  else if (W.lead && W.lead !== f && W.lead !== o) add('lead', 0.15, `Wants ${lordName(W.lead)} stopped`);
+  if (next) {
+    const hit = since(g, o, f) <= WAR.memory, hits = since(g, f, o) <= WAR.memory;
+    if (hits && mine > his * 1.2) add('war', -0.2, 'Is winning the war with you');
+    else if ((hit || hits) && his > mine * 1.1) add('war', 0.2, 'Wants an end to the war with you');
+    else if (!hit && !hits && his > mine * 0.8) add('border', 0.08, 'Wants a quiet border with you');
+    // the other's towns lie open to him: he would sooner have them than a promise
+    if (his < mine * 0.6 || preyOf(g, f, o)) add('weak', T && T.r > 1.3 ? -0.08 : -0.18, 'Sees an easy prey in you');
+    if (!near.some((x) => x !== o && g.hostile(f, x))) add('only', -0.2, 'Has nowhere else to march');
+  }
+  return r;
+}
+/** Does a town of side `o` lie open to side `f`: a neighbouring garrison of his is more than twice what holds it? */
+const preyOf = (g, f, o) => g.citiesOf(o).some((t) => { const p = g.cityPower(t) * 2.2; return ADJ[t].some((c) => g.s.cities[c].owner === f && sum(g.gensIn(c, f), (id) => g.power(id)) > p); });
+// (what is plainly good for him he takes, and what is plainly bad he does not: near the middle it hangs on the envoy)
+const firm = (p) => { const a = Math.max(0.001, p) ** 1.5, b = Math.max(0.001, 1 - p) ** 1.5; return a / (a + b); };
 /**
  * The chance that a lord the computer plays says yes to `d` = { by, gen, to, gold, item }: { yes, why }, or null when the
  * other is a player, who answers for themselves.
@@ -256,17 +291,10 @@ export function allyOdds(g, d) {
     base = S.base ?? 0.4;
     for (const w of S.why || []) if ((!w.flag || s.flags[w.flag]) && !(w.notFlag && s.flags[w.notFlag])) add('story', w.v, w.text);
   } else {
-    // what the map says: a common danger brings two lords together, and nobody helps the strongest to the last town
-    const T = threat(g, d.to, d.by);
-    if (T) add('threat', clamp((T.r - 0.8) * 0.3, 0, 0.3), `Fears ${GEN[lordOf(T.f)]?.name}`);
-    else add('threat', -0.3, 'Has nobody else to fear');
-    const m = share(g, d.by), all = s.lords ? realm(g) : lords(g), lead = all.every((x) => x === d.by || share(g, x) < m);
-    if (lead && all.length > 2 && m > 0.3) add('lead', -clamp((m - 0.3) * 1.5, 0.03, 0.35), 'You hold the most towns');
+    // what the war says
+    for (const x of gains(g, d.to, d.by)) add(x.key, x.v, x.text);
     // (two at the table: whatever they agree on, one of them has to beat the other)
     if (s.lords && lords(g).length === 2 && seated(g, d.to) && seated(g, d.by)) add('rival', -0.2, 'You are the one to beat');
-    const r = might(g, d.by) / Math.max(1, might(g, d.to));
-    if (r < 0.6 && neighbours(g, d.by, d.to)) add('weak', -0.15, 'Sees an easy prey in you');
-    if (s.armies.some((x) => x.fac === d.to && s.cities[x.dest]?.owner === d.by)) add('war', -0.12, 'Is marching on you now');
   }
   // (his word is worth what his name is: js/repute.js)
   if (b) {
@@ -277,7 +305,8 @@ export function allyOdds(g, d) {
   const n = s.broke?.[d.by] || 0;
   if (n) add('broke', -0.2 * n, n > 1 ? `You have broken ${n} alliances` : 'You have broken an alliance');
   why.sort((x, y) => Math.abs(y.v) - Math.abs(x.v));
-  return { yes: clamp(base + sum(why, (x) => x.v), ...ALLY), why };
+  const p = base + sum(why, (x) => x.v);
+  return { yes: S ? clamp(p, ...ALLY) : clamp(firm(clamp(p, 0, 1)), ...PACT), why };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -479,7 +508,7 @@ export function ally(g, a, b, d = {}) {
   const s = g.s;
   g.setRel(a, b, 'ally');
   (s.pacts ||= {})[key(a, b)] = { wk: s.week };
-  if (s.hold) { delete s.hold[`${a}|${b}`]; delete s.hold[`${b}|${a}`]; }
+  for (const l of [s.hold, s.wars]) if (l) { delete l[`${a}|${b}`]; delete l[`${b}|${a}`]; } // (and the war between them is over)
   // no army of the one goes on against the other's towns
   for (const x of [...s.armies]) {
     const o = s.cities[x.dest]?.owner;
@@ -555,56 +584,59 @@ export const TEMPER = {
   spy: 0.3,       // a week's chance that a lord looks for somebody to win over
   least: 0.2,     // and the least chance of a yes he sends for
   gold: 60,       // what his envoys carry (his purse is not kept: it is counted as this much)
-  offer: 0.5,     // a week's chance that a lord in danger looks for an ally
-  fear: 1.05,     // how much stronger the strongest must be for that
+  offer: 0.5,     // a week's chance that a lord whom an ally would help looks for one
+  want: 0.48,     // how much it must be worth to him (0.3 and what gains() adds up to)
   age: 4,         // the least weeks he keeps an alliance
-  plea: 0.08,     // a week's chance that a ruler without a place at the table, in danger, asks one who has
+  sour: 0.12,     // and what it must have sunk to before he ends it
+  plea: 0.3,      // `offer` for a ruler without a place at the table
 };
 export function lordsCourt(g, f) {
   const s = g.s;
   if (!s.lords || C.scenario || !s.rivals || s.week < TEMPER.from) return;
   const aggr = clamp((C.FACTIONS[f]?.aggression ?? 0.4) * (g.difficulty?.ai ?? 1), 0, 0.95);
   const mate = allyOf(g, f);
-  // the other rulers on the map send no spies, and seldom an envoy: one in danger may ask a lord at the table for help
+  // the other rulers on the map send no spies, and fewer envoys
   if (!s.rivals.some((R) => R.fac === f && !R.fell)) {
     if (seated(g, f)) return; // (a player's house whose player has fallen)
-    if (mate) { if (leaves(g, f, mate)) dissolve(g, f, mate); } else if (chance(TEMPER.plea)) seek(g, f);
+    if (mate) { if (tires(g, f, mate, aggr)) dissolve(g, f, mate); } else if (chance(TEMPER.plea)) seek(g, f);
     return;
   }
   if (mate) { if (tires(g, f, mate, aggr)) dissolve(g, f, mate); } else if (chance(TEMPER.offer)) seek(g, f);
   if (chance(TEMPER.spy + aggr * 0.2)) lure(g, f);
 }
-// Has lord `f` had enough of his ally? When nobody else is left to fight, when the ally is about to win the game, or when
-// a bold lord finds the ally weak beside him.
+// Has lord `f` had enough of his ally? When nobody else is left to fight, when the ally is about to win the game, when a
+// bold lord finds the ally weak beside him, or when the alliance has stopped being good for anything.
 function tires(g, f, o, aggr) {
   const s = g.s;
   if (s.week - (s.pacts[key(f, o)]?.wk ?? s.week) < TEMPER.age) return false;
-  const near = new Set(g.citiesOf(f).flatMap((c) => ADJ[c].map((n) => s.cities[n].owner)).filter((x) => x && x !== f));
-  if (![...near].some((x) => x !== o)) return chance(0.5);
-  if (seated(g, o) && !lords(g).some((x) => x !== f && x !== o)) return chance(0.5);
+  if (realm(g).length < 3) return chance(0.5);
+  if (!beside(g, f).some((x) => x !== o)) return chance(0.5);
+  if (seated(g, o) && seated(g, f) && !lords(g).some((x) => x !== f && x !== o)) return chance(0.5);
   if (share(g, o) > 0.45 && share(g, o) > share(g, f)) return chance(0.35);
-  return near.has(o) && might(g, f) > might(g, o) * 2.2 && chance(aggr * 0.2);
+  const W = realmView(g);
+  if (0.3 + sum(gains(g, f, o, W), (x) => x.v) < TEMPER.sour) return chance(0.25);
+  return beside(g, f).includes(o) && W.L[f].might > W.L[o].might * 2.2 && chance(aggr * 0.2);
 }
-// A ruler without a place at the table is content with a quiet border. He leaves only an ally who has nearly the whole map.
-function leaves(g, f, o) {
-  if (g.s.week - (g.s.pacts[key(f, o)]?.wk ?? g.s.week) < TEMPER.age) return false;
-  return (realm(g).length < 3 || share(g, o) > 0.6) && chance(0.35);
-}
-// He looks for an ally against the one he fears, among those who fear the same one.
+// He looks for the ally who would help him most: worth something to him, and likely to say yes.
 function seek(g, f) {
-  const s = g.s, T = threat(g, f);
-  if (!T || T.r < TEMPER.fear) return;
+  const s = g.s, W = realmView(g);
   const gen = envoysOf(g, f).sort((a, b) => GEN[b].int - GEN[a].int)[0];
   if (!gen) return;
-  const who = (seated(g, f) ? realm(g) : lords(g)).filter((o) => o !== T.f && !whyNotAlly(g, f, o) && !(s.offers || []).some((x) => x.to === o && x.by === f));
-  // (the neighbour first: a quiet border is worth more than a friend far away)
-  const o = who.sort((a, b) => neighbours(g, f, b) - neighbours(g, f, a) || might(g, b) - might(g, a))[0];
-  if (!o) return;
-  const d = { by: f, gen, to: o, gold: TEMPER.gold, item: null };
+  let best = null;
+  for (const o of realm(g)) {
+    if (o === f || whyNotAlly(g, f, o) || (s.offers || []).some((x) => x.to === o || x.by === f)) continue;
+    // (what it is worth to him, and whether the other would say yes)
+    const own = 0.3 + sum(gains(g, f, o, W), (x) => x.v);
+    if (own < TEMPER.want) continue;
+    const d = { by: f, gen, to: o, gold: TEMPER.gold, item: null }, O = allyOdds(g, d), v = own * (O ? O.yes : 0.6);
+    if ((!O || O.yes > 0.3) && (!best || v > best.v)) best = { d, v, O };
+  }
+  if (!best) return;
+  const d = best.d, T = threat(g, f, d.to);
   s.gens[gen].status = 'envoy';
   d.m = between(g, d);
-  if (g.isHuman(o)) { (s.offers ||= []).push({ ...d, wk: s.week, foe: T.f }); g.emit('envoy', { ...d, k: 'offer', foe: T.f }); return; }
-  if (chance(allyOdds(g, d).yes)) ally(g, f, o, d); else chill(g, f, o);
+  if (!best.O) { (s.offers ||= []).push({ ...d, wk: s.week, foe: T?.f }); g.emit('envoy', { ...d, k: 'offer', foe: T?.f }); return; }
+  if (chance(best.O.yes)) ally(g, f, d.to, d); else chill(g, f, d.to);
 }
 // He looks for an officer worth the risk: what he would bring against what the envoy is worth.
 function lure(g, f) {

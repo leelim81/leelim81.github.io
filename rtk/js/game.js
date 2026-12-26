@@ -7,7 +7,8 @@ import { toX, toZ } from './geo.js';
 import { formMult, defaultForm, aiForm, historyDepth, habit } from './formations.js';
 import { rand, chance, pick, clamp } from './util.js';
 import { councilOfWar } from './strategy.js';
-import { settle as settleDeeds, comeHome, lordsCourt, emboldened, BOLD } from './envoys.js';
+import { noteMarch } from './warview.js';
+import { settle as settleDeeds, comeHome, lordsCourt, boldness } from './envoys.js';
 import { powers, NOBODY, rankAt, restAt, swing, did, RELIEF, LAW } from './repute.js';
 import { roleOf, roleId, cityStart, devCap, foodOf, goldOf, recruitOf, plunder, buildCost, UPKEEP, FIELD_UPKEEP, HUNGER_DESERT, CUT_DESERT, CONSCRIPT_GOLD, LEVY_SHARE, REWARD_GOLD, BANQUET_GOLD, TRADE, START_RES, HUNGER_POWER } from './economy.js';
 
@@ -524,6 +525,7 @@ class Game {
     st.army = a.id;
     st.city = null;
     this.s.armies.push(a);
+    noteMarch(this, a.fac, this.s.cities[dest].owner); // (who is at war with whom: js/warview.js)
     this.emit('army', a, 'start');
     return a;
   }
@@ -2232,12 +2234,12 @@ class Game {
     const F = C.FACTIONS[f] && { ...C.FACTIONS[f], ...this.difficulty?.factions?.[f], ...s.aiMods?.[f] };
     if (!F || F.ai === 'passive' || F.ai === 'scripted') return;
     const dk = this.difficulty?.ai ?? 1;
-    // (Warlords: a ruler who only defends marches out once he has an ally, js/envoys.js)
-    const bold = !F.major && emboldened(this, f);
-    if (bold) F.aggression = Math.max(F.aggression ?? 0.4, BOLD);
-    const aggr = Math.min(0.95, (F.aggression ?? 0.4) * dk);
-    if (s.week < Math.round((F.graceWeeks ?? 3) / dk) && F.major) return;
-    if (!F.major && !bold && !chance(0.25 + aggr * 0.5)) return;
+    // (Warlords: every lord on the map plays, at the table or not, as boldly as he is: js/strategy.js. An ally at his
+    // side makes him bolder)
+    const free = !C.scenario && !!s.lords;
+    const aggr = Math.min(0.95, (free ? boldness(this, f, F.aggression ?? 0.4) : F.aggression ?? 0.4) * dk);
+    if (free ? s.week < (F.graceWeeks ?? 2) : s.week < Math.round((F.graceWeeks ?? 3) / dk) && F.major) return;
+    if (!free && !F.major && !chance(0.25 + aggr * 0.5)) return;
     if (this.citiesOf(f).length) councilOfWar(this, f, F, aggr); // (js/strategy.js)
   }
 }

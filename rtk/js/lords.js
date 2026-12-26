@@ -19,7 +19,8 @@
 //
 // A lord whose last town falls is out. The game ends when one lord at the table is left standing, when every player
 // has fallen, or after the weeks agreed at the start, when the lord with the most towns wins (then officers, then
-// men). The computer's lords at the table (s.rivals) can win; the other rulers on the map only defend, and may be asked
+// men). The computer's lords at the table (s.rivals) can win; the other rulers on the map cannot, but march as boldly
+// as the rest (js/strategy.js), and may be asked
 // for an alliance (js/envoys.js). (A game saved before the computer took seats, one player alone on the whole map, is measured against the strongest other lord.)
 // While a player's house still stands, the card at the end offers to play on (goOn): past the weeks agreed, until one
 // lord stands; or, for the last lord standing, until every town on the map is theirs or their own last town falls.
@@ -49,7 +50,8 @@ import { VS_SIDES } from './versus.js';
 import { keysOn, keyName, screenKeys } from './keys.js';
 import { see, bump } from './career.js';
 import { noteBadges } from './record.js';
-import { settle, sealDeeds, sent } from './envoys.js';
+import { settle, sealDeeds, sent, allyOf } from './envoys.js';
+import { realmView, beside } from './warview.js';
 import { aweLine, fadeLine, nameTag, did } from './reputeui.js';
 import { tells, rumour } from './envoyui.js';
 
@@ -181,9 +183,12 @@ function wire(app) {
   game.on('name', (x) => { const s = game.s; if (s?.lords && !LD.echo && x.to < x.from) note(s.lords[s.seat], fadeLine(x)); });
   game.on('awe', (x) => { const s = game.s, L = s?.lords?.find((l) => l.fac === x.to); if (L && !LD.echo && L.aweWk !== s.week) { L.aweWk = s.week; note(L, `威 ${aweLine(x)}`); } });
   game.on('gate', (x) => { const L = game.s?.lords?.find((l) => l.fac === x.by); if (L && !LD.echo) note(L, `威 ${CITY[x.city].name} opens its gate: nobody inside will fight you.`); });
+  // the wars that began this week (js/strategy.js): what each lord hears of them at the next council
+  game.on('war', (x) => { const s = game.s; if (s?.lords && !LD.echo) (s.warLog ||= []).push(x); });
   game.on('week', () => {
     const s = game.s;
     if (!s?.lords || s.over) return;
+    if (!LD.echo) tellWars(s);
     const cfg = s.lordsCfg || {};
     if (cfg.weeks && s.week > cfg.weeks) { s.over = 'lords'; game.emit('over', 'lords'); return; }
     // (set here, inside the week's turnover, so the autosave that follows already holds the new round)
@@ -216,6 +221,44 @@ function wire(app) {
     LD.app.queue(() => fallCard(LD.app, s.lords.length + r));
   });
   game.on('over', (k) => { if (k === 'lords') LD.app.queue(() => lordsEnd(LD.app)); });
+}
+const WAR_NEWS = 2; // lines of it a council hears
+/** What a lord is told of a war that began: who marched on whom, and why. */
+export function warLine(x, f) {
+  const a = lordOf(x.by).name, b = lordOf(x.to).name, c = CITY[x.city].name, m = allyOf(game, x.by), ally = m && m !== f ? lordOf(m).name : null;
+  if (x.to === f) switch (x.why) {
+    case 'weak': return `${a} has marched on your town of ${c}, which was weakly held.`;
+    case 'empty': return `${a} has marched on your town of ${c}, which nobody was guarding.`;
+    case 'busy': return `${a} has marched on your town of ${c}, while you are busy with another war.`;
+    case 'lead': return `${a} has marched on your town of ${c}, because you are the strongest lord.`;
+    case 'payback': return `${a} has marched on your town of ${c}, to pay you back.`;
+    case 'together': return ally ? `${a} has marched on your town of ${c}, to help their ally ${ally}.` : `${a} has marched on your town of ${c}.`;
+    default: return `${a} has marched on your town of ${c}.`;
+  }
+  switch (x.why) {
+    case 'weak': return `${a} has marched on ${b}: ${c} was weakly held.`;
+    case 'empty': return `${a} has marched on ${b}: nobody was guarding ${c}.`;
+    case 'busy': return `${a} has marched on ${b}, who is busy with another war.`;
+    case 'lead': return `${a} has marched on ${b}, the strongest lord.`;
+    case 'payback': return `${a} has marched on ${b}, to pay back an attack.`;
+    case 'together': return m === f ? `Your ally ${a} has marched on ${b}, to help you.` : ally ? `${a} has marched on ${b}, to help their ally ${ally}.` : `${a} has marched on ${b}.`;
+    default: return `${a} has marched on ${b}.`;
+  }
+}
+// For each lord at the table, the state of the war in a line or two: first what concerns them, then their neighbours.
+// (Kept on the lord's own ledger as the week turns, so that every device online reads the same.)
+function tellWars(s) {
+  const log = s.warLog || [], lead = realmView(game).lead;
+  delete s.warLog;
+  for (const L of s.lords) {
+    if (L.fell) continue;
+    const near = beside(game, L.fac), mate = allyOf(game, L.fac);
+    const rank = (x) => (x.to === L.fac ? 4 : x.by === mate || x.to === mate ? 3 : near.includes(x.to) || near.includes(x.by) ? 2 : 1);
+    const l = log.filter((x) => x.by !== L.fac && s.facs[x.by]?.alive).sort((a, b) => rank(b) - rank(a)).map((x) => [rank(x), warLine(x, L.fac)]);
+    if (lead && s.leadSaid !== lead) l.push(lead === L.fac ? [5, 'You are the strongest lord now, and the others will turn on you.'] : [3.5, `${lordOf(lead).name} is the strongest lord now, and the others will turn on them.`]);
+    L.realm = [...new Set(l.sort((a, b) => b[0] - a[0]).map((x) => x[1]))].slice(0, WAR_NEWS);
+  }
+  s.leadSaid = lead;
 }
 // Said to the whole table, unless that fall has ended the game (the result card says it then).
 // `i` counts the players' seats first, then the computer's lords.
@@ -537,7 +580,8 @@ const coverClock = (left) => `${clockText(left)} left of this council.`;
 function coverCard(app, seat) {
   const s = game.s, L = s.lords[seat], F = C.FACTIONS[L.fac], g = GEN[F.ruler], d = game.date(), cfg = s.lordsCfg || {};
   const news = (L.news || []).slice(-6), n = s.lords.length, away = lookAway(seat);
-  const body = news.length ? `<ul class="lc-news">${news.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>`
+  const realm = (L.realm || []).map((t) => `<li class="war"><span class="zh">戰</span>${esc(t)}</li>`).join('');
+  const body = news.length || realm ? `<ul class="lc-news">${news.map((t) => `<li>${esc(t)}</li>`).join('')}${realm}</ul>`
     : `<p class="lc-news">March, build, recruit, and hold court as you see fit. When ${n === 1 ? 'the turn is ended' : n === 2 ? 'both lords have ended their turn' : 'every lord has ended their turn'}, the week plays out.</p>`;
   return new Promise((res) => {
     const m = app.modal(`<div class="lc" style="${seatStyle(seat)}">
@@ -1086,7 +1130,7 @@ export function goOn() {
   s.over = null;
   s.lordsCfg = { ...s.lordsCfg, weeks: 0, on };
   if (on === 'weeks') { newRound(); return true; } // (the week had turned when the time ran out: the councils are next)
-  // the lord who is left has the realm against them: whoever still holds a town stops only defending it
+  // the lord who is left has the realm against them: whoever still holds a town marches in earnest
   const me = s.lords[game.seatsAlive()[0]];
   for (const f of Object.keys(s.facs)) {
     if (f === me.fac || !s.facs[f].alive || !game.citiesOf(f).length) continue;
