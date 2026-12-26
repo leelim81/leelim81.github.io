@@ -90,7 +90,7 @@ class Talk {
     const vv = globalThis.visualViewport;
     if (vv) { const fit = () => this.box.style.setProperty('--vvh', `${Math.round(vv.height)}px`); fit(); vv.addEventListener('resize', fit); this.offs.push(() => vv.removeEventListener('resize', fit)); }
     for (const m of room.chat) this.line(m, true);
-    this.offs.push(room.on('chat', (m) => this.line(m)), room.on('who', (now, was) => this.whoLines(now, was)));
+    this.offs.push(room.on('chat', (m) => this.line(m, m.at < room.cameAt)), room.on('who', (now, was) => this.whoLines(now, was)));
     this.mount(null);
   }
   /** Set the box into a screen (the lobby's column), or let it float over the game again. */
@@ -192,6 +192,7 @@ const UI = {
   },
   follow(room) {
     this.unlisten();
+    room.inLobby = false;
     screenKeys(null);
     this.talk.mount(null);
     const app = this.app;
@@ -209,6 +210,7 @@ const UI = {
     app.abandon();
     app.map.cinematic = true;
     if (room.shut) { this.end(); app.title(); return; }
+    room.inLobby = true;
     const m = el('div', 'vsetup vdraft vlords vlobby', `
       <div class="vsu-top">
         <button class="btn ghost back">Leave${kbd('Escape')}</button>
@@ -322,6 +324,7 @@ const UI = {
       room.up({ snap: null, pub: null, in: null, ord: null, bt: null, 'meta/seats': seats, 'meta/facs': [...facs, ...rivals], 'meta/game': (room.meta.game | 0) + 1, 'meta/phase': 'play', ...Object.fromEntries(T.map((p) => [`who/${p.u}/ready`, false])) }).then(() => {
         if (this.room !== room || room.shut) return;
         this.unlisten();
+        room.inLobby = false;
         screenKeys(null);
         this.talk.mount(null);
         this.game = new Online(app, room, this);

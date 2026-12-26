@@ -102,7 +102,7 @@
 .conversation .speech {
   grid-row:2; position:relative; z-index:4; color:#fff6e4;
   padding:0 calc(var(--edge) + var(--sar)) calc(max(24px,5.5vh) + var(--sab)) calc(var(--edge) + var(--sal));
-  font:500 clamp(18px,min(3.35vh,3.4vw),46px)/1.42 var(--ui);
+  font:500 calc(clamp(18px,min(3.35vh,3.4vw),46px) * var(--tx,1))/1.42 var(--ui);
   background:linear-gradient(0deg,#060b11,#09111ae8 72%,#09111a00);
 }
 .conversation .speech:before {
@@ -145,7 +145,7 @@
   .conversation.duo .actor.left {left:23%}
   .conversation.duo .actor.right {right:23%}
   .conversation.duo .actor {width:min(60vw,66vh)}
-  .conversation .speech {font-size:clamp(18px,3.1vh,38px)}
+  .conversation .speech {font-size:calc(clamp(18px,3.1vh,38px) * var(--tx,1))}
 }
 @media (max-aspect-ratio: 4/5) {
   .conversation .cast {margin-top:12vh}
@@ -157,16 +157,16 @@
   .conversation.duo .actor.right {right:21%}
   .conversation.duo .left.speaking {left:32%}
   .conversation.duo .right.speaking {right:32%}
-  .conversation .speech {font-size:clamp(18px,5vw,32px)}
-  .conversation .where {font-size:12px}
+  .conversation .speech {font-size:calc(clamp(18px,5vw,32px) * var(--tx,1))}
+  .conversation .where {font-size:calc(12px * var(--tx,1))}
 }
 @media (max-height:520px) {
   .conversation .cast { margin-top:var(--sat) }
   .conversation .actor { bottom:-12%; width:min(48vw,67vh) }
   .conversation .actor.left { left:30% }
   .conversation .actor.right { right:30% }
-  .conversation .where,.conversation .dlg-skip { top:calc(6px + var(--sat)); font-size:12px; height:35px }
-  .conversation .speech {font-size:clamp(16px,4.45vh,20px); padding-bottom:calc(4.5vh + var(--sab))}
+  .conversation .where,.conversation .dlg-skip { top:calc(6px + var(--sat)); font-size:calc(12px * var(--tx,1)); height:35px }
+  .conversation .speech {font-size:calc(clamp(16px,4.45vh,20px) * var(--tx,1)); padding-bottom:calc(4.5vh + var(--sab))}
   .conversation .words {min-height:2.6em; line-height:1.28}
   .conversation .who {margin-bottom:.24em; font-size:1.06em}
   .conversation .advance {bottom:calc(2vh + var(--sab))}

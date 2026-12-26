@@ -80,7 +80,8 @@ import { awakeTitle, awakeLine } from './awaken.js';
 import { artName } from './arts.js';
 import { affairLine, inviteLine, affairMoment, steward, cups } from './affairs.js';
 import { loadVoices, voicesSoon } from './voices.js';
-import { repTitle, captiveLine, warnLine, oddsWord, lordLine, desertLine, betrayLine, battleMood, intercedeLine, afterPleaLine, counselLine } from './court.js';
+import { releaseRep, executeRep, captiveLine, warnLine, oddsWord, lordLine, desertLine, homeLine, betrayLine, battleMood, intercedeLine, afterPleaLine, counselLine } from './court.js';
+import { wireName, namePlate, drawPlate, nameBar, namePanel, rankNews, nameOrderScene, weekTags, nameTag, nameTags, did } from './reputeui.js';
 import { natureOf, closeTo, bondWord } from './persona.js';
 import { el, esc, sleep, pick, clamp, countTo, countDown, leave, SVG, sealHTML, setSeal, CREDIT } from './util.js';
 import { toX, toZ } from './geo.js';
@@ -124,7 +125,7 @@ const CHAPTERS = [
   { id: 'wu', name: 'Path of Wu', zh: '吳', color: '#d33a2c', chapters: pathOf('wu') },
 ];
 function progress() {
-  try { return JSON.parse(localStorage.getItem('rtk.progress') || '{}'); } catch (e) { return {}; }
+  try { return JSON.parse(localStorage.getItem('rtk.progress') || '{}') || {}; } catch (e) { return {}; }
 }
 // What a stand or a break-out asked of the player, said back to him when he has done it (a stand's battle speaks
 // first, held.msg; a break-out does not). The order itself is not repeated: some open on a name or a scene
@@ -225,6 +226,7 @@ export class App {
     game.on('treasure', () => Career.bump('treasures'));
     game.on('goal', () => this.newGoal()); // the towns it asked for are taken, or one it holds is lost
     game.on('log', (m, cls, f) => this.feed(m, f));
+    wireName(this);
     game.on('city', (c, old, nw) => {
       map.refreshOwners();
       map.captureFx(c);
@@ -266,7 +268,8 @@ export class App {
       Audio.sfx(d.week === 1 ? 'week' : 'weekTap');
       if (game.s.lords) { this.updateHud(true); if (this.mode === 'map') this.applySeason(); return; } // (each lord reads the week's news as their council opens)
       this.councilNews();
-      this.toast(`<span class="zh" style="font-size:calc(20px * var(--k))">${d.season === 'Spring' ? '春' : d.season === 'Summer' ? '夏' : d.season === 'Autumn' ? '秋' : '冬'}</span> Week ${game.s.week} · <b>${game.s.orders}</b> ${game.s.orders === 1 ? 'order' : 'orders'} available`);
+      this.toast(`<span class="zh" style="font-size:calc(20px * var(--k))">${d.season === 'Spring' ? '春' : d.season === 'Summer' ? '夏' : d.season === 'Autumn' ? '秋' : '冬'}</span> Week ${game.s.week} · <b>${game.s.orders}</b> ${game.s.orders === 1 ? 'order' : 'orders'} available${this.weekName?.length ? ` <span class="nm-tags">${nameTags(this.weekName)}</span>` : ''}`);
+      this.weekName = null;
       this.updateHud(true);
       if (this.mode === 'map') this.applySeason();
       const t = this.events.trigger('week', {});
@@ -278,7 +281,8 @@ export class App {
     game.on('econ', (ec) => {
       if (game.s.lords) return; // (js/lords.js keeps it for that lord's council)
       const p = game.s.player;
-      this.feed(`Taxes +${ec.gold} gold. Harvest ${ec.food}, the soldiers ate ${ec.upkeep}: food ${ec.net >= 0 ? '+' : '−'}${Math.abs(ec.net)}.`, p);
+      this.weekName = weekTags(ec.name); // (what the player's name brought in: said with the week, below)
+      this.feed(`Taxes +${ec.gold}${ec.name?.gold ? ` (威 +${ec.name.gold})` : ''} gold. Harvest ${ec.food}${ec.name?.food ? ` (仁 +${ec.name.food})` : ''}, the soldiers ate ${ec.upkeep}: food ${ec.net >= 0 ? '+' : '−'}${Math.abs(ec.net)}.`, p);
       if (ec.hungry) {
         Audio.sfx('cancel');
         // a chapter that is lost to hunger (objective type `hungry`) says how many weeks are left
@@ -319,6 +323,10 @@ export class App {
     this.tasks = [];
     this.running = false;
     this.routeT = 0;
+    // The week's own save goes through save() below: a week that ends in a scene or a question is written as it stood
+    // before them, and once more when they are over. (Written in between, it said that a chapter was won which nobody
+    // had yet been told about, or that a question had been asked which nobody had answered, and neither came again.)
+    game.autosave = () => { if (game.s.lords) game.save(); else this.saveSoon(); };
     if (Career.settleOld(progress())) Career.checkBadges(); // (chapters won before careers were kept: their seals and badges, without a parade)
     Engine.onFrame((dt, rawDt) => this.frame(rawDt));
     document.addEventListener('visibilitychange', () => {
@@ -341,7 +349,17 @@ export class App {
       if (era !== this.era) return; // (what was being told was called off meanwhile: see abandon)
     }
     this.running = false;
+    if (this.saveDue && this.mode === 'map' && game.s && !game.s.over && !game.pending) this.saveSoon();
     noteBadges();
+  }
+  // Nothing told or asked before this counts any more: another game is about to stand here. (A scene whose panel had been
+  // swept off the screen never came to an end, and held the next game still.)
+  callOff() {
+    if (!this.running && !this.tasks.length) return;
+    this.era = (this.era || 0) + 1;
+    this.tasks = [];
+    this.running = false;
+    game.pending = null;
   }
   // Whatever is being told, asked, or fought is called off where it stands, and the map has the screen again. (Online:
   // the others have gone on without this player, js/online.js.)
@@ -361,8 +379,8 @@ export class App {
       Audio.music('map');
       Audio.ambience('map');
     }
-    if (this.mode !== 'versus' && this.mode !== 'title') this.mode = 'map';
-    for (const n of this.layer.querySelectorAll('.modal-wrap, .dlg, .narr, .choice')) n.remove();
+    if (this.mode !== 'versus' && this.mode !== 'title') { this.mode = 'map'; Engine.covered = false; } // (a scene had the screen, and no frame was drawn behind it)
+    for (const n of this.layer.querySelectorAll('.modal-wrap, .dlg, .narr, .choice, .cer, .blackout, .chcard')) n.remove();
     this.modalDepth = 0;
     if (this.hud) this.closeSheet();
     this.fade(false);
@@ -429,8 +447,14 @@ export class App {
   // with), the save already there stays: the one written as the opening ended, or an earlier chapter's.
   save(slot = 'auto') {
     if (!game.s || game.s.lordsCfg?.online) return false;
-    if (!this.running && !this.tasks.length && !game.pending) return game.save(slot);
-    return this.snap ? Game.writeSave(slot, this.snap) : false;
+    const ok = !this.running && !this.tasks.length && !game.pending ? game.save(slot) : this.snap ? Game.writeSave(slot, this.snap) : false;
+    if (!ok && Game.refused && !this.saidRefused) { this.saidRefused = true; this.toast('This browser is not keeping your game. It is lost when you close this page.', 7000); }
+    return ok;
+  }
+  // Save now, and again as soon as what is being told or asked is over.
+  saveSoon() {
+    this.saveDue = !!(this.running || this.tasks.length || game.pending);
+    return this.save();
   }
 
   frame(rawDt) {
@@ -452,6 +476,7 @@ export class App {
       if (this.routeT <= 0) { this.routeT = 1.5; this.map.updateRoutes(); }
     }
     if (this.mode === 'map' && this.sheetArmy) this.updateArmySheet();
+    if (this.hud && this.hud.inert !== this.modalDepth > 0) this.hud.inert = this.modalDepth > 0;
     mapKeyCamera(this, rawDt); // (a PC: the arrows and + - move the map)
   }
 
@@ -526,6 +551,11 @@ export class App {
     wrap.appendChild(m);
     this.layer.appendChild(wrap);
     this.modalDepth++;
+    // (a screen reader is told that a panel has opened, and what it is; the map's own buttons behind it are out of reach: frame())
+    m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true');
+    const h2 = m.querySelector('h2');
+    if (h2) { h2.id ||= `mt${(this.panelN = (this.panelN || 0) + 1)}`; m.setAttribute('aria-labelledby', h2.id); }
+    m.tabIndex = -1; m.focus?.({ preventScroll: true });
     // notes already on screen would sit over the panel: take them down, and show them again once it is closed
     for (const t of [...this.toasts.children]) { if (t._note) (this.toastQ ||= []).push(t._note); t.remove(); }
     if (this.toastQ?.length > 5) this.toastQ.splice(0, this.toastQ.length - 5);
@@ -533,7 +563,7 @@ export class App {
     if (opts.dismiss) { wrap.dataset.dismiss = '1'; wrap.addEventListener('click', (e) => { if (e.target === wrap) { Audio.sfx('close'); close(); } }); } // (data-dismiss: Esc does the same, js/appkeys.js)
     // the panel plays its exit before it goes; the game state moves on at once (behind the title or a told scene no
     // frame runs to show the notes that waited, so the closing panel shows them itself)
-    const close = () => { if (!wrap.parentNode || wrap.classList.contains('leaving')) return; wrap.classList.add('leaving'); setTimeout(() => wrap.remove(), 210); this.modalDepth--; opts.onClose?.(); if (Engine.covered) setTimeout(() => this.flushNotes(), 0); };
+    const close = () => { if (!wrap.parentNode || wrap.classList.contains('leaving')) return; wrap.classList.add('leaving'); setTimeout(() => wrap.remove(), 210); this.modalDepth = Math.max(0, this.modalDepth - 1); opts.onClose?.(); if (Engine.covered) setTimeout(() => this.flushNotes(), 0); };
     m.close = close;
     return m;
   }
@@ -549,6 +579,7 @@ export class App {
 
   // ---------- title ----------
   title() {
+    this.callOff();
     Engine.covered = true;
     this.mode = 'title';
     this.advisers = {};
@@ -701,6 +732,8 @@ export class App {
   }
 
   async startChapter(sc, bags = []) {
+    this.callOff();
+    this.saveDue = false;
     useScenario(sc);
     indexContent();
     game.newGame(sc.player);
@@ -734,8 +767,9 @@ export class App {
   loadMenu() {
     const saves = Game.listSaves();
     const name = (s) => (s.scenario ? (SCENARIOS[s.scenario]?.title || s.scenario) : 'Conquest');
+    const chapterOf = (s) => SCENARIOS[s.scenario]?.chapter;
     const m = this.modal(`<h2><span class="zh">續</span>Continue</h2>
-      <div class="citypick scroll">${saves.map((s) => `<button data-s="${s.slot}"><b>${s.slot === 'auto' ? 'Autosave' : 'Slot ' + s.slot}: ${esc(name(s))}</b><small>Week ${s.week} · ${s.year} AD${s.savedAt ? ' · ' + esc(new Date(s.savedAt).toLocaleString(isChinese() ? currentLang() : undefined)) : ''}${s.over ? ' · ' + s.over : ''}</small></button>`).join('') || '<p>No saved games.</p>'}</div>
+      <div class="citypick scroll">${saves.map((s) => `<button data-s="${s.slot}"><b>${s.slot === 'auto' ? 'Autosave' : 'Slot ' + s.slot}: ${esc(name(s))}</b><small>${chapterOf(s) ? `Chapter ${chapterOf(s)} · ` : ''}${s.scenario && s.difficulty !== 'normal' ? `${s.difficulty === 'hard' ? 'Hard' : 'Easy'} · ` : ''}Week ${s.week} · ${s.year} AD${s.savedAt ? ' · ' + esc(new Date(s.savedAt).toLocaleString(isChinese() ? currentLang() : undefined)) : ''}${s.over ? ' · ' + s.over : ''}</small></button>`).join('') || '<p>No saved games.</p>'}</div>
       <div class="row"><button class="btn ghost">Back</button></div>`, '', { dismiss: true });
     m.querySelectorAll('[data-s]').forEach((b) => b.addEventListener('click', () => { m.close(); this.loadSlot(b.dataset.s); }));
     m.querySelector('.row .btn').addEventListener('click', () => m.close());
@@ -756,7 +790,9 @@ export class App {
     else useConquest();
     indexContent();
     try { game.load(s); } catch (e) { console.error(e); this.toast('Save could not be loaded.'); return; }
-    this.snap = null; this.snapT = 0;
+    this.snap = null; this.snapT = 0; this.saveDue = false;
+    this.callOff();
+    if (!s.lords) this.difficulty = s.difficulty || 'normal'; // (Try Again stands on the difficulty this game was played at)
     Career.relist(s, C, ITEM);
     Career.see(game.gensOf(game.s.player), game.s);
     applyDifficulty(s.difficulty || 'normal');
@@ -775,6 +811,7 @@ export class App {
     if (c) this.map.flyToCity(c, 60, 1.2);
     this.paused = false;
     if (game.s.lords) resumeLords(this);
+    else if (game.s.over) this.queue(() => this.ending(game.s.over)); // (closed on the last scene of a chapter that was already decided)
   }
 
   // Warlords (js/lords.js): a new game, each of one to four players a lord, and `rivals` the lords the computer plays at
@@ -839,7 +876,14 @@ export class App {
         line.textContent = lines[i++];
         if (i === 1 && !this.storyClacked && C.scenario) { this.storyClacked = true; Audio.sfx('woodblock'); } // the Storyteller's first word of a chapter
         else Audio.sfx(i === 1 ? 'gong' : 'drum', { vol: 0.5 });
-        timer = setTimeout(next, Math.max(4200, 1600 + line.textContent.length * (isChinese() ? 140 : 58))); // a long line stays long enough to be read
+        const ms = Math.max(4200, 1600 + line.textContent.length * (isChinese() ? 140 : 58)); // a long line stays long enough to be read
+        // (nobody is looking: the line waits for the player to come back, and then for its time again)
+        const turn = () => {
+          if (!document.hidden) { next(); return; }
+          const back = () => { if (document.hidden) return; document.removeEventListener('visibilitychange', back); if (!done && i === at) timer = setTimeout(turn, ms); };
+          document.addEventListener('visibilitychange', back);
+        }, at = i;
+        timer = setTimeout(turn, ms);
       };
       n.addEventListener('click', (e) => { if (e.target.classList.contains('skip')) return; clearTimeout(timer); next(); });
       n.querySelector('.skip').addEventListener('click', finish);
@@ -860,20 +904,20 @@ export class App {
   }
 
   async credits() {
-    let list = [];
-    try { list = await (await fetch('assets/credits.json')).json(); } catch (e) { /* no asset credits yet */ }
-    const rows = list.map((c) => `<div class="cr"><b>${esc(c.name)}</b> · ${esc(c.author || '')} · <i>${esc(c.license)}</i>${c.source ? ` · <span class="src">${esc(c.source)}</span>` : ''}${c.attribution ? `<br><small>${esc(c.attribution)}</small>` : ''}</div>`).join('');
+    // (the panel opens at once, and the long list is written into it when it has come)
+    const rowsOf = (list) => list.map((c) => `<div class="cr"><b>${esc(c.name)}</b> · ${esc(c.author || '')} · <i>${esc(c.license)}</i>${c.source ? ` · <span class="src">${esc(c.source)}</span>` : ''}${c.attribution ? `<br><small>${esc(c.attribution)}</small>` : ''}</div>`).join('');
     const m = this.modal(`<h2><span class="zh">謝</span>Credits</h2>
       <div class="scroll credits" style="max-height:60vh">
         ${CREDIT.by}
         <p><b>Three Kingdoms Force</b> is an original strategy game. Its people and story come from Luo Guanzhong's 14th-century novel <i>Romance of the Three Kingdoms</i>.</p>
         <p>The title painting, chapter illustrations, portraits and dialogue scenes were created with generative AI. The council theme, <i>Lanterns at Dusk</i>, plays live using synthesised instruments.</p>
         <p>Built with <b>three.js</b> (MIT). Online play uses Google's <b>Firebase</b> kit (Apache 2.0). Cinzel, Barlow Condensed, Ma Shan Zheng, Yuji Boku, LXGW WenKai, Noto Serif, and Noto Sans are distributed under the SIL Open Font License. The table of simplified characters comes from OpenCC (Apache License 2.0).</p>
-        ${rows ? `<h3>Third-party assets</h3>${rows}` : ''}
+        <div class="cr-list"></div>
         ${CREDIT.owner}
       </div>
       <div class="row"><button class="btn primary">Close</button></div>`, '', { dismiss: true });
     m.querySelector('.row .btn').addEventListener('click', () => m.close());
+    try { const rows = rowsOf(await (await fetch('assets/credits.json')).json()); if (rows) m.querySelector('.cr-list').innerHTML = `<h3>Third-party assets</h3>${rows}`; } catch (e) { /* no line: the rest stands */ }
   }
 
   // ---------- map HUD ----------
@@ -900,6 +944,7 @@ export class App {
         <button class="mh-res" data-a="res" title="Treasury and granaries">
           <span class="rs g"><b class="zh">金</b><strong>Gold</strong><em></em><i></i></span><span class="rs f"><b class="zh">糧</b><strong>Food</strong><em></em><i></i></span>
         </button>
+        <button class="mh-name" data-a="name" data-kc="N" title="Your name: what Virtue and Dread do for you">${namePlate()}</button>
         <div class="mh-date"><span class="d"></span><small class="w"></small><div class="daybar"><i></i></div></div>
         <div class="mh-ctl">
           <button class="ic" aria-label="Pause" data-s="0" data-kc="Space">${ICON.pause}</button>
@@ -911,9 +956,9 @@ export class App {
       <div class="mh-right">
         <button class="ic aff cap" data-a="affairs" title="Domestic affairs" data-kc="A"><span class="zh" style="font-size:calc(20px * var(--k))">政</span><b class="badge"></b><small>Affairs</small></button>
         <button class="ic cap" data-a="roster" title="Your officers" data-kc="O">${ICON.people}<small>Officers</small></button>
-        <button class="ic cap" data-a="home" title="Fly to your capital" data-kc="H">${ICON.home}<small>Capital</small></button>
+        <button class="ic cap" data-a="home" title="Fly to your capital. Again: your next town" data-kc="H">${ICON.home}<small>Capital</small></button>
       </div>
-      <div class="mh-obj" role="button" tabindex="0" aria-label="Objectives"><b class="objective-label">Objective</b><span class="t"></span><small class="wk"></small><span class="gs" aria-hidden="true"></span></div>
+      <div class="mh-obj" role="button" tabindex="0" aria-label="Objectives" data-kc="J"><b class="objective-label">Objective</b><span class="t"></span><small class="wk"></small><span class="gs" aria-hidden="true"></span></div>
       <div class="feed"></div>`);
     this.layer.appendChild(h);
     this.hud = h;
@@ -927,19 +972,24 @@ export class App {
     }));
     h.querySelector('[data-a=menu]').addEventListener('click', () => this.gameMenu());
     h.querySelector('.mh-obj').addEventListener('click', () => { if (!this.running && C.scenario && !game.s.lords) { Audio.sfx('open'); this.objectives(); } });
+    h.querySelector('.mh-obj').addEventListener('keydown', (e) => { if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { e.preventDefault(); e.currentTarget.click(); } });
     h.querySelector('[data-a=roster]').addEventListener('click', () => this.roster());
     h.querySelector('[data-a=affairs]').addEventListener('click', () => { if (!this.running) this.queue(() => this.domestic()); });
     h.querySelector('[data-a=res]').addEventListener('click', () => { if (!this.running) this.queue(() => this.domestic()); });
+    h.querySelector('[data-a=name]').addEventListener('click', () => { if (this.running || !lordsCanPick()) return; Audio.sfx('open'); this.queue(() => { namePanel(this); }); });
     h.querySelector('[data-a=home]').addEventListener('click', () => {
       if (!lordsCanPick()) return;
-      const cap = C.FACTIONS[game.s.player].capital;
-      const c = game.s.cities[cap].owner === game.s.player ? cap : game.citiesOf(game.s.player)[0];
+      // (with one of your towns open, on to the next: a player on the keyboard walks all of them)
+      const cap = C.FACTIONS[game.s.player].capital, mine = game.citiesOf(game.s.player).sort((a, b) => (b === cap) - (a === cap));
+      const at = this.sheet?.isConnected && !this.sheetArmy ? mine.indexOf(this.sheetCity) : -1;
+      const c = mine[(at + 1) % mine.length];
       if (c) { this.map.flyToCity(c, 50); this.onPick({ kind: 'city', id: c }); }
     });
     this.paused = false;
     this.updateHud(true);
     this.map.updateRoutes();
     showLantern(this);
+    loadVoices(); // (what the officers say is wanted at the first march, battle, or order: it can be on its way now)
   }
 
   updateHud(force) {
@@ -969,6 +1019,7 @@ export class App {
     res.querySelector('.f i').textContent = sg(ec.net);
     res.querySelector('.f').classList.toggle('neg', ec.net < 0);
     res.querySelector('.f').classList.toggle('low', game.s.hungry > 0 || (ec.net < 0 && game.s.food + ec.net * 2 < 0));
+    drawPlate(this.hud.querySelector('.mh-name'));
     const badge = this.hud.querySelector('.aff .badge');
     badge.textContent = game.s.orders || '';
     this.hud.querySelector('.aff').classList.toggle('pulse', game.s.orders > 0);
@@ -977,6 +1028,35 @@ export class App {
       b.classList.toggle('on', v === 0 ? this.paused : !this.paused && this.speed === v);
     });
     if (game.s.lords) lordsHud(this);
+    this.fitTop();
+  }
+  // The map's top bar on a screen it is too long for (large type on an open foldable): the chips stand on top of one
+  // another, then the ruler's name goes, then the date is set closer. On a phone held upright the plate of the player's
+  // name (仁威) hangs below the bar, and stands on end where it would meet the buttons at the right. Asked again when what it says has changed length, or the window its size.
+  fitTop() {
+    const t = this.hud?.querySelector('.mh-top');
+    if (!t || this.fitting) return;
+    if (!this.fitOn) { this.fitOn = true; addEventListener('resize', () => { this.fitKey = null; this.fitTop(); }); }
+    // (a part of the bar has another size than it had: its letters have come, End turn has taken the place of the clock,
+    // the bar is on the screen again. A size that is as it was after a refit is not told again, so this comes to rest.)
+    if (this.fitRO?.bar !== t && globalThis.ResizeObserver) {
+      this.fitRO?.disconnect();
+      this.fitRO = new ResizeObserver(() => { this.fitKey = null; this.fitTop(); });
+      this.fitRO.bar = t;
+      for (const x of t.children) this.fitRO.observe(x);
+    }
+    this.fitting = requestAnimationFrame(() => { // (after the Chinese is in, js/lang.js)
+      this.fitting = 0;
+      if (!t.isConnected || !t.getClientRects().length) return; // (put away: measured when it is back)
+      const key = `${innerWidth}|${innerHeight}|${[...t.children].map((x) => x.textContent.length).join()}|${getComputedStyle(t).fontSize}`;
+      if (this.fitKey === key && this.fitBar === t) return;
+      this.fitKey = key; this.fitBar = t;
+      t.classList.remove('tight', 'tighter', 'tightest');
+      const end = t.getBoundingClientRect().right - parseFloat(getComputedStyle(t).paddingRight) + 1; // (clear of a notch too)
+      const plate = t.querySelector('.mh-name'), side = this.hud.querySelector('.mh-right');
+      if (getComputedStyle(plate).position === 'absolute') { if (plate.getBoundingClientRect().right > side.getBoundingClientRect().left - 4) t.classList.add('tight'); return; }
+      for (const c of ['tight', 'tighter', 'tightest']) { if (t.lastElementChild.getBoundingClientRect().right <= end) break; t.classList.add(c); }
+    });
   }
 
   // what wins and loses the chapter, and how its Swift and Feat seals stand (the chip on the map, and the menu)
@@ -1006,7 +1086,7 @@ export class App {
         ${back.length ? '<button class="btn" data-a="back">Back to an Earlier Week</button>' : ''}
         <button class="btn" data-a="record">Achievements</button>
         <button class="btn" data-a="set">Settings</button>
-        <button class="btn" data-a="full">Toggle Fullscreen</button>
+        ${document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen ? '<button class="btn" data-a="full">Toggle Fullscreen</button>' : ''}
         <button class="btn ghost" data-a="quit">${game.s.lordsCfg?.online ? 'Leave the room' : 'Quit to Title'}</button>
         <button class="btn primary" data-a="close">Resume</button>
       </div>`, '', { dismiss: true });
@@ -1023,7 +1103,11 @@ export class App {
       if (a === 'back') this.earlierWeeks(back);
       if (a === 'full') toggleFullscreen();
       if (a === 'quit' && game.s.lordsCfg?.online) { lordsSession.net?.leaving(); return; }
-      if (a === 'quit') { this.save('auto'); this.map.clearTokens(); this.map.select(null); this.title(); }
+      if (a === 'quit') {
+        this.save('auto');
+        if (Game.refused && !game.s.over && !(await this.ask('Quit without a saved game?', '<p>This browser is not keeping your game. If you quit now, it is lost.</p>', [{ label: 'Quit', v: true }, { label: 'Keep playing', v: false, cls: 'primary' }]))) return;
+        this.map.clearTokens(); this.map.select(null); this.title();
+      }
     }));
   }
 
@@ -1031,6 +1115,7 @@ export class App {
   onPick(o) {
     if (this.mode !== 'map' || this.running || !lordsCanPick()) return; // (Warlords: only the lord whose council is open)
     if (!o) { this.closeSheet(); return; }
+    if (this.marching && o.kind === 'army') return; // (a march wants a town)
     Audio.sfx('select');
     if (this.marching && o.kind === 'city') return this.chooseDest(o.id);
     this.map.select(o);
@@ -1043,7 +1128,7 @@ export class App {
   }
   tapAt(x, y) {
     if (this.mode !== 'map') return;
-    const o = this.map.pickAt(x, y);
+    const o = this.map.pickAt(x, y, !!this.marching);
     if (o) this.onPick(o);
     else if (!this.marching) this.closeSheet();
   }
@@ -1071,11 +1156,12 @@ export class App {
     const isCap = C.FACTIONS[cs.owner]?.capital === id;
     const y = game.cityYield(id), R = y.role;
     const pips = (n, max) => `<span class="pips">${'<i class="on"></i>'.repeat(n)}${'<i></i>'.repeat(Math.max(0, max - n))}</span>`;
-    const cinfo = `<div class="cinfo${y.cut ? ' cut' : ''}">
+    const cinfo = `<div class="cinfo${y.cut || game.s.flooded?.[id] ? ' cut' : ''}">
         <span class="role" title="${esc(R.desc)}"><b class="zh">${R.zh}</b>${esc(R.name)}</span>
         <span class="yd"><b class="zh">金</b>${y.cut ? '0' : '+' + y.gold}<small>Markets ${pips(cs.market, 5)}</small></span>
         <span class="yd"><b class="zh">糧</b>${y.cut ? '0' : '+' + y.food}<small>Farms ${pips(cs.farm, 5)}</small></span>
-        <span class="yd" title="Troops back each week"><b class="zh">兵</b>${y.cut ? '0' : '+' + Math.round(y.recruit * 100)}%<small>Recovery</small></span>
+        <span class="yd" title="Troops back each week"><b class="zh">兵</b>${y.cut || game.s.flooded?.[id] ? '0' : '+' + Math.round(y.recruit * 100)}%<small>Recovery</small></span>
+        ${game.s.flooded?.[id] ? '<span class="tag bad"><b class="zh">水</b> Flooded: −15% men a week</span>' : ''}
         ${y.cut ? '<span class="tag bad"><b class="zh">孤</b> Cut off: −10% men a week</span>' : ''}
       </div>`;
     const sh = el('div', 'panel sheet', `
@@ -1112,7 +1198,7 @@ export class App {
       if (game.friendly(cs.owner, game.s.player)) acts.innerHTML = `<span class="note">Allied camp: your officers cannot stay here.</span>`;
       else if (adjMine.length) acts.innerHTML = `<span class="note">Attack from ${adjMine.map((n) => esc(CITY[n].name)).join(' or ')}.</span>`;
       if (barred.length && !game.friendly(cs.owner, game.s.player)) acts.innerHTML += `<span class="note" style="color:#ffc46a">The road${barred.length > 1 ? 's' : ''} from ${barred.map((n) => esc(CITY[n].name)).join(' and ')} ${barred.length > 1 ? 'are' : 'is'} barred.</span>`;
-            if (game.s.burning?.[id]) acts.innerHTML += `<span class="note" style="color:#ff8a5a">Luoyang is burning.</span>`;
+            if (game.s.burning?.[id]) acts.innerHTML += `<span class="note" style="color:#ff8a5a">${esc(CITY[id].name)} is burning.</span>`;
     }
     if (mine) {
       const manage = el('button', 'manage', 'Manage');
@@ -1235,21 +1321,28 @@ export class App {
     if (owner && owner !== game.s.player && game.friendly(owner, game.s.player)) { this.toast(`${esc(CITY[dest].name)} is an allied camp.`); return; }
     const path = game.path(M.from, dest);
     if (!path) { this.toast('No road leads there.'); return; }
+    if (M.asking) return; // (the words are on their way: a second tap put a second question on top of the first)
+    M.asking = true;
+    this.map.showPath(path);
     await voicesSoon();
+    M.asking = false;
     if (this.marching !== M) return; // (put off meanwhile)
     this.map.showPath(path);
-    const firstHostile = path.slice(1).find((c) => game.s.cities[c].owner !== game.s.player);
+    // (an army goes through an ally's town as through its own)
+    const theirs = (c) => { const o = game.s.cities[c].owner; return o !== game.s.player && !(o && game.friendly(o, game.s.player)); };
+    const firstHostile = path.slice(1).find(theirs);
     const tgt = CITY[dest], cs = game.s.cities[dest];
     const defs = game.gensIn(dest);
     let dist = 0;
     for (let i = 0; i < path.length - 1; i++) dist += this.roadLen(path[i], path[i + 1]);
-    const days = Math.ceil(dist / 6.5);
+    const days = Math.max(1, Math.ceil(dist / Math.min(...M.gens.map((g) => game.speedOf({ gen: g }))))); // (they keep the pace of the slowest)
+    const week = Math.floor((game.s.day + days) / 7 - Math.floor(game.s.day / 7)); // (weeks from this one)
     const hostile = cs.owner !== game.s.player;
     // (said before the order, not found out at the gate: an officer who has lost his men has them again after a week or two)
     const bare = hostile ? M.gens.filter((g) => game.st(g).troops < 5) : [];
-    const body = `<p><b>${M.gens.map((g) => esc(GEN[g].name)).join(', ')}</b> will march ${path.length - 1} road${path.length > 2 ? 's' : ''} (~${days} days) to <b>${esc(tgt.name)}</b>.</p>
+    const body = `<p><b>${M.gens.map((g) => esc(GEN[g].name)).join(', ')}</b> will march ${path.length - 1} road${path.length > 2 ? 's' : ''} (${days === 1 ? '1 day' : `${days} days`}) to <b>${esc(tgt.name)}</b>${week > 0 ? `, and arrive in week ${game.s.week + week}` : ''}.</p>
       ${bare.length ? `<p style="color:var(--bad)">No men left to lead: <b>${bare.map((g) => esc(GEN[g].name)).join(', ')}</b>. A week or two at home brings new ones.</p>` : ''}
-      ${firstHostile && firstHostile !== dest ? `<p style="color:var(--bad)">The route passes ${esc(CITY[firstHostile].name)} (${esc(fac(game.s.cities[firstHostile].owner).name)}); the army will besiege it first.</p>` : ''}
+      ${firstHostile && firstHostile !== dest ? (game.s.cities[firstHostile].owner ? `<p style="color:var(--bad)">The route passes ${esc(CITY[firstHostile].name)} (${esc(fac(game.s.cities[firstHostile].owner).name)}); the army will besiege it first.</p>` : `<p>The route passes ${esc(CITY[firstHostile].name)}, which nobody holds. The army will claim it.</p>`) : ''}
       ${hostile ? `<p>${cs.owner ? `Held by <b style="color:${fac(cs.owner).color2}">${esc(fac(cs.owner).name)}</b>` : 'Unclaimed'} · ${defs.length} defender${defs.length === 1 ? '' : 's'} · walls ${'★'.repeat(cs.fort)}</p>` : ''}`;
     // what the adviser thinks of it: the first town in the way, with the garrison it has today (js/strategy.js plays the siege out)
     const gate = firstHostile || (hostile ? dest : null), column = M.gens.filter((g) => game.st(g).troops >= 5).sort((a, b) => game.power(b) - game.power(a));
@@ -1378,7 +1471,8 @@ export class App {
         Audio.council(danger);
         $('.balance',m).innerHTML = `<span>Orders <b>${s.orders}</b></span>
           <span>Gold <b>${Math.round(s.gold)}</b><em>${signed(ec.gold)}/wk</em></span>
-          <span>Food <b>${Math.round(s.food)}</b><em class="${ec.net < 0 ? 'minus' : ''}">${signed(ec.net)}/wk</em></span>`;
+          <span>Food <b>${Math.round(s.food)}</b><em class="${ec.net < 0 ? 'minus' : ''}">${signed(ec.net)}/wk</em></span>
+          <button class="nm-b" data-name title="Your name: what Virtue and Dread do for you"><span class="virtue"><b class="zh">仁</b>${s.rep.virtue}</span><span class="dread"><b class="zh">威</b>${s.rep.dread}</span></button>`;
         m.querySelectorAll('[data-tab]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.tab === tab); if (b.dataset.tab === 'envoys') b.classList.toggle('waits', !!envoysWaiting()); });
         const selector = (ids, chosen, records, name) => `<select aria-label="${name}">${ids.map(id => `<option value="${esc(id)}" ${id === chosen ? 'selected':''}>${esc(records[id].name)}</option>`).join('')}</select>`;
         const till = `<div class="exchange">${trade.map(a=>`<button data-trade="${a.key}" ${a.disabled?'disabled':''}>${a.key==='buy' ? `Buy ${TRADE.buy.food} food · ${-TRADE.buy.gold} gold` : `Sell ${-TRADE.sell.food} food · +${TRADE.sell.gold} gold`}</button>`).join('')}</div>`;
@@ -1395,14 +1489,14 @@ export class App {
           lead = u ? `<div class="target"><img src="${portrait(GEN[officer])}" alt="">${selector(officers,officer,GEN,'Officer')}
             <span>Level ${u.lv} · ${Math.floor(u.xp)}/${80+u.lv*30} XP · Loyalty ${Math.round(u.loyalty)} · ${Math.round(u.troops)}/${game.maxTroops(officer)} troops</span></div>` : '';
         }
-        if (tab === 'court') { active = court; lead = '<div class="repbar">' + this.repHtml() + '</div>'; }
+        if (tab === 'court') { active = court; lead = nameBar(); }
         if (tab === 'envoys') { const E = envoysPage(); active = E.decrees; lead = E.rows || '<div class="ev-lead"></div>'; }
         const action = (a,i) => {
           const target = (a.target && (military.includes(a) ? GEN : CITY)[a.target])?.name;
           return `<button class="decree" data-action="${i}" data-key="${a.key}" ${a.disabled?'disabled':''}>
             <span class="decree-name"><i class="zh">${a.zh}</i>${esc(a.title)}</span>
             ${tab === 'advice' ? `<strong>${esc(target || (a.key==='buy' ? 'Market' : 'Court'))}</strong>`:''}
-            <span class="benefit">${esc(a.benefit)}</span><span class="price">${esc(a.disabled || a.cost)}</span></button>`;
+            <span class="benefit">${esc(a.benefit)}</span>${a.name?.length ? `<span class="nm-tags">${nameTags(a.name)}</span>` : ''}<span class="price">${esc(a.disabled || a.cost)}</span></button>`;
         };
         area.innerHTML = lead + '<div class="decrees">' + active.map(action).join('') + '</div>' +
           (!active.length ? '<p class="quiet">No orders to issue here. Review the court or return to the map.</p>' : '') +
@@ -1410,8 +1504,10 @@ export class App {
         area.scrollTop = pos;
         if (!log.textContent) log.textContent = 'Unused orders carry over, up to 12. Trading costs no orders.';
       };
+      let quiet = 0; // (the list is drawn again under the finger: a second tap at once would buy whatever lies there now)
       const say = r => {
-        log.textContent = r.msg;
+        quiet = performance.now() + 300;
+        log.innerHTML = `${esc(r.msg)}${r.name?.length ? ` ${nameTags(r.name)}` : ''}`;
         log.scrollTop = 0;
         log.classList.toggle('error', r.ok === false);
         log.classList.remove('updated');
@@ -1432,6 +1528,7 @@ export class App {
       m.addEventListener('click', async e => {
         const b = e.target.closest('button');
         if (!b || busy || b.disabled || !m.contains(b)) return;
+        if (performance.now() < quiet && (b.dataset.trade || b.dataset.ev || b.dataset.action)) return;
         if (b.classList.contains('done')) {
           busy = true;
           Audio.sfx('close');
@@ -1441,6 +1538,7 @@ export class App {
           res();
           return;
         }
+        if (b.dataset.name !== undefined) { Audio.sfx('open'); namePanel(this); return; }
         if (b.dataset.tab) { tab = b.dataset.tab; Audio.sfx('paper'); refresh(true); if (tab === 'envoys') this.tutorial.signal('envoysPage'); return; }
         if (b.dataset.trade) { say(game.actTrade(b.dataset.trade)); return; }
         if (b.dataset.ev) { say(envoysPress(b)); return; }
@@ -1460,6 +1558,7 @@ export class App {
           if (a === 'train') await fx(game.actTrain(id));
           if (a === 'reward') await fx(game.actReward(id));
           if (a === 'feast') await fx(game.actBanquet());
+          if (a === 'relief' || a === 'law') await fx(a === 'relief' ? game.actRelief() : game.actLaw(), 'name');
           if (a === 'spy' || a === 'envoy') { const r = await planEnvoy(this, a); if (r) { if (r.ok && scenes.checked) await sendScene(this, r.d); say(r); } }
           if (a === 'break') { const r = await askBreak(this); if (r) say(r); }
           if (a === 'search') {
@@ -1491,6 +1590,7 @@ export class App {
             const it = await this.pickItem();
             if (it) { const g = await this.pickGen(`Bestow ${ITEM[it].name} on…`, game.gensOf(p), null, (id) => gearGain(GEN[id], game.st(id), ITEM[it])); if (g) await fx(game.equip(it, g)); }
           }
+          await rankNews(this); // (a name that has reached a new rank is told at once, while its reason is fresh)
         } finally {
           busy = false;
           m.inert = false;
@@ -1531,6 +1631,7 @@ export class App {
           ${o.sub ? `<p class="cer-sub">${o.sub}</p>` : ''}
           <div class="cer-stage">${o.visual || ''}</div>
           ${stats ? `<div class="cer-stats">${stats}</div>` : ''}
+          ${o.name?.length ? `<p class="cer-names" style="--d:${d0 + (o.stats?.length || 0) * 0.22}s">${nameTags(o.name, 'land')}</p>` : ''}
           ${o.note ? `<p class="cer-note" style="--d:${d0 + (o.stats?.length || 0) * 0.22}s">${o.note}</p>` : ''}
           ${qs.length ? `<div class="cer-quotes">${qs.map((x, i) => `<div class="cer-quote" style="--d:${d0 + 0.4 + (o.stats?.length || 0) * 0.22 + i * 0.9}s"><div class="cq-por" style="background-image:url(${portrait(speakerOf(x.id), x.side || fac(game.st(x.id)?.faction || GEN[x.id].faction))})"></div><p>“${esc(x.text)}”<small>${esc(speakerOf(x.id).name)}</small></p></div>`).join('')}</div>` : ''}
           <div class="cer-tap">Tap to continue</div>
@@ -1550,7 +1651,7 @@ export class App {
         };
         requestAnimationFrame(step);
       });
-      const timers = [['stamp', 330], ...(o.sfx || [])].map(([n, ms, op]) => setTimeout(() => d.isConnected && Audio.sfx(n, op), ms));
+      const timers = [['stamp', 330], ...(o.name?.length ? [['stamp', (d0 + (o.stats?.length || 0) * 0.22) * 1000 + 180, { vol: 0.7 }]] : []), ...(o.sfx || [])].map(([n, ms, op]) => setTimeout(() => d.isConnected && Audio.sfx(n, op), ms));
       let ready = false, closing = false;
       setTimeout(() => { ready = true; d.classList.add('ready'); }, o.before ? d0 * 1000 : 900);
       const close = () => {
@@ -1558,7 +1659,7 @@ export class App {
         closing = true;
         timers.forEach(clearTimeout);
         d.classList.add('out');
-        setTimeout(() => { d.remove(); this.modalDepth--; res(); }, 220);
+        setTimeout(() => { d.remove(); this.modalDepth = Math.max(0, this.modalDepth - 1); res(); }, 220);
       };
       d.addEventListener('click', () => { if (ready) close(); else { d.classList.add('skip'); ready = true; d.classList.add('ready'); } });
       if (o.auto) timers.push(setTimeout(close, o.auto));
@@ -1592,6 +1693,7 @@ export class App {
   }
 
   affairFx(kind, r) {
+    if (kind === 'name') return nameOrderScene(this, r);
     const p = game.s.player;
     // whoever has charge of the town says a word on what was done there
     const word = (moment) => { const id = r.city && steward(game, r.city, moment), text = id && affairLine(moment, GEN[id], affairMoment(game, { city: r.city })); return text ? { id, text } : null; };
@@ -1608,7 +1710,7 @@ export class App {
         visual: `<div class="cv-wall"><div class="wall-tiers">${tiers}</div><div class="wall-dust"></div><i class="wall-spark" style="--x:24%;--y:calc(${r.from * 22 + 16}px * var(--k));--d:.48s"></i><i class="wall-spark" style="--x:68%;--y:calc(${r.from * 22 + 16}px * var(--k));--d:.7s"></i><i class="wall-spark" style="--x:44%;--y:calc(${r.from * 22 + 16}px * var(--k));--d:.9s"></i></div><div class="cv-stars">${stars}</div>`,
         stats: [{ label: 'Siege defence', from: r.from * WALL_DEF * 100, to: r.to * WALL_DEF * 100, max: 5 * WALL_DEF * 100, fmt: (v) => `+${Math.round(v)}%`, dfmt: (v) => `${Math.round(v)}%` }],
         note: `Paid ${r.cost} gold.${r.healed?.length ? ` The garrison's wounded are tended: ${r.healed.map((id) => esc(GEN[id].name)).join(', ')} at full strength.` : ''}`,
-        quote: word('fort'),
+        quote: word('fort'), name: r.name,
         sfx: [['hammer', 480], ['hammer', 700, { rate: 1.1 }], ['hammer', 900, { rate: 0.92 }], ['quake', 1000, { vol: 0.4 }], ['capture', 1250, { vol: 0.6 }]], delay: 1.1,
       });
     }
@@ -1631,7 +1733,7 @@ export class App {
         visual: `<div class="cv-levy"><div class="sv-flags">${'<i></i>'.repeat(Math.min(7, 3 + r.vol.length * 2))}</div></div>`,
         stats: ranks(r.vol),
         note: r.vol.length > 5 ? `Paid ${r.cost} gold. ${r.vol.length - 5} more companies fill their ranks too.` : `Paid ${r.cost} gold.`,
-        quote: word('levy'),
+        quote: word('levy'), name: r.name,
         sfx: [['drum', 250, { vol: 0.5 }], ['horn', 600, { vol: 0.45 }], ['march', 900, { vol: 0.9 }], ['coin', 1300, { vol: 0.5 }]], delay: 1.0,
       });
     }
@@ -1656,7 +1758,7 @@ export class App {
         <g class="sv-stall"><path d="M178 48q14-2 20-11q6 9 20 11zM183 48v14h30V48M190 38h16M196 62v-8h7v8" /></g>
         <g class="sv-stall"><path d="M116 70q12-1 16-7q4 6 16 7zM121 70v6h22v-6M112 85q15-1 20-9q5 8 20 9zM118 85v10h28V85M128 95v-6h8v6" /></g></svg>`;
       return this.ceremony({ kind, zh: '探', before: `Searching ${c}…`, title, sub: `Your agents comb ${c}.`, auto,
-        visual: `<div class="cv-search"><div class="sv-map">${town}<b class="sv-ask a">?</b><b class="sv-ask b">?</b><i class="sv-lens"></i></div><i class="sv-ping"></i>${res}</div>`, stats, note, quote, sfx, delay: 1.95 });
+        visual: `<div class="cv-search"><div class="sv-map">${town}<b class="sv-ask a">?</b><b class="sv-ask b">?</b><i class="sv-lens"></i></div><i class="sv-ping"></i>${res}</div>`, stats, note, name: r.name, quote, sfx, delay: 1.95 });
     }
     if (kind === 'reward') {
       const g = GEN[r.id];
@@ -1665,7 +1767,8 @@ export class App {
         kind, zh: '賞', title: `${esc(g.name)} is honoured`, sub: `Medal of honour #${r.medals}`,
         visual: `<div class="cv-honour">${por(r.id, 'big')}<i class="cv-burst"></i><div class="cv-medal"><span class="zh">勳</span></div><div class="cv-glints"><i></i><i></i><i></i><i></i></div></div>`,
         stats: [{ label: 'Loyalty', from: r.from.loyalty, to: r.to.loyalty }, { label: 'Command', from: r.from.cap, to: r.to.cap, max: 100 }, { label: 'Troops', from: r.from.troops, to: r.to.troops, max: r.to.cap }],
-        note: `Paid ${REWARD_GOLD} gold.${r.to.cap > r.from.cap ? ` ${r.to.cap - r.from.cap} more men join a wider command.` : ''}${env}`,
+        note: `Paid ${REWARD_GOLD} gold.${r.to.cap > r.from.cap ? (r.to.cap - r.from.cap === 1 ? ' 1 more man joins a wider command.' : ` ${r.to.cap - r.from.cap} more men join a wider command.`) : ''}${env}`,
+        name: r.name,
         quote: { id: r.id, text: affairLine('reward', g, { ...affairMoment(game), st: game.st(r.id) }) },
         sfx: [['gong', 150, { vol: 0.4 }], ['coin', 820], ['levelup', 900, { vol: 0.6 }], ['cheer', 1100, { vol: 0.55 }]],
       });
@@ -1686,6 +1789,7 @@ export class App {
           ...(up ? [{ label: 'Max HP', from: r.hp0, to: r.hp, max: r.hp * 1.1 }, { label: 'Command', from: r.cap0, to: r.cap, max: 100 }] : []),
         ],
         note: `<b class="cer-buff">練 Drilled</b> +${Math.round((DRILL - 1) * 100)}% troop attack in their next battle.${r.held ? `<br><b class="cer-buff zh">覺</b> <b>Ready to awaken:</b> Lv ${AWAKE_LV} comes with his next battle. More drill adds only the attack.` : ''}`,
+        name: r.name,
         quote: { id: r.id, text: affairLine(up ? 'levelup' : 'train', g, affairMoment(game)) },
         // drum, drum, "Ha!" twice over: the times match the cerDrill keyframes in style.css
         sfx: [['drum', 300, { vol: 0.5, rate: 1.3, dur: 0.22 }], ['drum', 520, { vol: 0.5, rate: 1.3, dur: 0.22 }], ['drill', 740],
@@ -1701,7 +1805,7 @@ export class App {
       return this.ceremony({
         kind, zh: '宴', title: 'A great banquet', sub: 'Wine flows, and the hall rings with laughter.',
         visual: `<div class="cv-hall"><i class="lantern l1"></i><i class="lantern l2"></i><div class="cv-feast">${list.map((x, i) => `<div class="cf" style="--i:${i}">${por(x.id)}<i class="cup"></i><em>+${x.to - x.from}</em></div>`).join('')}</div></div>`,
-        stats: [{ label: 'Avg. loyalty', from: avg('from'), to: avg('to') }],
+        stats: [{ label: 'Avg. loyalty', from: avg('from'), to: avg('to') }], name: r.name,
         note: `Paid ${BANQUET_GOLD} gold. Officers recover fully and gain 5 loyalty, or 10 below 50. The ruler is excluded.`,
         quote: two || (toaster ? { id: toaster, text: affairLine('banquet', GEN[toaster], at) } : null),
         sfx: [['drum', 200, { vol: 0.5 }], ['clink', 1000], ['clink', 1130, { rate: 1.08 }], ['cheer', 1200, { vol: 0.6 }], ['clink', 1420, { rate: 0.95 }], ['clink', 1900, { rate: 1.12, vol: 0.7 }]],
@@ -1721,13 +1825,6 @@ export class App {
   }
 
   // ---------- the court: persuade, release or execute a captive ----------
-  repHtml() {
-    const r = game.s.rep, t = repTitle(r);
-    const bar = (v, c) => `<i style="--v:${Math.min(100, v)}%;--c:${c}"></i>`;
-    return `<span class="rp"><b class="zh">仁</b>Virtue ${bar(r.virtue, '#7fc77a')}<em>${r.virtue}</em></span>
-      <span class="rp"><b class="zh">威</b>Dread ${bar(r.dread, '#d8473a')}<em>${r.dread}</em></span>
-      <span class="rt" title="${esc(t.note)}"><span class="zh">${t.zh}</span> ${esc(t.en)}<small>${esc(t.note)}</small></span>`;
-  }
   async court(id, say) {
     await voicesSoon();
     const p = game.s.player, rep = game.s.rep, g = GEN[id], st = game.st(id);
@@ -1741,6 +1838,9 @@ export class App {
     const seen = `Your charisma ${info.cha} · loyalty to ${esc(c.n.old)} ${Math.round(st.loyalty)}`;
     if (c.caught >= 2) notes.push({ d: 0, text: `Taken ${c.caught} times, released ${c.spared}.` });
     if (rep.dread >= 40 && !info.lordOfOld) notes.push({ d: 0, text: 'Your dread makes captives quick to swear… and quick to lie.' });
+    // what the player's name is worth with this one, and what each answer will make of the name (js/repute.js)
+    const worth = never ? [] : ['virtue', 'dread'].map((k) => [k, Math.round(info.parts[k] * 100)]).filter(([, n]) => Math.abs(n) >= 2).map(([k, n]) => did(k, `${n > 0 ? '+' : '−'}${Math.abs(n)}% to join you`, n < 0));
+    const moves = (r) => ['virtue', 'dread'].filter((k) => r[k]).map((k) => did(k, `${r[k] > 0 ? '+' : '−'}${Math.abs(r[k])}`, r[k] < 0));
     // what the captive says on being brought in: fixed while this card is open, new each visit
     const mood = captiveLine('mood', c);
     const noOrders = game.s.orders <= 0;
@@ -1751,8 +1851,9 @@ export class App {
         <p>Lv ${st.lv} · WAR ${g.war} · LEAD ${g.lead} · INT ${g.int}</p></div><div class="court-adv">
         ${odds ? `<p class="court-odds bad"><b>${odds}</b><small>${seen}</small></p>` : `<div class="court-odds">${K.html(q, id, { vs: id, other: st.faction }, `<span class="${tone(q)}"><b>${K.put(q)}</b> to join you</span><small>${seen}</small>`)}</div>`}
         ${notes.map((n) => `<p class="court-note ${n.d > 0 ? 'for' : n.d < 0 ? 'against' : ''}">${esc(n.text)}</p>`).join('')}
+        ${worth.length ? `<p class="nm-tags">${nameTags(worth)}</p>` : ''}
       </div></div>
-      <p class="court-hint"><b>Persuade</b> uses an order · <b>Release</b>: 仁 Virtue up · <b>Execute</b>: 威 Dread up, 仁 Virtue down. How each is taken depends on who they are.</p>`,
+      <p class="court-hint"><span><b>Persuade</b> uses an order</span><span><b>Release</b> ${nameTags(moves(releaseRep(c)))}</span><span><b>Execute</b> ${nameTags(moves(executeRep(c)))}</span></p>`,
       [{ label: 'Back', v: 0, cls: 'ghost' }, { label: '<span class="zh">斬</span>Execute', v: 3, cls: 'danger' }, { label: '<span class="zh">放</span>Release', v: 2 }, ...(noOrders ? [] : [{ label: '<span class="zh">說</span>Persuade', v: 1, cls: 'primary' }])]);
     if (v === 3) return this.courtExecute(id, say, lordId);
     if (v === 2) return this.courtRelease(id, say, lordId);
@@ -1765,7 +1866,7 @@ export class App {
       await this.dialogue(lines);
       if (!r.lordOfOld) game.applyRefuse(id);
       const top = info.why.filter((w) => w.d < 0 && w.text).sort((a, b) => a.d - b.d)[0];
-      return say({ ok: false, msg: r.lordOfOld ? `${g.name} is a lord and will never kneel.` : `${g.name} refuses to serve you.${top ? ` ${top.text}` : ''}` });
+      return say({ ok: false, name: r.by ? [did(r.by, 'Decided it', true)] : null, msg: r.lordOfOld ? `${g.name} is a lord and will never kneel.` : `${g.name} refuses to serve you.${top ? ` ${top.text}` : ''}` });
     }
     lines.push([id, captiveLine(r.feigned ? 'feign' : 'join', c)]);
     if (r.warn) lines.push([r.advisor, warnLine(g.name)]);
@@ -1779,7 +1880,7 @@ export class App {
     const friend = c.friend;
     await this.dialogue([[lordId, lordLine(r.yields ? 'yield' : 'accept', c)], ...(friend && !r.feigned ? [[friend, pick(['I knew you would see it. Welcome.', 'At last we ride on the same side again.', 'I told my lord you were worth the wait.'])]] : [])]);
     game.applyJoin(id, r.feigned, r.yields ? 'yield' : null);
-    say({ ok: true, msg: `${g.name} swears loyalty to you!` });
+    say({ ok: true, name: r.by ? [did(r.by, 'Decided it')] : null, msg: `${g.name} swears loyalty to you!` });
   }
   async courtExecute(id, say, lordId) {
     const g = GEN[id];
@@ -1834,14 +1935,14 @@ export class App {
     dark.classList.remove('on');
     await sleep(500);
     dark.remove();
-    this.modalDepth--;
+    this.modalDepth = Math.max(0, this.modalDepth - 1);
     const tale = c.traitor ? `${g.name} is executed. The camp calls it justice.` : c.tyrant ? `${g.name} is executed. In the markets, people weep and laugh at once.` : `${g.name} is executed. Word of it spreads across the land…`;
     const lines = [['narrator', tale]];
     for (const x of r.reactions) lines.push([x.id, x.id === denied ? afterPleaLine(false) : x.line]);
     if (r.mourners.length) lines.push(['narrator', `${r.mourners.slice(0, 3).map((x) => GEN[x].name).join(' and ')} ${r.mourners.length > 1 ? 'swear' : 'swears'} to answer this in blood.`]);
     await this.dialogue(lines);
     const upset = r.reactions.filter((x) => x.d < 0).map((x) => GEN[x.id].name);
-    say({ ok: true, msg: `${g.name} was executed. 威 Dread ${signed(r.rep.dread)}${r.rep.virtue ? ` · 仁 Virtue ${signed(r.rep.virtue)}` : ''}${upset.length ? ` · ${upset.join(', ')} lost faith in you` : ''}.` });
+    say({ ok: true, msg: `${g.name} was executed. 威 Dread ${signed(r.rep.dread)}${r.rep.virtue ? ` · 仁 Virtue ${signed(r.rep.virtue)}` : ''}.${upset.length ? ` ${upset.join(' and ')} lost faith in you.` : ''}` });
   }
   async courtRelease(id, say, lordId) {
     const g = GEN[id];
@@ -1866,11 +1967,17 @@ export class App {
       Audio.sfx('sting');
       const home = d.home ? fac(d.home).name : null;
       await this.dialogue([
-        ['narrator', `Alarming news! ${g.name} has fled in the night${d.took ? `, taking ${d.took} of your soldiers` : ''}${home ? ` back to ${home}` : ''}!`],
+        ['narrator', d.errand ? `${g.name} never reached ${fac(d.errand).name}.${d.gift ? ' Your gift is gone as well.' : ''}${home ? ` They have gone back to ${home}.` : ' Nobody knows where they are.'}` : `Alarming news! ${g.name} has fled in the night${d.took ? `, taking ${d.took} of your soldiers` : ''}${home ? ` back to ${home}` : ''}!`],
         [d.id, betrayLine(g)],
         [lordId, lordLine('betrayed', { n: {}, face: 'plain' })],
       ]);
       this.feed(`${g.name}'s oath was a lie. They betrayed you!`, game.s.player);
+    } else if (d.kind === 'home') {
+      const x = GEN[d.gen], c = CITY[d.city];
+      await this.ceremony({ kind: 'envoy', zh: '歸', title: `${esc(x.name)} comes home`, sub: `The house of ${esc(fac(d.from).name)} has fallen, and its prisons stand open.`,
+        visual: `<div class="cer-visual"><div class="cv-por big" style="background-image:url(${portrait(x, fac(d.faction))})"></div></div>`,
+        note: `Back in ${esc(c.name)}, thin and unarmed. A few weeks of rest will bring new men.`, quote: { id: d.gen, text: homeLine(x) }, sfx: [['gong', 150, { vol: 0.4 }], ['cheer', 1100, { vol: 0.4 }]] });
+      this.feed(`${x.name} is freed, and comes home to ${c.name}.`, d.faction);
     } else if (d.kind === 'desert') {
       const dead = d.dead && GEN[d.dead] ? GEN[d.dead].name : '';
       await this.dialogue([['narrator', d.why === 'blood' ? `${g.name} has left your service. The death of ${dead} could not be forgiven.` : `${g.name} has lost faith in you and left your service.`], [d.id, desertLine(g, d.why, { dead })]]);
@@ -2044,7 +2151,7 @@ export class App {
       if (ov.duel) return '';
       const a = classInfo(L.gen), b = classInfo(R.gen);
       const cc = a.beats.includes(b.id) ? 'good' : b.beats.includes(a.id) ? 'bad' : 'even';
-      return `<div class="edges">${chip('兵', 'Troops', adv.c)}${chip(a.zh, `${a.name === b.name ? 'Officer class' : a.name + ' vs ' + b.name}`, cc)}<span class="edge-f">${chip('陣', 'Formation', formAdvantage(myForm, seen).c)}</span>${e.kind === 'siege' && game.s.cities[e.city].fort > 0 ? `<span class="edge"><b class="zh">城</b>Walls ${'★'.repeat(game.s.cities[e.city].fort)}</span>` : ''}</div>`;
+      return `<div class="edges">${chip('兵', 'Troops', adv.c)}${chip(a.zh, `${a.name === b.name ? 'Officer class' : a.name + ' vs ' + b.name}`, cc)}<span class="edge-f">${chip('陣', 'Formation', formAdvantage(myForm, seen).c)}</span>${e.kind === 'siege' && game.s.cities[e.city].fort > 0 ? `<span class="edge"><b class="zh">城</b>Walls ${'★'.repeat(game.s.cities[e.city].fort)}</span>` : ''}${R.fac.id !== p && game.repute().fear ? nameTag(did('dread', `Enemy morale −${Math.round(game.repute().fear * 100)}%`)) : ''}</div>`;
     };
     const title = ov.titleZh || (e.kind === 'siege' ? `${where.zh}之戰` : '遭遇戰');
     const sub = ov.title || (e.kind === 'siege' ? `${playerAtt ? 'Siege of' : 'Defence of'} ${where.name}` : 'Field Battle');
@@ -2276,7 +2383,7 @@ export class App {
       aiSkill: game.difficulty?.ai ?? 1,
       talk: { local: C.scenario?.banter, year: game.s.year, season: game.date().season, with: (x, f) => game.st(x)?.status === 'active' && game.st(x).faction === f },
       repMood: R.fac.id !== game.s.player && game.s.rep ? battleMood(game.s.rep, game.st(R.gen.id), game.s.player) : null,
-      dread: R.fac.id !== game.s.player ? game.s.rep?.dread || 0 : 0,
+      fear: R.fac.id !== game.s.player ? game.repute().fear : 0, // (their men have heard of the player's Dread: js/repute.js)
     });
     await Promise.race([loadVoices(), sleep(4000)]);
     await Engine.warm(this.battle); // shaders and uploads while the screen is still black, not in the first seen frames
@@ -2323,7 +2430,7 @@ export class App {
     return new Promise((done) => {
       const p = game.s.player;
       const won = res.escaped || game.st(res.W).faction === p || (res.fate === 'captured' && game.st(res.L).captor === p) || GEN[res.W] && (playerAtt ? res.W === res.e.att : res.W === res.e.def);
-      const lines = res.lines.map((l, i) => `<div class="${l.c === 'lvup' ? 'lvup' : ''}" style="--i:${i};${l.c === 'good' ? 'color:var(--good)' : l.c === 'bad' ? 'color:var(--bad)' : ''}">${esc(l.t)}</div>`).join('');
+      const lines = res.lines.map((l, i) => `<div class="${l.c === 'lvup' ? 'lvup' : l.name ? 'nm-line' : ''}" style="--i:${i};${l.c === 'good' ? 'color:var(--good)' : l.c === 'bad' ? 'color:var(--bad)' : ''}">${l.name ? nameTag(did(l.name, l.name === 'dread' ? 'Dread' : 'Virtue')) + ' ' : ''}${esc(l.t)}</div>`).join('');
       // both commanders side by side: who won, what they have left, how many they cut down
       const card = (id, i) => {
         // (a champion's duel shows the champion, not the officer whose army he rode out of, and no count of men)
@@ -2432,7 +2539,7 @@ export class App {
   // ---------- settings ----------
   settings() {
     const q = Engine.qualityName;
-    const seg = (key, cur, opts) => `<div class="seg">${opts.map(([v, label]) => `<button data-${key}="${v}" class="${cur === v ? 'on' : ''}">${label}</button>`).join('')}</div>`;
+    const seg = (key, cur, opts) => `<div class="seg" role="group">${opts.map(([v, label]) => `<button data-${key}="${v}" class="${cur === v ? 'on' : ''}" aria-pressed="${cur === v}">${label}</button>`).join('')}</div>`;
     const buzz = !DESKTOP && typeof navigator !== 'undefined' && 'vibrate' in navigator; // (iPhones have no vibration for web pages)
     const pc = globalThis.desktop; // (the PC app: full screen or a window, also F11 or Alt+Enter)
     const m = this.modal(`<h2><span class="zh">設定</span>Settings</h2>
@@ -2454,14 +2561,19 @@ export class App {
       <div class="set-foot"><p class="set-note">Some graphics changes need a reload. Less camera shake also softens the flashes of light.${Engine.chip ? `<span class="set-chip"><span>Graphics chip:</span> <span>${esc(chipShort(Engine.chip))}</span></span>` : ''}</p><button class="btn primary">Done</button></div>`, 'settings', { dismiss: true });
     // the language changes at once: what is showing is built again in it, and Settings opened over it
     m.querySelector('.lang-set').appendChild(langRow(() => {
-      if (this.mode === 'map' && this.hud) { this.map.relabel(); this.enterMap(); if (game.s.lords) resumeLords(this); } else this.title();
-      if (this.tutorial.bubble) this.tutorial.render(); // the lesson on screen is said again too
+      if (this.running || (this.mode !== 'map' && this.mode !== 'title')) return; // (something is being told or fought: it goes on, and what comes next is in the new words)
+      if (this.mode === 'map' && this.hud) {
+        // (the clock stands as it stood, and the lesson on the screen is said again)
+        const stood = this.paused, lesson = this.tutorial.g ? null : this.tutorial.cur?.id;
+        this.map.relabel(); this.enterMap();
+        if (game.s.lords) resumeLords(this); else { this.paused = stood; this.updateHud(true); if (lesson) this.tutorial.start(lesson); }
+      } else this.title();
       this.settings();
     }, 'seg'));
     m.querySelectorAll('.set-col')[1].appendChild(offlineRow(this));
     // one choice of a row: mark it, then do it
     const pick1 = (key, fn) => m.querySelectorAll(`[data-${key}]`).forEach((b) => b.addEventListener('click', () => {
-      m.querySelectorAll(`[data-${key}]`).forEach((x) => x.classList.toggle('on', x === b));
+      m.querySelectorAll(`[data-${key}]`).forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', String(x === b)); });
       fn(b.dataset[key]);
     }));
     pick1('q', (v) => { Engine.setQuality(v); Audio.sfx('click'); });

@@ -464,7 +464,7 @@ export default {
 
     // 7. ev_six_generals: the tag duel against Lu Bu.
     {
-      id: 'six_generals', trigger: 'battle_start', when: { def: 'lubu', weekGte: 8, player: true, notFlag: 'trap_armed' },
+      id: 'six_generals', trigger: 'battle_start', when: { def: 'lubu', weekGte: 8, player: true, flag: 'xuchu_joined', notFlag: 'trap_armed' },
       actions: [
         { do: 'dialogue', lines: [
           ['lubu', 'Cao Cao is alive? Good. He is mine. No fire gets to have him first.'],
@@ -475,19 +475,45 @@ export default {
         ] },
       ],
     },
+    // (the Mad Tiger never came: whoever is there goes in without him)
+    {
+      id: 'all_generals', trigger: 'battle_start', when: { def: 'lubu', weekGte: 8, player: true, notFlag: 'trap_armed', status: { xuchu: 'hidden' } },
+      actions: [
+        { do: 'dialogue', lines: [
+          ['lubu', 'So the fire missed him. Good. Nobody gets to have Cao Cao before me.'],
+          ['caocao', 'All of you, together. Do not take turns. Lu Bu has never learned to wait for anyone.'],
+          ['lubu', 'Bring all of Yan, if you like. Come. Red Hare is bored.'],
+        ] },
+      ],
+    },
     // CONTENT_PLAN ev_six_generals: from week 8, a siege of Lu Bu's city is fought as a tag duel and Lu Bu withdraws
     // at 40% (as the three heroes do at Hulao). Repeatable, so Lu Bu cannot hold the next city alone either; the
-    // sample's six_generals event above plays the dialogue the first time. The plan's team is the six who are alive
-    // and active; the engine does not filter a tag list yet, so Xu Chu is listed last (he may not have joined).
+    // sample's six_generals event above plays the dialogue the first time. The team is whoever of the six is alive and
+    // here (events.js `battle` filters a tag list).
     {
-      id: 'six_generals_duel', trigger: 'battle_start', once: false, when: { def: 'lubu', weekGte: 8, player: true, notFlag: 'trap_armed' },
+      id: 'all_generals_duel', trigger: 'battle_start', once: false, when: { def: 'lubu', weekGte: 8, player: true, notFlag: 'trap_armed', status: { xuchu: 'hidden' } },
+      actions: [
+        { do: 'battle', duel: true, tag: ['dianwei', 'xiahoudun', 'xiahouyuan', 'lidian', 'yuejin'], retreatAt: 0.4, fate: 'fled', title: 'All of Wei Battles Lu Bu', titleZh: '眾將戰呂布', music: 'duel' },
+      ],
+    },
+    {
+      id: 'six_generals_duel', trigger: 'battle_start', once: false, when: { def: 'lubu', weekGte: 8, player: true, flag: 'xuchu_joined', notFlag: 'trap_armed' },
       actions: [
         { do: 'battle', duel: true, tag: ['dianwei', 'xiahoudun', 'xiahouyuan', 'lidian', 'yuejin', 'xuchu'], retreatAt: 0.4, fate: 'fled', title: 'Six Generals Battle Lu Bu', titleZh: '六將戰呂布', music: 'duel' },
       ],
     },
     {
       // only after the six generals' battle (week 8 on): an earlier defeat in the field is not this scene
-      id: 'six_generals_end', trigger: 'battle_end', when: { loser: 'lubu', winnerSide: 'player', weekGte: 8 },
+      id: 'all_generals_end', trigger: 'battle_end', when: { loser: 'lubu', winnerSide: 'player', weekGte: 8, status: { xuchu: 'hidden' } },
+      actions: [
+        { do: 'dialogue', lines: [
+          ['lubu', 'All of you, to make me turn my horse. Remember that, Cao Cao. It took all of you.'],
+          ['xiahoudun', 'Remember it yourself. Next time it will take one.'],
+        ] },
+      ],
+    },
+    {
+      id: 'six_generals_end', trigger: 'battle_end', when: { loser: 'lubu', winnerSide: 'player', weekGte: 8, flag: 'xuchu_joined' },
       actions: [
         { do: 'dialogue', lines: [
           ['lubu', 'Six men to make me turn my horse. Remember that, Cao Cao. It took six.'],

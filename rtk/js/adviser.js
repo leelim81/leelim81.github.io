@@ -99,7 +99,7 @@ export class Counsel {
   html(p, key, x = {}, odds = '') {
     if (!this.A) return '';
     const { id, int, grade } = this.A, g = GEN[id], w = this.words(p, key, x);
-    return `<div class="adv g-${grade}"><i class="adv-por" style="background-image:url(${portrait(g, fac(this.f))})"></i><div class="adv-b">
+    return `<div class="advb g-${grade}"><i class="adv-por" style="background-image:url(${portrait(g, fac(this.f))})"></i><div class="adv-b">
       <p class="adv-h"><span>Adviser</span> <b>${esc(g.name)}</b> ${mark(int, grade)}</p>
       ${w ? `<p class="adv-say">“${esc(w)}”</p>` : ''}${odds ? `<div class="adv-odds">${odds}</div>` : ''}</div></div>`;
   }

@@ -47,7 +47,7 @@ html.keys .bhud .vs-card kbd, html.keys .vsr kbd, html.keys .vsetup kbd {
 }
 .vord .zh { font-size: calc(var(--vs-ow, 58px) * .36); line-height: 1; color: #e1c58d; }
 .vord .en { font-size: var(--en-ord, calc(13px * var(--k))); font-weight: 600; line-height: 1.15; white-space: nowrap; color: var(--paper); }
-.vord em { position: absolute; top: calc(3px * var(--k)); right: calc(4px * var(--k)); font-style: normal; font-size: calc(11px * var(--k)); line-height: 1; }
+.vord em { position: absolute; top: 1px; right: calc(2px * var(--k)); z-index: 1; text-shadow: 0 0 calc(3px * var(--k)) #000, 0 0 calc(2px * var(--k)) #000; font-style: normal; font-size: calc(11px * var(--k)); line-height: 1; }
 .vord.adv { border-color: rgba(140, 220, 100, .8); }
 .vord.adv em { color: #9fe07a; }
 .vord.dis em { color: #ff7a6a; }
@@ -523,7 +523,7 @@ button.vsu-mem:active { transform: scale(.98); }
 }
 .cord .zh { font-family: var(--disp); font-size: calc(19px * var(--k)); line-height: 1; color: var(--fc2); }
 .cord .en { font-size: var(--en-co, calc(13px * var(--k))); font-weight: 600; line-height: 1.15; white-space: nowrap; color: var(--paper); }
-.cord em { position: absolute; top: calc(3px * var(--k)); right: calc(4px * var(--k)); font-style: normal; font-size: calc(11px * var(--k)); line-height: 1; }
+.cord em { position: absolute; top: 1px; right: calc(2px * var(--k)); z-index: 1; text-shadow: 0 0 calc(3px * var(--k)) #000, 0 0 calc(2px * var(--k)) #000; font-style: normal; font-size: calc(11px * var(--k)); line-height: 1; }
 .cord.adv { border-color: rgba(140, 220, 100, .8); }
 .cord.adv em { color: #9fe07a; }
 .cord.dis em { color: #ff7a6a; }
@@ -556,6 +556,7 @@ html.keys .cord kbd { left: 1px; top: 1px; min-width: calc(12px * var(--k)); pad
 @media (prefers-reduced-motion: reduce) { .cord.queued, .cord.hit { animation: none; } }
 /* the pre-battle panel: the button that hands an army to a second player */
 .vs .obp { font: inherit; font-size: calc(12px * var(--k)); padding: calc(6px * var(--k)) calc(8px * var(--k)); border-radius: calc(4px * var(--k)); border: 1px dashed #5fd3a0; background: none; color: #c4f3dc; cursor: pointer; position: relative; }
+.vs .obp::after { content: ''; position: absolute; inset: calc(-6px * var(--k)) 0; }
 .vs .obp.on { border-style: solid; background: rgba(47, 157, 108, .28); color: #fff; }
 .vs .ob.p2 { border-color: #2f9d6c; box-shadow: inset calc(3px * var(--k)) 0 #2f9d6c; }
 .vs .ob .p2t { margin-left: calc(4px * var(--k)); padding: 0 calc(4px * var(--k)); font-size: calc(11px * var(--k)); font-weight: 700; color: #06110c; background: #5fd3a0; border-radius: calc(2px * var(--k)); }
@@ -572,8 +573,11 @@ html.keys [data-kc]::before {
 }
 /* (an answer clips what spills: its number sits inside the corner) */
 html.keys .ch-opt[data-kc]::before { right: calc(4px * var(--k)); top: calc(4px * var(--k)); }
+html.keys .mh-obj.lords::before { content: none; }
+html.keys .mh-obj[data-kc]::before { right: calc(4px * var(--k)); top: calc(4px * var(--k)); }
 html.keys .mh-ctl .ic[data-kc]::before { right: auto; left: 50%; top: auto; bottom: calc(-8px * var(--k)); transform: translateX(-50%); }
 /* (Affairs carries its count of orders in the top right corner) */
+html.keys .mh-name[data-kc]::before { right: auto; left: 50%; top: auto; bottom: calc(-10px * var(--k)); transform: translateX(-50%); }
 html.keys .mh-right .ic[data-kc]::before { right: auto; left: calc(-4px * var(--k)); }
 
 
@@ -844,7 +848,7 @@ b.up { color: #ffd873; }
 .gline strong { color: #ffd873; white-space: nowrap; }
 .gline small { display: block; font-size: calc(12px * var(--k)); color: #d9d0bd; }
 .gline small span { display: inline-block; } /* ("HP +32" goes to the next line whole) */
-.gline small span:not(:last-child)::after { content: ' ·'; }
+.gline small span:not(:last-child)::after { content: '\00a0·'; }
 .odetail .gears { margin: calc(6px * var(--k)) 0; }
 .odetail .v.up { color: #ffd873; font-weight: 700; }
 .ob .obn .gdot { font-size: calc(11px * var(--k)); margin-left: calc(4px * var(--k)); }

@@ -434,7 +434,7 @@ export function updateVersus(bs) {
     if (v.dk !== dk) { v.dk = dk; E.duel.style.setProperty('--cd', dk); }
     // the team: who is on the field, who is out, the health each has, and the wait before the next change
     if (a.tag) {
-      const wait = clamp(((a.swapAt ?? 0) - bs.time) / K.SWAP_CD, 0, 1), can = bs.mode === 'fight' && !a.G.dead && wait <= 0;
+      const wait = clamp(((a.swapAt ?? 0) - bs.time) / K.SWAP_CD, 0, 1), can = bs.mode === 'fight' && !a.G.dead && wait <= 0 && !bs.midMove(a);
       a.tag.forEach((t, i) => {
         const c = E.chips[i], on = i === a.tagIdx, out = !!t.out || (on && a.G.dead);
         if (!c) return;

@@ -280,10 +280,13 @@ export function councilOfWar(g, f, F, aggr) {
     // (nobody near can be spared: the town is still wanted, and step 3 may bring somebody up who can take it)
     if (!best) { watch.why?.(f, t, pools.length ? 'too-few' : 'nobody'); plans.push({ t, o, best: null, score: 0, v: worth(g, f, V, t), from }); continue; }
     // a chapter's opening weeks: the player's towns are left a little longer (as before)
-    const ask = wary ? Math.max(B.ask, 0.8) : B.ask * (!B.free && human && s.week < 5 ? 1.25 : 1);
+    const plain = wary ? Math.max(B.ask, 0.8) : B.ask * (!B.free && human && s.week < 5 ? 1.25 : 1);
+    // (and nobody marches lightly on a lord they dread: js/repute.js)
+    const ask = human && inside.length ? Math.min(0.97, plain * (1 + g.repute(o).awe)) : plain;
     // (a few rehearsals find the column, and four times as many say whether to trust it: a lucky few sent men up to a
     // gate that they turned back from)
     if (inside.length && best.take >= ask && best.take < 1) best = { send: best.send, ...siegeChance(g, best.send, t, ROLLS * 4) };
+    if (best.take < ask && best.take >= plain) g.emit('awe', { by: f, to: o, city: t });
     if (inside.length && best.take < ask) { watch.why?.(f, t, wary ? 'turned-back' : 'poor-chance'); plans.push({ t, o, best, score: 0, v: worth(g, f, V, t), from }); continue; }
     const sent = sum(best.send, (id) => g.power(id));
     // could it be held against the other neighbours of that town, with what is left?

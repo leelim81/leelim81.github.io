@@ -11,6 +11,7 @@ import { isChinese } from './lang.js';
 import { Audio } from './audio.js';
 import * as Career from './career.js';
 import { SEALS, RANKS, TIERS, BADGES, GROUPS, BAGS, FEATS, sealsOf, sealCount, sealTotal, rankOf, badgeValue, hasBadge, bagSlots, bagsOpen, lastBags, setBags, carryOf, sealAsks, parOf, featDone } from './career.js';
+import { namePair } from './reputeui.js';
 
 const TIER_NAME = ['Bronze', 'Silver', 'Gold'];
 const PATHS = [['wei', '魏', 'Path of Wei', '#2f6fd6'], ['shu', '蜀', 'Path of Shu', '#2fa84f'], ['wu', '吳', 'Path of Wu', '#d33a2c']];
@@ -61,7 +62,7 @@ export function recordScreen(app, back = null, tab = 'badges') {
     m.querySelectorAll('[data-t]').forEach((b) => { const on = b.dataset.t === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   };
   m.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => { if (tab === b.dataset.t) return; tab = b.dataset.t; Audio.sfx('page'); fill(); }));
-  m.querySelector('.back').addEventListener('click', () => { Audio.sfx('cancel'); if (back) back(); else if (m.isConnected) { m.remove(); app.modalDepth--; } });
+  m.querySelector('.back').addEventListener('click', () => { Audio.sfx('cancel'); if (back) back(); else if (m.isConnected) { m.remove(); app.modalDepth = Math.max(0, app.modalDepth - 1); } });
   fill();
   app.layer.appendChild(m);
   return m;
@@ -130,21 +131,21 @@ export function goalsNow(s, sc) {
 /** Is there anything to show before this chapter? (A first chapter of a new player has nothing.) */
 export function hasPrep(sc) {
   const c = carryOf(sc);
-  return !!(c.vets.length || c.items.length || bagSlots());
+  return !!(c.vets.length || c.items.length || c.name || bagSlots());
 }
 /** Who and what comes along, and the brocade bags to choose. Resolves with the bags, or null for Back. */
 export function prepScreen(app, sc) {
   return new Promise((done) => {
     app.clearLayer();
-    const { vets, items } = carryOf(sc), n = bagSlots(), open = bagsOpen(), R = rankOf();
+    const { vets, items, name } = carryOf(sc), n = bagSlots(), open = bagsOpen(), R = rankOf();
     let pick = lastBags();
     const cast = Object.fromEntries((sc.officers || []).map((o) => [o.id, o]));
     const m = el('div', 'prep', `
       <div class="hall-top"><button class="btn ghost back">Back</button><h1><span class="zh">整軍</span>Preparations</h1><div class="hall-count">Chapter ${sc.chapter}<br><i> · </i><b>${esc(sc.title)}</b></div></div>
       <div class="prep-body scroll">
-        ${vets.length || items.length ? '<div class="prep-l">' : ''}${vets.length ? `<section class="pv"><h2><span class="zh">宿將</span>Veterans</h2><p>Each chapter an officer fought in and you won is a star. Each star is a level.</p>
+        ${vets.length || items.length || name ? '<div class="prep-l">' : ''}${name ? `<section class="pn"><h2><span class="zh">名</span>Your name</h2><p>Half of what you earned goes ahead of you.</p>${namePair(name)}</section>` : ''}${vets.length ? `<section class="pv"><h2><span class="zh">宿將</span>Veterans</h2><p>Each chapter an officer fought in and you won is a star. Each star is a level.</p>
           <div class="vets">${vets.map((v, i) => { const g = gen(v.id), lv = cast[v.id]?.lv ?? g?.lv; return g ? `<div class="vet" style="--i:${i}"><span class="por" style="${face(g)}"></span><b>${esc(g.name)}</b>${starsHTML(v.stars)}<small>Lv ${lv} <u>+${v.stars}</u></small></div>` : ''; }).join('')}</div></section>` : ''}
-        ${items.length ? `<section class="pt"><h2><span class="zh">珍寶</span>Treasures</h2><p>Found in earlier chapters. They wait in your treasury.</p><div class="treas">${items.map((t) => `<span class="trs"><b class="zh">${t.zh}</b><span><b>${esc(t.name)}</b><small>${esc(t.desc || '')}</small></span></span>`).join('')}</div></section>` : ''}${vets.length || items.length ? '</div>' : ''}
+        ${items.length ? `<section class="pt"><h2><span class="zh">珍寶</span>Treasures</h2><p>Found in earlier chapters. They wait in your treasury.</p><div class="treas">${items.map((t) => `<span class="trs"><b class="zh">${t.zh}</b><span><b>${esc(t.name)}</b><small>${esc(t.desc || '')}</small></span></span>`).join('')}</div></section>` : ''}${vets.length || items.length || name ? '</div>' : ''}
         ${n ? `<section class="pb"><h2><span class="zh">錦囊</span>Brocade bags</h2><p class="bag-n"></p>
           <div class="bags" role="group" aria-label="Brocade bags">${BAGS.map((b) => { const ok = open.includes(b); return `<button class="bag${ok ? '' : ' shut'}" data-b="${b.id}" ${ok ? '' : 'disabled'}><i class="zh">${ok ? b.zh : '封'}</i><span><b>${esc(b.name)}</b><small>${ok ? esc(b.desc) : `Opens at rank: ${esc(RANKS[b.rank - 1].name)}`}</small></span></button>`; }).join('')}</div></section>` : ''}
       </div>
@@ -185,6 +186,7 @@ export function meritsScreen(app, sc, M) {
         ${M.badges.length ? `<section><h2><span class="zh">勳章</span>Achievements earned</h2><div class="badges">${M.badges.map((b) => `<div class="badge got" style="--i:${k++}">${medalHTML(b, true)}<span class="bt"><b>${esc(b.name)}</b><small>${esc(b.desc)}</small></span></div>`).join('')}</div></section>` : ''}
         ${vets.length ? `<section><h2><span class="zh">宿將</span>New stars</h2><p>One more level at the start of every chapter to come on this path.</p><div class="vets">${vets.map((v, i) => { const g = gen(v.id); return g ? `<div class="vet" style="--i:${i}"><span class="por" style="${face(g)}"></span><b>${esc(g.name)}</b>${starsHTML(v.stars, v.stars - v.from)}</div>` : ''; }).join('')}</div></section>` : ''}
         ${M.items.length ? `<section><h2><span class="zh">珍寶</span>Treasures kept</h2><div class="treas">${M.items.map((t) => `<span class="trs"><b class="zh">${t.zh}</b><span><b>${esc(t.name)}</b><small>${esc(t.desc || '')}</small></span></span>`).join('')}</div></section>` : ''}
+        ${sc.chapter && Career.goesNext(sc) ? `<section><h2><span class="zh">名</span>Your name</h2><p>Half of what you earned goes ahead of you to the next chapter.</p>${namePair(M.name)}</section>` : ''}
         ${met.length ? `<section><h2><span class="zh">結識</span>New in the Hall of Heroes</h2><p>${met.length === 1 ? 'One officer met for the first time.' : `${met.length} officers met for the first time.`}</p><div class="metrow">${met.slice(0, 14).map((g) => `<span class="por" title="${esc(g.name)}" style="${face(g)}"></span>`).join('')}${met.length > 14 ? `<span class="more">+${met.length - 14}</span>` : ''}</div></section>` : ''}
       </div>
       <div class="row"><button class="btn primary go">Continue</button></div>`);

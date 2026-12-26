@@ -74,6 +74,12 @@ button:disabled { cursor: default; }
 
 /* modal */
 .modal-wrap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .55); pointer-events: auto; animation: fadein .25s; padding: calc(12px * var(--k) + var(--sat)) calc(12px * var(--k) + var(--sar)) calc(12px * var(--k) + var(--sab)) calc(12px * var(--k) + var(--sal)); z-index: 20; }
+.modal:focus { outline: none; } /* (a panel takes the focus as it opens: js/app.js modal()) */
+/* another language is on its way (js/lang.js) */
+.lang-wait { position: fixed; inset: 0; z-index: 400; display: flex; align-items: center; justify-content: center; background: rgba(6, 9, 13, .55); animation: langwait .5s both; cursor: progress; }
+.lang-wait p { margin: 0; max-width: 86vw; padding: calc(12px * var(--k)) calc(24px * var(--k)); border: 1px solid rgba(214, 176, 90, .5); background: rgba(12, 18, 26, .96); color: var(--gold2); font-size: calc(17px * var(--k)); letter-spacing: .06em; text-align: center; }
+.lang-wait.lost { cursor: pointer; animation: none; }
+@keyframes langwait { 0%, 45% { opacity: 0; } 100% { opacity: 1; } }
 .modal { width: min(560px * var(--k), 100%); max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; padding: calc(22px * var(--k)); animation: rise .35s cubic-bezier(.2, .9, .3, 1.2); }
 .modal h2 { margin: 0 0 calc(6px * var(--k)); font-family: var(--disp); font-size: calc(22px * var(--k)); letter-spacing: .12em; color: var(--gold2); display: flex; align-items: center; gap: calc(12px * var(--k)); }
 .modal h2 .zh { font-size: calc(32px * var(--k)); color: var(--paper); white-space: nowrap; flex: none; }
@@ -335,6 +341,11 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
 .bh-center { flex: none; text-align: center; min-width: calc(74px * var(--k)); }
 .bh-timer { font-family: var(--disp); font-weight: 700; font-size: calc(26px * var(--k)); color: #fff; text-shadow: 0 calc(2px * var(--k)) calc(8px * var(--k)) #000; }
 .bh-timer.low { color: #ff6a5a; animation: pulse .8s infinite; }
+/* the last twenty seconds: which side the clock would give the field to (js/battle.js clockGoesTo) */
+.bh-timer { position: relative; }
+.bh-timer.lead0::before, .bh-timer.lead1::after { content: ''; position: absolute; top: 50%; width: 0; height: 0; border: calc(6px * var(--k)) solid transparent; transform: translateY(-50%); }
+.bh-timer.lead0::before { right: calc(100% + 1px * var(--k)); border-right-color: var(--lead, #fff); }
+.bh-timer.lead1::after { left: calc(100% + 1px * var(--k)); border-left-color: var(--lead, #fff); }
 .bh-ko { font-family: var(--disp); font-size: calc(13px * var(--k)); color: var(--gold2); letter-spacing: .1em; text-shadow: 0 1px calc(4px * var(--k)) #000; }
 .bh-ko b { font-size: calc(22px * var(--k)); color: #fff; }
 .bh-orders { position: absolute; left: calc(10px * var(--k) + var(--sal)); bottom: calc(10px * var(--k) + var(--sab)); display: flex; gap: calc(8px * var(--k)); }
@@ -768,7 +779,7 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
 .ord-hint b { font-family: var(--disp); }
 .ord-hint b.g { color: #9fe07a; }
 .ord { position: relative; overflow: hidden; }
-.ord em { position: absolute; top: calc(3px * var(--k)); right: calc(5px * var(--k)); font-style: normal; font-size: calc(11px * var(--k)); line-height: 1; }
+.ord em { position: absolute; top: 1px; right: calc(2px * var(--k)); z-index: 1; text-shadow: 0 0 calc(3px * var(--k)) #000, 0 0 calc(2px * var(--k)) #000; font-style: normal; font-size: calc(11px * var(--k)); line-height: 1; }
 .ord.adv { border-color: rgba(140, 220, 100, .75); }
 .ord.adv em { color: #9fe07a; }
 .ord.dis em { color: #ff7a6a; }
@@ -792,7 +803,7 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
 .repbar .rt small { display: block; font-weight: 400; color: var(--muted); font-size: calc(11px * var(--k)); }
 .court-odds { margin: calc(6px * var(--k)) 0 calc(2px * var(--k)); }
 .court-odds b { display: block; font-size: calc(15px * var(--k)); color: var(--gold2); }
-.court-odds .adv b { display: inline; }
+.court-odds .advb b { display: inline; }
 .court-odds.good b { color: #8fd88a; }
 .court-odds.bad b { color: var(--bad); }
 .court-odds small { color: var(--muted); }
@@ -1261,12 +1272,12 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
 @media (max-height: 480px) { .vs .sd .por { width: calc(56px * var(--k)) } .vs .fmnote small { display: none } }
 /* the two halves of the pre-battle panel: one column everywhere but a landscape phone, where the armies take the
    left half and the formation, the scouts' report and the buttons the right, so nothing hides behind the buttons */
-/* a phone held upright, three companies or more a side: the enemy's go on chips, as they do on a phone held sideways (listed one a line, the last line of the match-ups slid under the buttons) */
+/* a phone held upright, two companies or more a side: the enemy's go on chips, as they do on a phone held sideways (listed one a line, the adviser's forecast and the match-ups slid under the buttons) */
 @media (orientation: portrait) and (max-width: 699px) {
-  .vs .ob-side.foe:has(.ob:nth-child(3)) { flex-direction: row; flex-wrap: wrap; align-items: center; gap: calc(4px * var(--k)) calc(6px * var(--k)); }
-  .vs .ob-side.foe:has(.ob:nth-child(3)) .ob { flex: 0 1 auto; width: auto; min-height: calc(30px * var(--k)); gap: calc(5px * var(--k)); padding: calc(1px * var(--k)) calc(8px * var(--k)); }
-  .vs .ob-side.foe:has(.ob:nth-child(3)) .ob b { min-width: 0; }
-  .vs .ob-side.foe:has(.ob:nth-child(3)) .obl { display: none; }
+  .vs .ob-side.foe:has(.ob:nth-child(2)) { flex-direction: row; flex-wrap: wrap; align-items: center; gap: calc(4px * var(--k)) calc(6px * var(--k)); }
+  .vs .ob-side.foe:has(.ob:nth-child(2)) .ob { flex: 0 1 auto; width: auto; min-height: calc(30px * var(--k)); gap: calc(5px * var(--k)); padding: calc(1px * var(--k)) calc(8px * var(--k)); }
+  .vs .ob-side.foe:has(.ob:nth-child(2)) .ob b { min-width: 0; }
+  .vs .ob-side.foe:has(.ob:nth-child(2)) .obl { display: none; }
 }
 .vs-l, .vs-r { display: contents; }
 @media (max-height: 480px) and (min-width: 700px) and (orientation: landscape) {
@@ -1280,7 +1291,8 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
   .vs .fmnote { margin-top: calc(6px * var(--k)); text-align: left; }
   .vs .fmnote small { display: inline; }
   .vs-r > p { text-align: left !important; }
-  .vs .row { position: static; margin: calc(8px * var(--k)) 0 0; padding: 0; background: none; justify-content: flex-end !important; flex-wrap: nowrap; gap: calc(6px * var(--k)); }
+  /* (the buttons stay in sight at the foot of the panel: with a lesson under the adviser they lay below its edge) */
+  .vs .row { position: sticky; bottom: calc(-10px * var(--k)); margin: calc(2px * var(--k)) 0 calc(-10px * var(--k)); padding: calc(6px * var(--k)) 0 calc(10px * var(--k)); background: linear-gradient(0deg, #121b26 78%, #121b2600); justify-content: flex-end !important; flex-wrap: nowrap; gap: calc(6px * var(--k)); }
   .vs .row .btn { padding-left: calc(10px * var(--k)); padding-right: calc(10px * var(--k)); min-width: 0; white-space: nowrap; font-size: calc(13px * var(--k)); letter-spacing: .08em; }
   .vs .oob { grid-template-columns: 1fr; }
   .vs .ob-side.foe::before { content: 'Enemy'; font-size: calc(11px * var(--k)); letter-spacing: .12em; text-transform: uppercase; color: #d98; }
@@ -1782,6 +1794,10 @@ input.vol:focus-visible { outline: calc(2px * var(--k)) solid var(--gold2); outl
 .ch-counsel { display: flex; gap: calc(8px * var(--k)); align-items: flex-start; font-size: calc(13.5px * var(--k)); line-height: 1.35; color: #e8dcc3; margin-top: calc(2px * var(--k)); }
 .ch-counsel small { display: block; color: var(--muted); font-size: calc(11px * var(--k)); letter-spacing: .1em; text-transform: uppercase; }
 .ch-por { flex: none; width: calc(38px * var(--k)); height: calc(46px * var(--k)); border-radius: calc(3px * var(--k)); background: center 15% / cover no-repeat; border: 1px solid rgba(214, 176, 90, .4); }
+.ch-cost { margin-top: auto; padding-top: calc(6px * var(--k)); color: var(--gold2); font-size: calc(12.5px * var(--k)); letter-spacing: .03em; }
+.ch-cost.short { color: #ffb399; }
+.ch-opt:disabled { filter: grayscale(.55) brightness(.72); cursor: default; }
+.ch-opt:disabled:active { transform: none; }
 .ch-hist { position: absolute; top: calc(8px * var(--k)); right: calc(10px * var(--k)); width: calc(24px * var(--k)); height: calc(24px * var(--k)); font-size: calc(15px * var(--k)); display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; border: 1px solid var(--gold); color: var(--gold2); background: rgba(0, 0, 0, .4); }
 .ch-stamp { position: absolute; right: calc(12px * var(--k)); bottom: calc(8px * var(--k)); width: calc(46px * var(--k)); height: calc(46px * var(--k)); font-size: calc(32px * var(--k)); display: flex; align-items: center; justify-content: center; color: #fff; background: var(--red); border-radius: calc(6px * var(--k));
   box-shadow: inset 0 0 0 calc(2px * var(--k)) rgba(255, 255, 255, .3), 0 calc(2px * var(--k)) calc(10px * var(--k)) rgba(0, 0, 0, .6); opacity: 0; transform: rotate(-12deg) scale(2.2); pointer-events: none; }
@@ -1896,8 +1912,9 @@ input.vol:focus-visible { outline: calc(2px * var(--k)) solid var(--gold2); outl
 /* the English word under each button: sized per layout by js/hudlayout.js (--en-ub, --en-ord), at least 13 px */
 .bhud.laid .ub .en { font-size: var(--en-ub, calc(15px * var(--k))); letter-spacing: .04em; white-space: nowrap; }
 .bhud.laid .ub .zh { font-size: calc(14px * var(--k)); line-height: 1; }
-.bhud.laid .ub.duel { padding-bottom: calc(13px * var(--k)); }
-.bhud.laid .ub .dz { bottom: 1px; font-size: calc(12px * var(--k)); }
+.bhud.laid .ub.duel { padding-bottom: 0; }
+.bhud.laid .ub .dz { position: static; font-size: calc(12px * var(--k)); line-height: 1; } /* (a line of the column like the others: pinned to the rim, it touched it) */
+.bhud.laid .ub.duel:has(.dz:not(:empty)) .en { font-size: calc(13px * var(--k)); line-height: 1; } /* (three lines share the button) */
 .bhud.laid .cchip { padding: 0 calc(5px * var(--k)) calc(4px * var(--k)); gap: calc(3px * var(--k)); overflow: hidden; }
 .cchip em.zh { font-family: var(--zh); font-size: calc(14px * var(--k)); letter-spacing: .04em; }
 .bhud.laid .bh-orders { gap: 0; }

@@ -337,7 +337,7 @@ export default {
   "It is the same trick, my lord. A man believes his own eyes before his friend's word. I only choose what the eyes are shown.": "是同一招，丞相。人信自己的眼睛，勝過信朋友的話。我不過挑一挑，給眼睛看什麼。",
   "And when somebody shows my eyes such a letter?": "要是有人拿這樣一封信，給我的眼睛看呢？",
   "Then I hope you will ask me first, my lord. It is why I never write to anyone.": "那就請丞相先來問我。所以我從不給人寫信。",
-  "Four weeks to spring. If Tong Pass and Chang'an are not both taken by the end of week 26, the campaign is lost.": "距春天還有4週。第26週結束時，潼關與長安若未全部攻下，此役告敗。",
+  "Five weeks to spring. If Tong Pass and Chang'an are not both taken by the end of week 26, the campaign is lost.": "距春天還有5週。第26週結束時，潼關與長安若未全部攻下，此役告敗。",
   "For my father, and for my brothers. Forward!": "為了父親，為了弟弟。衝！",
   "Where is he? Find me Cao Cao!": "他在哪？給我找出曹操！",
   "The west does not kneel.": "西涼人不跪。",

@@ -91,33 +91,60 @@ export function plainState(game) {
   return o;
 }
 
+// May the lord in `seat` change this town, officer, or army? Theirs, nobody's, and their captives: never what is another side's.
+function theirs(k, id, base, seat, v) {
+  const fac = base.lords?.[seat]?.fac;
+  if (k === 'armies') { const a = (base.armies || []).find((y) => `#${y.id}` === id); return a ? a.fac === fac : v?.fac === fac; }
+  const x = base[k]?.[id];
+  if (!x) return false;
+  if (k === 'cities') return !x.owner || x.owner === fac;
+  return !x.faction || x.faction === fac || x.captor === fac || x.status === 'hidden' || !base.facs?.[x.faction];
+}
+
 /**
  * One week from several councils. `base` is the week they all began from (plainState), `sent` what each lord did with
  * it: [{ seat, ops, sealed, deeds }], ops being the changes of their own copy, sealed the marches kept under seal, and
  * deeds the errands (js/envoys.js). A lord
  * may change their own ledger, their towns, and their officers; the clock and the other lords' ledgers are not theirs.
- * Two lords who turned up the same treasure in the same week: the first seat keeps it.
+ * Two lords who turned up the same treasure in the same week: the first seat keeps it. Two who took on the same officer:
+ * the last seat keeps them, and `tell(lord, officer, side)` lets the other know.
  */
-export function mergeCouncils(base, sent) {
+export function mergeCouncils(base, sent, tell = null) {
   const o = structuredClone(base), list = [...sent].sort((a, b) => a.seat - b.seat);
   let next = o.nextId || 1;
   const gone = new Set(); // (treasures on the road with an envoy)
+  const took = new Map(), lost = []; // (officers taken on this week, and by whom)
   for (const { seat, ops, sealed, deeds } of list) {
-    const mine = (ops || []).filter(([p, v]) => {
+    // whoever was close to an officer put to death remembers whose order it was (Game.actExecute), whomever they serve
+    const fac = base.lords?.[seat]?.fac, slain = (id) => typeof id === 'string' && !!fac && base.gens?.[id]?.captor === fac;
+    const blood = new Set((ops || []).filter((op) => Array.isArray(op[0]) && op[0].length === 3 && op[0][0] === 'gens' && op[0][2] === 'blood' && slain(op[1])).map((op) => op[0][1]));
+    const mine = (ops || []).filter((op) => {
+      const [p, v] = op;
       if (!Array.isArray(p)) return false;
       const k = p[0];
+      if (k === 'gens' && p.length === 3 && blood.has(p[1]) && (p[2] === 'blood' || (p[2] === 'owes' && op.length === 1))) return !!base.gens?.[p[1]];
       if (FIXED.has(k)) return false;
       if (LEDGER.includes(k)) return seat === 0;
       if (k === 'lords') return p[1] === seat && p.length > 2 && p[2] !== 'fac' && p[2] !== 'fell' && p[2] !== 'out';
+      if ((k === 'cities' || k === 'gens' || k === 'armies') && !theirs(k, p[1], base, seat, v)) return false;
       if (k === 'nextId') { if (Number.isInteger(v)) next = Math.max(next, v); return false; }
       return true;
     });
     patch(o, mine);
+    for (const [p, v] of mine) if (p[0] === 'gens' && p[2] === 'faction' && v === o.lords?.[seat]?.fac) {
+      if (took.has(p[1])) lost.push([took.get(p[1]), p[1], seat]);
+      took.set(p[1], seat);
+    }
     if (o.lt) (o.lt.sealed ||= [])[seat] = (sealed || []).filter((x) => Array.isArray(x) && o.gens?.[x[0]]?.faction === o.lords?.[seat]?.fac && o.cities?.[x[1]]);
     if (o.lt) (o.lt.deeds ||= [])[seat] = errands(deeds, o, seat, base, gone);
   }
   if (o.lt?.sealed) for (let i = 0; i < (o.lords?.length || 0); i++) { o.lt.sealed[i] ||= []; (o.lt.deeds ||= [])[i] ||= []; }
   o.nextId = next;
+  // (two lords took on one officer in the same week: he serves the later in the order of the seats, and the other is told)
+  for (const [i, id, by] of lost) {
+    if (o.lt?.sealed?.[i]) o.lt.sealed[i] = o.lt.sealed[i].filter((x) => x[0] !== id);
+    tell?.(o.lords[i], id, o.lords[by].fac);
+  }
   // one of each treasure
   const seen = new Set(), once = (a) => (a || []).filter((i) => !seen.has(i) && seen.add(i));
   for (const g of Object.values(base.gens || {})) for (const i of g.items || []) seen.add(i);
@@ -243,6 +270,7 @@ export function cleanName(t) {
 export function nameTrouble(t) {
   const n = cleanName(t), k = [...n].length;
   if (k < NAME_MIN) return `A name has at least ${NAME_MIN} letters.`;
+  if (!/[\p{L}\p{N}]/u.test(n)) return 'A name has at least one letter or number in it.';
   if (!isClean(n)) return 'Choose another name: that one has a word in it the game does not pass on.';
   if (/^(player \d|computer|ai|admin|host|system)$/i.test(n)) return 'That name is kept for the game itself. Choose another.';
   return '';

@@ -1052,7 +1052,7 @@ export default {
     // The deadline is near.
     {
       id: 'spring_warning', trigger: 'week', when: { week: 22, notFlag: 'west_done' },
-      actions: [{ do: 'toast', text: 'Four weeks to spring. If Tong Pass and Chang\'an are not both taken by the end of week 26, the campaign is lost.' }],
+      actions: [{ do: 'toast', text: 'Five weeks to spring. If Tong Pass and Chang\'an are not both taken by the end of week 26, the campaign is lost.' }],
     },
   ],
 

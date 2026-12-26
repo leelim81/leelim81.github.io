@@ -68,7 +68,7 @@ export async function chapterCard(app, sc) {
   Audio.sfx('woodblock');
   app.storyClacked = true;
   await tapToGo(n, 900);
-  app.modalDepth--;
+  app.modalDepth = Math.max(0, app.modalDepth - 1);
 }
 
 // A choice (decision or reaction). Resolves with the index of the option chosen. No timer, no cancel.
@@ -83,12 +83,15 @@ export function choiceCard(app, a) {
     const opts = a.options.map((o, i) => {
       const [cid, line] = o.counsel || [];
       const cg = cid && speakerOf(cid);
+      // (what it takes from the treasury and the granary: a price that cannot be paid locks the answer, js/events.js priced())
+      const P = a.prices?.[i], cost = P && [P.gold ? `${P.gold} gold` : '', P.food ? `${P.food} food` : ''].filter(Boolean).join(' · ');
       const por = cg ? `<span class="ch-por" style="background-image:url(${portrait(cg, facOfSpeaker(cg))})"></span>` : '';
-      return `<button class="ch-opt" data-i="${i}" data-kc="${i + 1}">
+      return `<button class="ch-opt" data-i="${i}" data-kc="${i + 1}"${P?.short ? ' disabled' : ''}>
         ${cleared && o.history ? '<span class="ch-hist zh" title="What history chose">史</span>' : ''}
         <span class="ch-zh zh">${esc(o.zh || '')}</span>
         <b class="ch-label">${esc(o.label)}</b>
         ${cg ? `<span class="ch-counsel">${por}<span><small>${esc(cg.name)}</small>“${esc(line || '')}”</span></span>` : ''}
+        ${cost ? `<span class="ch-cost${P.short ? ' short' : ''}">${P.short ? `Costs ${cost}: you cannot pay it` : `Costs ${cost}`}</span>` : ''}
         <span class="ch-stamp zh">定</span></button>`;
     }).join('');
     const n = el('div', `choice${reaction ? ' reaction' : ''}`, `<div class="ch-box">
@@ -118,7 +121,7 @@ export function choiceCard(app, a) {
       n.classList.add('leaving');
       await sleep(300);
       n.remove();
-      app.modalDepth--;
+      app.modalDepth = Math.max(0, app.modalDepth - 1);
       res(i);
     }));
   });
@@ -248,7 +251,7 @@ export async function pathEnding(app, sc, path) {
   Audio.sfx('stamp');
   n.classList.add('told');
   await tapToGo(n, 1400);
-  app.modalDepth--;
+  app.modalDepth = Math.max(0, app.modalDepth - 1);
 }
 
 // Night Talk: a lantern chip on the map HUD and over the city's label. Tapping it plays the talk.
@@ -304,7 +307,7 @@ export async function openLantern(app) {
   try {
     await app.dialogue(L.lines, L.city, { night: true });
     for (const t of L.notes || []) { app.toast(t, 3000); await sleep(450); }
-    game.save('auto');
+    app.saveSoon();
   } finally {
     app.paused = was;
   }

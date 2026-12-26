@@ -38,6 +38,7 @@ export class NetBattle {
     this.me = B.seats.indexOf(net.seat); this.foe = 1 - this.me;
     this.leads = B.lead === net.seat;
     this.foeUid = net.seats[B.seats[this.foe]]?.u;
+    this.foeTab = this.room.who?.[this.foeUid]?.tab;
     this.config = { ...lordsBattleConfig(net.app, B.e, B.order, B.field), solo: this.me };
     this.bs = null; this.off = null; this.keys = []; this.snaps = []; this.q = []; this.names = [];
     this.want = null; this.nudge = []; this.pressAt = 0; this.heardAt = performance.now(); this.sentAt = 0;
@@ -150,7 +151,7 @@ export class NetBattle {
     const bs = this.bs, now = performance.now();
     if (!this.on || !bs?.armies || this.ending) return;
     // a player who has gone: the computer leads that army until they are back
-    const E = bs.armies[this.foe], away = this.room.goneFor(this.foeUid) > GONE;
+    const E = bs.armies[this.foe], away = this.room.goneFor(this.foeUid) > GONE || this.room.who?.[this.foeUid]?.tab !== this.foeTab; // (a page loaded again does not know of this battle)
     if (E.ai !== away) { E.ai = away; if (away && E.cmd) { this.call('commandOfficer', this.foe, 'auto', true); this.told(this.foe); } vsDuelPads(bs, bs.duel?.phase === 'choose'); }
     if (now - this.sentAt < (bs.mode === 'duel' ? 1000 : SNAP)) return;
     this.sentAt = now;

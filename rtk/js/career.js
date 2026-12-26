@@ -16,6 +16,7 @@
 import { profile, saveProfile, hasMet, meet } from './profile.js';
 import { SCENARIOS } from '../content/index.js';
 import * as FULL from './data.js';
+import { START, goesOn, rankAt } from './repute.js';
 
 // ───────── seals ─────────
 export const SEALS = [
@@ -27,11 +28,11 @@ export const SEALS = [
 // The week a chapter has to be won by for the Swift seal. Set from tools/sim-chapter.mjs (a brisk player's middle
 // run on Normal, and some weeks more); a chapter whose story keeps its own calendar gets only a week or two of room.
 export const PAR = {
-  wei_01_hulao: 10, wei_02_puyang: 11, wei_03_wancheng: 10, wei_04_xiapi: 11, wei_05_guandu: 20, wei_06_chibi: 16,
+  wei_01_hulao: 8, wei_02_puyang: 9, wei_03_wancheng: 8, wei_04_xiapi: 10, wei_05_guandu: 20, wei_06_chibi: 16,
   wei_07_tongguan: 16, wei_08_xiaoyao: 18, wei_08_fancheng: 18,
-  shu_01_taoyuan: 16, shu_02_xuzhou: 31, shu_03_longzhong: 19, shu_04_changban: 30, shu_05_luofeng: 26, shu_06_dingjun: 25,
+  shu_01_taoyuan: 14, shu_02_xuzhou: 31, shu_03_longzhong: 19, shu_04_changban: 30, shu_05_luofeng: 26, shu_06_dingjun: 24,
   shu_07_baidi: 28, shu_08_wuzhang: 34,
-  wu_01_sishui: 14, wu_02_xiangyang: 11, wu_03_jiangdong: 17, wu_04_jiangxia: 15, wu_05_chibi: 24, wu_06_hefei: 19,
+  wu_01_sishui: 11, wu_02_xiangyang: 9, wu_03_jiangdong: 17, wu_04_jiangxia: 14, wu_05_chibi: 24, wu_06_hefei: 19,
   wu_07_jingzhou: 18, wu_08_yiling: 23,
 };
 // The feat of each chapter: a moment of its own story that can go either way. `battle`: story battles by title, one of
@@ -115,7 +116,7 @@ export const BAGS = [
   { id: 'grain', rank: 2, zh: '糧', name: 'Full granary', desc: 'Start with 80 more food.' },
   { id: 'gold', rank: 2, zh: '金', name: 'War chest', desc: 'Start with 80 more gold.' },
   { id: 'orders', rank: 3, zh: '令', name: 'Early orders', desc: 'Start with 4 more orders for affairs.' },
-  { id: 'drill', rank: 4, zh: '練', name: 'Drilled ranks', desc: 'Every officer starts drilled: +8% attack in the first battle.' },
+  { id: 'drill', rank: 4, zh: '練', name: 'Drilled ranks', desc: 'Every officer starts drilled: +12% attack in the first battle.' },
   { id: 'walls', rank: 5, zh: '壁', name: 'Stone and timber', desc: 'Each of your towns starts with one more wall.' },
   { id: 'surgeon', rank: 6, zh: '醫', name: 'Field surgeon', desc: 'Men resting in your towns recover a third faster.' },
   { id: 'spirit', rank: 8, zh: '氣', name: 'Spirits high', desc: 'Your officers ride out with the Musou gauge half full.' },
@@ -143,13 +144,18 @@ export function starsOf(path, id, before = 99) {
   const v = profile().vets[path]?.[id];
   return v ? Math.min(MAX_STARS, Object.keys(v).filter((c) => chapterNo(c) < before).length) : 0;
 }
-/** What comes into a chapter from the ones before it: { vets: [{ id, stars }], items: [treasure] }. */
+/** Is there a chapter after this one on its path? */
+export const goesNext = (sc) => Object.values(SCENARIOS).some((x) => x.path === sc.path && x.chapter > sc.chapter);
+/** What comes into a chapter from the ones before it: { vets: [{ id, stars }], items: [treasure], name }, `name` being the
+ * Virtue and Dread the last of them won left behind (js/repute.js goesOn), or null for a lord nobody has heard of. */
 export function carryOf(sc) {
   const vets = (sc.officers || []).filter((o) => o.faction === sc.player && (o.status || 'active') === 'active')
     .map((o) => ({ id: o.id, stars: starsOf(sc.path, o.id, sc.chapter) })).filter((v) => v.stars).sort((a, b) => b.stars - a.stars);
   const has = new Set([...(sc.treasury || []), ...(sc.officers || []).flatMap((o) => o.items || [])]);
   const items = Object.entries(profile().relics[sc.path] || {}).filter(([id, ch]) => ch < sc.chapter && BASE_ITEM[id] && !has.has(id)).map(([id]) => BASE_ITEM[id]);
-  return { vets, items };
+  const last = Object.entries(profile().fame?.[sc.path] || {}).filter(([id]) => chapterNo(id) < sc.chapter).sort((a, b) => chapterNo(b[0]) - chapterNo(a[0]))[0];
+  const n = last && goesOn(last[1]), name = n && (n.virtue !== START.virtue || n.dread !== START.dread) ? n : null;
+  return { vets, items, name };
 }
 // The veterans among the player's officers rise by their stars. At the start of a chapter (`fresh`) their ranks and
 // health are filled to the new level; one who joins later (Zhang Liao, Zhao Yun) rises when he comes.
@@ -180,7 +186,8 @@ function raise(game, GEN, id, n, fresh) {
 }
 /** Into a new chapter: veterans, the treasures of the road, and the bags chosen. Call right after game.newGame. */
 export function marchIn(game, sc, C, GEN, ITEM, bags = []) {
-  const s = game.s, { items } = carryOf(sc);
+  const s = game.s, { items, name } = carryOf(sc);
+  if (name) Object.assign(s.rep, name, { seen: { virtue: Math.max(1, rankAt(name.virtue)), dread: rankAt(name.dread) } }); // (ranks held already are no news)
   for (const it of items) {
     if (!ITEM[it.id]) { C.ITEMS.push(it); ITEM[it.id] = it; }
     if (!s.treasury.includes(it.id)) s.treasury.push(it.id);
@@ -203,6 +210,8 @@ export function relist(s, C, ITEM) {
 }
 
 // ───────── the end of a chapter ─────────
+// (an officer away on an errand on the day of the victory has served as well as the rest)
+const serving = (st) => st.status === 'active' || st.status === 'envoy';
 /** The chapter is won: seals, stars, and treasures are written down. Returns what is new, for the screen that says so. */
 export function chapterWon(game, sc) {
   const p = profile(), s = game.s, before = renown();
@@ -216,21 +225,22 @@ export function chapterWon(game, sc) {
   const path = (p.vets[sc.path] ||= {}), vets = [];
   for (const id of Object.keys(s.fought || {})) {
     const st = s.gens[id];
-    if (!st || st.faction !== s.player || st.status !== 'active') continue;
+    if (!st || st.faction !== s.player || !serving(st)) continue;
     const from = starsOf(sc.path, id);
     (path[id] ||= {})[sc.id] = 1;
     vets.push({ id, from, stars: starsOf(sc.path, id) });
   }
   vets.sort((a, b) => (b.stars > b.from) - (a.stars > a.from) || b.stars - a.stars || (s.fought[b.id] - s.fought[a.id]));
   const relics = (p.relics[sc.path] ||= {}), items = [];
-  const held = new Set([...s.treasury, ...game.gensOf(s.player).flatMap((id) => s.gens[id].items || [])]);
+  const held = new Set([...s.treasury, ...Object.values(s.gens).filter((st) => st.faction === s.player && serving(st)).flatMap((st) => st.items || [])]);
   for (const id of held) if (BASE_ITEM[id] && !STAYS.has(id) && !(relics[id] <= sc.chapter)) { relics[id] = sc.chapter; items.push(BASE_ITEM[id]); }
+  ((p.fame ||= {})[sc.path] ||= {})[sc.id] = { virtue: s.rep?.virtue ?? START.virtue, dread: s.rep?.dread || 0 };
   if (p.losses[sc.id]) bump('comebacks');
   if (!s.stats.stepped && s.stats.battles >= 5) bump('steadfast');
   if (!s.stats.lost && s.stats.battles >= 5) bump('intact');
   saveProfile();
   const badges = checkBadges();
-  return { had, now, weeks: s.week, par: parOf(sc), vets, items, badges, before, after: renown(), met: [...(s.newMet || [])] };
+  return { had, now, weeks: s.week, par: parOf(sc), vets, items, badges, before, after: renown(), met: [...(s.newMet || [])], name: goesOn(s.rep) };
 }
 export function chapterLost(sc) {
   const p = profile();
@@ -301,7 +311,7 @@ export function noteWeek(s, f) {
 /** Side `f` has taken a town from `old`: from a lord who broke with it, before he may strike himself? */
 export function noteTown(s, old, f) {
   const h = s.hold || {}, his = h[`${old}|${f}`] || 0;
-  if (his > s.week && his > (h[`${f}|${old}`] || 0)) bump('repaid');
+  if (his > s.day && his > (h[`${f}|${old}`] || 0)) bump('repaid');
 }
 const paths = (k) => () => ['wei', 'shu', 'wu'].filter((p) => tally(`${k}_${p}`)).length;
 const flag = (f) => () => (profile().memory[f] ? 1 : 0);

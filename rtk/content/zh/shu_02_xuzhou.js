@@ -519,6 +519,7 @@ export default {
   "Lost everything for the fourth time, and got away with his life.": "第四次輸得精光，帶着一條命走了。",
   "They are driven back inside, and drop the bar across the gate. It is Zhang Fei who carries him in.": "他們被趕回城裡，放下門閂。是張飛把他背進來的。",
   "There's a thin place on the north side. I saw it. When you can stand up, big brother, we'll go again.": "北面有個薄的地方，俺看見了。等你站得起來，大哥，咱們再衝。",
+  "One more chance. If Liu Bei is stopped again, he is taken.": "只剩一次機會。劉備若再被攔下，便會被擒。",
   "They take him at the north side, in the thin place, with one brother in front of him. Cao Cao comes down to the gate himself, and has the ropes taken off, and pours him a cup of wine.": "他們在北面那個薄弱處擒住了他，一個兄弟擋在他身前。曹操親自來到城門下，叫人解了繩子，給他斟了一杯酒。",
   "The Box": "匣子",
   "You are looking at it again.": "你又在看它了。",

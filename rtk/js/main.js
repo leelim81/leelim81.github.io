@@ -138,7 +138,7 @@ async function main() {
   bootEl.classList.add('ready');
   warmGlyphs();
   // Keep the first gesture for the audio unlock on iOS. Also accept keyboard activation.
-  const enter = () => { msg.innerHTML = '<button type="button" class="tap">Enter the realm</button>'; };
+  const enter = () => { msg.innerHTML = '<button type="button" class="tap">Enter the realm</button>'; msg.firstChild.focus({ preventScroll: true }); }; // (Enter on a PC goes in)
   enter();
   msg.after(langRow(() => { wordmark(); enter(); redoRow(); }, 'boot-lang'));
   const invite = roomInvite();

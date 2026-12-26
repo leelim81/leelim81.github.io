@@ -1,0 +1,83 @@
+// 仁威 What a lord's name does for them. Two scores follow a player (`s.rep`, one for each lord in Warlords): 仁 Virtue
+// and 威 Dread, 0 to 100. Each has four ranks, one at every STEPS, and every rank adds the same again to each thing it
+// touches. The rules read `powers`, the screens read `effects`, and both come from the one table below, so what a panel
+// promises is what happens. docs/GDD.md 6.13 has the table and the reasons.
+//
+//   Virtue is given: grain, loyalty, talent, allies, and the wounded who find their way home.
+//   Dread is taken: taxes, levies, walls, drill, and enemies who would rather not. It costs hearts, and it fades.
+//
+// A lord the computer leads has no name of this kind (Game.repute gives them NOBODY).
+
+export const STEPS = [20, 40, 60, 80];
+export const SIDES = { virtue: { zh: '仁', name: 'Virtue' }, dread: { zh: '威', name: 'Dread' } };
+export const rankAt = (v) => STEPS.filter((x) => (v || 0) >= x).length;
+/** The score at which the next rank comes, or null at the top. */
+export const nextAt = (v) => STEPS.find((x) => (v || 0) < x) ?? null;
+
+// for each rank
+const V = { harvest: 0.05, medal: 3, feast: 1, search: 0.06, volunteers: 0.1, ally: 0.03, home: 0.05 };
+const D = { tax: 0.05, levy: 0.1, walls: 0.1, drill: 0.08, strain: 1, hush: 0.25, fear: 0.04, awe: 0.05, gates: 0.05 };
+
+/** Where the loyalty of a player's officers comes to rest: it moves a point a week towards this. */
+export const restAt = (rep) => Math.max(20, Math.min(90, 50 + (rep?.virtue || 0) * 0.35 - Math.max(0, (rep?.dread || 0) - 30) * 0.3));
+
+/** What is left of a name when the next chapter of the path begins: half of what was earned (or lost) in this one. */
+export const START = { virtue: 20, dread: 0 };
+export const goesOn = (rep) => ({ virtue: START.virtue + Math.round(((rep?.virtue ?? START.virtue) - START.virtue) / 2), dread: Math.round((rep?.dread || 0) / 2) });
+
+/** What a name is worth in each affair. `rep`: { virtue, dread }, or nothing for a side without one. */
+export function powers(rep) {
+  const v = rankAt(rep?.virtue), d = rankAt(rep?.dread), out = { v, d };
+  for (const k in V) out[k] = V[k] * v;
+  for (const k in D) out[k] = D[k] * d;
+  out.cheer = out.feast - d; // (a banquet under a dreaded lord: they drink with one eye on the door)
+  return out;
+}
+export const NOBODY = Object.freeze(powers(null));
+
+const pc = (x) => Math.round(x * 100);
+/**
+ * The table of a side for the panel, at rank `n`: [{ zh, name, text, bad }]. `text` says what it comes to; `bad` marks
+ * what it costs. A rank of 0 gives the first rank's words (the panel shows them as still to come).
+ */
+export function effects(side, n) {
+  const r = Math.max(1, n), k = side === 'virtue' ? V : D, x = (key) => pc(k[key] * r);
+  return side === 'virtue' ? [
+    { zh: '糧', name: 'Harvest', text: `+${x('harvest')}% food each week` },
+    { zh: '賞', name: 'Medals', text: `+${k.medal * r} more loyalty` },
+    { zh: '宴', name: 'Banquets', text: `+${k.feast * r} more loyalty for each guest` },
+    { zh: '探', name: 'Searches', text: `+${x('search')}% to find an officer, +${x('volunteers')}% volunteers` },
+    { zh: '盟', name: 'Alliances', text: `+${x('ally')}% to be accepted` },
+    { zh: '歸', name: 'The wounded', text: `${x('home')}% of your fallen come back` },
+  ] : [
+    { zh: '稅', name: 'Taxes', text: `+${x('tax')}% gold each week` },
+    { zh: '徵', name: 'Levies', text: `+${x('levy')}% men for the same gold` },
+    { zh: '城', name: 'Walls', text: `${x('walls')}% cheaper` },
+    { zh: '練', name: 'Drill', text: `+${x('drill')}% XP, −${k.strain * r} loyalty` },
+    { zh: '戰', name: 'Battles', text: `enemy morale −${x('fear')}%` },
+    { zh: '關', name: 'Gates', text: `open if you outnumber them ${Math.round(1 / (k.gates * r))} to 1` },
+    { zh: '界', name: 'Neighbours', text: 'think twice before they attack' },
+    { zh: '宴', name: 'Banquets', text: `−${r} loyalty for each guest`, bad: true },
+  ];
+}
+
+/** What a side of the name did, for the eye: { side, text, bad } (`bad`: something lost, drawn with a broken edge). Every screen that shows one draws it with nameTag. */
+export const did = (side, text, bad = false) => ({ side, text, bad });
+const safe = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+export const nameTag = (x, cls = '') => `<span class="nm-tag ${x.side}${x.bad ? ' bad' : ''}${cls ? ' ' + cls : ''}"><b class="zh">${SIDES[x.side].zh}</b><span>${safe(x.text)}</span></span>`;
+export const nameTags = (list, cls) => (list?.length ? list.map((x) => nameTag(x, cls)).join('') : '');
+
+/**
+ * One throw that the name may have decided. `p`: the chance with it; `parts`: { virtue, dread }, what each side of the name
+ * adds to it. { yes, by }: `by` is the side without which it would have gone the other way, or null.
+ */
+export function swing(p, parts, roll = Math.random()) {
+  const yes = roll < p;
+  const by = ['virtue', 'dread'].filter((k) => (parts?.[k] || 0) * (yes ? 1 : -1) > 0).sort((a, b) => Math.abs(parts[b]) - Math.abs(parts[a]))
+    .find((k) => (roll < p - parts[k]) !== yes) || null;
+  return { yes, by };
+}
+
+/** Two orders that shape the name itself: one of each a week. */
+export const RELIEF = { food: 40, virtue: 5, dread: -3 };
+export const LAW = { dread: 8, virtue: -3 };

@@ -24,6 +24,9 @@ export const MOMENT_STEPS = [
   // the envoys (js/envoys.js), in the first chapter that has them: where the page is, then what the three chances mean
   // (`modal`: the step belongs to a panel. If the panel is closed first, the lesson goes with it and comes back next time.
   // `below`: under its target and to the left, clear of the buttons above and to the right)
+  // the lord's name (js/repute.js), once a player has given orders a few times and has the cards by heart
+  { id: 'm_name', on: 'affairs', nth: 3, target: '.council .nm-b', until: 'name', modal: true, below: true, timeout: 10,
+    text: '<b>仁 Virtue</b> and <b>威 Dread</b> change what your orders do: look for their marks on the cards. Tap here to see it all.' },
   { id: 'm_spy', on: 'spyOpen', target: '.mhud [data-a="affairs"]', until: 'affairs',
     text: 'New in <b>Affairs</b>: the <b>Envoys</b> page. A clever officer can win over an enemy one.' },
   { id: 'm_ally', on: 'allyOpen', target: '.mhud [data-a="affairs"]', until: 'affairs',
