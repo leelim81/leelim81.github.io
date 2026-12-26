@@ -620,7 +620,6 @@ html.keys .mh-right .ic[data-kc]::before { right: auto; left: calc(-4px * var(--
 .vlo-col > .vsu-slot { flex: 1 1 0; }
 .vsu-slot.cpu { --fc: #5d6670; --fc2: #c9d1d8; }
 .vsu-slot.cpu .q { flex: 1 1 0; display: flex; align-items: center; font-size: calc(54px * var(--k)); color: var(--fc2); opacity: .4; }
-.vsu-slot.cpu em { text-transform: none; letter-spacing: .02em; line-height: 1.3; }
 .vlo-col.duo .vsu-slot:not(.empty):not(.cpu) .vsu-pick { display: grid; grid-template-columns: 42% minmax(0, 1fr); grid-template-rows: auto 1fr auto auto auto 1fr; column-gap: calc(8px * var(--k)); row-gap: calc(2px * var(--k)); padding: calc(6px * var(--k)); justify-items: start; text-align: left; }
 .vlo-col.duo .vsu-slot:not(.empty):not(.cpu) .vsu-pick > b { grid-column: 1 / 3; justify-self: center; }
 .vlo-col.duo .vsu-slot:not(.empty):not(.cpu) .vsu-pick .por { grid-column: 1; grid-row: 2 / span 5; height: 100%; min-height: 0; }
@@ -650,6 +649,61 @@ html.keys .mh-right .ic[data-kc]::before { right: auto; left: calc(-4px * var(--
 }
 .vlo-len .seg button { min-height: calc(40px * var(--k)); white-space: nowrap; }
 .vlords .vsu-rnd:not(:disabled) { border-color: var(--gold2); color: var(--paper); }
+
+/* the map: the button that shows its size, its picture (js/warmap.js realmPicture), and the panel to choose it in */
+.vlo-opt .seg .vlo-map::after { content: ' ▸'; font-size: .85em; color: var(--red2); }
+.vlo-opt .seg .vlo-map { color: var(--gold2); }
+.vsetup .vlo-opt > b kbd { margin-left: calc(5px * var(--k)); }
+.realm { display: block; width: 100%; height: 100%; background: #0c1a26; }
+.rm-land { fill: #3a3125; stroke: #a88a4e; stroke-width: calc(.45px * var(--u)); stroke-linejoin: round; }
+.rm-river { fill: none; stroke: #3d6f92; stroke-width: calc(.6px * var(--u)); stroke-linecap: round; stroke-linejoin: round; }
+.rm-lake { fill: #3d6f92; }
+.rm-lit { opacity: .26; }
+.rm-lit circle { fill: #ffd98a; }
+.rm-road { fill: none; stroke: #f0d79c; stroke-width: calc(.6px * var(--u)); stroke-linecap: round; opacity: .85; }
+.rm-road.off { stroke: #9b8a68; stroke-width: calc(.4px * var(--u)); opacity: .4; }
+.rm-town { stroke: #140d06; stroke-width: calc(.45px * var(--u)); }
+.rm-town.off { fill: #8d8067; stroke: none; opacity: .7; }
+.rm-seal rect { stroke: #fff3d0; stroke-width: calc(.5px * var(--u)); }
+.rm-seal text { fill: #fff; text-anchor: middle; }
+/* (the odd seat of a table of three shows the map) */
+.vsu-slot.cpu .realm { flex: 1 1 0; min-height: 0; border: 1px solid rgba(255, 255, 255, .14); border-radius: 3px; }
+.vsu-slot.cpu .ln { color: var(--paper); }
+.modal.mapszm { display: grid; width: min(820px * var(--k), 100%); grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; gap: calc(10px * var(--k)) calc(18px * var(--k)); align-items: start; }
+.mapszm > h2 { margin: 0; }
+.mapszm > .row { margin: 0; }
+.mapsz-pic { grid-column: 1; grid-row: 1 / 5; align-self: start; width: 100%; box-sizing: border-box; min-height: 0; border: 1px solid rgba(214, 176, 90, .45); border-radius: calc(3px * var(--k)); overflow: hidden; aspect-ratio: 1; }
+.mapsz-list { display: grid; gap: calc(6px * var(--k)); }
+.mapsz-list button { min-height: calc(44px * var(--k)); padding: calc(4px * var(--k)) calc(12px * var(--k)); display: flex; align-items: center; justify-content: space-between; gap: calc(8px * var(--k)); text-align: left; border: 1px solid rgba(214, 176, 90, .4); border-radius: calc(3px * var(--k)); background: rgba(3, 9, 14, .55); }
+.mapsz-list button b { font-size: calc(16px * var(--k)); line-height: 1.15; color: var(--paper); }
+.mapsz-list button small { font-size: calc(13px * var(--k)); line-height: 1.15; color: var(--muted); white-space: nowrap; }
+.mapsz-list button.on { border-color: var(--gold2); background: linear-gradient(180deg, #a92e22, #7c1d16); box-shadow: 0 0 0 1px var(--gold2); }
+.mapsz-list button.on small { color: #ffe3b0; }
+.modal .mapsz-about { margin: 0; font-size: calc(14px * var(--k)); line-height: 1.35; }
+@media (orientation: landscape) and (max-height: 480px) {
+  .vlo-col.duo .vsu-slot.cpu .vsu-pick:has(.realm) { display: grid; grid-template-columns: 42% minmax(0, 1fr); grid-template-rows: auto 1fr auto auto 1fr; column-gap: calc(8px * var(--k)); row-gap: calc(2px * var(--k)); justify-items: start; text-align: left; }
+  .vlo-col.duo .vsu-slot.cpu .vsu-pick:has(.realm) > b { grid-column: 1 / 3; justify-self: center; }
+  .vlo-col.duo .vsu-slot.cpu .realm { grid-column: 1; grid-row: 2 / 6; }
+  .vlo-col.duo .vsu-slot.cpu .vsu-pick:has(.realm) .ln { grid-column: 2; grid-row: 3; font-size: calc(13px * var(--k)); font-weight: 700; }
+  .vlo-col.duo .vsu-slot.cpu .vsu-pick:has(.realm) em { grid-column: 2; grid-row: 4; font-size: calc(11px * var(--k)); letter-spacing: .04em; }
+  .modal.mapszm { padding: calc(14px * var(--k)); gap: calc(8px * var(--k)) calc(14px * var(--k)); grid-template-columns: auto minmax(0, 1fr); width: min(740px * var(--k), 100%); }
+  .mapsz-pic { width: auto; height: calc(100dvh - 24px * var(--k) - 30px * var(--k)); max-height: calc(340px * var(--k)); }
+  .mapsz-list { grid-template-columns: 1fr 1fr; }
+  .mapsz-list button { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; }
+  .mapsz-list button:first-child { grid-column: 1 / 3; flex-direction: row; align-items: center; justify-content: space-between; }
+}
+@media (max-aspect-ratio: 5/4) {
+  /* (the picture beside the words, as the lords beside it have theirs) */
+  .vlo-col.duo .vsu-slot.cpu .vsu-pick:has(.realm) { display: grid; grid-template-columns: 42% minmax(0, 1fr); grid-template-rows: auto 1fr auto auto 1fr; column-gap: calc(12px * var(--k)); justify-items: start; text-align: left; }
+  .vlo-col.duo .vsu-slot.cpu .vsu-pick:has(.realm) > b { grid-column: 1 / 3; justify-self: center; }
+  .vlo-col.duo .vsu-slot.cpu .realm { grid-column: 1; grid-row: 2 / 6; }
+  .vlo-col.duo .vsu-slot.cpu .vsu-pick:has(.realm) .ln { grid-column: 2; grid-row: 3; font-size: calc(14px * var(--k)); font-weight: 700; }
+  .vlo-col.duo .vsu-slot.cpu .vsu-pick:has(.realm) em { grid-column: 2; grid-row: 4; }
+}
+@media (max-aspect-ratio: 5/4) and (max-width: 520px) {
+  .modal.mapszm { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; }
+  .mapsz-pic { grid-column: 1; grid-row: auto; justify-self: center; width: 100%; max-height: 44dvh; }
+}
 
 /* the map's HUD: End turn where the clock's buttons are while a lord plans; nothing of one lord's while the week runs */
 .mhud.lords.lplan .mh-ctl [data-s], .mhud.lords.lwait .mh-ctl [data-s] { display: none; }

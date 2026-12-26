@@ -35,7 +35,8 @@ import { FORMATIONS, FORM_IDS, FORM_FX, defaultForm, historyDepth } from './form
 import { ORDERS } from './battle.js';
 import { VS_SIDES, VS_RULES, VS_FIELDS, VS_FIELD_IDS, versusMatch, officerCost, evenMen } from './versus.js';
 import { keysOn, keyName, screenKeys } from './keys.js';
-import { lordsScreen, lordsMap, LORD_SEATS } from './lords.js';
+import { lordsScreen, LORD_SEATS } from './lords.js';
+import { lordsMap } from './warmap.js';
 import * as FULL from './data.js';
 import { DEMO } from './edition.js';
 import { fullGameCard } from './demo.js';

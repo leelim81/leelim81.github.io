@@ -89,7 +89,7 @@ export class Online {
     if (this.iHost) this.hostOn();
     if (begin) {
       this.first = true;
-      this.app.startLords(begin.facs, begin.weeks, begin.clock, begin.rivals, true); // (which ends in resume)
+      this.app.startLords(begin.facs, begin.weeks, begin.clock, begin.rivals, true, begin.size); // (which ends in resume)
     }
   }
   // A card this device alone can answer while the week plays, and nobody touches it: the others wait for it. After a

@@ -13,7 +13,7 @@ export const C = {
   START_YEAR: 190,
   relations: {},
   scenario: null,
-  region: null, // a game of Warlords on part of the map: { lon: [w, e], lat: [s, n] } (js/lords.js lordsMap)
+  region: null, // a game of Warlords on part of the map: { lon: [w, e], lat: [s, n] } (js/warmap.js lordsMap)
 };
 
 const BASE_GEN = Object.fromEntries(FULL.GENERALS.map((g) => [g.id, g]));
@@ -44,7 +44,7 @@ export function useConquest() {
 }
 
 /**
- * Warlords on part of the Conquest map (js/lords.js lordsMap): `m` is { cities, region, lords }. Only those towns,
+ * Warlords on part of the Conquest map (js/warmap.js lordsMap): `m` is { cities, region, lords }. Only those towns,
  * the roads between them, and the officers stationed in them are in play. A ruler not at the table keeps the towns
  * of his that are on the map and plays for them as boldly as he is (js/strategy.js), though he cannot win the game; if
  * his seat is off the map he moves into the first of his towns that is on it.
