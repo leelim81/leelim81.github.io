@@ -106,3 +106,63 @@ export function face(rep) {
   if (rep.virtue >= 40) return 'virtue';
   return 'plain';
 }
+
+// Who a speaker is, in a few words beside the name: nobody should need the novel to know whose side somebody is on.
+// Story characters have a fixed part, by the name the chapter gives them; an officer's is read from the game as it
+// stands. An Annals replay shows only the fixed ones: the game has moved on since.
+const PARTS = {
+  'Wang Yun': 'a minister of the Han', 'Lü Boshe': 'an old friend of Cao Cao\'s father', 'Zhang Miao': 'Cao Cao\'s old friend',
+  'The Son of Heaven': 'the Emperor of the Han', 'Dong Cheng': 'the Emperor\'s kinsman', 'Mi Heng': 'a scholar with a sharp tongue',
+  'Kong Rong': 'a famous scholar', 'Cao Ang': 'Cao Cao\'s eldest son', 'Cao Zhi': 'Cao Cao\'s son, a poet', 'Jiang Gan': 'an old schoolfriend of Zhou Yu',
+  'Lou Zibo': 'a hermit of the Zhongnan hills', 'Ding Fei': 'the magistrate of Weinan', 'Yang Fu': 'an official of the west', 'Yang Xiu': 'Cao Cao\'s secretary',
+  'Jiang Ji': 'Cao Cao\'s adviser', 'Cheng He': 'an officer under Yu Jin', 'Hua Tuo': 'the finest doctor of the age',
+  'Lady Wu': 'the mother of the Sun brothers', 'Huan Jie': 'a friend of the house of Sun',
+  'Kuai Liang': 'Liu Biao\'s adviser', 'Lü Fan': 'an official of the house of Sun', 'Elder Qiao': 'the father of the two Qiao sisters',
+  'Xu Gong': 'the governor of Wu', 'Yu Ji': 'a holy man and healer', 'Lady Xu': 'the wife of Sun Quan\'s brother', 'Gui Lan': 'an officer at Danyang',
+  'Gu Li': 'Sun Quan\'s groom', 'Yu Fan': 'an adviser of Wu', 'Pan Jun': 'Guan Yu\'s officer in Jing', 'Fan Qiang': 'Zhang Fei\'s officer', 'Zhang Da': 'Zhang Fei\'s officer',
+  'Kan Ze': 'an official of Wu', 'Zhao Zi': 'an envoy of Wu', 'Xing Zhen': 'an envoy of Wei', 'Deng Zhi': 'an envoy of Shu',
+  'Zhang Shiping': 'a rich horse dealer', 'The inspector': 'sent by the court', 'Liu Yan': 'the governor of You', 'Zuo Feng': 'a eunuch of the court',
+  'Zhao Fan': 'the governor of Guiyang', 'Zhang Song': 'an official of Yi province', 'Li Hui': 'an official of Yi province', 'Fei Shi': 'Liu Bei\'s envoy',
+  'Zhang Yi': 'Zhao Yun\'s officer', 'Wang Fu': 'Guan Yu\'s officer', 'Ma Zhong': 'Pan Zhang\'s officer', 'Fu Tong': 'an officer of Shu',
+  'Lady Mi': 'Liu Bei\'s wife', 'Lady Gan': 'Liu Bei\'s wife', 'Mi Fang': 'Lady Mi\'s brother', 'Liu Cong': 'Liu Biao\'s younger son', 'Lady Cai': 'Liu Biao\'s wife',
+  'Hu Ban': 'a young officer at Xingyang', 'Sima Hui': 'a wise hermit', 'Cui Zhouping': 'a friend of Zhuge Liang', 'Zhuge Jun': 'Zhuge Liang\'s younger brother',
+  'Sun Quan': 'the lord of Wu', 'Liu Shan': 'Liu Bei\'s son', 'Yang Yi': 'Zhuge Liang\'s chief clerk', 'Fei Yi': 'an official of Shu', 'Jiang Wan': 'an official of Shu',
+  'Meng Jie': 'Meng Huo\'s brother, a hermit', 'Jian Yong': 'Liu Bei\'s old friend', 'Lu Zhi': 'Liu Bei\'s old teacher', 'Xu Gong\'s retainer': 'he has sworn revenge', 'Yu Jin': 'Cao Cao\'s general',
+};
+// Officers better known for something other than whom they serve today (left out in Warlords, where the past is undone).
+const KIN = {
+  guanyu: 'Liu Bei\'s sworn brother', zhangfei: 'Liu Bei\'s sworn brother', dianwei: 'Cao Cao\'s bodyguard', xuchu: 'Cao Cao\'s bodyguard',
+  diaochan: 'a famous beauty', lulingqi: 'Lu Bu\'s daughter', sunshangxiang: 'Sun Quan\'s sister', daqiao: 'Sun Ce\'s wife', xiaoqiao: 'Zhou Yu\'s wife',
+  yueying: 'Zhuge Liang\'s wife', zhurong: 'Meng Huo\'s wife', mengyou: 'Meng Huo\'s brother', caoang: 'Cao Cao\'s eldest son', caopi: 'Cao Cao\'s son', caozhi: 'Cao Cao\'s son, a poet',
+  caoren: 'Cao Cao\'s cousin', guanping: 'Guan Yu\'s son', guanxing: 'Guan Yu\'s son', zhangbao2: 'Zhang Fei\'s son', liufeng: 'Liu Bei\'s adopted son', liuqi: 'Liu Biao\'s elder son',
+  simashi: 'Sima Yi\'s son', simazhao: 'Sima Yi\'s son', madai: 'Ma Chao\'s cousin', sunben: 'Sun Ce\'s cousin', zhangliang: 'Zhang Jiao\'s brother', zhangbao: 'Zhang Jiao\'s brother',
+  zhangjiao: 'the leader of the Yellow Turbans', luzhi: 'Liu Bei\'s old teacher', jiling: 'Yuan Shu\'s officer', menke: 'Xu Gong\'s retainer', simayi: 'the commander of Wei',
+  kongxiu: 'Cao Cao\'s gate captain', bianxi: 'Cao Cao\'s gate captain', mengtan: 'Cao Cao\'s gate captain', wangzhi: 'Cao Cao\'s gate captain', qinqi: 'Cao Cao\'s gate captain',
+  sunjian: 'the Tiger of Jiangdong', sunce: 'Sun Jian\'s eldest son', sunquan: 'Sun Jian\'s second son',
+};
+// Lords: when one of them stands under another's banner for a chapter, he is still nobody's officer.
+const LORDS = new Set(['caocao', 'liubei', 'sunjian', 'sunce', 'sunquan', 'yuanshao', 'yuanshu', 'gongsunzan', 'dongzhuo', 'lubu', 'machao', 'hansui', 'zhangjiao', 'simayi']);
+// People who speak in a chapter whose map they are not on.
+const AWAY = {
+  sunquan: 'the lord of Wu', liubei: 'a kinsman of the Emperor', caocao: 'the master of the north', yuanshao: 'the strongest lord of the north', gongsunzan: 'a lord of the north',
+  dongzhuo: 'the tyrant who holds the Emperor', liru: 'Dong Zhuo\'s adviser', chengong: 'a magistrate', guojia: 'Cao Cao\'s adviser', xunyu: 'Cao Cao\'s adviser', wangyi: 'Ma Chao\'s sworn enemy',
+  zuoci: 'a wonder-worker', pangtong: 'a famous strategist', weiyan: 'an officer of Jing', jiangqin: 'a river pirate', zhoutai: 'a river pirate', zhoucang: 'Guan Yu\'s officer', lusu: 'Sun Quan\'s adviser',
+  zhugejin: 'Sun Quan\'s adviser', zhangzhao: 'Sun Quan\'s adviser', mizhu: 'Liu Bei\'s officer', xuhuang: 'Cao Cao\'s officer', yujin: 'Cao Cao\'s officer', wanglang: 'an old minister of Wei',
+};
+/** Who `g` is to the player, for the plate of a conversation; '' when there is nothing sure to say. `was`: { officer: side }
+ *  for a talk about something already settled (an envoy's errand): how they stood before it, so that nothing is given away. */
+export function partOf(game, C, g, replay = false, was = null) {
+  if (g.npc) return g.id === 'sunquan_boy' ? (g.name === 'Sun Quan' ? KIN.sunquan : '') : PARTS[g.name] || '';
+  const s = game.s, st = s?.gens?.[g.id], p = s?.player, kin = s?.lords ? '' : KIN[g.id] || '';
+  if (replay || !st || !p) return replay || !p ? kin : '';
+  if (st.status === 'captive' && !was?.[g.id]) return st.captor === p ? 'your prisoner' : 'a prisoner';
+  const f = was?.[g.id] || st.faction, head = C.FACTIONS[f]?.ruler, lord = head && C.GENERALS.find((x) => x.id === head), leads = head === g.id, him = LORDS.has(g.id);
+  if (!lord) return s.lords ? '' : AWAY[g.id] || kin;
+  if (leads && f === p) return 'you';
+  if (kin && !(leads && him && g.id !== 'simayi')) return kin;
+  if (leads || (him && f !== p && !s.lords)) return { hostile: 'a rival lord', ally: 'your ally' }[was?.[g.id] ? 'hostile' : game.rel(p, f)] || 'another lord';
+  if (him && !s.lords) return 'fights beside you';
+  if (g.id === 'zhugeliang' && head !== 'liubei' && !s.lords) return 'the Chancellor of Shu';
+  if (f === p) return 'your officer';
+  return f === 'wei' && !LORDS.has(head) && !s.lords ? 'Cao Cao\'s officer' : `${lord.name}'s officer`;
+}

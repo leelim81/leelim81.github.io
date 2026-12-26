@@ -65,7 +65,7 @@ const MOOD = {
   craven: {
     plain: ['P-please… I only followed orders.', 'I never wanted to fight you. They made me!'],
     virtue: ['They said you were merciful… they did say that… didn\'t they?'],
-    dread: ['Not the gate. Please, not the gate! I\'ll tell you anything!'],
+    dread: ["Please, don't hang my head on your gate! I'll tell you anything!"],
   },
   steady: {
     plain: ['I did my duty. Do yours.', 'My men fought well. Treat them fairly; I ask nothing for myself.'],
@@ -81,7 +81,7 @@ const MOOD = {
 
 const REFUSE = {
   righteous: {
-    plain: ['I swore an oath to {old}. I will not break it.', 'I cannot. Forgive me: my honour forbids it.', 'A sword that changes hands this easily is not worth having.'],
+    plain: ['I swore an oath to {old}. I will not break it.', 'I cannot. Forgive me: my honour forbids it.', 'If I could change lords this easily, my sword would be no use to you either.'],
     virtue: ['You are a better lord than I was told. I am sorry. My word was already given.'],
     dread: ['I have seen your gate. I will not help you fill it.'],
   },
@@ -176,7 +176,7 @@ const LAST = {
   },
   cunning: {
     plain: ['History will judge you for this.', 'You lose more than I do today. Every officer in this hall is watching, and thinking.'],
-    virtue: ['A merciful lord who kills when it suits him. I must remember that. Ah. I forgot.'],
+    virtue: ['So the merciful lord kills when it suits him. A pity that I shall not live to tell anybody.'],
     dread: ['So this is the kind of lord you are. I pity your officers.'],
   },
   fickle: { plain: ['No, wait. WAIT! I said I\'d serve!', 'This is a mistake! I could have been useful to you!'] },
@@ -304,7 +304,7 @@ const SPEC = {
   zhangliao: { join: ['I have seen how you lead. Very well. Zhang Liao is yours.'], last: ['I am only sorry to die for so little. Strike.'] },
   gaoshun: { refuse: ['…'], last: ['…I have nothing to say. Do it.'], mood: ['…'] },
   dongzhuo: { mood: ['Do you know who I am?! Unbind me this instant!'], last: ['You dare?! I am the Grand Tutor! Guards! GUARDS!'], plea: ['Gold! I have gold, more than you have ever seen! Half of it. All of it! Only put down that axe!'] },
-  liru: { mood: ['Well played. I would have burned the bridge behind you, myself.'], last: ['I counselled worse than this for lesser reasons. I have no complaint.'] },
+  liru: { mood: ['Well played. In your place, I would have shown even less mercy.'], last: ['I counselled worse than this for lesser reasons. I have no complaint.'] },
   lijue: { plea: ['Wait, wait! I know where the Grand Tutor keeps his treasure! Let me live and it\'s yours!'] },
   chengong: { last: ['Send me out. A man who errs in his choice of lord has only himself to blame.'] },
   'caocao>guanyu': { ask: ['Yunchang. I would trade ten cities for one officer like you. Name your terms.'] },

@@ -6,7 +6,7 @@ export const BATTLE = new Set(['start', 'idle', 'winning', 'losing', 'hurt', 'al
   'order_advance', 'order_charge', 'order_hold', 'order_retreat', 'order_flank', 'cmd_hunt', 'cmd_ranks', 'cmd_hold', 'cmd_back', 'fear', 'respect', 'grateful', 'mockFool', 'mockGullible', 'avenge', 'again']);
 export const AFFAIR = new Set(['reward', 'envy', 'train', 'levelup', 'banquet', 'bestow', 'farm', 'market', 'fort', 'levy', 'report', 'trail', 'volunteers', 'found', 'foundJoin', 'foundRefuse']);
 // (the envoys, js/envoys.js: said on the painted stage of js/envoyui.js, or written in a letter)
-export const TALK = new Set(['spyGo', 'spyAsk', 'spyHear', 'spyPitch', 'spyJoin', 'spyNo', 'spyTrap', 'spyCaught', 'spyLetter', 'spyLost',
+export const TALK = new Set(['spyGo', 'spyAsk', 'spyHear', 'spyPitch', 'spyJoin', 'spyNo', 'spyCall', 'spyTrap', 'spyCaught', 'spyLetter', 'spyLost',
   'allyGo', 'allyAsk', 'allyHear', 'allyPitch', 'allyFor', 'allyAgainst', 'allyYes', 'allyNo', 'allyEnd', 'allyHurt']);
 // (the adviser, js/adviser.js: before an errand, a word with a captive, a march, or a battle, by how it looks to them)
 export const ADVICE = new Set(['advGood', 'advEven', 'advPoor']);

@@ -36,7 +36,7 @@ const LADY_FIGHT = { do: 'fight', att: 'zhouyu', def: 'guanyu', road: ['baqiu', 
 const FIRE_KEEP = { deep: 0.5, light: 0.68, baqiu: 0.88 }; // (baqiu: Jiang Qin comes up the river behind them)
 
 const FIREWOOD = { at: 0.5, heal: 0.25, atk: 1.3, def: 1.25, secs: 25, zh: '老當益壯', en: 'THE LAST LOAD', line: 'I used to sell firewood, Chancellor! Here is the last load, and there is no charge!' };
-const LATE = { at: 0.5, heal: 0.2, atk: 1.3, def: 1.2, secs: 25, zh: '周郎未死', en: 'NOT DEAD YET', line: 'You came for a funeral, gentlemen! You did not ask whose!' };
+const LATE = { at: 0.5, heal: 0.2, atk: 1.3, def: 1.2, secs: 25, zh: '周郎未死', en: 'NOT DEAD YET', line: 'You came for my funeral, gentlemen! Zhou Yu is not dead yet!' };
 const BELLS = { at: 0.45, heal: 0.2, atk: 1.3, def: 1.2, secs: 25, zh: '錦帆鈴響', en: 'HEAR THE BELLS', line: 'Hear that? That is me! You will be hearing it all night!' };
 
 export default {
@@ -50,8 +50,8 @@ export default {
   player: 'wu',
   act: { n: 3, zh: '赤壁烈火', en: 'Fire on the River' },
   // the novel's own couplet, chapter 46
-  couplet: { zh: '用奇謀孔明借箭　獻密計黃蓋受刑', en: 'By a strange plan, Kongming borrows arrows. For a secret one, Huang Gai takes the rod.' },
-  blurb: 'Eight hundred thousand men are coming down the river, and half the hall would like to be polite to them. Zhou Yu would like some wind.',
+  couplet: { zh: '用奇謀孔明借箭　獻密計黃蓋受刑', en: 'By a strange plan, Zhuge Liang borrows arrows. For a secret one, Huang Gai takes the rod.' },
+  blurb: "Cao Cao is coming down the river with eight hundred thousand men, and half of Sun Quan's court wants to surrender. Zhou Yu means to burn the enemy's fleet. All he needs is the right wind.",
   region: { lon: [110.2, 117.0], lat: [27.9, 32.0] },
   camera: { city: 'chaisang', distance: 62 },
   resources: { gold: 160, food: 700 },
@@ -143,7 +143,7 @@ export default {
     // Nan Commandery, and Yiling up the river
     { id: 'caoren', faction: 'wei', city: 'jiangling', lv: 18, elusive: true, hold: true },
     { id: 'caochun', faction: 'wei', city: 'jiangling', lv: 16, elusive: true, name: 'Cao Chun', zh: '曹純', war: 76, lead: 82, int: 64, troops: ['cavalry', 'spear'], special: { name: 'Tiger and Leopard Riders', zh: '虎豹騎', kind: 'stampede', power: 1.05 }, look: { body: 'male', skin: '#e3b48c', ...WEI, helm: 'horned', hair: '#1a1410', beard: 'short', weapon: 'spear', mount: 'horse', horse: '#2a1e14', cape: true }, quote: 'The Tiger and Leopard Riders do not ask how far. They ask how fast.' },
-    { id: 'niujin', faction: 'wei', city: 'jiangling', lv: 16, elusive: true, name: 'Niu Jin', zh: '牛金', war: 80, lead: 66, int: 40, troops: ['cavalry', 'spear'], special: { name: 'Three Hundred Out of the Gate', zh: '三百陷陣', kind: 'pierce', power: 1.0 }, look: { body: 'heavy', skin: '#d9a77f', ...WEI, helm: 'plume', hair: '#1a1410', beard: 'full', weapon: 'spear', mount: 'horse', horse: '#3a2a1a', cape: false }, quote: 'Open the gate. I will only be a minute.' },
+    { id: 'niujin', faction: 'wei', city: 'jiangling', lv: 16, elusive: true, name: 'Niu Jin', zh: '牛金', war: 80, lead: 66, int: 40, troops: ['cavalry', 'spear'], special: { name: 'Three Hundred Out of the Gate', zh: '三百陷陣', kind: 'pierce', power: 1.0 }, look: { body: 'heavy', skin: '#d9a77f', ...WEI, helm: 'plume', hair: '#1a1410', beard: 'full', weapon: 'spear', mount: 'horse', horse: '#3a2a1a', cape: false }, quote: 'Open the gate. I shall not be gone long.' },
     { id: 'caohong', faction: 'wei', city: 'yiling', lv: 16, elusive: true, hold: true, name: 'Cao Hong', zh: '曹洪', war: 78, lead: 72, int: 42, troops: ['cavalry', 'shield'], special: { name: 'Loyal Steed', zh: '獻馬救主', kind: 'stampede', power: 1.0 }, look: { body: 'male', skin: '#e3b48c', ...WEI, helm: 'horned', hair: '#1a1410', beard: 'short', weapon: 'sword', mount: 'horse', horse: '#8a5a32', cape: false }, quote: 'The realm can do without Cao Hong, but not without you, my lord!' },
   ],
   npcs: [who('wuguotai', 'wu'), who('qiaoguolao', 'wu'),
@@ -167,17 +167,17 @@ export default {
   difficulty: { easy: { enemyPower: 0.95 }, normal: { enemyPower: 1.15, enemyRecruit: 1 }, hard: { enemyPower: 1.35, enemyRecruit: 1.25 } },
 
   story: {
-    victory: 'Wu has the river. Cao Cao will never again come down it and be sure of the wind. And Zhou Yu goes home to Chaisang by water. Somewhere a zither is playing, and nobody turns his head at the wrong note.',
-    teaser: 'Cao Cao comes back to the river, and this time he stops at Ruxu. A general who has only lately learned to read asks his lord for a wall. Listen to the next chapter: Xiaoyao Ford.',
-    defeat: 'The letter said that he would like to go hunting in Wu. He does, and there is plenty of game.',
+    victory: "Wu has the river, and Cao Cao will never again come down it without looking at the wind. But a boat brings Zhou Yu's body home to Chaisang. Somewhere a zither is playing, and nobody turns his head now at the wrong note.",
+    teaser: 'Cao Cao is coming south again with a new army. A general who has only lately learned to read begs Sun Quan for a wall across his road. Will it hold? Listen to the next chapter: Xiaoyao Ford.',
+    defeat: 'Cao Cao wrote that he would like to go hunting in Wu. Now he does, and there is nobody left to stop him.',
   },
 
   tutorial: [],
 
   onMemory: {
-    zhoutai_scars: { line: ['narrator', 'Behind Sun Quan\'s chair stands Zhou Tai, with twelve scars on him. The letter has been read to him, and he has not changed his face.'] },
-    feud_cooled: { line: ['narrator', 'Gan Ning and Ling Tong stand on the same side of the hall these days, with only Lü Meng between them.'] },
-    feud_open: { line: ['narrator', 'Gan Ning and Ling Tong stand at opposite ends of the hall. Somebody always sees to it.'] },
+    zhoutai_scars: { line: ['narrator', "Zhou Tai, who once took twelve wounds for his lord, stands behind Sun Quan's chair. He has heard Cao Cao's letter, and has not blinked."] },
+    feud_cooled: { line: ['narrator', "Gan Ning once killed Ling Tong's father. These days they stand on the same side of the hall, with only Lü Meng between them."] },
+    feud_open: { line: ['narrator', "Gan Ning once killed Ling Tong's father. They stand at opposite ends of the hall, and somebody always sees to it."] },
   },
 
   events: [
@@ -186,8 +186,8 @@ export default {
       id: 'opening', trigger: 'start',
       actions: [
         { do: 'narrate', lines: [
-          '208 AD. Sun Ce has been dead eight years. He left his brother a seal and two names: Zhang Zhao for the house, Zhou Yu for the river.',
-          'This autumn Jing has surrendered without a battle, with all its ships. Cao Cao sends a letter down the river ahead of him.',
+          '208 AD. Sun Quan has ruled the south for eight years, since his brother died. He asks Zhang Zhao about peace, and Zhou Yu about war.',
+          'This autumn Cao Cao, who rules the north, has taken Jing and all its ships without a battle. He sends a letter down the river ahead of him.',
         ] },
         { do: 'camera', city: 'chaisang', distance: 44 },
         { do: 'dialogue', place: 'chaisang', lines: [
@@ -200,12 +200,12 @@ export default {
         ] },
         { do: 'dialogue', place: 'chaisang', lines: [
           ['narrator', 'Lu Su goes after him, and waits until there are two doors shut behind them.'],
-          ['sunquan', 'You said nothing in there, Zijing.'],
+          ['sunquan', 'You said nothing in there, Lu Su.'],
           ['lusu', 'They were giving you good advice, my lord. It was good advice for them.'],
           ['lusu', 'If I surrender, they send me home to my county with a cart and a clerk, and in time they give me a province. I would live well enough.'],
           ['lusu', 'Where would you go? A title, one carriage, and one horse. You are the only man in that hall who cannot afford to be sensible.'],
-          ['sunquan', 'When I was nine I told my father that a thing everybody wants is goods, not a crown. And now I am the thing on the table.', { mood: 'wry' }],
-          ['lusu', 'Call Gongjin back from the lake, my lord. And there is a man here from Liu Bei. He is twenty-seven, and he has a fan.'],
+          ['sunquan', 'When I was nine I told my father that a thing everybody wants is only goods, to be bought and sold. Now the goods on the table are me.', { mood: 'wry' }],
+          ['lusu', 'Call Zhou Yu back from the lake, my lord. And Liu Bei has sent a man to see you. He is twenty-seven, and he carries a fan.'],
         ] },
         { do: 'objective', text: 'The hall has not decided. Levy and drill at Red Cliffs and Sanjiang while they talk.' },
       ],
@@ -214,9 +214,9 @@ export default {
       id: 'debate', trigger: 'week', when: { week: 2 },
       actions: [
         { do: 'dialogue', place: 'chaisang', lines: [
-          ['narrator', 'Zhuge Liang is shown into a room with twenty scholars in it. They have been waiting since breakfast to be rude to him.'],
+          ['narrator', 'Liu Bei has sent Zhuge Liang to ask Wu to fight beside him. Twenty scholars have been waiting for him since breakfast, to be rude to him.'],
           ['zhangzhao', 'Liu Bei has had your advice for one year, sir. In that year he has lost Xinye, Fan, and Changban. What will you give him next?'],
-          ['zhugeliang', 'When a man is very ill, one gives him gruel first and medicine afterwards. He had a thousand soldiers and no wall.'],
+          ['zhugeliang', 'My lord was like a man too ill for medicine, who must have gruel first. He had a thousand soldiers then, and no wall.'],
           ['zhugeliang', 'A hundred thousand people walked with him, and he would not leave them. I told him to. I have never been so glad to be ignored.'],
           ['zhangzhao', 'And eight hundred thousand men do not frighten you?'],
           ['zhugeliang', 'My lord has four officers, and is running. Yours has a river, and granaries, and is being told to kneel. Which of us is frightened, sir?'],
@@ -224,9 +224,9 @@ export default {
           ['huanggai', 'Is this a war, or an evening of poetry? Go in to my lord, sir. Leave these gentlemen to their tea.'],
         ] },
         { do: 'dialogue', place: 'sanjiang', lines: [
-          ['narrator', 'Zhou Yu comes in from the lake that night. He listens to everybody, agrees with everybody, and sends everybody home but two.'],
+          ['narrator', 'Zhou Yu comes in from the lake that night. He listens to everybody, agrees with everybody, and keeps back only Lu Su and Zhuge Liang.'],
           ['zhouyu', 'It cannot be won. In the morning I shall advise our lord to surrender.', { mood: 'wry' }],
-          ['lusu', 'Gongjin!'],
+          ['lusu', 'Zhou Yu!'],
           ['zhugeliang', 'Quite right. And it need only cost you two ladies. Cao Cao has built a terrace, the Bronze Bird, and his son has written him a verse for it.'],
           ['zhugeliang', '"To hold the two Qiaos of the south-east, and be merry with them day and night." Find him two of that name, and he will go home.'],
           ['narrator', 'In the inner room, someone has stopped playing the zither.'],
@@ -241,9 +241,9 @@ export default {
       id: 'desk', trigger: 'week', when: { week: 3 },
       actions: [
         { do: 'dialogue', place: 'chaisang', lines: [
-          ['narrator', 'Morning. The scholars stand on the left, and the generals on the right, and there is a good deal of floor between them.'],
-          ['zhouyu', 'He has Ma Chao at his back. He has put horsemen into boats. He marches in winter, with no grass, and brings northern men to southern water.'],
-          ['zhouyu', 'Any one of those will lose a war, and he has done all four. And it is not eight hundred thousand men. It is two, and they are tired.'],
+          ['narrator', 'In the morning Sun Quan calls his whole court. The scholars stand on the left, the generals on the right, with a good deal of floor between.'],
+          ['zhouyu', 'Cao Cao has enemies at his back. He has put horsemen into boats. He marches in winter, with no grass, and his men are sick of our water.'],
+          ['zhouyu', 'Any one of those will lose a war, and he has done all four. Nor are they eight hundred thousand. They are two hundred thousand, and tired.'],
           ['sunquan', 'Cao Cao has wanted the throne for years, and feared five men: two Yuans, Lu Bu, Liu Biao, and me. Four are gone. I am still here!'],
         ] },
         { do: 'choice', id: 'desk', kind: 'decision', place: 'chaisang',
@@ -255,7 +255,7 @@ export default {
                 { do: 'dialogue', place: 'chaisang', lines: [
                   ['narrator', 'The corner lands a good way off, and rolls.'],
                   ['sunquan', 'The next man who talks of surrender will go the way of this desk.', { mood: 'angry' }],
-                  ['sunquan', 'Gongjin, the sword is yours, and it speaks for me. ...Somebody pick that up. It was a good desk.', { mood: 'wry' }],
+                  ['sunquan', 'Zhou Yu, the sword is yours, and it speaks for me. ...Somebody pick that up. It was a good desk.', { mood: 'wry' }],
                 ] },
                 { do: 'item', item: 'gudingdao', to: 'zhouyu' },
                 { do: 'rally', in: ['chaisang', 'sanjiang', 'chibi'], faction: 'wu', troops: 0.2 },
@@ -285,8 +285,8 @@ export default {
         { do: 'flag', set: 'clash_over' },
         { do: 'dialogue', place: 'chibi', lines: [
           ['narrator', 'Cao Cao\'s envoy comes ashore at Red Cliffs. On the cover of his letter it says: from the Chancellor, for Commander Zhou to open.'],
-          ['zhouyu', 'For me to open. One writes that on a parcel for the cook.', { mood: 'angry' }],
-          ['lusu', 'In war one does not kill envoys, Gongjin.'],
+          ['zhouyu', '"For Commander Zhou to open." He gives me orders, as if I were his servant already!', { mood: 'angry' }],
+          ['lusu', 'In war one does not kill envoys, Zhou Yu.'],
         ] },
         { do: 'choice', id: 'envoy', kind: 'decision', who: 'zhouyu', place: 'chibi',
           prompt: 'The envoy stands on the landing stage with his hand out for an answer. What does Zhou Yu give him?',
@@ -297,7 +297,7 @@ export default {
                 { do: 'losses', officers: ['caimao'], troops: 0.8 },
                 { do: 'dialogue', place: 'chibi', lines: [
                   ['narrator', 'The servants row home with it. By nightfall every drum on the north bank is beating, and nobody over there has had any sleep.'],
-                  ['ganning', 'Good. Now they will come out angry. Angry men catch crabs with their oars.'],
+                  ['ganning', 'Good. Now they will come out angry. Angry men cannot row in time.'],
                 ] },
                 { do: 'flag', set: 'clash_fight' },
                 CLASH_FIGHT,
@@ -345,12 +345,12 @@ export default {
         { do: 'unflag', set: 'clash_fight' },
         { do: 'camera', city: 'wulin', distance: 36 },
         { do: 'dialogue', place: 'wulin', lines: [
-          ['caocao', 'I have ten ships for every one of his. Why was I watching the wrong ones burn?'],
+          ['caocao', 'I have ten ships for every one of his, and I cannot get across this river. Why?'],
           ['caimao', 'The men cannot stand up on the water yet, my lord. Give me a month. I will put the big ships outside, and drill the rest behind them.'],
           ['narrator', 'That night Zhou Yu has himself rowed past the north bank, with music, and counts the lamps.'],
           ['zhouyu', 'Look at that! A proper water camp, and every gate where it ought to be! Who is teaching them?'],
           ['huanggai', 'Cai Mao and Zhang Yun of Jing, Commander.'],
-          ['zhouyu', 'Then those two must go before the month does.', { mood: 'grave' }],
+          ['zhouyu', 'Then we must get rid of those two before the month is out.', { mood: 'grave' }],
         ] },
       ],
     },
@@ -361,8 +361,8 @@ export default {
       actions: [
         { do: 'flag', set: 'guest_over' },
         { do: 'dialogue', place: 'chibi', lines: [
-          ['narrator', 'A man in a plain robe comes over the river. He was at school with Zhou Yu, and has told Cao Cao he can talk him round by supper.'],
-          ['zhouyu', 'Ziyi! What a long way to come over the water. Are you here to speak for Cao Cao?'],
+          ['narrator', 'Jiang Gan comes over the river in a plain robe. He was at school with Zhou Yu, and has promised Cao Cao to win him over by supper.'],
+          ['zhouyu', 'Jiang Gan, my old friend! What a long way to come over the water. Are you here to speak for Cao Cao?'],
           ['jianggan', 'I? I came to see an old friend. What an idea.'],
           ['zhouyu', 'Good. Then tonight we are only friends. Taishi Ci, hold my sword. The first man to mention the war loses his head.'],
           ['taishici', 'Yes, Commander. I shall say it once, gentlemen. Eat and drink as you please. Not one word about the war.'],
@@ -372,17 +372,17 @@ export default {
         { do: 'choice', id: 'papers', kind: 'decision', who: 'zhouyu', place: 'chibi',
           prompt: 'Jiang Gan is lying awake, looking at the desk. What has Zhou Yu left there for his old schoolfellow to find?',
           options: [
-            { label: 'A letter from Cai Mao', zh: '書', set: 'letter_forged', history: true, counsel: ['lusu', 'Only one man over there knows what a tide is, Gongjin. If Cao Cao stopped trusting him, that fleet would never leave the bank.'],
+            { label: 'A forged letter from Cai Mao', zh: '書', set: 'letter_forged', history: true, counsel: ['lusu', 'Cai Mao is the only man over there who understands ships, Zhou Yu. If Cao Cao stopped trusting him, that fleet would never leave the bank.'],
               effects: [{ annal: 'Zhou Yu let an old schoolfellow steal a letter he had written himself. Cao Cao read it, and took the heads of his two admirals.' }],
               actions: [
                 { do: 'status', officer: 'caimao', status: 'dead' },
                 { do: 'fort', city: 'wulin', add: -1 },
                 { do: 'dialogue', place: 'wulin', lines: [
-                  ['narrator', 'He is gone before light, with a letter up his sleeve. By noon Cao Cao has no admirals.'],
-                  ['caocao', 'Bring me that letter again. Here, in the light. ...Oh.', { mood: 'wry' }],
+                  ['narrator', "Before light Jiang Gan is gone, and the letter with him. It says that Cai Mao is in Wu's pay. By noon Cao Cao has beheaded his own admirals."],
+                  ['caocao', 'Bring me that letter again. Here, in the light. ...It is a forgery. I have killed my own admirals.', { mood: 'wry' }],
                 ] },
                 { do: 'dialogue', place: 'chibi', lines: [
-                  ['zhouyu', 'I do not snore, Zijing. He shared a room with me for three years, and he has forgotten it.', { mood: 'wry' }],
+                  ['zhouyu', 'I do not snore, Lu Su. He shared a room with me for three years, and he has forgotten it.', { mood: 'wry' }],
                 ] },
                 { do: 'toast', text: 'Cai Mao is dead. Nobody at Wulin can sail, and its walls are one level lower.' },
               ] },
@@ -393,7 +393,7 @@ export default {
                 { do: 'losses', in: 'gongan', faction: 'wei', troops: 0.7 },
                 { do: 'dialogue', place: 'wulin', lines: [
                   ['jianggan', 'Three hundred warships, my lord, and rice for two years. I have all the figures. I could not find anything else to steal.'],
-                  ['caocao', 'You went to steal a secret, and he has given you a receipt.', { mood: 'wry' }],
+                  ['caocao', 'You went to steal his secret, and he left the door open for you. He wanted us to know, and to be afraid.', { mood: 'wry' }],
                 ] },
                 { do: 'toast', text: 'The rumour runs along the south bank: the garrisons of <b>Baqiu</b> and <b>Gong\'an</b> are thinner.' },
               ] },
@@ -407,41 +407,41 @@ export default {
       actions: [
         { do: 'flag', set: 'boats_over' },
         { do: 'dialogue', place: 'chibi', lines: [
-          ['zhugeliang', 'Congratulate the Commander on his schoolfellow for me, Zijing. Better still, do not. He does not like to be congratulated by me.'],
-          ['narrator', 'Lu Su, who cannot keep a thing off his face, goes and tells him. Next morning Zhuge Liang is sent for.'],
-          ['zhouyu', 'On a river one fights with arrows, Master Kongming, and we have run short. Could you see to a hundred thousand of them? In ten days?'],
+          ['zhugeliang', 'Congratulate the Commander for me on fooling his old schoolfellow. Better still, do not. He does not like it when I congratulate him.'],
+          ['narrator', 'Lu Su can hide nothing. Zhou Yu learns that Zhuge Liang saw through the trick. So clever a man must not live, he thinks, and sends for him.'],
+          ['zhouyu', 'On a river one fights with arrows, Master Zhuge, and we have run short. Could you see to a hundred thousand of them? In ten days?'],
           ['zhugeliang', 'Cao Cao may be here in ten days. Let us say three.'],
-          ['zhouyu', 'There are no jokes under martial law, sir. Will you sign for it?'],
+          ['zhouyu', 'There are no jokes under martial law, sir. Will you sign for it, and forfeit your head if you fail?'],
           ['zhugeliang', 'With pleasure. On the third day, send five hundred men down to the bank to carry them.'],
-          ['narrator', 'On the first day he does nothing. On the second he does nothing. He has asked Lu Su for twenty boats, some straw, and his silence.'],
-          ['zhouyu', 'He has sent for no bamboo, no feathers, and no glue. What has he sent for, Zijing?'],
+          ['narrator', 'For two days Zhuge Liang does nothing at all. He has asked Lu Su for twenty boats, and some straw, and to say nothing about it.'],
+          ['zhouyu', 'He has sent for no bamboo, no feathers, and no glue. What has he sent for, Lu Su?'],
         ] },
         { do: 'choice', id: 'straw', kind: 'reaction', who: 'lusu', place: 'chibi',
-          prompt: 'Lu Su has never told a lie in his life, and has been asked very nicely to tell one. Zhou Yu is waiting.',
+          prompt: 'Zhuge Liang has begged Lu Su not to mention the boats and the straw. Lu Su has never told a lie in his life. What does he tell Zhou Yu?',
           options: [
-            { label: 'No glue, Commander', zh: '隱', set: 'straw_kept', history: true, counsel: ['zhugeliang', 'You need not lie, Zijing. Tell him that I have asked for no glue. It is perfectly true.'],
+            { label: 'Say that he asked for no glue', zh: '隱', set: 'straw_kept', history: true, counsel: ['zhugeliang', 'You need not lie, Lu Su. Tell him that I have asked for no glue. It is perfectly true.'],
               effects: [{ loyalty: ['lusu', 5] }, { annal: 'Zhuge Liang rowed twenty straw boats at Cao Cao in a fog, and brought back a hundred thousand arrows. Zhou Yu counted them twice.' }],
               actions: [
                 { do: 'dialogue', place: 'wulin', lines: [
-                  ['narrator', 'Before dawn on the third day there is a fog that a man could lean on. Twenty boats go out in it, hung with straw, beating drums.'],
+                  ['narrator', 'Before dawn on the third day comes a fog so thick that nobody can see the oars. Twenty boats go out in it, hung with straw, beating drums.'],
                   ['lusu', 'We have no soldiers! They will come out and kill us!'],
-                  ['zhugeliang', 'In this? They will shoot. Do sit down, Zijing. The wine is getting cold.'],
+                  ['zhugeliang', 'In this? They will only shoot. Do sit down, Lu Su. The wine is getting cold.'],
                   ['narrator', 'When the sun comes up the boats look like hedgehogs. Their crews line the rail and shout, "Thank you for the arrows, Chancellor!"'],
                 ] },
                 { do: 'dialogue', place: 'chibi', lines: [
                   ['zhouyu', 'He knew about the fog three days ago. ...I am not as good as he is.', { mood: 'grave' }],
-                  ['lusu', 'You could tell him so, Gongjin.'],
+                  ['lusu', 'You could tell him so, Zhou Yu.'],
                   ['zhouyu', 'No.'],
                 ] },
                 { do: 'rally', in: ['chibi', 'sanjiang', 'baqiu'], faction: 'wu', troops: 0.2 },
                 { do: 'supply', gold: 80 },
                 { do: 'toast', text: 'A hundred thousand arrows: 80 gold not spent, and fuller ranks on the river.' },
               ] },
-            { label: 'Twenty boats, and straw', zh: '實', set: 'straw_told', counsel: ['chengpu', 'One of them is your commander. The other is a guest with a fan. What is there to think about?'],
+            { label: 'Tell him: boats, and straw', zh: '實', set: 'straw_told', counsel: ['chengpu', 'One of them is your commander. The other is a guest with a fan. What is there to think about?'],
               effects: [{ loyalty: ['zhouyu', 6] }, { annal: 'Lu Su told Zhou Yu about the straw boats, and Zhou Yu sent twenty more behind them, with men in.' }],
               actions: [
                 { do: 'dialogue', place: 'chibi', lines: [
-                  ['zhouyu', 'Straw? Straw. ...Oh, that is good. Give him forty boats, Zijing, and put our men in the second twenty.'],
+                  ['zhouyu', 'Straw? Straw. ...Oh, that is good. Give him forty boats, Lu Su, and put our men in the second twenty.'],
                   ['narrator', 'Half of the boats come back out of the fog full of arrows. The other half come back with a mooring chain, two patrol boats, and a cook.'],
                   ['zhugeliang', 'I see that the Commander has improved my plan.'],
                   ['zhouyu', 'I have added to it.'],
@@ -462,21 +462,22 @@ export default {
         { do: 'flag', set: 'beat_over' },
         { do: 'dialogue', place: 'chibi', lines: [
           ['zhouyu', 'I have a plan, and I do not altogether trust it. Do not tell me yours. Write it on your hand, and I will write mine.'],
-          ['narrator', 'They hold their hands out under the lamp. There is one word on each of them, and it is the same word: fire.'],
+          ['narrator', 'Zhou Yu and Zhuge Liang hold out their hands under the lamp. There is one word on each of them, and it is the same word: fire.'],
           ['zhouyu', 'But a ship can row away from a fire. Someone must carry it right in among them, and be made welcome.'],
           ['narrator', 'Late that night Huang Gai comes to the tent, alone, with his helmet in his hands.'],
+          ['huanggai', 'Let me do it, Commander. Have me beaten in front of everybody. Then Cao Cao will believe that I hate you, and he will let my boats in.'],
           ['huanggai', 'Three lords of this house have been good to me, Commander. If it took my brains on the ground, I would not be sorry. What is an old hide?'],
-          ['zhouyu', 'It will have to look real, Gongfu. It will have to be real.', { mood: 'grave' }],
+          ['zhouyu', 'It will have to look real, Huang Gai. It will have to be real.', { mood: 'grave' }],
           ['huanggai', 'I used to sell firewood. I know what a stick is.'],
         ] },
         { do: 'dialogue', place: 'chibi', lines: [
-          ['narrator', 'In the morning, before the whole army, Huang Gai says that if they cannot win this month, they had better do as Zhang Zhao wanted.'],
+          ['narrator', 'In the morning, before the whole army, Huang Gai says that they cannot win, and had better do as Zhang Zhao wanted, and surrender.'],
           ['zhouyu', 'You dare say that word in my camp? Take him out! A hundred strokes!', { mood: 'angry' }],
           ['ganning', 'He is an old man, Commander! He has earned a loose tongue!'],
           ['zhouyu', 'And take that one out after him!', { mood: 'angry' }],
         ] },
         { do: 'choice', id: 'beating', kind: 'decision', who: 'zhouyu', place: 'chibi',
-          prompt: 'The officers are on their knees, begging for Huang Gai. In the third row there are two men in Cao Cao\'s pay. How far does it go?',
+          prompt: "The officers are on their knees, begging for Huang Gai. In the third row two of Cao Cao's spies are watching. How many strokes does he get?",
           options: [
             { label: 'Fifty, and fifty owed', zh: '杖', set: 'ruse_deep', history: true, counsel: ['huanggai', 'Do not look at me like that, boy. Look angry. It is you they are watching.'],
               effects: [{ loyalty: ['huanggai', 5] }, { annal: 'Zhou Yu had Huang Gai beaten until the skin broke, before the whole army, because the old man had asked him to.' }],
@@ -484,8 +485,8 @@ export default {
                 { do: 'losses', officer: 'huanggai', hp: 0.4 },
                 { do: 'dialogue', place: 'chibi', lines: [
                   ['narrator', 'At fifty, Huang Gai has fainted twice. Zhou Yu goes into his tent, and is not seen again that day.'],
-                  ['lusu', 'You are only a guest, Kongming. But you might have said something.', { mood: 'angry' }],
-                  ['zhugeliang', 'Did it convince you, Zijing? Then it will convince Cao Cao. ...Do not tell the Commander that I knew.'],
+                  ['lusu', 'You are only a guest here, sir. But you might have said something.', { mood: 'angry' }],
+                  ['zhugeliang', 'Did it convince you, Lu Su? Then it will convince Cao Cao. ...Do not tell the Commander that I knew.'],
                 ] },
               ] },
             { label: 'Stop at twenty', zh: '止', set: 'ruse_light', counsel: ['ganning', 'He was fighting for the Suns before you could walk, Commander. Twenty is a great many, at sixty.'],
@@ -505,7 +506,7 @@ export default {
       actions: [
         { do: 'flag', set: 'kan_over' },
         { do: 'dialogue', place: 'wulin', lines: [
-          ['narrator', 'Kan Ze, who was a farm boy and copied books for his bread, rows over to Wulin as a fisherman. Huang Gai\'s letter is in his coat.'],
+          ['narrator', "Kan Ze, a poor scholar, rows over to Cao Cao's camp dressed as a fisherman. In his coat is Huang Gai's letter, offering to change sides."],
           ['caocao', 'He was beaten, so he hates them, so he will bring me his grain ships. I was reading about this trick when I was twelve.'],
           ['caocao', 'And there is a hole in it. If he means to come over, why does he not name the day?'],
           ['narrator', 'Kan Ze laughs at him. When a man robs his master, he says, does he make an appointment?'],
@@ -516,13 +517,13 @@ export default {
     {
       id: 'kanze_deep', trigger: 'week', when: { since: { beat_over: 1 }, notFlag: 'kan_over', choice: { beating: 0 } },
       actions: [{ do: 'dialogue', place: 'wulin', lines: [
-        ['narrator', 'Then a second letter comes, from the two men in the third row. They counted the strokes. Cao Cao reads it, and stops wondering.'],
+        ['narrator', "Then a second letter comes, from the two spies in Zhou Yu's camp. They counted every stroke. Cao Cao reads it, and believes."],
       ] }],
     },
     {
       id: 'kanze_light', trigger: 'week', when: { since: { beat_over: 1 }, notFlag: 'kan_over', choice: { beating: 1 } },
       actions: [{ do: 'dialogue', place: 'wulin', lines: [
-        ['narrator', 'Then a second letter comes, from the two men in the third row. It says, "He stopped at twenty."'],
+        ['narrator', 'Then a second letter comes, from the two spies in Zhou Yu\'s camp. It says, "He stopped at twenty."'],
         ['narrator', 'Cao Cao drinks with the fisherman, and has a line of guard boats put out, to be safe.'],
       ] }],
     },
@@ -530,12 +531,12 @@ export default {
       id: 'chains', trigger: 'week', when: { since: { beat_over: 2 }, notFlag: 'chained' },
       actions: [
         { do: 'dialogue', place: 'sanjiang', lines: [
-          ['lusu', 'This is Pang Shiyuan, Gongjin. They call him the Young Phoenix. I ought to say, before he comes in, that he is...'],
+          ['lusu', 'This is Pang Tong, Zhou Yu. They call him the Young Phoenix. I ought to say, before he comes in, that he is...'],
           ['pangtong', 'Ugly. It saves time to get it over with.', { mood: 'wry' }],
           ['pangtong', 'You light one ship, and the others row away. So they must not be able to. Someone ought to advise Cao Cao to nail his fleet together.'],
           ['zhouyu', 'And who would take such advice?'],
           ['pangtong', 'A man whose soldiers are being sick over the side. I shall tell him that it will stop. It will, too. I never lie to a customer.'],
-          ['narrator', 'From the cliffs they watch the north fasten itself together: thirty ships to a row, with boards across, and horses walking on them.'],
+          ['narrator', 'Cao Cao takes the advice. From the cliffs they watch his fleet being chained together, thirty ships to a row, with horses walking across.'],
         ] },
         { do: 'flag', set: 'chained' },
         { do: 'toast', text: 'The fleet at Wulin is <b>chained</b>. If a fire starts there, it will not stop.' },
@@ -549,11 +550,11 @@ export default {
         { do: 'flag', set: 'altar_up' },
         { do: 'dialogue', place: 'chibi', lines: [
           ['narrator', 'Zhou Yu stands on the cliff and looks at the chained fleet. It is perfect. Then the wind lays the corner of a banner across his face.'],
-          ['narrator', 'He looks to see which side it came from, and falls down where he stands.'],
+          ['narrator', 'He sees that it blows from the north-west, and that his fire would come back on his own ships. He falls down where he stands.'],
           ['lusu', 'Cao Cao across the river, and our commander in bed with his face to the wall! He will not tell me what is wrong with him!'],
           ['zhugeliang', 'I know the complaint. I shall write out the prescription.'],
           ['narrator', 'It says: To break Lord Cao, use fire. Everything is ready, except the east wind.'],
-          ['zhouyu', 'It is midwinter. It blows from the north-west, all day, every day. If I light a fire, I shall burn myself.'],
+          ['zhouyu', 'It is midwinter, and it blows from the north-west, all day, every day. If I light a fire, I shall burn myself.'],
           ['zhugeliang', 'Build me an altar on the south hill, with seven stars on it. I will borrow you three days of south-east wind.'],
           ['zhouyu', 'Borrow it from whom?'],
           ['zhugeliang', 'I have lived beside this river for ten years, Commander. Some winters it comes by itself. But people do like an altar.', { mood: 'wry' }],
@@ -565,13 +566,13 @@ export default {
       id: 'wind', trigger: 'week', when: { since: { altar_up: 1 }, notFlag: 'fire', serves: { huanggai: 'wu', caocao: 'wei' } },
       actions: [
         { do: 'camera', city: 'chibi', distance: 34 },
-        { do: 'narrate', lines: ['The twentieth of the eleventh month. At the third watch the flags on Red Cliffs lift, and turn, and point at Cao Cao.'] },
+        { do: 'narrate', lines: ['The twentieth of the eleventh month. At midnight the flags on Red Cliffs lift, and turn, and point at Cao Cao. The east wind has come.'] },
         { do: 'dialogue', place: 'chibi', lines: [
           ['zhouyu', 'He asked the sky, and it did as it was told. Such a man will be the end of Wu. Ding Feng, Xu Sheng: go to the altar. Bring me his head.', { mood: 'grave' }],
-          ['narrator', 'They find the incense still burning, and a small boat a long way off, with Zhao Yun standing in the stern of it.'],
-          ['dingfeng', 'He shot away our halyard, Commander. He said to say that he could have shot something else.'],
-          ['zhouyu', 'Later, then. One fire at a time. ...Gongfu. How is your back?'],
-          ['huanggai', 'I am not going to be sitting on it. Twenty boats, Commander: dry reeds and fish oil, under a good clean cloth.'],
+          ['narrator', "They find the incense still burning, and Zhuge Liang gone. A small boat is a long way off already, with Liu Bei's officer Zhao Yun in it."],
+          ['dingfeng', 'Zhao Yun shot away our halyard, Commander. He said to say that he could have shot something else.'],
+          ['zhouyu', 'Later, then. One fire at a time. ...Huang Gai. How is your back?'],
+          ['huanggai', 'I do not sail with my back. Twenty boats, Commander: dry reeds and fish oil, under a good clean cloth.'],
           ['huanggai', 'I have written to tell Lord Cao that I am bringing him some supper.', { mood: 'wry' }],
         ] },
       ],
@@ -623,7 +624,7 @@ export default {
         { do: 'fort', city: 'wulin', value: 1 },
         { do: 'move', officers: ['xuhuang'], city: 'huarong' },
         { do: 'dialogue', place: 'wulin', lines: [
-          ['narrator', 'Cao Cao\'s guards beat them off the last of the decks. It makes no difference to the decks. By morning there is a camp, and no fleet.'],
+          ['narrator', "Cao Cao's guards beat Huang Gai's men off the last few ships. It is too late to save them. By morning there is a camp, and no fleet."],
         ] },
       ],
     },
@@ -635,8 +636,8 @@ export default {
         { do: 'losses', officer: 'huanggai', hp: 0.4 },
         { do: 'dialogue', place: 'wulin', lines: [
           ['narrator', 'Zhang Liao puts an arrow through Huang Gai\'s shoulder, and the old man goes over the side, in full armour, in midwinter.'],
-          ['handang', 'Who is that, swearing under my rudder? ...Gongfu? Gongfu! Give me the hook! Give me the hook!'],
-          ['huanggai', 'Cold, Yigong. It was very hot up there.'],
+          ['handang', 'Who is that, swearing under my rudder? ...Huang Gai? Huang Gai! Give me the hook! Give me the hook!'],
+          ['huanggai', 'It is cold in here, Han Dang. It was very hot up there.'],
           ['handang', 'Get those wet things off him. Put mine on him. All of it.', { mood: 'grief' }],
           ['handang', 'You laughed at me, when I first saw a boat. You laughed for a week. Look at you now.', { mood: 'grief' }],
           ['narrator', 'Behind them the whole north bank is burning. On the cliffs, at midnight, one could read a letter by it.'],
@@ -664,10 +665,10 @@ export default {
       actions: [
         { do: 'flag', set: 'chase_over' },
         { do: 'dialogue', place: 'huarong', lines: [
-          ['narrator', 'Cao Cao goes home by the Huarong road, over the backs of his own sick. There are three ambushes on it, and all three are Liu Bei\'s.'],
-          ['lusu', 'They had him, Gongjin. Guan Yu had him, on a road one horse wide, with twenty-seven men left. And he got out of the way.'],
+          ['narrator', "Cao Cao flees north by the Huarong road with a handful of men. Three times he is ambushed, and every time by Liu Bei's officers."],
+          ['lusu', 'They had him, Commander. Guan Yu had him, on a road one horse wide, with twenty-seven men left. And he got out of the way.'],
           ['zhouyu', 'Why?'],
-          ['lusu', 'Cao Cao once gave him a coat.'],
+          ['lusu', 'Cao Cao was kind to him once, and gave him a coat.'],
           ['zhouyu', 'I burn a fleet for Liu Bei, and he settles his private debts with it.', { mood: 'angry' }],
         ] },
       ],
@@ -693,7 +694,7 @@ export default {
         { do: 'dialogue', place: 'wulin', lines: [
           ['ganning', 'Nan Commandery stands on two legs, Commander, and one of them is Yiling. Let me go up the river by night and kick it.'],
           ['lingtong', 'He\'ll get in. He always gets in. It\'s getting out again that he never thinks about.', { mood: 'wry' }],
-          ['zhouyu', 'Go. And when you are inside, Xingba, count the gates before you count the wine.'],
+          ['zhouyu', 'Go. And when you are inside, Gan Ning, count the gates before you count the wine.'],
         ] },
         { do: 'toast', text: 'The roads to <b>Yiling</b> are open.' },
       ],
@@ -704,7 +705,7 @@ export default {
       actions: [
         { do: 'rally', in: ['huarong', 'yiling', 'jiangling', 'dangyang'], faction: 'wei', troops: 0.4 },
         ...(first ? [{ do: 'dialogue', place: 'dangyang', lines: [
-          ['xiahoudun', 'My lord has gone home. I have not. Send another thousand down to Zixiao, and tell him there will be more.'],
+          ['xiahoudun', 'My lord has gone home. I have not. Send another thousand down to Cao Ren, and tell him there will be more.'],
         ] }] : []),
         { do: 'toast', text: 'Men come down the north road through <b>Dangyang</b>: Cao Ren\'s garrisons fill up. Take the town, and they stop.' },
       ],
@@ -718,8 +719,8 @@ export default {
           ['zhouyu', 'It is in my hand, Lord Liu. I have only to shut the fingers.'],
           ['zhugeliang', 'Cao Ren is a hard man to shut one\'s hand on. What if he does not come out?'],
           ['zhouyu', 'If I cannot take it, then help yourselves!', { mood: 'wry' }],
-          ['zhugeliang', 'Zijing heard that, and so did I. How generous.'],
-          ['lusu', 'You ought not to have said it, Gongjin.'],
+          ['zhugeliang', 'Lu Su heard that, and so did I. How generous.'],
+          ['lusu', 'You ought not to have said it, Zhou Yu.'],
           ['zhouyu', 'Let them all hear it! I\'ll be sitting in Cao Ren\'s chair before the moon is full.'],
         ] },
       ],
@@ -729,7 +730,7 @@ export default {
     {
       id: 'baqiu_taken', trigger: 'capture', when: { city: 'baqiu', to: 'player' },
       actions: [{ do: 'dialogue', place: 'baqiu', lines: [
-        ['narrator', 'Jiao Chu came out in twenty small boats, to show that a northern man could row. He could. He could not do anything else at the same time.'],
+        ['narrator', 'Jiao Chu came out in twenty small boats, to show that a northern man could row. He could row, but he could not row and fight.'],
         ['handang', 'He was from the north. So am I. I shouted to him to go home. He only rowed faster.'],
         ['zhouyu', 'Baqiu. A quiet place. One could hear a lute from one end of it to the other.'],
       ] }],
@@ -745,7 +746,7 @@ export default {
       id: 'huarong_taken', trigger: 'capture', when: { city: 'huarong', to: 'player' },
       actions: [{ do: 'dialogue', place: 'huarong', lines: [
         ['taishici', 'The road is made of straw, Commander. He had the sick carry it on their backs and lay it in the mud, so that the horses could cross.'],
-        ['taishici', 'It is not all straw.', { mood: 'grave' }],
+        ['taishici', 'There are men under the straw.', { mood: 'grave' }],
         ['zhouyu', 'No. Bury them. They did not ask to come south.', { mood: 'grave' }],
       ] }],
     },
@@ -790,7 +791,7 @@ export default {
     {
       id: 'yiling_open', trigger: 'capture', when: { city: 'yiling', to: 'player', notFlag: 'yiling_over', serves: { ganning: 'wu', caochun: 'wei' }, notMemory: 'feud_cooled' },
       actions: [{ do: 'dialogue', place: 'huarong', lines: [
-        ['lingtong', 'Ten days, Commander. I can hold them for ten. I am doing it for you. I am not doing it for him.'],
+        ['lingtong', 'Ten days, Commander. I can hold these lines for ten. I am doing it for you. I am not doing it for him.'],
       ] }],
     },
     {
@@ -799,7 +800,7 @@ export default {
         { do: 'move', officers: ['ganning', 'dingfeng'], city: 'yiling' },
         { do: 'rally', in: 'yiling', faction: 'wu', troops: 0.4 },
         { do: 'dialogue', place: 'yiling', lines: [
-          ['narrator', 'The seventh day. Cao Chun has built a tower to shoot into the town from, and Gan Ning has given it a name.'],
+          ['narrator', 'The seventh day. Gan Ning is trapped in Yiling, and Cao Chun has built a tower to shoot into the town. Today he comes over the wall.'],
           ['ganning', 'Here they come. Finish your breakfast first. It is bad luck to leave rice.'],
         ] },
         { do: 'flag', set: 'yiling_fight' }, YILING_FIGHT,
@@ -853,7 +854,7 @@ export default {
           ['chengpu', 'It was poisoned. The surgeon says he is to lie still for a hundred days, and on no account be made angry.'],
           ['lusu', 'Then we had better not tell him anything at all.'],
           ['narrator', 'Every morning Niu Jin rides up to the camp and calls Zhou Yu names, from a list.'],
-          ['zhouyu', 'What is that noise, Demou?'],
+          ['zhouyu', 'What is that noise, Cheng Pu?'],
           ['chengpu', 'Drill, Commander.'],
           ['zhouyu', 'Our drill does not usually mention my mother.', { mood: 'wry' }],
         ] },
@@ -865,9 +866,9 @@ export default {
               actions: [
                 { do: 'losses', officers: ['caoren', 'caohong', 'niujin'], troops: 0.72 },
                 { do: 'dialogue', place: 'huarong', lines: [
-                  ['narrator', 'He rides out, shouts once at the wall, and falls off his horse with blood on his chin. By noon the camp is all in white.'],
-                  ['zhouyu', 'How do I look, Ziming?'],
-                  ['lumeng', 'Late, Commander.', { mood: 'wry' }],
+                  ['narrator', 'Zhou Yu rides out, shouts once at the wall, and falls off his horse with blood on his chin. By noon the camp is all in white.'],
+                  ['zhouyu', 'How do I look, Lü Meng?'],
+                  ['lumeng', 'Like a dead man, Commander.', { mood: 'wry' }],
                   ['narrator', 'At the second watch, Cao Ren comes for the body with everything he has. There is nobody in the camp but the flags.'],
                 ] },
                 { do: 'flag', set: 'nan_fight' },
@@ -927,12 +928,12 @@ export default {
         { do: 'ai', faction: 'wei', aggression: 0.05 },
         { do: 'camera', city: 'jiangling', distance: 32 },
         { do: 'dialogue', place: 'jiangling', lines: [
-          ['narrator', 'At first light Zhou Yu rides up to take his city. There are flags on the wall. He does not know them.'],
-          ['zhaoyun', 'Forgive me, Commander. The Strategist sent me in by the west gate, an hour ago. I had my orders.'],
+          ['narrator', "At first light Zhou Yu rides up to take his city. There are flags on the wall already, and they are Liu Bei's."],
+          ['zhaoyun', 'Forgive me, Commander. While you were fighting, Zhuge Liang sent me in by the west gate. I had my orders.'],
           ['zhouyu', 'We burned the fleet! We broke Cao Ren! We paid for this city, with a winter, and the grain, and the men!', { mood: 'angry' }],
           ['zhaoyun', 'He told me to say, "If I cannot take it, then help yourselves." He said that you would know the words.'],
           ['narrator', 'The surgeon had said that he was not to be made angry. The wound opens, and they catch him as he comes off the horse.'],
-          ['zhouyu', 'If I do not kill that countryman with the fan, Zijing, I shall never breathe properly again.', { mood: 'grief' }],
+          ['zhouyu', 'If I do not kill that countryman with the fan, Lu Su, I shall never breathe properly again.', { mood: 'grief' }],
         ] },
         { do: 'losses', officer: 'zhouyu', hp: 0.5 },
         { do: 'effects', list: [{ annal: 'Zhou Yu broke Cao Ren, and Zhao Yun walked into Nan Commandery while he was doing it.' }] },
@@ -946,8 +947,8 @@ export default {
       actions: [
         { do: 'flag', set: 'jing_over' },
         { do: 'dialogue', place: 'jiangling', lines: [
-          ['lusu', 'We burned a fleet, Kongming, and you seem to have come away with three cities.'],
-          ['zhugeliang', 'They are Liu Qi\'s, Zijing. They were his father\'s. My lord is only looking after them for him.'],
+          ['lusu', 'We burned that fleet, sir, and you seem to have come away with three cities.'],
+          ['zhugeliang', "They belong to Liu Qi, Lu Su. They were his father Liu Biao's. My lord is only looking after them for him."],
           ['lusu', 'Liu Qi is dying. I have seen him. What happens when he is dead?'],
           ['zhugeliang', 'Then my lord will need somewhere to stand, until he has taken the west. Call it a loan. I will write it out for you.'],
           ['lusu', '"Until we have found somewhere else." There is no date on this.'],
@@ -960,7 +961,7 @@ export default {
               effects: [{ remember: 'jing_lent' }, { rep: { virtue: 3 } }, { loyalty: ['lusu', 6] }, { annal: 'On Lu Su\'s advice Sun Quan lent Jing to Liu Bei with a good grace. They say that Cao Cao was writing when he heard, and dropped his brush.' }],
               actions: [
                 { do: 'dialogue', place: 'chaisang', lines: [
-                  ['sunquan', 'My father took a stone that he could not use, and it cost him everything. I would sooner be owed a province than killed for one.'],
+                  ['sunquan', 'My father kept a jade seal that he could not use, and it cost him everything. I would sooner be owed a province than killed for one.'],
                   ['lusu', 'In the north, my lord, Cao Cao was writing a letter when they told him. He dropped the brush.'],
                 ] },
                 { do: 'supply', gold: 80, food: 100 },
@@ -984,7 +985,7 @@ export default {
       id: 'mother', trigger: 'week', when: { since: { jing_over: 1 }, notFlag: 'wed_over' },
       actions: [
         { do: 'narrate', lines: [
-          'Liu Bei has lost his wife. Zhou Yu writes from his bed: offer him your sister. When he comes for the wedding, shut the door behind him.',
+          'Liu Bei has lost his wife. Zhou Yu writes from his sickbed: offer him your sister. When he comes for the wedding, do not let him go home.',
         ] },
         { do: 'dialogue', place: 'chaisang', lines: [
           ['wuguotai', 'I have just been congratulated on my daughter\'s marriage, Quan. By a fishmonger. Is there something that you have forgotten to tell me?', { mood: 'angry' }],
@@ -1005,13 +1006,13 @@ export default {
               effects: [{ loyalty: ['zhouyu', -5] }, { annal: 'Asked whose plan it was to catch Liu Bei with a wedding, Sun Quan told his mother that it was Zhou Yu\'s, which was true.' }],
               actions: [
                 { do: 'dialogue', place: 'chaisang', lines: [
-                  ['sunquan', 'It was Gongjin\'s, Mother.'],
-                  ['wuguotai', 'Then Gongjin may come and explain it to me when he is well. And you may send those men home. They are breathing on my curtains.'],
+                  ['sunquan', "It was Zhou Yu's, Mother."],
+                  ['wuguotai', 'Then Zhou Yu may come and explain it to me when he is well. And you may send those men home. They are breathing on my curtains.'],
                 ] },
                 { do: 'supply', gold: 120 },
                 { do: 'toast', text: 'Lady Wu orders a proper wedding, and the city sends presents: 120 gold.' },
               ] },
-            { label: 'It was mine', zh: '認', set: 'owned_plan', counsel: ['zhugejin', 'He is lying ill at Baqiu, my lord, and he has burned himself down for this house already. Take this one on yourself.'],
+            { label: 'It was mine', zh: '認', set: 'owned_plan', counsel: ['zhugejin', 'Zhou Yu is lying ill at Baqiu, my lord, and he has burned himself down for this house already. Take this one on yourself.'],
               effects: [{ rep: { virtue: 2 } }, { loyalty: ['zhouyu', 8] }, { annal: 'Asked whose plan it was to catch Liu Bei with a wedding, Sun Quan told his mother that it was his own, and she threw a candlestick at him.' }],
               actions: [
                 { do: 'dialogue', place: 'chaisang', lines: [
@@ -1035,8 +1036,8 @@ export default {
     {
       id: 'sandals', trigger: 'week', when: { since: { jing_over: 1 }, notFlag: 'wed_over', memory: 'liu_sun_wine' },
       actions: [{ do: 'dialogue', place: 'chaisang', lines: [
-        ['sunquan', 'You told me once how one makes a sandal, Lord Liu. I was nine. You were pouring wine on a grave.'],
-        ['liubei', 'From the toe. ...I remember. You asked me what I charged for them. No one had asked me anything so sensible all that year.'],
+        ['sunquan', "You told me once how many sandals you could weave in a day, Lord Liu. I was nine, and you had walked to my father's camp with a jar of wine."],
+        ['liubei', 'Six pairs. ...I remember. You told your father that I ought to be a lord. Nobody else had said so, that year.'],
       ] }],
     },
     {
@@ -1046,7 +1047,7 @@ export default {
         { do: 'join', officer: 'huangzhong', faction: 'shu', city: 'jiangling' },
         { do: 'join', officer: 'weiyan', faction: 'shu', city: 'jiangling' },
         { do: 'narrate', lines: [
-          'Zhou Yu writes again. Then keep him there with silk and music, until he forgets that there is such a place as Jing. For two months it works.',
+          'Zhou Yu writes again. Then keep Liu Bei here with silk and music, until he forgets that he ever wanted Jing. For two months it works.',
           'On New Year\'s morning the bride and the groom go out to bow to the ancestors, by the river road, rather fast.',
         ] },
         { do: 'dialogue', place: 'sanjiang', lines: [
@@ -1055,13 +1056,13 @@ export default {
           ['sunshangxiang', 'Ding Feng! Xu Sheng! What is this? A rebellion?', { mood: 'angry' }],
           ['xusheng', 'No, my lady! It is Commander Zhou\'s order, my lady!'],
           ['sunshangxiang', 'So you\'re afraid of Zhou Yu, and not of me? He can take your heads, can he? And who says that I can\'t take HIS?', { mood: 'angry' }],
-          ['dingfeng', 'We never saw them, did we, Wenxiang?'],
+          ['dingfeng', 'We never saw them, did we, Xu Sheng?'],
           ['xusheng', 'Saw whom?'],
         ] },
         { do: 'status', officer: 'sunshangxiang', status: 'reserve' }, // gone with her husband
         { do: 'dialogue', place: 'gongan', lines: [
           ['narrator', 'So Zhou Yu gets up off his bed and goes himself, with the fast boats. At Liu\'s Landing he is almost close enough to touch them.'],
-          ['narrator', 'Then the reeds open, and they are full of Guan Yu.'],
+          ['narrator', 'Then the reeds open, and Guan Yu is standing there with all his men.'],
         ] },
         { do: 'flag', set: 'lady_fight' },
         LADY_FIGHT,
@@ -1078,14 +1079,14 @@ export default {
       actions: [
         { do: 'effects', list: [{ deed: ['zhouyu', 'Moved Guan Yu off a river bank, and found nothing behind him but the river.'] }] },
         { do: 'dialogue', place: 'gongan', lines: [
-          ['narrator', 'Guan Yu gives ground politely, as he does everything. There is nothing behind him but the river, and a small boat in the middle of it.'],
+          ['narrator', 'Guan Yu gives ground politely, as he does everything. Out on the river behind him, a small boat is carrying Liu Bei and his bride away.'],
         ] },
       ],
     },
     {
       id: 'lady_lost', trigger: 'battle_end', when: { att: 'zhouyu', def: 'guanyu', flag: 'lady_fight', winner: 'guanyu' },
       actions: [{ do: 'dialogue', place: 'gongan', lines: [
-        ['narrator', 'They are driven back into their own boats. Out in the stream a smaller one is already most of the way across.'],
+        ['narrator', "Zhou Yu's men are driven back into their own boats. Out in the stream, the one with Liu Bei and his bride is nearly at the other bank."],
       ] }],
     },
     {
@@ -1109,15 +1110,15 @@ export default {
       id: 'baqiu_end', trigger: 'week', when: { since: { lady_over: 1 }, notFlag: 'zhou_home', serves: { zhouyu: 'wu' } },
       actions: [
         { do: 'camera', city: 'baqiu', distance: 32 },
-        { do: 'narrate', lines: ['He says that he is going to take the west, and sets out for it with a map and a surgeon. He gets as far as Baqiu.'] },
+        { do: 'narrate', lines: ['Zhou Yu says that he is going to conquer the west, and sets out with a map and a surgeon. He gets no farther than Baqiu.'] },
         { do: 'dialogue', place: 'baqiu', lines: [
-          ['zhouyu', 'A brush, Ziming. "To my lord. Cao Cao is in the north, and has not finished. Liu Bei is next door, and he is not a tame tiger."', { mood: 'grave' }],
+          ['zhouyu', 'A brush, Lü Meng. "To my lord. Cao Cao is in the north, and has not finished. Liu Bei is next door, and he is not a tame tiger."', { mood: 'grave' }],
           ['zhouyu', '"Lu Su is honest, and sees a long way. Give him my command."', { mood: 'grave' }],
           ['lumeng', 'Lu Su? He argued with every single thing you did!'],
           ['zhouyu', 'Yes. I ought to have been told no more often. It is a gift, and I threw things at it.', { mood: 'wry' }],
           ['zhouyu', 'Since Heaven made Zhou Yu, why did it also have to make Zhuge Liang? ...Why?', { mood: 'grief' }],
           ['narrator', 'In the next room his wife is playing the zither, to give her hands something to do. She touches a wrong string.'],
-          ['narrator', 'He turns his head to look.'],
+          ['narrator', 'Zhou Yu turns his head to look, as he always did. He does not turn it back.'],
           ['xiaoqiao', 'Gongjin? ...Gongjin?', { mood: 'grief' }],
           ['narrator', 'Zhou Yu, called Gongjin. He was thirty-five. He was one month younger than Sun Ce, who had reminded him of it every day.'],
         ] },
@@ -1125,16 +1126,16 @@ export default {
         { do: 'item', item: 'gudingdao', to: 'sunquan' },
         { do: 'camera', city: 'chaisang', distance: 32 },
         { do: 'dialogue', place: 'chaisang', lines: [
-          ['sunquan', 'When my brother died, he came home and stood behind my chair, with his armour on, so that nobody should ask who was lord here.', { mood: 'grief' }],
+          ['sunquan', 'When my brother died, Zhou Yu came home and stood behind my chair in his armour, so that nobody should ask who was lord here.', { mood: 'grief' }],
           ['sunquan', 'Nobody ever did ask. Who is going to stand there now?', { mood: 'grief' }],
           ['chengpu', 'I was rude to him for a year, my lord, because he was young. He never once answered back.', { mood: 'grief' }],
-          ['chengpu', 'To know Zhou Gongjin was like drinking old wine. One was drunk before one noticed.', { mood: 'grief' }],
-          ['narrator', 'The officers have been told who is coming to the funeral, and have kept their swords on.'],
-          ['narrator', 'Zhuge Liang walks in between them, in white. He pours the wine himself, and kneels down on the stones.'],
-          ['zhugeliang', 'We wrote one word on two hands, Gongjin. I have not met anybody else who knew it.', { mood: 'grief' }],
+          ['chengpu', 'To know Zhou Yu was like drinking old wine. One was drunk before one noticed.', { mood: 'grief' }],
+          ['narrator', 'The officers have heard that Zhuge Liang is coming to the funeral, and they have kept their swords on.'],
+          ['narrator', 'He walks in between them, dressed in white. He pours the wine himself, and kneels down on the stones.'],
+          ['zhugeliang', 'We both wrote the same word on our hands, Zhou Yu: fire. I have not met anybody else who would have known it.', { mood: 'grief' }],
           ['zhugeliang', 'There is no one left who will understand what I am doing well enough to be angry at it. Whom am I to play against now?', { mood: 'grief' }],
           ['narrator', 'He weeps until the men who had meant to kill him are weeping too, and one of them goes and finds him a chair.'],
-          ['lusu', 'Gongjin would have been so pleased.', { mood: 'grief' }],
+          ['lusu', 'Zhou Yu would have been so pleased.', { mood: 'grief' }],
           ['lusu', 'He would never have said so.', { mood: 'grief' }],
         ] },
         { do: 'effects', list: [{ annal: 'Zhou Yu died at Baqiu at thirty-five, and left his command to the man who had argued with him. Zhuge Liang wept at the bier, and meant it.' }] },
@@ -1151,7 +1152,7 @@ export default {
           ['lusu', 'You came to my house to ask for grain. I had never seen you before. You had four hundred men behind you, and very good boots.'],
           ['zhouyu', 'You had two barns. I asked if you could spare a little. You pointed at one of them, and said, that one.'],
           ['lusu', 'I could not think how else to get rid of you.'],
-          ['zhouyu', 'I told Bofu that night. I said, I have found a man who does not know how to be small. He said, is he any good on a horse?'],
+          ['zhouyu', 'I told Sun Ce that night. I said, I have found a man who does not know how to be mean. He said, is he any good on a horse?'],
           ['lusu', 'And what did you say?'],
           ['zhouyu', 'I said that one could not have everything.', { mood: 'wry' }],
         ] },
@@ -1163,7 +1164,7 @@ export default {
         { do: 'nighttalk', city: 'chibi', pair: ['huanggai', 'handang'], title: 'Fifty Owed', effects: [{ bond: ['huanggai', 'handang', 'friend'] }], lines: [
           ['narrator', 'Huang Gai is lying on his face. Han Dang is putting ointment on his back, and is not being gentle, because he is furious.'],
           ['handang', 'Thirty years! Three lords! And that boy with his zither has you flogged like a horse thief. I will tell him what I think of him!'],
-          ['huanggai', 'You will not. ...Yigong. When the time comes, keep your boat near mine.'],
+          ['huanggai', 'You will not. ...Han Dang. When the time comes, keep your boat near mine.'],
           ['handang', 'What time? Why?'],
           ['huanggai', 'I do not swim well in the winter.'],
           ['narrator', 'Han Dang\'s hand stops. He looks at the back for a while. Then he goes on, much more gently, and does not ask anything else.'],
@@ -1176,7 +1177,7 @@ export default {
         { do: 'nighttalk', city: 'chaisang', pair: ['sunquan', 'sunshangxiang'], title: 'The Spare Sword', effects: [{ loyalty: ['sunshangxiang', 5] }], lines: [
           ['narrator', 'The practice yard, late. Sun Quan has lost three bouts to his sister, and is looking for a reason.'],
           ['sunshangxiang', 'You drop your shoulder. Ce used to drop his too. He did it on purpose, and then he hit you.'],
-          ['sunquan', 'I was no good at this. Father said that I was to be the one who asks who wants it done.'],
+          ['sunquan', 'I was never any good at this. Father said that Ce was to do the fighting, and I was to ask who wanted the war.'],
           ['sunshangxiang', 'And who wants me to sit in Chaisang while everybody else gets a war?'],
           ['sunquan', 'I do. I have run out of brothers I can spare. You are the one thing in this house that I am never going to use.'],
           ['sunshangxiang', 'Is that a promise?'],

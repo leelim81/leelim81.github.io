@@ -1,5 +1,6 @@
 // 謀 The player's adviser: whoever has the best head of the living officers in the player's service. They speak up before
 // an errand to another house, a word with a captive, a march on a town, and a battle, with a forecast of how it will go.
+// A battle or a siege gets an opinion in words and never a chance to win (docs/GDD.md 6.12).
 // The forecast is their own reading, not the truth: the sharper the adviser, the nearer it comes and the more they can
 // say. A mark beside the name (INT, and low, medium, or high) tells the player what the reading is worth.
 //   reads(p, about)   what they make of a true chance `p`

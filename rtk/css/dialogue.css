@@ -26,7 +26,7 @@
   display:flex; align-items:center; gap:.7em; letter-spacing:.09em; text-shadow:0 2px 6px #000;
   color:#fff2d3; font:700 clamp(13px,1.95vh,28px) var(--disp);
 }
-.conversation .where {left:calc(var(--edge) + var(--sal)); max-width:calc(100% - var(--sal) - var(--sar) - 2 * var(--edge) - 6.3em)}
+.conversation .where {left:calc(var(--edge) + var(--sal)); max-width:calc(100% - var(--sal) - var(--sar) - 2 * var(--edge) - 9.6em)} /* (the Skip button and a gap: tools/line-fit.cjs) */
 .conversation .where .zh {color:#ffdb92; font:400 1.36em var(--zh); border-right:1px solid #e1bc737d; padding-right:.55em; white-space:nowrap}
 .conversation .where .zh:empty {display:none}
 .conversation .dlg-skip {
@@ -67,7 +67,9 @@
 @supports (width:1cqh) {
   .conversation .actor { width:min(59cqw,99cqh,955px); bottom:-9cqh }
 }
-.conversation.voiceover .actor { opacity:0 }
+.conversation.voiceover:not(.shown) .actor { opacity:0 }
+/* (the storyteller says who these two are: both stand in half light, neither speaking) */
+.conversation.voiceover.shown .actor { filter:brightness(.74) saturate(.8) }
 .motes {position:absolute; inset:0; z-index:3; pointer-events:none; overflow:hidden}
 .motes i {
   position:absolute; left:var(--x); top:68%; width:clamp(2px,.23vw,5px); aspect-ratio:1;
@@ -110,17 +112,19 @@
   background:linear-gradient(180deg,transparent,#070d16c9 43%,#070e17fa 69%,#070e17);
 }
 .conversation .who {
-  display:flex; align-items:center; gap:.62em; font:700 1.18em/1.2 var(--disp);
+  display:flex; flex-wrap:wrap; align-items:center; gap:.12em .62em; font:700 1.18em/1.2 var(--disp);
   color:#ffe5ad; text-shadow:0 2px 8px #000b; letter-spacing:.045em; margin:0 auto .5em;
 }
-.conversation .who b {font-weight:700}
+.conversation .who b {font-weight:700; max-width:66%} /* (a note that does not fit beside it stands under it) */
+.conversation .who b:empty {display:none} /* (in Chinese the seal is the name) */
+.conversation .who small {font:500 .68em/1.15 var(--ui); letter-spacing:.02em; color:#eadbb8; text-shadow:0 1px 4px #000c}
 .conversation .who .zh {
   font:400 1em/1 var(--zh); white-space:nowrap; color:#fff0d4; padding:.18em .24em;
   background:linear-gradient(145deg,#ab3725,#7d2318); border:1px solid #ebac7499;
   box-shadow:inset 0 0 0 2px #6d2119, inset 0 0 0 3px #f5bb7747; border-radius:3px;
 }
 .conversation .who:after {
-  content:""; flex:1; height:1px;
+  content:""; flex:1; min-width:1em; height:1px;
   background:linear-gradient(90deg,#f6d79a,#dbaf6652 43%,#e6c27a14);
 }
 .conversation .words {
@@ -158,7 +162,7 @@
   .conversation.duo .left.speaking {left:32%}
   .conversation.duo .right.speaking {right:32%}
   .conversation .speech {font-size:calc(clamp(18px,5vw,32px) * var(--tx,1))}
-  .conversation .where {font-size:calc(12px * var(--tx,1))}
+  .conversation .where {font-size:calc(12px * min(var(--tx,1),1.08)); line-height:1.25} /* (a long place's name beside the Skip button) */
 }
 @media (max-height:520px) {
   .conversation .cast { margin-top:var(--sat) }

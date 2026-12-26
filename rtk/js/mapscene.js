@@ -7,6 +7,7 @@ import { makeFlag, flagMaterial, WIND, treeGeos, mat, buildGeneral, animateGener
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { bannerTexture, skyMaterial } from './textures.js';
 import { roleOf } from './economy.js';
+import { allyOf } from './envoys.js';
 import { gearDots } from './gear.js';
 import { makeNoise2D, fbm, ridged, distToPolyline, distToSegment, pointInPoly, clamp, lerp, smoothstep, el, esc, mulberry32, hexToRgb, SVG, sealCls } from './util.js';
 import { portrait } from './portraits.js';
@@ -1391,6 +1392,7 @@ export class MapScene {
     const hits = (x0, y0, x1, y1, R) => R.some((r) => x0 < r[2] && x1 > r[0] && y0 < r[3] && y1 > r[1]);
     const under = (node, o, on) => { if (o.under !== on) { o.under = on; node.classList.toggle('under', on); } };
     const towns = []; // (the boxes of the town labels on show: an army's label keeps off them)
+    const mate = s && allyOf(game, s.player);
     const placed = [];
     for (const id of Object.keys(this.cities)) {
       const ct = this.cities[id];
@@ -1407,11 +1409,13 @@ export class MapScene {
         const n = game.gensIn(id).length;
         const siege = s.armies.some((a) => a.dest === id && a.fac !== s.cities[id].owner && a.path[a.i + 1] === id);
         const cut = !!s.cut?.[id];
-        const sig = n + '|' + siege + '|' + cut;
+        const ally = !!mate && s.cities[id].owner === mate;
+        const sig = n + '|' + siege + '|' + cut + '|' + ally;
         if (sig !== ct.sig) {
           ct.sig = sig;
           if (this._lm) this._lm.dirty = true;
           ct.label.classList.toggle('cut', cut);
+          ct.label.classList.toggle('ally', ally);
           ct.label.querySelector('.g').innerHTML = n ? `${SVG.flag}${n}` : '';
           ct.label.classList.toggle('siege', siege);
         }

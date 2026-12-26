@@ -21,6 +21,7 @@ import { C } from './content.js';
 import { ADJ, CITY, GEN } from './game.js';
 import { mult } from './troops.js';
 import { clamp, rand, chance } from './util.js';
+import { emboldened, BOLD } from './envoys.js';
 
 const WEAK = 2;  // a chapter's side calls a town weak when one column outweighs all that holds it by this much
 const ROLLS = 8; // how many times siegeChance plays a siege out
@@ -68,7 +69,7 @@ function menace(g, o) {
   if (g.isHuman(o)) return 1;
   const F = { ...C.FACTIONS[o], ...g.s.aiMods?.[o] };
   if (F.ai === 'passive' || F.ai === 'scripted') return 0.15;
-  return F.major ? 1 : clamp(MIND.minor + (F.aggression ?? 0.4), 0.1, 0.8);
+  return F.major ? 1 : clamp(MIND.minor + Math.max(F.aggression ?? 0.4, emboldened(g, o) ? BOLD : 0), 0.1, 0.8);
 }
 
 /**

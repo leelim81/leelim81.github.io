@@ -60,6 +60,8 @@ button:disabled { cursor: default; }
 .panel::before, .panel::after { content: ''; position: absolute; width: calc(18px * var(--k)); height: calc(18px * var(--k)); border: calc(2px * var(--k)) solid var(--gold); pointer-events: none; }
 .panel::before { top: calc(-3px * var(--k)); left: calc(-3px * var(--k)); border-right: 0; border-bottom: 0; }
 .panel::after { bottom: calc(-3px * var(--k)); right: calc(-3px * var(--k)); border-left: 0; border-top: 0; }
+/* (a panel that scrolls cuts its corners off, and all they did there was to make it 3 px too wide and too tall for itself: two scroll bars on a computer, for nothing) */
+.modal::before, .modal::after, .cer-card::before, .cer-card::after, .sheet::after { display: none; }
 .seal { display: inline-flex; align-items: center; justify-content: center; width: calc(40px * var(--k)); height: calc(40px * var(--k)); background: var(--fc, var(--red)); color: #fff; font-family: var(--zh); font-size: calc(28px * var(--k));
   border-radius: calc(6px * var(--k)); box-shadow: inset 0 0 0 calc(2px * var(--k)) rgba(255, 255, 255, .25), 0 calc(2px * var(--k)) calc(8px * var(--k)) rgba(0, 0, 0, .5); text-shadow: 0 1px calc(2px * var(--k)) rgba(0, 0, 0, .5); flex: none; }
 /* a seal of two characters (黃巾, 南蠻) is as wide as its text; a light colour (the Yellow Turbans' yellow) takes dark
@@ -80,7 +82,7 @@ button:disabled { cursor: default; }
 .lang-wait p { margin: 0; max-width: 86vw; padding: calc(12px * var(--k)) calc(24px * var(--k)); border: 1px solid rgba(214, 176, 90, .5); background: rgba(12, 18, 26, .96); color: var(--gold2); font-size: calc(17px * var(--k)); letter-spacing: .06em; text-align: center; }
 .lang-wait.lost { cursor: pointer; animation: none; }
 @keyframes langwait { 0%, 45% { opacity: 0; } 100% { opacity: 1; } }
-.modal { width: min(560px * var(--k), 100%); max-height: 100%; overflow-y: auto; display: flex; flex-direction: column; padding: calc(22px * var(--k)); animation: rise .35s cubic-bezier(.2, .9, .3, 1.2); }
+.modal { width: min(560px * var(--k), 100%); max-height: 100%; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--gold3) transparent; display: flex; flex-direction: column; padding: calc(22px * var(--k)); animation: rise .35s cubic-bezier(.2, .9, .3, 1.2); }
 .modal h2 { margin: 0 0 calc(6px * var(--k)); font-family: var(--disp); font-size: calc(22px * var(--k)); letter-spacing: .12em; color: var(--gold2); display: flex; align-items: center; gap: calc(12px * var(--k)); }
 .modal h2 .zh { font-size: calc(32px * var(--k)); color: var(--paper); white-space: nowrap; flex: none; }
 .modal p { color: #e5d8bd; font-size: calc(17px * var(--k)); line-height: 1.45; margin: calc(8px * var(--k)) 0; }
@@ -185,6 +187,7 @@ button:disabled { cursor: default; }
 
 /* bottom sheet */
 .sheet { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: min(980px * var(--k), 100%); padding: calc(12px * var(--k)) calc(14px * var(--k) + var(--sar)) calc(12px * var(--k) + var(--sab)) calc(14px * var(--k) + var(--sal)); pointer-events: auto; animation: sheetin .3s cubic-bezier(.2, .9, .3, 1); border-bottom: 0; border-radius: calc(6px * var(--k)) calc(6px * var(--k)) 0 0; }
+.sheet, .cer-card { scrollbar-width: thin; scrollbar-color: var(--gold3) transparent; }
 @keyframes sheetin { from { transform: translate(-50%, 100%) } }
 .sheet .hd { display: flex; align-items: center; gap: calc(12px * var(--k)); }
 .sheet .hd .tt { flex: 1; min-width: 0; }
@@ -711,7 +714,7 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
   .vs:has(.ob:nth-child(3)) .ob-side.foe .ob small, .vs:has(.ob:nth-child(3)) .ob-side.foe .obl { display: none; }
 }
 /* (the panel's own margin under the row of buttons: the text that scrolls behind them showed there) */
-@media (orientation: portrait), (max-width: 699px) { .vs .row { box-shadow: 0 calc(14px * var(--k)) 0 rgba(20, 14, 10, .96); } }
+@media (orientation: portrait), (max-width: 699px) { .vs .row { box-shadow: 0 calc(14px * var(--k)) 0 #0e1720; } }
 /* duel call-outs: who won the exchange and who took the hit */
 .dcall { position: absolute; transform: translate(var(--ax, -50%), -100%); pointer-events: none; text-align: center; color: color-mix(in srgb, var(--c) 65%, white); font-family: var(--disp); line-height: 1; white-space: nowrap;
   text-shadow: 0 calc(3px * var(--k)) 0 #000, 0 0 calc(14px * var(--k)) color-mix(in srgb, var(--c) 70%, transparent), 0 0 calc(3px * var(--k)) #000; animation: dcall 1.3s cubic-bezier(.2, 1.4, .4, 1) forwards; z-index: 6; }
@@ -1153,7 +1156,7 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
 .plan-card.hidden { display: none; }
 .plan-card.good { border-color: rgba(140, 220, 100, .8); }
 .plan-card.bad { border-color: rgba(255, 110, 90, .85); }
-.pc-h { display: flex; align-items: baseline; gap: calc(6px * var(--k)); padding-right: calc(26px * var(--k)); position: relative; }
+.pc-h { display: flex; align-items: baseline; gap: calc(6px * var(--k)); padding-right: calc(26px * var(--k)); position: relative; z-index: 1; } /* (above a dimmed row, which would cover the reach of the cross) */
 .pc-h .zh { font-family: var(--disp); font-size: calc(22px * var(--k)); line-height: 1; color: #fff; white-space: nowrap; flex: none; }
 .pc-n { font-family: var(--disp); font-size: calc(15px * var(--k)); letter-spacing: .06em; text-transform: uppercase; color: var(--gold2); }
 .pc-vs { font-size: calc(11.5px * var(--k)); color: var(--muted); margin-top: calc(-3px * var(--k)); }
@@ -1267,7 +1270,8 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
   .vs .oob { margin: calc(4px * var(--k)) 0 0; gap: calc(3px * var(--k)) calc(10px * var(--k)); } .vs .ob { padding: calc(2px * var(--k)) calc(6px * var(--k)); } .vs .obl { padding: calc(3px * var(--k)) calc(8px * var(--k)); }
 }
 /* the Fight / Retreat buttons stay in reach however long the order of battle grows */
-.vs .row { position: sticky; bottom: calc(-18px * var(--k)); z-index: 2; margin: calc(8px * var(--k)) calc(-18px * var(--k)) calc(-18px * var(--k)); padding: calc(10px * var(--k)) calc(18px * var(--k)) calc(14px * var(--k)); background: linear-gradient(rgba(20, 14, 10, 0), rgba(20, 14, 10, .96) 30%); }
+.vs .row { position: sticky; bottom: calc(-18px * var(--k)); z-index: 2; margin: calc(8px * var(--k)) calc(-18px * var(--k)) calc(-18px * var(--k)); padding: calc(10px * var(--k)) calc(18px * var(--k)) calc(14px * var(--k)); background: linear-gradient(#0e172000, #0e1720 30%); }
+@media (max-width: 699px) { .vs .row { bottom: calc(-16px * var(--k)); margin: calc(8px * var(--k)) calc(-16px * var(--k)) calc(-16px * var(--k)); padding: calc(10px * var(--k)) calc(16px * var(--k)) calc(14px * var(--k)); } } /* (a phone's panel has a narrower margin: the row was 2 px wider and taller than the panel) */
 @media (max-height: 700px) { .vs .row { bottom: calc(-10px * var(--k)); margin: calc(4px * var(--k)) calc(-16px * var(--k)) calc(-10px * var(--k)); padding: calc(8px * var(--k)) calc(16px * var(--k)) calc(10px * var(--k)); } }
 @media (max-height: 480px) { .vs .sd .por { width: calc(56px * var(--k)) } .vs .fmnote small { display: none } }
 /* the two halves of the pre-battle panel: one column everywhere but a landscape phone, where the armies take the
@@ -1472,6 +1476,7 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
 .clabel .cn .r { font-size: calc(12px * var(--k)); color: var(--gold2); border: 1px solid rgba(255, 216, 102, .5); border-radius: calc(3px * var(--k)); padding: 0 calc(2px * var(--k)); line-height: calc(15px * var(--k)); }
 .clabel.cut .cn { border-style: dashed; }
 .clabel.cut .cn::before { content: '孤'; font-family: var(--zh); color: #ff8a6a; font-size: calc(13px * var(--k)); margin-right: -1px; }
+.clabel.ally .cn::before { content: '盟'; font-family: var(--zh); color: #a9e6b0; font-size: calc(13px * var(--k)); margin-right: -1px; } /* (an ally's town: js/envoys.js) */
 
 .cinfo { display: flex; flex-wrap: wrap; align-items: center; gap: calc(6px * var(--k)) calc(14px * var(--k)); margin: calc(8px * var(--k)) 0 calc(2px * var(--k)); padding: calc(6px * var(--k)) calc(8px * var(--k)); border: 1px solid rgba(214, 176, 90, .22); border-radius: calc(4px * var(--k)); background: rgba(0, 0, 0, .22); font-size: calc(14px * var(--k)); }
 .cinfo .role { display: inline-flex; align-items: center; gap: calc(6px * var(--k)); font-family: var(--disp); letter-spacing: .06em; color: var(--gold2); }

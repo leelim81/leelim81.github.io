@@ -30,8 +30,8 @@ const FIRE_FIGHT = { do: 'fight', att: 'huanggai', def: 'caocao', road: ['chibi'
   sup: { huanggai: ['zhouyu', 'ganning', 'chengpu', 'zhoutai', 'lumeng'], caocao: WEI_ALL } };
 
 // Second winds (battle.js bossWatch). The fire's is the player's own.
-const ALL_COURAGE = { at: 0.6, heal: 0.15, atk: 1.2, def: 1.15, secs: 20, zh: '一身是膽', en: 'ALL COURAGE', line: 'The young lord is safe against my chest. The rest is only riding.' };
-const TEN_THOUSAND = { men: 0, at: 0.5, heal: 0.2, atk: 1.35, def: 1.2, secs: 25, zh: '萬人敵', en: 'A MATCH FOR TEN THOUSAND', line: 'I am Zhang Yide of Yan! Who will come and fight me to the death?' };
+const ALL_COURAGE = { at: 0.6, heal: 0.15, atk: 1.2, def: 1.15, secs: 20, zh: '一身是膽', en: 'ALL COURAGE', line: 'The young lord is safe against my chest. Now I only have to ride.' };
+const TEN_THOUSAND = { men: 0, at: 0.5, heal: 0.2, atk: 1.35, def: 1.2, secs: 25, zh: '萬人敵', en: 'A MATCH FOR TEN THOUSAND', line: 'I am Zhang Fei of Yan! Who will come and fight me to the death?' };
 const NOT_DONE = { at: 0.4, heal: 0.3, atk: 1.2, def: 1.4, secs: 30, zh: '天命未絕', en: 'HEAVEN IS NOT DONE WITH ME', line: 'Heaven did not bring me this far to drown me in a river. To the shore!' };
 // The fire's numbers: the share of their men the officers at Wulin keep when the ships burn.
 const FIRE_KEEP = { chained: 0.5, loose: 0.7, refused: 0.15 }; // refused: the ruse turned away, a lighter fire
@@ -44,7 +44,7 @@ const HUARONG = { city: 'hulu', att: 'caocao', flag: 'fire', notFlag: 'huarong_m
 
 // Before each ambush on the road home, Cao Cao laughs (the novel's three laughs).
 const LAUGH = (where, line) => ({ do: 'dialogue', place: where, lines: [
-  ['narrator', 'On the road home the army stops to breathe. Cao Cao looks at the woods on either side, and laughs.'],
+  ['narrator', 'On the road home the army stops to rest. Cao Cao looks at the woods on both sides, and he laughs out loud.'],
   ['caocao', line],
 ] });
 
@@ -113,16 +113,16 @@ export default {
   // What earlier chapters remembered (STORY_ENGINE §4).
   onMemory: {
     ang_lives: { line: ['caoang', 'Father, the south has never seen an army like this one. Let it see that we can also be merciful.'] },
-    letters_burned: { line: ['xunyou', 'Half the officers on this march wrote to Yuan Shao once, my lord. They have followed you a thousand li since you burned the letters.'] },
-    letters_read: { line: ['xunyou', 'Some of the men on this march wrote to Yuan Shao once, my lord. They have served you very carefully since.'] },
-    zhangliao_spared: { line: ['zhangliao', 'At Hulao you could have had my head, my lord. I have been paying for it ever since, and I am not done.'] },
+    letters_burned: { line: ['xunyou', 'Once you found letters from your own officers to Yuan Shao, my lord, and burned them unread. Those men would follow you anywhere.'] },
+    letters_read: { line: ['xunyou', 'Once you found letters from your own officers to Yuan Shao, my lord, and read them. Those men have served you very carefully ever since.'] },
+    zhangliao_spared: { line: ['zhangliao', 'You spared me after Hulao, my lord, when you could have had my head. I have been repaying you ever since, and I am not done.'] },
   },
 
   officers: [
     { id: 'guojia', faction: null, status: 'reserve', city: 'xiangyang', lv: 6 }, // (speaks in the prologue only)
     // Xiangyang: the army that took Jing without a battle
     { id: 'caocao', faction: 'wei', city: 'xiangyang', lv: 19, items: ['yitian'] },
-    { id: 'xiahoudun', faction: 'wei', city: 'xiangyang', lv: 19, special: { name: 'One-Eyed Fury', zh: '獨眼怒斬', kind: 'sweep', power: 1.2 }, quote: 'My eye was a gift from my parents, and I took it back!' },
+    { id: 'xiahoudun', faction: 'wei', city: 'xiangyang', lv: 19, special: { name: 'One-Eyed Fury', zh: '獨眼怒斬', kind: 'sweep', power: 1.2 }, quote: 'This eye came from my father and my mother. I will not throw it away!' },
     { id: 'xuchu', faction: 'wei', city: 'xiangyang', lv: 19 },
     { id: 'zhangliao', faction: 'wei', city: 'xiangyang', lv: 19 },
     { id: 'caoren', faction: 'wei', city: 'xiangyang', lv: 18 },
@@ -137,7 +137,7 @@ export default {
     { id: 'lidian', faction: 'wei', city: 'xiangyang', lv: 17, name: 'Li Dian', zh: '李典', war: 74, lead: 78, int: 74, troops: ['spear', 'archer'], special: { name: "Scholar's Ambush", zh: '儒將伏兵', kind: 'arrows', power: 1.0 }, look: { body: 'male', skin: '#e3b48c', ...WEI, helm: 'cap', hair: '#1a1410', beard: 'none', weapon: 'bow', mount: 'horse', horse: '#7a5434', cape: false }, quote: 'I sense an ambush. Proceed with care.' },
     { id: 'yujin', faction: 'wei', city: 'xiangyang', lv: 17, name: 'Yu Jin', zh: '于禁', war: 76, lead: 84, int: 66, troops: ['shield', 'spear'], special: { name: 'Iron Discipline', zh: '毅重軍令', kind: 'rally', power: 1.0 }, look: { body: 'male', skin: '#d9a77f', ...WEI, helm: 'horned', hair: '#1a1410', beard: 'short', weapon: 'glaive', mount: 'horse', horse: '#3a2a1a', cape: false }, quote: 'Discipline is the soul of an army.' },
     // Lord Cao's second sword, and the man he gave it to
-    { id: 'xiahouen', faction: 'wei', city: 'xiangyang', lv: 13, items: ['qinggang'], name: 'Xiahou En', zh: '夏侯恩', war: 64, lead: 52, int: 30, troops: ['cavalry', 'sword'], special: { name: 'Qinggang Edge', zh: '青釭', kind: 'pierce', power: 0.9 }, look: { body: 'slim', skin: '#e8bc94', ...WEI, helm: 'plume', hair: '#1a1410', beard: 'none', weapon: 'sword', mount: 'horse', horse: '#d8c8a8', cape: true }, quote: 'Lord Cao gave me his second sword. I mean to show the south what it cuts.' },
+    { id: 'xiahouen', faction: 'wei', city: 'xiangyang', lv: 13, items: ['qinggang'], name: 'Xiahou En', zh: '夏侯恩', war: 64, lead: 52, int: 30, troops: ['cavalry', 'sword'], special: { name: 'Qinggang Edge', zh: '青釭', kind: 'pierce', power: 0.9 }, look: { body: 'slim', skin: '#e8bc94', ...WEI, helm: 'plume', hair: '#1a1410', beard: 'none', weapon: 'sword', mount: 'horse', horse: '#d8c8a8', cape: true }, quote: 'Lord Cao trusts me with his second sword. I mean to show the south how it cuts.' },
     // the admiral of Jing's fleet, who surrendered with it
     { id: 'caimao', faction: 'wei', city: 'wulin', lv: 15 },
     // Wen Pin, who would not come early (event `wenpin_comes`)
@@ -150,7 +150,7 @@ export default {
     { id: 'liubei', faction: 'shu', city: 'jiangxia', lv: 19, hold: true, elusive: true },
     { id: 'zhaoyun', faction: 'shu', city: 'changban', lv: 22, hold: true, elusive: true },
     { id: 'zhangfei', faction: 'shu', city: 'jiangxia', lv: 21, hold: true, elusive: true },
-    { id: 'mizhu', faction: 'shu', city: 'jiangxia', lv: 14, hold: true, elusive: true, name: 'Mi Zhu', zh: '糜竺', war: 32, lead: 60, int: 74, troops: ['shield', 'archer'], special: { name: "Merchant's Fortune", zh: '富商義財', kind: 'rally', power: 0.85 }, look: { body: 'male', skin: '#d9a77f', ...SHU, helm: 'scholar', hair: '#2a2018', beard: 'short', weapon: 'sword', mount: 'none', horse: '#6b4a2e', cape: true }, quote: 'My fortune is yours, my lord.' },
+    { id: 'mizhu', faction: 'shu', city: 'jiangxia', lv: 14, hold: true, elusive: true, name: 'Mi Zhu', zh: '糜竺', war: 32, lead: 60, int: 74, troops: ['shield', 'archer'], special: { name: "Merchant's Fortune", zh: '富商義財', kind: 'rally', power: 0.85 }, look: { body: 'male', skin: '#d9a77f', ...SHU, helm: 'scholar', hair: '#2a2018', beard: 'short', weapon: 'sword', mount: 'none', horse: '#6b4a2e', cape: true }, quote: 'All that I own is yours, my lord.' },
     // at Jiangxia with the boats: Guan Yu and Zhuge Liang
     { id: 'guanyu', faction: 'shu', city: 'jiangxia', lv: 22, hold: true, elusive: true, items: ['greendragon'] },
     { id: 'zhugeliang', faction: 'shu', city: 'jiangxia', lv: 20, hold: true, elusive: true },
@@ -159,11 +159,11 @@ export default {
     { id: 'zhouyu', faction: 'wu', city: 'chibi', lv: 21, elusive: true },
     { id: 'huanggai', faction: 'wu', city: 'chibi', lv: 18, elusive: true },
     { id: 'ganning', faction: 'wu', city: 'chibi', lv: 20, elusive: true },
-    { id: 'chengpu', faction: 'wu', city: 'chibi', lv: 18, elusive: true, name: 'Cheng Pu', zh: '程普', war: 78, lead: 80, int: 66, troops: ['spear', 'cavalry'], special: { name: 'Iron-Spined Lance', zh: '鐵脊蛇矛', kind: 'pierce', power: 1.0 }, look: { body: 'old', skin: '#d9a77f', ...WU, helm: 'horned', hair: '#a8a8a0', beard: 'full', weapon: 'spear', mount: 'horse', horse: '#4a3a2a', cape: false }, quote: 'I rode with Sun Jian. I have outlived better men than Cao Cao\'s.' },
+    { id: 'chengpu', faction: 'wu', city: 'chibi', lv: 18, elusive: true, name: 'Cheng Pu', zh: '程普', war: 78, lead: 80, int: 66, troops: ['spear', 'cavalry'], special: { name: 'Iron-Spined Lance', zh: '鐵脊蛇矛', kind: 'pierce', power: 1.0 }, look: { body: 'old', skin: '#d9a77f', ...WU, helm: 'horned', hair: '#a8a8a0', beard: 'full', weapon: 'spear', mount: 'horse', horse: '#4a3a2a', cape: false }, quote: "I fought beside Sun Jian. I have outlived better men than Cao Cao's." },
     { id: 'zhoutai', faction: 'wu', city: 'chibi', lv: 18, elusive: true },
     { id: 'lumeng', faction: 'wu', city: 'chibi', lv: 17, elusive: true },
     { id: 'sunquan', faction: 'wu', city: 'sanjiang', lv: 18, hold: true, elusive: true },
-    { id: 'lusu', faction: 'wu', city: 'sanjiang', lv: 16, hold: true, elusive: true, name: 'Lu Su', zh: '魯肅', war: 42, lead: 76, int: 88, troops: ['archer', 'shield'], special: { name: 'Alliance on the River', zh: '聯劉抗曹', kind: 'rally', power: 1.0 }, look: { body: 'male', skin: '#e3b48c', ...WU, helm: 'scholar', hair: '#1a1410', beard: 'long', weapon: 'sword', mount: 'none', horse: '#6b4a2e', cape: true }, quote: 'Others may kneel to Cao Cao and keep their posts. My lord cannot.' },
+    { id: 'lusu', faction: 'wu', city: 'sanjiang', lv: 16, hold: true, elusive: true, name: 'Lu Su', zh: '魯肅', war: 42, lead: 76, int: 88, troops: ['archer', 'shield'], special: { name: 'Alliance on the River', zh: '聯劉抗曹', kind: 'rally', power: 1.0 }, look: { body: 'male', skin: '#e3b48c', ...WU, helm: 'scholar', hair: '#1a1410', beard: 'long', weapon: 'sword', mount: 'none', horse: '#6b4a2e', cape: true }, quote: 'If I kneel to Cao Cao, he will find me a good post. What would he find for you, my lord?' },
 
     // Zhou Yu's man in Cao Cao's camp, with advice about chains (event `chains`)
     { id: 'pangtong', faction: null, status: 'hidden', city: 'wulin', lv: 18 },
@@ -182,8 +182,8 @@ export default {
       { type: 'reach', officer: 'caocao', city: 'jiangling', flag: 'fire', text: 'After the fire, bring Cao Cao home to Jiangling' },
     ],
     lose: [
-      { type: 'captured', officer: 'caocao', text: 'Cao Cao has been taken on the road from the river. The north is left to his sons, and to whoever is quickest.' },
-      { type: 'lose_city', city: 'xiangyang', text: 'Xiangyang has fallen behind the army. Jing turns its coat again, and the road north is closed.' },
+      { type: 'captured', officer: 'caocao', text: 'Cao Cao has been captured on the road home from the river. His sons are left to fight over the north, and so is everybody else.' },
+      { type: 'lose_city', city: 'xiangyang', text: "Xiangyang has fallen behind the army's back. Jing province has changed sides again, and the road home to the north is closed." },
       { type: 'deadline', week: 24, text: 'Spring comes, and Cao Cao has not come home. In the north, men begin to say that he never will.' },
     ],
   },
@@ -191,12 +191,12 @@ export default {
   story: {
     // the first entry whose `when` holds is shown (app.js storyText)
     victory: [
-      { when: { choice: { huarong: 0 } }, text: 'Cao Cao comes home to Jiangling with twenty-seven riders. Guan Yu opened the road for him at Huarong, and the debt between them is paid. At the feast he weeps aloud: if Guo Jia had lived, none of this would have happened.' },
-      { when: { flag: 'huarong_blood' }, text: 'Cao Cao comes home to Jiangling with what is left of the army. Guan Yu would not open the road, and it was cut open. At the feast he weeps aloud: if Guo Jia had lived, none of this would have happened.' },
-      'Cao Cao comes home to Jiangling with what is left of the army. The fleet is ash on the Yangzi. At the feast he weeps aloud: if Guo Jia had lived, none of this would have happened.',
+      { when: { choice: { huarong: 0 } }, text: 'Cao Cao comes home to Jiangling with twenty-seven riders. Guan Yu had orders to stop him at Huarong, but he remembered an old kindness, and let him pass. At the feast Cao Cao weeps aloud. If Guo Jia had lived, he says, I would never have come to this.' },
+      { when: { flag: 'huarong_blood' }, text: 'Cao Cao comes home to Jiangling with what is left of his army. Guan Yu would not let him pass at Huarong, and he had to cut his way through. At the feast Cao Cao weeps aloud. If Guo Jia had lived, he says, I would never have come to this.' },
+      'Cao Cao comes home to Jiangling with what is left of his army. His great fleet is ash on the Yangzi. At the feast he weeps aloud. If Guo Jia had lived, he says, I would never have come to this.',
     ],
-    defeat: 'The fire takes the fleet and then the man. The south stays the south, and the north breaks into the pieces Cao Cao spent twenty years putting together.',
-    teaser: 'Three years on, the west rises. Ma Teng is dead in the capital, and his son comes east with the riders of Xiliang to avenge him. Listen to the next chapter: Tong Pass.',
+    defeat: 'The fire takes the fleet, and then it takes Cao Cao. The south is saved. The north, which he spent twenty years putting together, falls to pieces again.',
+    teaser: 'Three years later the west rises in revolt. Cao Cao has had Ma Teng of Xiliang killed in the capital, and his son Ma Chao rides east to avenge him. Listen to the next chapter: Tong Pass.',
   },
 
   events: [
@@ -206,18 +206,19 @@ export default {
       id: 'letter_guojia', trigger: 'start',
       actions: [
         { do: 'narrate', scene: 'snow', lines: [
-          '207. Ye has fallen, and the sons of Yuan Shao have run beyond the Great Wall. Cao Cao goes after them.',
-          'For two hundred li there is no water. The army digs thirty yards down for it, and eats several thousand of its horses.',
+          'The year is 207. Yuan Shao is dead, and his last two sons have fled beyond the Great Wall. Cao Cao goes after them.',
+          'For two hundred li there is no water. The soldiers dig thirty yards down to find it, and eat several thousand of their own horses.',
+          'Guo Jia is the cleverest of his advisers, and the merriest. He is thirty-seven. On the march he has fallen ill, and he will not get well.',
         ] },
         { do: 'dialogue', scene: 'snow', where: { zh: '柳城', en: 'Liucheng, beyond the Wall' }, lines: [
-          ['guojia', 'Speed, my lord. Leave the baggage. ...Leave me. I am only baggage that talks.', { mood: 'wry' }],
-          ['caocao', 'I brought you to this place, to chase a pair of boys. You cannot even keep the water down.', { mood: 'grief' }],
-          ['guojia', 'I have had eleven years of good wine in your house. Nobody told me that it would go on for ever.'],
-          ['narrator', 'He dies at thirty-seven. He leaves a letter, and it is quite short: go home, do not touch Liaodong, and wait.'],
-          ['xiahoudun', 'The Yuans have got to Liaodong, my lord! They will join hands! We ought to march tonight!', { mood: 'angry' }],
-          ['caocao', 'Two men who are afraid of me will join hands. Take the fear away, and they will look at each other. Sit down, Yuanrang.'],
-          ['narrator', 'On the ninth day a box comes from Liaodong. There are two heads in it, and a polite note.'],
-          ['caocao', 'You did not have to be right about this one as well, Fengxiao.', { mood: 'grief' }],
+          ['guojia', 'Speed is everything, my lord. Leave the baggage behind. ...And leave me. I am only a piece of baggage that talks.', { mood: 'wry' }],
+          ['caocao', 'I brought you to this terrible place, to chase two boys. And now you cannot even keep water down.', { mood: 'grief' }],
+          ['guojia', 'For eleven years I have drunk good wine in your house, my lord. Nobody ever promised me that it would last.'],
+          ['narrator', 'Guo Jia dies. He leaves a short letter: the Yuan brothers will run to Liaodong. Do not go after them. Go home, and wait.'],
+          ['xiahoudun', 'They have got to Liaodong, my lord! Now the lord of Liaodong will take their side! We ought to march tonight!', { mood: 'angry' }],
+          ['caocao', 'If I march, they will join hands, because they are afraid of me. If I sit still, they will be afraid of each other. Sit down, Yuanrang.'],
+          ['narrator', 'On the ninth day a box comes from the lord of Liaodong. In it are the heads of the two Yuan brothers, and a polite letter.'],
+          ['caocao', 'You did not have to be right this time as well, Guo Jia.', { mood: 'grief' }],
         ] },
       ],
     },
@@ -225,16 +226,16 @@ export default {
       id: 'opening', trigger: 'start',
       actions: [
         { do: 'narrate', lines: [
-          '208, autumn. Liu Biao of Jing is dead, and his son Liu Cong has sent Cao Cao the seals of the province without a battle.',
-          'Liu Bei, who held Fan for Liu Biao, has run south. A hundred thousand people of Jing walk with him, and his column moves ten li a day.',
-          'Last winter, on the march home from the far north, Guo Jia died. He was thirty-seven.',
+          'It is the autumn of 208. Liu Biao, who ruled Jing province, is dead. His young son has given it all to Cao Cao, without a battle.',
+          'Liu Bei had been living in Jing as a guest. Now he is running south, and a hundred thousand people walk with him, ten li a day.',
+          "All the north is Cao Cao's now. Only two men still stand in his way: Liu Bei, and Sun Quan, who holds the land south of the great river.",
         ] },
         { do: 'dialogue', place: 'xiangyang', lines: [
-          ['narrator', 'Xiangyang. At the council there is an empty seat at Cao Cao\'s right hand. Nobody has been told to leave it empty.'],
-          ['caocao', 'Fengxiao would have known what Liu Bei means to do before Liu Bei did. Well. We must manage without him.'],
-          ['jiaxu', 'Liu Bei is going for Jiangling, my lord. The grain and arms of the whole province are kept there.'],
-          ['caocao', 'Then he will not have them. Cao Chun, take five thousand riders. We go a day and a night without stopping.'],
-          ['caochun', 'The Tiger and Leopard Riders will be at Changban before he knows we have left, my lord.'],
+          ['narrator', "In Xiangyang, Cao Cao calls his council. The seat at his right hand is empty. It was Guo Jia's, and nobody dares to sit in it."],
+          ['caocao', 'Guo Jia would have known what Liu Bei means to do before Liu Bei knew it himself. Well. We must manage without him.'],
+          ['jiaxu', 'Liu Bei is making for Jiangling, my lord. All the grain and weapons of the province are stored there.'],
+          ['caocao', 'Then he must not have them. Cao Chun, take five thousand riders. We ride a day and a night, and we do not stop.'],
+          ['caochun', 'My Tiger and Leopard Riders will catch him at Changban, my lord, before he knows that we have left.'],
         ] },
         { do: 'objective', text: 'Liu Bei\'s column is crawling toward Jiangling. Catch it at Changban.' },
         { do: 'toast', text: '<b>New: the river.</b> Jiangling and the fleet at Wulin are the way south. Men who are not used to boats fall sick on the water.' },
@@ -244,7 +245,7 @@ export default {
     {
       id: 'plum_again', trigger: 'start', when: { memory: 'plum_seen' },
       actions: [{ do: 'dialogue', place: 'xiangyang', lines: [
-        ['caocao', 'He dropped his chopsticks in front of me once, and blamed the thunder. I let him. I have been paying for that wine for nine years.', { mood: 'wry' }],
+        ['caocao', 'Liu Bei once dropped his chopsticks at my table, and blamed the thunder. I knew better, and I let him go. I have been sorry for nine years.', { mood: 'wry' }],
       ] }],
     },
     // Dian Wei, if chapter 3 remembers him: he has kept the tent door for eleven years now.
@@ -265,9 +266,9 @@ export default {
         { do: 'flag', set: 'wenpin_here' },
         { do: 'join', officer: 'wenpin', faction: 'player', city: 'xiangyang', troops: 0.85 },
         { do: 'dialogue', place: 'xiangyang', lines: [
-          ['narrator', 'Of all the officers of Jing, Wen Pin comes last to Xiangyang. He is weeping when he kneels.'],
+          ['narrator', 'Wen Pin is the last of the generals of Jing to come to Xiangyang and surrender. When he kneels, he is weeping.'],
           ['caocao', 'General, why are you so late?'],
-          ['wenpin', 'I could not keep my lord\'s land whole, Lord Cao. I was ashamed to come early. I am ashamed to come at all.'],
+          ['wenpin', "It was my duty to guard my lord's land, and I lost it. I was ashamed to come early, Lord Cao. I am ashamed to come at all."],
           ['caocao', 'At last, a loyal man. All the others came in smiling. Serve me as you served him, General.'],
         ] },
         { do: 'toast', text: '<b>Wen Pin</b> has joined you at Xiangyang.' },
@@ -277,7 +278,7 @@ export default {
     {
       id: 'wenpin_boshe', trigger: 'week', when: { weekGte: 2, notFlag: 'wenpin_here', memory: 'boshe_regret' },
       actions: [{ do: 'dialogue', place: 'xiangyang', lines: [
-        ['wenpin', 'They say that at White Gate you owned a wrong before your whole army, my lord. It is why I came at all, even last.'],
+        ['wenpin', 'They say that at White Gate Tower you told your whole army that you had once done wrong, my lord. That is why I came at all.'],
       ] }],
     },
 
@@ -286,9 +287,9 @@ export default {
       id: 'changban_words', trigger: 'battle_start', when: { city: 'changban', kind: 'siege', player: true, notFlag: 'changban_over' },
       actions: [
         { do: 'dialogue', place: 'changban', lines: [
-          ['narrator', 'The riders find the column at Changban at dawn: carts, old men, children, and Liu Bei\'s few thousand soldiers among them.'],
-          ['narrator', 'The column breaks. In the rout Liu Bei loses his wives and his infant son. One of his officers turns his horse round to look for them.'],
-          ['zhaoyun', 'I am Zhao Zilong of Changshan. Stand aside. I have come back for my lord\'s son, and I will go out again with him.'],
+          ['narrator', "At dawn the riders catch Liu Bei's people at Changban. There are carts, old men, and children, and only a few soldiers among them."],
+          ['narrator', 'The people scatter in terror. Liu Bei gets away, but his wives and his baby son are lost. One of his officers turns back to find them.'],
+          ['zhaoyun', "I am Zhao Yun of Changshan. Stand aside! I have come back for my lord's son, and I will carry him out of here."],
         ] },
       ],
     },
@@ -296,7 +297,7 @@ export default {
       id: 'changban_battle', trigger: 'battle_start', once: false, when: { city: 'changban', kind: 'siege', player: true, notFlag: 'changban_over' },
       actions: [
         { do: 'battle', def: 'zhaoyun', boss: ALL_COURAGE, retreatAt: 0.35, fate: 'fled', loseFate: 'fled', title: 'Seven In, Seven Out', titleZh: '七進七出', music: 'duel',
-          note: '<b>Zhao Yun.</b> A child bound to his chest. Hurt, he finds his courage again. He cannot be taken: wear him down until he breaks out.' },
+          note: '<b>Zhao Yun</b> has Liu Bei\'s baby son tied to his chest. Hurt, he only fights harder. You cannot take him: wear him down until he breaks out.' },
       ],
     },
     {
@@ -305,17 +306,17 @@ export default {
         { do: 'flag', set: 'changban_over' },
         { do: 'owner', city: 'changban', faction: 'player' }, // the rest of the column gets away to Jiangxia
         { do: 'dialogue', place: 'changban', lines: [
-          ['narrator', 'From a hill Cao Cao watches one rider in white go into his army and come out again, seven times, with a child at his breast.'],
+          ['narrator', 'From a hill Cao Cao watches one rider in white cut his way into the army and out again, seven times, with a baby tied to his chest.'],
           ['caocao', 'Who is that?'],
-          ['caohong', 'Zhao Yun of Changshan, my lord. He has cut down fifty of our officers since sunrise. The archers ask for the word.'],
+          ['caohong', 'That is Zhao Yun of Changshan, my lord. He has cut down fifty of our officers since sunrise. The archers are waiting for your order.'],
         ] },
         { do: 'choice', id: 'arrows', kind: 'decision', place: 'changban',
-          prompt: 'Zhao Yun is breaking out of the army with Liu Bei\'s son. Do the archers loose?',
+          prompt: "Zhao Yun is breaking out of the army with Liu Bei's baby son. Do the archers shoot him down?",
           options: [
-            { label: 'No arrows. Take him alive', zh: '活', history: true, counsel: ['caohong', 'A man like that should be taken alive, my lord. Give the word along the line: no arrows, no crossbows.'],
+            { label: 'No arrows. Take him alive', zh: '活', history: true, counsel: ['caohong', 'A man like that is worth having, my lord. Send the word along the line: no arrows, and no crossbows.'],
               effects: [{ flag: 'zilong_spared' }, { rep: { virtue: 3 } },
                 { annal: 'At Changban, Cao Cao forbade his archers to shoot at Zhao Yun, wanting him alive. Zhao Yun carried Liu Bei\'s son out of the army.' }] },
-            { label: 'Loose', zh: '射', counsel: ['xiahoudun', 'Fifty officers, my lord, and we sit here and admire him? Shoot, before he makes it sixty!'],
+            { label: 'Shoot him down', zh: '射', counsel: ['xiahoudun', 'He has killed fifty officers, my lord, and we sit here and admire him? Shoot, before he makes it sixty!'],
               effects: [{ flag: 'zilong_shot' }, { rep: { dread: 2 } },
                 { annal: 'At Changban, Cao Cao\'s archers shot at Zhao Yun as he broke out with Liu Bei\'s son. He was hurt, and got away.' }],
               actions: [{ do: 'losses', officer: 'zhaoyun', hp: 0.6 }, { do: 'toast', text: 'Zhao Yun is hurt, and will be slow to heal.' }] },
@@ -329,8 +330,8 @@ export default {
         { do: 'status', officer: 'xiahouen', status: 'dead' },
         { do: 'item', item: 'qinggang', take: true, to: 'zhaoyun' },
         { do: 'dialogue', place: 'changban', lines: [
-          ['narrator', 'Xiahou En met Zhao Yun in the rout and rode at him with the Qinggang Sword. Zhao Yun took him with one thrust, and the sword with him.'],
-          ['caocao', 'I gave him that sword because he was brave. I should have given him a man to tell him when not to be.'],
+          ['narrator', "Xiahou En, who carried Cao Cao's second sword, rode at Zhao Yun in the crowd. Zhao Yun killed him with one thrust, and took the sword."],
+          ['caocao', 'I gave him that sword because he was brave. I should have given him a friend as well, to tell him when not to be.'],
         ] },
         { do: 'toast', text: 'Xiahou En has fallen. <b>The Qinggang Sword</b> is Zhao Yun\'s now.' },
       ],
@@ -339,8 +340,8 @@ export default {
       id: 'changban_lost', trigger: 'battle_end', when: { city: 'changban', winner: 'zhaoyun', notFlag: 'changban_over' },
       actions: [
         { do: 'dialogue', place: 'xiangyang', lines: [
-          ['narrator', 'The column closes round its carts, and the rider in white holds the road until the people are past.'],
-          ['caocao', 'A hundred thousand people walk ten li a day. We will be back before they have gone twenty.'],
+          ['narrator', "Liu Bei's people close up round their carts, and the rider in white holds the road until the last of them is past."],
+          ['caocao', 'They walk ten li a day, with their children and their cooking pots. We shall be back before they have gone twenty.'],
         ] },
       ],
     },
@@ -353,7 +354,7 @@ export default {
         { do: 'move', officers: ['liubei', 'zhaoyun', 'zhangfei', 'mizhu'], city: 'jiangxia' },
         { do: 'owner', city: 'changban', faction: 'player' },
         { do: 'dialogue', place: 'changban', lines: [
-          ['narrator', 'Liu Bei\'s column reaches the Han river, and Guan Yu is waiting there with boats. The people of Jing go down to Jiangxia with them.'],
+          ['narrator', "Liu Bei's people reach the Han river, where Guan Yu is waiting with boats. They go down to Jiangxia together."],
         ] },
       ],
     },
@@ -363,19 +364,19 @@ export default {
       id: 'bridge', trigger: 'week', when: { flag: 'changban_over', notFlag: 'bridge_over', serves: { zhangfei: 'shu' } },
       actions: [
         { do: 'dialogue', place: 'changban', lines: [
-          ['narrator', 'East of Changban there is a bridge. Zhang Fei sits his horse on it with twenty riders. In the woods behind him, dust rises.'],
-          ['zhangfei', 'I am Zhang Yide of Yan! Who will come and fight me to the death?'],
-          ['narrator', 'Xiahou Jie, at Cao Cao\'s side, falls from his horse at the roar and does not get up again.'],
-          ['caocao', 'Guan Yu told me once that his brother could take a head from the middle of a million men. Is that dust or an army?'],
+          ['narrator', 'East of Changban there is a bridge. Zhang Fei sits on his horse in the middle of it, with twenty riders, and dust rises in the woods behind.'],
+          ['zhangfei', 'I am Zhang Fei of Yan! Who will come and fight me to the death?'],
+          ['narrator', 'At that shout Xiahou Jie, who is sitting beside Cao Cao, falls off his horse, and does not get up again.'],
+          ['caocao', "Guan Yu told me that his brother could take a general's head from among a million men. Is that only dust, or is it an army?"],
         ] },
         { do: 'choice', id: 'bridge', kind: 'decision', place: 'changban',
           prompt: 'Zhang Fei holds Changban bridge with twenty riders, and dust rises in the woods behind him. What does Cao Cao do?',
           options: [
-            { label: 'Halt. It smells of a trap', zh: '止', history: true, counsel: ['chengyu', 'One man on a bridge, my lord, and woods behind him. That is Zhuge Liang\'s kind of country. Halt and send scouts.'],
-              effects: [{ flag: 'bridge_halted' }, { annal: 'At Changban bridge, Zhang Fei held back Cao Cao\'s army alone with a roar, and broke the bridge behind him.' }],
+            { label: 'Stop. It may be a trap', zh: '止', history: true, counsel: ['chengyu', 'One man on a bridge, my lord, and a wood behind him. It smells of Zhuge Liang. Stop here, and send out scouts.'],
+              effects: [{ flag: 'bridge_halted' }, { annal: "At Changban bridge, Zhang Fei stopped Cao Cao's whole army with one shout, and then pulled down the bridge." }],
               actions: [{ do: 'dialogue', place: 'changban', lines: [
-                ['narrator', 'The army turns back. Next morning the scouts find the bridge pulled down. The dust was branches tied to horses\' tails.'],
-                ['caocao', 'He broke the bridge. A man with an army behind him does not break his own bridge. Remember this day, all of you.'],
+                ['narrator', "The army turns back. In the morning, scouts find the bridge pulled down. The dust came from branches tied to horses' tails."],
+                ['caocao', 'He pulled down his own bridge! Then he had no army behind him. He was alone, and I ran away. Remember this day, all of you.'],
               ] }] },
             { label: 'Charge the bridge', zh: '衝', counsel: ['xuchu', 'Mmh. He is one man, my lord. I am one man. Let me go and see which of us is heavier.'],
               effects: [{ flag: 'bridge_charged' }, { annal: 'At Changban bridge, Cao Cao sent his riders at Zhang Fei, who held the bridge alone.' }],
@@ -395,20 +396,20 @@ export default {
     {
       id: 'bridge_words', trigger: 'battle_start', when: { def: 'zhangfei', flag: 'bridge_fight' },
       actions: [{ do: 'dialogue', lines: [
-        ['zhangfei', 'Hah! Is that all? Cao Cao has a million men, and he sends me ONE? Come on, then! I\'ll have you for breakfast!'],
+        ['zhangfei', "Hah! Cao Cao has a million men, and he sends me just one? Come on, then! I'll have you for breakfast!"],
       ] }],
     },
     {
       id: 'bridge_battle', trigger: 'battle_start', once: false, when: { def: 'zhangfei', flag: 'bridge_fight' },
       actions: [{ do: 'battle', boss: TEN_THOUSAND, fate: 'fled', loseFate: 'fled', place: 'river', title: 'Changban Bridge', titleZh: '長坂橋', music: 'duel',
-        note: '<b>Zhang Fei.</b> Twenty riders and a roar. Half beaten, he roars again: hold your ground.' }],
+        note: '<b>Zhang Fei</b> holds the bridge with twenty riders and one great roar. Half beaten, he roars again: hold your ground.' }],
     },
     {
       id: 'bridge_won', trigger: 'battle_end', when: { loser: 'zhangfei', winnerSide: 'player', flag: 'bridge_fight' },
       actions: [
         { do: 'supply', gold: 60, food: 60 },
         { do: 'dialogue', place: 'changban', lines: [
-          ['narrator', 'Zhang Fei is driven off the bridge, and over the river the riders find what is left of Liu Bei\'s baggage.'],
+          ['narrator', 'Zhang Fei is driven off the bridge. On the other side the riders find what Liu Bei has left of his baggage.'],
           ['xuchu', 'Mmh. He was heavier than he looked. I was heavier.'],
         ] },
         { do: 'toast', text: 'The bridge is yours, and Liu Bei\'s baggage: 60 gold and 60 food.' },
@@ -417,7 +418,7 @@ export default {
     {
       id: 'bridge_lost', trigger: 'battle_end', when: { winner: 'zhangfei', flag: 'bridge_fight' },
       actions: [{ do: 'dialogue', place: 'changban', lines: [
-        ['narrator', 'Twenty riders hold the bridge until the column is over it, and then they pull it down behind them.'],
+        ['narrator', "Zhang Fei and his twenty riders hold the bridge until Liu Bei's people are all across. Then they pull it down behind them."],
       ] }],
     },
     { id: 'bridge_after', trigger: 'battle_end', when: { officer: 'zhangfei', flag: 'bridge_fight' }, actions: [{ do: 'unflag', set: 'bridge_fight' }] },
@@ -429,17 +430,17 @@ export default {
         { do: 'flag', set: 'on_river' },
         { do: 'supply', food: 80 },
         { do: 'dialogue', place: 'jiangling', lines: [
-          ['narrator', 'Jiangling opens its gates. Its stores are the greatest in the south: grain, arms, and the timber of a hundred warships.'],
-          ['narrator', 'Liu Bei is at Jiangxia on the river with Liu Biao\'s eldest son. Across the river, Sun Quan has not yet decided.'],
-          ['caocao', 'Write to Sun Quan. Say that I am coming down the river with eight hundred thousand men, and would like to hunt with him in Wu.'],
-          ['jiaxu', 'My lord, you have Jing. Rest the army here a season, feed the people, and Wu will come and kneel without a battle.'],
+          ['narrator', 'Jiangling opens its gates. No stores in the south are greater: there is grain, there are weapons, and timber for a hundred warships.'],
+          ['narrator', "Liu Bei is down the river at Jiangxia, with Liu Biao's elder son. Across the water, Sun Quan cannot decide whether to fight or to kneel."],
+          ['caocao', 'Write to Sun Quan. Say that I am coming down the river with eight hundred thousand men, and should like to go hunting with him.'],
+          ['jiaxu', 'Jing is yours, my lord. Rest the army here for a season, and feed the people. Then Sun Quan will come and kneel without a battle.'],
         ] },
         { do: 'choice', id: 'rest', kind: 'decision', place: 'jiangling',
-          prompt: 'Jia Xu counsels a season of rest in Jiangling. Does the army rest, or go down the river now?',
+          prompt: 'Jia Xu says that the army should rest for a season in Jiangling. Does it rest, or does it sail down the river now?',
           options: [
-            { label: 'Down the river now', zh: '進', history: true, counsel: ['caocao', 'Sun Quan is young, and his officers are shouting at each other. If we wait, they will stop.'],
+            { label: 'Down the river now', zh: '進', history: true, counsel: ['caocao', 'Sun Quan is young, and his officers are shouting at each other. If we give them time, they will stop.'],
               effects: [{ flag: 'pressed_on' }, { rep: { dread: 2 } }, { annal: 'At Jiangling, Cao Cao did not rest the army, and took the fleet down the Yangzi at once.' }] },
-            { label: 'Rest in Jiangling', zh: '休', counsel: ['jiaxu', 'Men from the north need a season to learn the water, my lord. Let them learn it in harbour, not on the river.'],
+            { label: 'Rest in Jiangling', zh: '休', counsel: ['jiaxu', 'Men from the north need time to get used to ships, my lord. Let them learn it here in the harbour, and not in a battle.'],
               effects: [{ flag: 'rested' }, { rep: { virtue: 2 } }, { loyalty: ['jiaxu', 5] }, { annal: 'At Jiangling, Cao Cao heeded Jia Xu and rested the army before he went down the river.' }],
               actions: [{ do: 'supply', food: -40 }, { do: 'toast', text: 'The army rests in Jiangling: 40 food. The sickness on the river will be lighter.' }] },
           ] },
@@ -470,8 +471,8 @@ export default {
       id: 'sickness_seen', trigger: 'week', when: { flag: 'on_river', weekGte: 5, notFlag: 'chained' },
       actions: [
         { do: 'dialogue', place: 'wulin', lines: [
-          ['narrator', 'At Wulin the northern men lie on the decks and cannot keep their food down. Some of them die of it.'],
-          ['caimao', 'They are horsemen, Lord Cao. The river is not a road. It moves under them, and their bellies know it.'],
+          ['narrator', 'At Wulin the men from the north lie on the decks of the ships, and cannot keep their food down. Some of them die of it.'],
+          ['caimao', 'They are horsemen, Lord Cao. Here the ground moves under them all day long, and their stomachs know it.'],
         ] },
         { do: 'toast', text: '<b>The sickness:</b> officers at Wulin lose men every week while they are on the water.' },
       ],
@@ -482,11 +483,11 @@ export default {
       id: 'first_clash', trigger: 'week', when: { weekGte: 6, flag: 'on_river', notFlag: 'clash_over', serves: { caimao: 'wei', ganning: 'wu' } },
       actions: [
         { do: 'dialogue', place: 'wulin', lines: [
-          ['narrator', 'Before dawn, a hundred light boats come over the river with bells at their sterns. Gan Ning stands in the first one.'],
-          ['ganning', 'Hear the bells? Gan Xingba is here. Wake up, men of the north. Your boats are on fire.'],
+          ['narrator', 'Before dawn a hundred light boats come over the river with bells ringing. In the first of them stands Gan Ning, who was once a pirate.'],
+          ['ganning', 'Do you hear the bells? That is Gan Ning! Wake up, men of the north. Your boats are on fire.'],
           ['caimao', 'Every ship, cast off! Archers to the rails!'],
-          ['caimao', 'On the river, my lord, men fight only where the hulls touch. Close with them and lash on, or their boats will dance round us.'],
-          ['caocao', 'Then we close with them. Tell the horsemen they fight on foot today.'],
+          ['caimao', 'On the river, my lord, a man can only fight what he can touch. Hook on to their boats, or they will dance in rings round us.'],
+          ['caocao', 'Then hook on. Tell the horsemen that today they fight on foot.'],
         ] },
         { do: 'flag', set: 'clash_fight' },
         CLASH_FIGHT,
@@ -503,8 +504,8 @@ export default {
     {
       id: 'clash_won', trigger: 'battle_end', when: { att: 'ganning', def: 'caimao', flag: 'clash_fight', winnerSide: 'player' },
       actions: [{ do: 'dialogue', place: 'wulin', lines: [
-        ['narrator', 'The raiders go back over the river with the sun coming up behind them. Three of the northern ships are burning.'],
-        ['caocao', 'Three ships. They have more boats and fewer men, and they know the water. We will learn it.'],
+        ['narrator', 'The sun rises over the river, and the raiders row home to the south bank. Three of the northern ships are still burning.'],
+        ['caocao', 'Only three ships. They have fewer men than we have, but they know the water. Well, we can learn it.'],
       ] }],
     },
     {
@@ -512,8 +513,8 @@ export default {
       actions: [
         { do: 'losses', in: 'wulin', faction: 'player', troops: 0.95 },
         { do: 'dialogue', place: 'wulin', lines: [
-          ['narrator', 'The raiders burn a dozen ships at their moorings and are gone before the fleet can turn.'],
-          ['caocao', 'Cai Mao. You told me the men of Jing knew the water. Did they know it this morning?'],
+          ['narrator', 'The raiders burn a dozen ships at their moorings, and are gone before the fleet can turn round.'],
+          ['caocao', 'Cai Mao. You told me that the men of Jing knew the water. Did they know it this morning?'],
         ] },
       ],
     },
@@ -532,21 +533,21 @@ export default {
       actions: [
         { do: 'flag', set: 'letter_over' },
         { do: 'narrate', lines: [
-          'Jiang Gan had studied with Zhou Yu. He crossed the river to talk him over, and came back with a letter stolen from his tent.',
-          'It was from Cai Mao and Zhang Yun, Cao Cao\'s admirals, promising Zhou Yu their heads. Before the night was out, they had lost them.',
-          'Only when the heads were brought to him did Cao Cao see whose hand had written the letter.',
+          'Zhou Yu commands the fleet of the south. His old schoolfellow Jiang Gan went over to talk him round, and stole a letter from his tent.',
+          "It said that Cai Mao and Zhang Yun, Cao Cao's own admirals, would send Zhou Yu his head. Cao Cao had both of them killed that night.",
+          'Then he looked at their heads, and he understood. Zhou Yu had written that letter himself, and left it there to be stolen.',
         ] },
         { do: 'status', officer: 'caimao', status: 'dead' },
         { do: 'dialogue', place: 'wulin', lines: [
-          ['wenpin', 'My lord, they were men of Jing. They knew the river. Now nobody in this camp knows it.'],
+          ['wenpin', 'They were men of Jing, my lord, and they knew the river. Now nobody in this camp knows it.'],
         ] },
         { do: 'choice', id: 'admirals', kind: 'reaction', place: 'wulin',
-          prompt: 'Cai Mao and Zhang Yun are dead for a letter Zhou Yu wrote. What does Cao Cao say to the fleet?',
+          prompt: "Zhou Yu's false letter has made Cao Cao kill his own admirals. What does he say to the fleet?",
           options: [
-            { label: 'Name new admirals', zh: '默', history: true, counsel: ['yujin', 'Name Mao Jie and me to the fleet, my lord, and say nothing more. An army must not see its lord unsure.'],
+            { label: 'Say nothing, name new admirals', zh: '默', history: true, counsel: ['yujin', 'Give the fleet to Mao Jie and me, my lord, and say nothing more. An army must not see that its lord can be tricked.'],
               effects: [{ flag: 'caimao_silent' }, { remember: 'caimao_silent' }, { rep: { dread: 2 } }, { loyalty: ['yujin', 5] },
                 { annal: 'Cao Cao put Cai Mao and Zhang Yun to death on a forged letter, saw the trick too late, and named new admirals without a word.' }] },
-            { label: 'Own the mistake', zh: '認', counsel: ['wenpin', 'Tell the men of Jing that you were deceived, my lord. They will forgive a lord who was tricked, and not one who pretends.'],
+            { label: 'Admit the mistake', zh: '認', counsel: ['wenpin', 'Tell the men of Jing that you were tricked, my lord. They will forgive a lord who was tricked. They will not forgive one who pretends.'],
               effects: [{ flag: 'caimao_owned' }, { remember: 'caimao_owned' }, { rep: { virtue: 3 } }, { loyalty: ['wenpin', 5] },
                 { annal: 'Cao Cao put Cai Mao and Zhang Yun to death on a forged letter, and told the fleet that he had been deceived.' }] },
           ] },
@@ -560,8 +561,8 @@ export default {
       actions: [
         { do: 'flag', set: 'jianggan_told' },
         { do: 'dialogue', place: 'wulin', lines: [
-          ['jianggan', 'My lord, I could go back over the river. Zhou Yu still thinks of me as a friend.'],
-          ['caocao', 'He does. That is what worries me. Stay on this side, Jiang Gan, and keep your friends there.'],
+          ['jianggan', 'I could go back over the river, my lord. Zhou Yu still thinks that I am his friend.'],
+          ['caocao', 'He does. That is what worries me. Stay here, Jiang Gan, and leave your friends over there.'],
         ] },
       ],
     },
@@ -572,20 +573,20 @@ export default {
       actions: [
         { do: 'flag', set: 'chains_over' },
         { do: 'dialogue', place: 'wulin', lines: [
-          ['narrator', 'A man with an ugly face and a good name comes to the camp: Pang Tong, the Young Phoenix, a guest from the south.'],
-          ['pangtong', 'Judge my plans, Lord Cao, not my face. Your men are sick because the ships move. Chain them, thirty or fifty to a row, and lay boards over.'],
-          ['pangtong', 'Then a horse can be ridden from one end of the fleet to the other, and your northern men will walk the river as if it were land.'],
-          ['chengyu', 'And if they use fire, my lord? Ships that are chained together cannot scatter.'],
+          ['narrator', 'A scholar with an ugly face and a great name comes to the camp from the south. He is Pang Tong, whom they call the Young Phoenix.'],
+          ['pangtong', 'Judge my plan, Lord Cao, and not my face. Your men are sick because the ships rock. Chain them together in rows, and lay boards across.'],
+          ['pangtong', 'Then you can ride a horse from one end of the fleet to the other, and men from the north will walk on the river as if it were land.'],
+          ['chengyu', 'And what if they use fire, my lord? Ships that are chained together cannot get away from each other.'],
         ] },
         { do: 'choice', id: 'chains', kind: 'decision', place: 'wulin',
-          prompt: 'Pang Tong would chain the fleet into one great raft. Cheng Yu fears fire. What does Cao Cao do?',
+          prompt: 'Pang Tong wants to chain the whole fleet together. Cheng Yu is afraid of fire. What does Cao Cao do?',
           options: [
-            { label: 'Chain the fleet', zh: '連', history: true, counsel: ['pangtong', 'Chain them, Lord Cao. The sickness stops tomorrow, and a fleet that cannot be rocked cannot be boarded.'],
+            { label: 'Chain the fleet', zh: '連', history: true, counsel: ['pangtong', 'Chain them, Lord Cao, and the sickness stops tomorrow. You will have a castle on the water.'],
               effects: [{ flag: 'chained' }, { remember: 'chained' }, { annal: 'At Wulin, Cao Cao chained his fleet together on the advice of Pang Tong, and the sickness stopped.' }],
               actions: [{ do: 'dialogue', place: 'wulin', lines: [
-                ['caocao', 'Fire needs a wind, Zhongde. In winter the wind is from the northwest. If they light a fire, they will burn their own ships.'],
+                ['caocao', 'Fire needs a wind, Cheng Yu. In winter it blows from the northwest. If they light a fire, they will only burn their own ships.'],
               ] }, { do: 'toast', text: 'The fleet is chained: <b>the sickness stops</b>. If fire comes, it will spread.' }] },
-            { label: 'Keep the ships free', zh: '散', counsel: ['chengyu', 'Leave the ships free, my lord. Sick men get better. A burning fleet that cannot scatter does not.'],
+            { label: 'Keep the ships free', zh: '散', counsel: ['chengyu', 'Leave the ships free, my lord. Sick men get better. Burned ships do not.'],
               effects: [{ flag: 'unchained' }, { remember: 'unchained' }, { annal: 'At Wulin, Cao Cao would not chain his fleet together, and the sickness went on.' }],
               actions: [{ do: 'toast', text: 'The ships stay free. The sickness goes on, but a fire would not spread so far.' }] },
           ] },
@@ -599,20 +600,20 @@ export default {
       actions: [
         { do: 'flag', set: 'fog_over' },
         { do: 'dialogue', place: 'wulin', lines: [
-          ['narrator', 'A night of fog so thick that a man cannot see his own hand. Out on the river, drums and shouting, close to the moorings.'],
-          ['yujin', 'Boats, my lord. Twenty or more. They are beating drums as if they mean to land.'],
+          ['narrator', 'One night the fog is so thick that a man cannot see his own hand. Out on the river there are drums and shouting, very close.'],
+          ['yujin', 'There are boats out there, my lord, twenty or more. They are beating their drums as if they meant to land.'],
         ] },
         { do: 'choice', id: 'fog', kind: 'decision', place: 'wulin',
-          prompt: 'Boats are beating drums in the fog by the moorings. What does Cao Cao order?',
+          prompt: 'Boats are beating their drums in the fog, close to the fleet. Nobody can see them. What does Cao Cao order?',
           options: [
-            { label: 'Loose into the fog', zh: '射', history: true, counsel: ['chengyu', 'Do not go out in the fog, my lord. Loose from the decks. Whatever is out there will learn to keep away.'],
-              effects: [{ flag: 'fog_loosed' }, { annal: 'In the fog Cao Cao\'s archers loosed a hundred thousand arrows into straw boats, and the boats took them away to Zhou Yu.' }],
+            { label: 'Shoot into the fog', zh: '射', history: true, counsel: ['chengyu', 'Do not go out in the fog, my lord. Shoot from the decks. Whatever is out there will soon go away.'],
+              effects: [{ flag: 'fog_loosed' }, { annal: "In the fog Cao Cao's archers shot a hundred thousand arrows into boats full of straw, and the boats carried them home to Zhou Yu." }],
               actions: [{ do: 'supply', gold: -40 },
                 { do: 'dialogue', place: 'wulin', lines: [
-                  ['narrator', 'At dawn the boats turn for home. They are made of straw, and they bristle with arrows. Their crews shout thanks across the water.'],
+                  ['narrator', 'At dawn the boats turn for home. They are full of straw men, stuck all over with arrows. The crews call: thank you for the arrows, Lord Cao!'],
                 ] }, { do: 'toast', text: 'A hundred thousand arrows went to Wu: 40 gold.' }] },
-            { label: 'Keep the gates shut', zh: '守', counsel: ['xunyou', 'Arrows cost money, my lord, and fog costs nothing. Keep the gates shut, and let the drums tire themselves out.'],
-              effects: [{ flag: 'fog_held' }, { loyalty: ['xunyou', 5] }, { annal: 'In the fog Cao Cao kept his archers on their bows, and the drums went home with nothing.' }],
+            { label: 'Keep the gates shut', zh: '守', counsel: ['xunyou', 'Arrows cost money, my lord, and fog costs nothing. Shut the gates, and let the drums tire themselves out.'],
+              effects: [{ flag: 'fog_held' }, { loyalty: ['xunyou', 5] }, { annal: 'In the fog Cao Cao would not let his archers shoot, and the boats with the drums went home with nothing.' }],
               actions: [{ do: 'losses', in: 'wulin', faction: 'player', troops: 0.97 },
                 { do: 'toast', text: 'The camp stood to arms all night in the cold: the men at Wulin are tired.' }] },
           ] },
@@ -640,12 +641,12 @@ export default {
       id: 'night_song', trigger: 'week', when: { flag: 'aboard', notFlag: 'fire', weekGte: 12 },
       actions: [
         { do: 'nighttalk', pair: ['caocao', 'chengyu'], title: 'A Short Song', effects: [{ loyalty: ['chengyu', 5] }, { loyalty: ['xuchu', 5] }, { loyalty: ['zhangliao', 5] }, { rep: { virtue: 1 } }], lines: [
-          ['narrator', 'A clear night in winter. The moon is up over the river, and the whole fleet is lit. Cao Cao stands at the prow with a cup and a spear.'],
-          ['caocao', 'Facing wine, we sing. How long is a man\'s life? Like the morning dew. The days gone by are many.'],
+          ['narrator', 'It is a clear winter night, with a moon over the river and lamps on every ship. Cao Cao stands at the prow, a cup in his hand, and sings.'],
+          ['caocao', "Here is wine, so let us sing! How long is a man's life? It is like the morning dew, and so many days are gone."],
           ['caocao', 'The moon is bright, the stars are few. The crows fly south, three times round the tree, and find no branch to rest on.'],
-          ['chengyu', 'The crows, my lord. Some of the officers say it is a sad song for the night before a battle.'],
-          ['caocao', 'It is a song about the men who have not yet come to me, Zhongde. The mountain does not refuse height. The sea does not refuse depth.'],
-          ['narrator', 'Along the chained decks and the free ones, ten thousand men take up the last lines and sing them back.'],
+          ['chengyu', 'Those crows, my lord, with no branch to rest on. Some of the officers say that it is a sad song for the night before a battle.'],
+          ['caocao', 'It is about all the good men who have not yet come to me, Cheng Yu. There is room. No mountain is too high, and no sea too deep.'],
+          ['narrator', 'From ship to ship, all along the river, ten thousand men take up the last lines, and sing them back to him.'],
         ] },
       ],
     },
@@ -656,22 +657,22 @@ export default {
       actions: [
         { do: 'flag', set: 'ruse_over' },
         { do: 'narrate', lines: [
-          'In Zhou Yu\'s camp, Huang Gai spoke at council of surrender. Zhou Yu had him beaten before the army until he could not stand.',
-          'Three days later a letter reached Wulin in Huang Gai\'s hand: he would bring his ships over to Cao Cao, with their grain and arms.',
+          "In Zhou Yu's camp, the old general Huang Gai said that they ought to surrender. Zhou Yu had him beaten in front of the whole army.",
+          'Three days later a letter comes from Huang Gai. He wants to change sides, and to bring his ships with him, full of grain and weapons.',
         ] },
         { do: 'dialogue', place: 'wulin', lines: [
-          ['xunyou', 'Our men in Zhou Yu\'s camp both write that he was carried from the beating, my lord. Generals are not beaten like that for show.'],
-          ['chengyu', 'A surrender that comes at night, by water, from the man who hates us most. Turn his boats away, my lord.'],
+          ['xunyou', "Our two spies in Zhou Yu's camp say that he had to be carried away, my lord. Nobody beats a general like that for show."],
+          ['chengyu', 'He will come at night, by water, and until last week he was our sworn enemy. Turn his boats away, my lord.'],
         ] },
         { do: 'choice', id: 'ruse', kind: 'decision', place: 'wulin',
-          prompt: 'Huang Gai offers to come over with his ships. Does Cao Cao take him at his word?',
+          prompt: 'Huang Gai says that he will come over with his ships. Does Cao Cao believe him?',
           options: [
-            { label: 'Trust the letter', zh: '信', history: true, counsel: ['xunyou', 'An old general beaten in front of the army has every reason to leave it. Let his ships come in, my lord.'],
+            { label: 'Trust the letter', zh: '信', history: true, counsel: ['xunyou', 'An old general, beaten in front of his own soldiers, has every reason to leave. Let his ships come in, my lord.'],
               effects: [{ flag: 'ruse_trusted' }, { annal: 'Cao Cao believed Huang Gai\'s letter, and waited for his ships.' }],
               actions: [{ do: 'dialogue', place: 'wulin', lines: [
-                ['caocao', 'Tell him to come when he can, and to fly a green dragon flag, so the fleet knows him.'],
+                ['caocao', 'Tell him to come whenever he can, and to fly a green dragon flag, so that the fleet knows him.'],
               ] }] },
-            { label: 'Turn his boats away', zh: '拒', counsel: ['chengyu', 'Write that we welcome him, my lord, and post archers at every mooring. Any boat that comes at night is fired on.'],
+            { label: 'Turn his boats away', zh: '拒', counsel: ['chengyu', 'Write that he is welcome, my lord, and set archers at every mooring. If any boat comes at night, they shoot.'],
               effects: [{ flag: 'ruse_refused' }, { loyalty: ['chengyu', 5] }, { annal: 'Cao Cao did not believe Huang Gai\'s letter, and set archers at every mooring.' }],
               actions: [{ do: 'toast', text: 'The moorings are guarded. If the fire comes now, it must come another way, and Wu must fight for it.' }] },
           ] },
@@ -684,29 +685,29 @@ export default {
       id: 'east_wind', trigger: 'week', when: FIRE_NIGHT,
       actions: [
         { do: 'narrate', lines: [
-          'On the south bank, at an altar of seven stars, Zhuge Liang let down his hair and called on the wind. In the middle of winter, it came.',
-          'On the flagship the banners stopped pointing south, hung still, and then turned, all at once, to point at Wulin.',
+          'On the south bank Zhuge Liang stands at an altar, lets down his hair, and calls for an east wind. It is midwinter. And the wind comes.',
+          "On Cao Cao's flagship the banners have been pointing south. Now they hang still. Then, all together, they turn and point at his own camp.",
         ] },
         { do: 'dialogue', place: 'wulin', lines: [
-          ['chengyu', 'My lord, the wind! It is from the southeast!'],
-          ['caocao', 'At the solstice the warmth comes back for a day. It is nothing strange.'],
+          ['chengyu', 'My lord, the wind! It is blowing from the southeast!'],
+          ['caocao', 'At midwinter the warmth comes back for a day, and the wind turns with it. There is nothing strange in that.'],
         ] },
       ],
     },
     {
       id: 'fire_trusted', trigger: 'week', when: { ...FIRE_NIGHT, choice: { ruse: 0 } },
       actions: [{ do: 'dialogue', place: 'wulin', lines: [
-        ['narrator', 'Twenty boats come over the river flying a green dragon flag. They ride high in the water, too high for boats carrying grain.'],
-        ['chengyu', 'They are too light, my lord! Turn them away!'],
-        ['huanggai', 'Huang Gongfu of Wu brings Lord Cao a gift. Light them!'],
-        ['narrator', 'The boats are full of dry reeds soaked in oil. They go into the fleet burning, with the wind behind them.'],
+        ['narrator', 'Twenty boats come over the river with the wind behind them, flying a green dragon flag. They ride very high in the water.'],
+        ['chengyu', 'They are too light to be carrying grain, my lord! Turn them away!'],
+        ['huanggai', 'Huang Gai of Wu has brought you a present, Lord Cao! Light them!'],
+        ['narrator', "The boats are full of dry reeds, soaked in oil. They run burning into Cao Cao's fleet, and the wind comes after them."],
       ] }],
     },
     {
       id: 'fire_refused', trigger: 'week', when: { ...FIRE_NIGHT, choice: { ruse: 1 } },
       actions: [{ do: 'dialogue', place: 'wulin', lines: [
-        ['narrator', 'The archers at the moorings drive off twenty boats that fly a green dragon flag. Behind them comes all of Wu, and fire arrows on the wind.'],
-        ['zhouyu', 'He would not take the gift. Then we bring it ourselves. Every ship, forward! Fire at will!'],
+        ['narrator', "Cao Cao's archers drive off twenty boats with green dragon flags. But the whole fleet of Wu comes behind them, shooting fire down the wind."],
+        ['zhouyu', 'He would not take our present. Then we shall deliver it ourselves. All ships forward, and shoot fire!'],
       ] }],
     },
     // how many of the men aboard are lost before the fight: the chains carry the fire from ship to ship
@@ -730,7 +731,7 @@ export default {
         { do: 'move', officer: 'zhangfei', city: 'hulu' },
         { do: 'move', officer: 'guanyu', city: 'huarong' },
         { do: 'effects', list: [{ annal: 'On a night of east wind in the winter of 208, the fleet of the north burned at Red Cliffs.' }] },
-        { do: 'objective', text: 'The fleet is burning. Get Cao Cao off the decks, then home to Jiangling by the road through Huarong.' },
+        { do: 'objective', text: 'The fleet is burning. Get Cao Cao off the ships, and then home to Jiangling by the road through Huarong.' },
         { do: 'flag', set: 'fire_fight' },
         FIRE_FIGHT,
       ],
@@ -756,9 +757,9 @@ export default {
         { do: 'flag', set: 'fire_over' },
         { do: 'move', officer: 'caocao', city: 'wulin' },
         { do: 'dialogue', place: 'wulin', lines: [
-          ['narrator', 'The fire runs along the north bank until it reaches the camps. The river is red from Red Cliffs to Wulin, and the sky above it.'],
-          ['zhangliao', 'My lord, the river is lost, and the camp with it. The road west through Huarong is the only way to Jiangling.'],
-          ['caocao', 'Then we go west. Whoever can walk, walk. Whoever can ride, keep close to me.'],
+          ['narrator', 'The fire runs along the north bank until it reaches the camps. From Red Cliffs to Wulin the river is red, and so is the sky.'],
+          ['zhangliao', 'We have lost the river, my lord, and the camp with it. The only way back to Jiangling is the road west, through Huarong.'],
+          ['caocao', 'Then we go west. If you can walk, walk. If you can ride, keep close to me.'],
         ] },
 
         { do: 'objective', text: 'Bring Cao Cao home to Jiangling by the road through Wulin West, Gourd Gorge and Huarong. The river road has burned.' },
@@ -769,15 +770,15 @@ export default {
     {
       id: 'fire_out_chained', trigger: 'battle_end', when: { att: 'huanggai', def: 'caocao', flag: 'fire_fight', choice: { chains: 0 } },
       actions: [{ do: 'dialogue', place: 'wulin', lines: [
-        ['chengyu', 'The chains, my lord. When the first ship burned, the next could not pull away from it, nor the one after.'],
-        ['caocao', 'Pang Tong gave me a steady deck, Zhongde, and Zhou Yu lit it. I will remember both of them.'],
+        ['chengyu', 'It was the chains, my lord. When the first ship burned, the next could not pull away from it, nor the one after that.'],
+        ['caocao', 'Pang Tong gave me ships that did not rock, and Zhou Yu set them on fire. I see it now. They planned it together.'],
       ] }],
     },
     {
       id: 'fire_out_loose', trigger: 'battle_end', when: { att: 'huanggai', def: 'caocao', flag: 'fire_fight', choice: { chains: 1 } },
       actions: [{ do: 'dialogue', place: 'wulin', lines: [
-        ['chengyu', 'The free ships scattered when the fire came, my lord. Half the fleet is ash. The other half is on the north bank, and so are the men in it.'],
-        ['caocao', 'Then you were right about the chains, and I was right to listen. Write that down somewhere, Zhongde. It will not happen often.'],
+        ['chengyu', 'The ships were free, my lord, and so half of them got away. Half the fleet is ash. The other half is safe on the north bank.'],
+        ['caocao', 'Then you were right about the chains, and I was right to listen to you. Write that down somewhere. It will not happen often.'],
       ] }],
     },
     // Four weeks after the fire Zhou Yu brings the fleet over: whoever is still at Wulin has to fight him there.
@@ -786,8 +787,8 @@ export default {
       actions: [
         { do: 'ai', faction: 'wu', aggression: 0.75, graceWeeks: 0 },
         { do: 'dialogue', place: 'chibi', lines: [
-          ['narrator', 'The ashes on the north bank are cold. Zhou Yu brings the fleet across to finish what the fire began.'],
-          ['zhouyu', 'I burned the fleet, and Liu Bei has the chase! Then Wulin is mine. All of it, and before noon!'],
+          ['narrator', 'The ashes on the north bank are cold. Zhou Yu brings his army across, to finish what the fire began.'],
+          ['zhouyu', 'I burned his fleet, and now Liu Bei gets to chase him! Then Wulin is mine, all of it, and before noon!'],
         ] },
         { do: 'toast', text: '<b>Zhou Yu crosses the river.</b> Wu marches on Wulin.' },
       ],
@@ -802,9 +803,9 @@ export default {
       id: 'wulinxi_rest', trigger: 'capture', when: { city: 'wulinxi', to: 'player', flag: 'fire' },
       actions: [
         { do: 'dialogue', place: 'wulinxi', lines: [
-          ['narrator', 'All day, men who swam ashore from the burning ships come in through the reeds, and find the banners again.'],
-          ['zhangliao', 'My lord, the men have nothing left in them. Whoever waits at Gourd Gorge will be fresh, and we are not.'],
-          ['caocao', 'Then we stop here one night. Light no fires on the road side, and let the men sleep.'],
+          ['narrator', 'All day long, men who swam ashore from the burning ships come in through the reeds, and find their banners again.'],
+          ['zhangliao', 'The men have no strength left, my lord. Whoever is waiting for us at Gourd Gorge will be fresh, and we are not.'],
+          ['caocao', 'Then we stop here for one night. Light no fires that can be seen from the road, and let the men sleep.'],
         ] },
         { do: 'rally', in: ['wulin', 'wulinxi'], faction: 'player', troops: 0.25 },
         { do: 'toast', text: '<b>Wulin West:</b> men who swam ashore find the banners again. Rest a week here before Gourd Gorge.' },
@@ -815,17 +816,17 @@ export default {
     {
       id: 'laugh_one', trigger: 'battle_start', when: { city: 'wulinxi', kind: 'siege', player: true, fights: 'caocao', flag: 'fire' },
       actions: [
-        LAUGH('wulinxi', 'Zhou Yu and Zhuge Liang are clever, they say. If I had been them, I would have put a few thousand men in these woods.'),
+        LAUGH('wulinxi', 'They say that Zhou Yu and Zhuge Liang are clever. If I were in their place, I would have hidden a few thousand men in these woods.'),
         { do: 'dialogue', place: 'wulinxi', lines: [
-          ['narrator', 'Before the laugh has finished, drums. A rider in white comes out of the trees.'],
-          ['zhaoyun', 'Zhao Zilong of Changshan. I have waited here a long time, Lord Cao.'],
+          ['narrator', 'He is still laughing when the drums begin to beat. A rider in white comes out of the trees.'],
+          ['zhaoyun', 'I am Zhao Yun of Changshan. I have been waiting here a long time for you, Lord Cao.'],
         ] },
       ],
     },
     {
       id: 'laugh_one_spared', trigger: 'battle_start', when: { city: 'wulinxi', kind: 'siege', player: true, fights: 'caocao', flag: 'fire', choice: { arrows: 0 } },
       actions: [{ do: 'dialogue', place: 'wulinxi', lines: [
-        ['zhaoyun', 'At Changban you would not let them shoot. I have not forgotten. It does not change my orders.'],
+        ['zhaoyun', 'At Changban you would not let your archers shoot at me. I have not forgotten it, Lord Cao. But I have my orders.'],
       ] }],
     },
     {
@@ -837,16 +838,16 @@ export default {
       id: 'laugh_two', trigger: 'battle_start', when: { city: 'hulu', kind: 'siege', player: true, fights: 'caocao', flag: 'fire' },
       actions: [
         { do: 'dialogue', place: 'hulu', lines: [
-          ['narrator', 'At Gourd Gorge the rain stops. The men light fires to dry their clothes and cook horse meat. Cao Cao sits under a tree, and laughs again.'],
-          ['caocao', 'If I were Zhuge Liang, I would have put a few men here, where tired soldiers sit down to eat. He has not. He is not so clever.'],
-          ['zhangfei', 'Hah! Cao Cao! Zhang Yide of Yan has been sitting in this gorge since yesterday, and he is hungry too!'],
+          ['narrator', 'At Gourd Gorge the rain stops. The men light fires, dry their clothes, and cook horse meat. Cao Cao sits under a tree, and laughs again.'],
+          ['caocao', 'If I were Zhuge Liang, I would have put some men here, where tired soldiers sit down to eat. He has not. He is not so clever after all.'],
+          ['zhangfei', "Hah! Cao Cao! It's Zhang Fei of Yan! I've been sitting in this gorge since yesterday, and I'm hungry too!"],
         ] },
       ],
     },
     {
       id: 'laugh_two_bridge', trigger: 'battle_start', when: { city: 'hulu', kind: 'siege', player: true, fights: 'caocao', flag: 'fire', choice: { bridge: 0 } },
       actions: [{ do: 'dialogue', place: 'hulu', lines: [
-        ['zhangfei', 'You stopped at my bridge! One of me, and all of you! There is no bridge here to stop at, so come on!'],
+        ['zhangfei', "You stopped at my bridge! There was one of me, and all of you! There's no bridge here to stop at, so come on!"],
       ] }],
     },
     {
@@ -864,42 +865,42 @@ export default {
     {
       id: 'huarong_meets', trigger: 'stand', when: HUARONG,
       actions: [{ do: 'dialogue', place: 'huarong', lines: [
-        ['narrator', 'Two roads lead to Jiangling: the wide one, and the narrow one through Huarong, where smoke is rising. Cao Cao takes the narrow one.'],
-        ['caocao', 'Zhuge Liang lights smoke where there is no one, so that I will take the other road. I see it.'],
-        ['narrator', 'He laughs a third time. At the narrow place five hundred blades come out of the trees, and Guan Yu rides in front of them on Red Hare.'],
+        ['narrator', 'Two roads lead to Jiangling. One is wide. The other is narrow, through Huarong, and smoke rises from it. Cao Cao takes the narrow one.'],
+        ['caocao', 'Zhuge Liang has lit fires where he has no men, to drive me to the other road, where his men are. I am not so easily tricked.'],
+        ['narrator', 'He laughs for the third time. Then five hundred men with blades step out of the trees. In front of them is Guan Yu, on Red Hare.'],
         ['guanyu', 'Lord Cao. I have been ordered to wait for you here.'],
       ] }],
     },
     {
       id: 'huarong_wine', trigger: 'stand', when: { ...HUARONG, memory: 'wine_warm' },
-      actions: [{ do: 'dialogue', place: 'huarong', lines: [['guanyu', 'At Sishui you kept my wine warm, Lord Cao. I have not forgotten it. Today I wish I had.']] }],
+      actions: [{ do: 'dialogue', place: 'huarong', lines: [['guanyu', 'Once you kept a cup of wine warm for me, Lord Cao, while I fought. I have not forgotten it. Today I wish that I could.']] }],
     },
     {
       id: 'huarong_robe', trigger: 'stand', when: { ...HUARONG, memory: 'yunchang_released' },
-      actions: [{ do: 'dialogue', place: 'huarong', lines: [['guanyu', 'You rode after me with a robe once, when you could have sent soldiers. I still have it.']] }],
+      actions: [{ do: 'dialogue', place: 'huarong', lines: [['guanyu', 'When I left you, you could have sent soldiers after me. You came yourself, and brought me a robe. I still have it.']] }],
     },
     {
       id: 'huarong_road', trigger: 'stand', when: HUARONG,
       actions: [
         { do: 'flag', set: 'huarong_met' },
         { do: 'choice', id: 'huarong', kind: 'decision', place: 'huarong',
-          prompt: 'Guan Yu bars the narrow road at Huarong. Cao Cao\'s men can hardly stand. What does Cao Cao say to him?',
+          prompt: "Guan Yu bars the narrow road at Huarong. Cao Cao's men can hardly stand. What does Cao Cao do?",
           options: [
-            { label: 'Remind him of Xuchang', zh: '情', history: true, counsel: ['chengyu', 'Guan Yu is proud with the strong and gentle with the weak, my lord. Speak to him of the old days. Nothing else will reach him.'],
+            { label: 'Remind him of Xuchang', zh: '情', history: true, counsel: ['chengyu', 'Guan Yu is hard on the strong, and gentle to the weak, my lord. Speak to him of the old days. Nothing else will move him.'],
               effects: [{ flag: 'huarong_debt' }, { remember: 'huarong_debt' }, { annal: 'At Huarong, Guan Yu remembered Cao Cao\'s kindness in Xuchang, and let him pass.' }],
               actions: [
                 { do: 'dialogue', place: 'huarong', lines: [
-                  ['caocao', 'General, you have been well since Xuchang? I fed you, I honoured you, and when you left I did not stop you.'],
-                  ['guanyu', 'I repaid you at Baima, Lord Cao. I cannot set aside my orders for old kindness.'],
-                  ['caocao', 'You know the story of the archer who would not shoot his teacher\'s teacher. A man of honour weighs a kindness above an order.'],
-                  ['narrator', 'Guan Yu looks at the men behind Cao Cao: hungry, wounded, on foot. He turns Red Hare, and his men open the road.'],
+                  ['caocao', 'You were my guest once, General. I fed you, and I honoured you, and when you wished to go, I did not stop you.'],
+                  ['guanyu', 'I have repaid you on the battlefield, Lord Cao. I have my orders. I cannot set them aside for an old kindness.'],
+                  ['caocao', "You know the old tale of the archer who was sent to kill his teacher's teacher. He broke the points off his arrows, and let him go."],
+                  ['narrator', 'Guan Yu looks at the men behind Cao Cao. They are hungry, wounded, and on foot. He turns Red Hare aside, and the road is open.'],
                 ] },
                 { do: 'owner', city: 'huarong', faction: 'player' },
                 { do: 'move', officer: 'guanyu', city: 'jiangxia' },
                 { do: 'flag', set: 'huarong_open' },
                 { do: 'toast', text: 'Guan Yu has opened the road at Huarong. Jiangling is one march away.' },
               ] },
-            { label: 'Break through', zh: '戰', counsel: ['xuchu', 'Mmh. Men too hungry to run can still fight, my lord. Let me go first. He will have to look at me before he looks at you.'],
+            { label: 'Fight our way through', zh: '戰', counsel: ['xuchu', "Mmh. A man too hungry to run can still fight, my lord. Let me go first. He'll have to look at me before he looks at you."],
               effects: [{ flag: 'huarong_blood' }, { remember: 'huarong_blood' }, { rep: { dread: 2 } }, { annal: 'At Huarong, Cao Cao would not ask Guan Yu for the road, and broke through it with what was left of his army.' }],
               actions: [{ do: 'toast', text: 'Guan Yu holds Huarong. Take the road by force: march on Huarong.' }] },
           ] },
@@ -914,9 +915,9 @@ export default {
         { do: 'flag', set: 'huarong_grudge' },
         { do: 'effects', list: [{ remember: 'huarong_blood' }, { annal: 'At Huarong, Guan Yu remembered the five passes, and would not open the road. Cao Cao broke through it.' }] },
         { do: 'dialogue', place: 'huarong', lines: [
-          ['narrator', 'At the narrow road through Huarong, five hundred blades come out of the trees, and Guan Yu rides in front of them on Red Hare.'],
-          ['caocao', 'General. You remember Xuchang?'],
-          ['guanyu', 'I remember five passes, Lord Cao, and a general at each of them with your orders. You taught me what your kindness costs.'],
+          ['narrator', 'Where the road through Huarong is narrowest, five hundred men with blades step out of the trees. In front is Guan Yu, on Red Hare.'],
+          ['caocao', 'General. Do you still remember Xuchang?'],
+          ['guanyu', 'I remember five passes, Lord Cao, and at each of them an officer with your orders to stop me. I know what your kindness is worth.'],
         ] },
         { do: 'toast', text: 'Guan Yu remembers the five passes, and will not open the road. Take Huarong by force.' },
       ],
@@ -930,7 +931,7 @@ export default {
     {
       id: 'huarong_words', trigger: 'battle_start', when: { city: 'huarong', kind: 'siege', player: true, flag: 'huarong_blood' },
       actions: [{ do: 'dialogue', place: 'huarong', lines: [
-        ['guanyu', 'Stand aside, all of you. I will not take the head of a starving man unless he makes me.'],
+        ['guanyu', 'Stand back, all of you. I will not take the head of a starving man, unless he makes me.'],
       ] }],
     },
     {
@@ -957,10 +958,10 @@ export default {
       id: 'night_wenpin', trigger: 'week', when: { flag: 'wenpin_here', weekGte: 4, notFlag: 'fire' },
       actions: [
         { do: 'nighttalk', pair: ['caocao', 'wenpin'], effects: [{ loyalty: ['wenpin', 8] }, { deed: ['wenpin', 'Came last to Cao Cao, and wept for the land he could not keep'] }], lines: [
-          ['narrator', 'Night. Wen Pin is found on the wall at Xiangyang, looking south at the country he was set to guard.'],
-          ['caocao', 'General. You still keep watch over Jing.'],
-          ['wenpin', 'It is a habit, Lord Cao. Liu Biao set me on this wall when I was young. I have not learned how to get down from it.'],
-          ['caocao', 'Then do not learn. Stay on it for me. The south needs one man who looks at it and does not want anything.'],
+          ['narrator', 'It is night. Cao Cao finds Wen Pin on the wall of Xiangyang, looking south, over the land that he used to guard for Liu Biao.'],
+          ['caocao', 'You are still keeping watch over Jing, General.'],
+          ['wenpin', 'It is a habit, Lord Cao. Liu Biao set me on this wall when I was young, and I never learned how to get down from it.'],
+          ['caocao', 'Then do not learn. Stay up here for me. I need one man who can look at the south, and not want any of it for himself.'],
         ] },
       ],
     },
@@ -968,11 +969,11 @@ export default {
       id: 'night_xuchu', trigger: 'week', when: { flag: 'fire_over', weekGte: 16 },
       actions: [
         { do: 'nighttalk', pair: ['caocao', 'xuchu'], effects: [{ loyalty: ['xuchu', 5] }, { deed: ['xuchu', 'Carried his lord\'s saddle on the road from Red Cliffs'] }], lines: [
-          ['narrator', 'Night, on the road from the river. There are no tents. Xu Chu has made a seat for his lord from a saddle.'],
-          ['caocao', 'Zhongkang. Where is your horse?'],
+          ['narrator', 'It is night, on the road home from the river. There are no tents left. Xu Chu has made Cao Cao a seat out of a saddle.'],
+          ['caocao', 'Where is your horse, Xu Chu?'],
           ['xuchu', 'Mmh. I gave it to a man with a hurt leg. I am faster than him on foot.'],
-          ['caocao', 'If Fengxiao had lived, I would not have come here. I keep thinking that. Is it a weak thing to think?'],
-          ['xuchu', 'Mmh. It is a sad thing, my lord. Not weak. Eat. Tomorrow we walk again.'],
+          ['caocao', 'If Guo Jia had lived, I would never have come here. I keep thinking so. Is that weak of me?'],
+          ['xuchu', 'Mmh. It is sad, my lord. It is not weak. Eat. Tomorrow we walk again.'],
         ] },
       ],
     },
@@ -991,70 +992,70 @@ export default {
       duelWin: ['Go home, {foe}. I have a long ride yet.'],
       vs: {
         xiahouen: { duelStart: ['That sword is too good for you, {foe}.'] },
-        caocao: { duelStart: ['Lord Cao. You held your archers once. I hold my spear now.'] },
+        caocao: { duelStart: ['You held back your archers once, Lord Cao. Today I hold back my spear.'] },
       },
     },
     zhangfei: {
       style: 'fierce',
-      idle: ['Come on! I have been waiting all day!', 'Big brother said to hold. I am holding! Hah!'],
+      idle: ["Come on! I've been waiting all day!", "Big brother told me to hold this place. I'm holding it! Hah!"],
       vs: {
         xuchu: { duelStart: ['Xu Chu! They call you a tiger? Come, let us see who is louder!'] },
       },
     },
     guanyu: {
       style: 'proud',
-      start: ['Guan Yunchang holds this road.'],
+      start: ['I am Guan Yu, and I hold this road.'],
       duelWin: ['Go back to your lord, {foe}.'],
       vs: {
-        caocao: { idle: ['I owe him nothing now. Nothing.'], duelStart: ['Lord Cao. Do not make me do this.'] },
+        caocao: { idle: ['I owe Lord Cao nothing now. Nothing.'], duelStart: ['Lord Cao. Do not make me do this.'] },
         xuchu: { duelStart: ['Xu Chu. Your lord is behind you. Stand aside.'] },
       },
     },
     ganning: {
       style: 'fierce',
-      start: ['Hear the bells? Gan Xingba is here!'],
-      duelStart: ['Gan Xingba, of the silk sails. You will hear my bells in your sleep, {foe}.'],
+      start: ['Do you hear the bells? Gan Ning is here!'],
+      duelStart: ['I am Gan Ning, of the silk sails. You will hear my bells in your sleep, {foe}.'],
     },
     huanggai: {
       style: 'fierce',
-      idle: ['The scars on my back were worth it.'],
-      duelStart: ['Huang Gongfu. I served three lords of Wu, {foe}. You will not stop me now.'],
+      idle: ['I took a beating for this night. It was worth it.'],
+      duelStart: ['I am Huang Gai. I have served three lords of Wu, {foe}. You will not stop me now.'],
     },
     zhouyu: {
       style: 'proud',
-      idle: ['Find me Cao Cao. The rest of this is only noise.'],
-      duelStart: ['Zhou Gongjin of Wu. You have no ear for this music, {foe}.'],
+      idle: ['Find me Cao Cao. Nobody else matters.'],
+      duelStart: ['I am Zhou Yu of Wu. When I hear a wrong note, I turn my head, {foe}. I am looking at you.'],
     },
     chengpu: {
       start: ['The old men of Wu are not finished yet.'],
-      duelStart: ['Cheng Demou. I fought beside Sun Jian, {foe}.'],
+      duelStart: ['I am Cheng Pu. I fought beside Sun Jian, {foe}.'],
     },
     zhoutai: {
-      duelStart: ['Zhou Youping. I have more scars than you have years, {foe}.'],
+      duelStart: ['I am Zhou Tai. I have more scars than you have years, {foe}.'],
     },
     lumeng: {
-      board: ['Wu! Board them!'],
+      board: ['Men of Wu! Jump aboard!'],
     },
     caimao: {
-      idle: ['The river is ours. It was ours before Lord Cao came.'],
-      duelStart: ['Cai Mao, admiral of Jing. You fight on my water, {foe}.'],
+      idle: ['This river is ours. It was ours long before Lord Cao came.'],
+      duelStart: ['I am Cai Mao, admiral of Jing. This is my water, {foe}.'],
     },
     wenpin: {
-      duelStart: ['Wen Pin. I keep what I am given to keep, {foe}.'],
+      duelStart: ['I am Wen Pin. What I am given to guard, I keep, {foe}.'],
     },
     caochun: {
       start: ['Tiger and Leopard Riders! At the gallop!'],
-      duelStart: ['Cao Chun. I ride faster than you run, {foe}.'],
+      duelStart: ['I am Cao Chun. I ride faster than you can run, {foe}.'],
     },
     xiahouen: {
       start: ['Lord Cao\'s second sword is here!'],
     },
     caocao: {
       style: 'proud',
-      losing: ['Fengxiao would have seen this coming.'],
+      losing: ['Guo Jia would have seen this coming.'],
       vs: {
         guanyu: { duelStart: ['Yunchang. I had hoped to meet you somewhere else.'] },
-        zhaoyun: { duelStart: ['Zhao Zilong. I wanted you alive. I still do.'] },
+        zhaoyun: { duelStart: ['Zhao Yun! I wanted you alive, and I still do.'] },
       },
     },
     xuchu: {

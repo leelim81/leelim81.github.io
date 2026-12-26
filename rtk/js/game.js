@@ -7,7 +7,7 @@ import { toX, toZ } from './geo.js';
 import { formMult, defaultForm, aiForm, historyDepth, habit } from './formations.js';
 import { rand, chance, pick, clamp } from './util.js';
 import { councilOfWar } from './strategy.js';
-import { settle as settleDeeds, comeHome, lordsCourt } from './envoys.js';
+import { settle as settleDeeds, comeHome, lordsCourt, emboldened, BOLD } from './envoys.js';
 import { powers, NOBODY, rankAt, restAt, swing, did, RELIEF, LAW } from './repute.js';
 import { roleOf, roleId, cityStart, devCap, foodOf, goldOf, recruitOf, plunder, buildCost, UPKEEP, FIELD_UPKEEP, HUNGER_DESERT, CUT_DESERT, CONSCRIPT_GOLD, LEVY_SHARE, REWARD_GOLD, BANQUET_GOLD, TRADE, START_RES, HUNGER_POWER } from './economy.js';
 
@@ -2232,9 +2232,12 @@ class Game {
     const F = C.FACTIONS[f] && { ...C.FACTIONS[f], ...this.difficulty?.factions?.[f], ...s.aiMods?.[f] };
     if (!F || F.ai === 'passive' || F.ai === 'scripted') return;
     const dk = this.difficulty?.ai ?? 1;
+    // (Warlords: a ruler who only defends marches out once he has an ally, js/envoys.js)
+    const bold = !F.major && emboldened(this, f);
+    if (bold) F.aggression = Math.max(F.aggression ?? 0.4, BOLD);
     const aggr = Math.min(0.95, (F.aggression ?? 0.4) * dk);
     if (s.week < Math.round((F.graceWeeks ?? 3) / dk) && F.major) return;
-    if (!F.major && !chance(0.25 + aggr * 0.5)) return;
+    if (!F.major && !bold && !chance(0.25 + aggr * 0.5)) return;
     if (this.citiesOf(f).length) councilOfWar(this, f, F, aggr); // (js/strategy.js)
   }
 }

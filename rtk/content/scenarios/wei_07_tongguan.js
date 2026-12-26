@@ -38,7 +38,7 @@ const DUEL_FIGHT = { do: 'fight', att: 'xuchu', def: 'machao', road: ['weikou', 
 
 // Second winds (battle.js bossWatch).
 const SPLENDID = { at: 0.5, heal: 0.2, atk: 1.3, def: 1.15, secs: 25, zh: '錦馬超', en: 'MA CHAO THE SPLENDID', line: 'My father lies in the ground at Xuchang. I will not lie down before the man who put him there!' };
-const WHITE_HORSE = { at: 0.45, heal: 0.15, atk: 1.2, def: 1.2, secs: 20, zh: '白馬將軍', en: 'THE WHITE HORSE GENERAL', line: 'My bones have been broken before. Come and see what it changed.' };
+const WHITE_HORSE = { at: 0.45, heal: 0.15, atk: 1.2, def: 1.2, secs: 20, zh: '白馬將軍', en: 'THE WHITE HORSE GENERAL', line: 'My bones have been broken before. Come and see how well they mended.' };
 
 // The two walls that decide the chapter (the champions of the west have their second wind behind these only).
 const GATES = [{ city: 'tongguan' }, { city: 'changan' }];
@@ -72,7 +72,7 @@ export default {
   // Chapter card couplet (STORY_BIBLE §6.1), novel chapter 59.
   act: { n: 4, zh: '三分天下', en: 'Three Thrones' },
   couplet: { zh: '許褚裸衣鬥馬超　曹操抹書間韓遂', en: 'Xu Chu strips to fight Ma Chao. Cao Cao blots a letter to part Han Sui from him.' },
-  blurb: 'The west has risen to avenge Ma Teng, and its riders cannot be beaten in the open. Go round the pass, wall a camp with ice, and win by setting the enemy against himself.',
+  blurb: 'The riders of the west have risen to avenge Ma Teng, and nobody can beat them on open ground. Go round behind the pass, build a camp with walls of ice, and win by turning two old friends against each other.',
   region: { lon: [107.2, 112.8], lat: [33.6, 35.6] },
   camera: { city: 'hongnong', distance: 70 },
   resources: { gold: 320, food: 620 },
@@ -129,11 +129,11 @@ export default {
 
   // What earlier chapters remembered (STORY_ENGINE §4).
   onMemory: {
-    ang_lives: { line: ['caoang', 'Father, Ma Chao is my age, and he has lost his father to our house. Let one of us remember that when the fighting is over.'] },
-    boshe_regret: { line: ['caocao', 'At White Gate I said aloud that Lü Boshe was a wrong. Ma Teng\'s name will be asked of me next. I had better know my answer.'] },
-    xiu_door_open: { line: ['jiaxu', 'You kept my letter at the Yu river, my lord, when you had every reason to burn it. I have tried since to be worth the paper.'] },
-    huarong_debt: { line: ['xuchu', 'Mmh. Guan Yu let us pass at Huarong, my lord. These men of the west will not. Good. I am tired of owing.'] },
-    huarong_blood: { line: ['zhanghe', 'We cut our way out of Huarong with nothing, my lord. This time we have grain, and horses, and the choice of ground.'] },
+    ang_lives: { line: ['caoang', 'Father, Ma Chao is my age, and we have killed his father. When the fighting is over, one of us ought to remember that.'] },
+    boshe_regret: { line: ['caocao', 'At White Gate Tower I said aloud that I was wrong to kill Lü Boshe. One day I shall be asked about Ma Teng. I had better have an answer.'] },
+    xiu_door_open: { line: ['jiaxu', 'After Wancheng you kept my letter, my lord, when you had every reason to burn it. I have tried ever since to deserve it.'] },
+    huarong_debt: { line: ['xuchu', 'Mmh. Guan Yu let us pass at Huarong, my lord. These men of the west will not. Good. I am tired of owing people.'] },
+    huarong_blood: { line: ['zhanghe', 'At Huarong we cut our way out with nothing in our hands, my lord. This time we have grain, and horses, and we choose the ground.'] },
   },
 
   officers: [
@@ -146,24 +146,24 @@ export default {
     { id: 'caoren', faction: 'wei', city: 'hongnong', lv: 20 },
     { id: 'zhanghe', faction: 'wei', city: 'hongnong', lv: 19 },
     { id: 'caohong', faction: 'wei', city: 'hongnong', lv: 18, name: 'Cao Hong', zh: '曹洪', war: 78, lead: 72, int: 42, troops: ['cavalry', 'shield'], special: { name: 'Loyal Steed', zh: '獻馬救主', kind: 'stampede', power: 1.0 }, look: { body: 'male', skin: '#e3b48c', ...WEI, helm: 'horned', hair: '#1a1410', beard: 'short', weapon: 'sword', mount: 'horse', horse: '#8a5a32', cape: false }, quote: 'The realm can do without Cao Hong, but not without you, my lord!' },
-    { id: 'jiaxu', faction: 'wei', city: 'hongnong', lv: 18, quote: 'Part them. That is all.' },
+    { id: 'jiaxu', faction: 'wei', city: 'hongnong', lv: 18, quote: 'There are two of them, and they trust each other. Part them. That is all.' },
     // Only if chapter 3 remembers him alive (`dianwei_lives`, event `dianwei_rides`).
     { id: 'dianwei', faction: null, status: 'reserve', city: 'hongnong', lv: 20 },
 
     // Ma Chao's Xiliang: the pass, the outpost on the sandbanks, the old capital. None of the three is ever taken.
-    { id: 'machao', faction: 'mateng', city: 'tongguan', lv: 23, elusive: true, quote: 'My father went to the capital as a guest. I have come for the host.' },
-    { id: 'pangde', faction: 'mateng', city: 'tongguan', lv: 20, elusive: true, look: { horse: '#f0ece4' }, special: { name: 'White Horse Charge', zh: '白馬突陣', kind: 'sweep', power: 1.15 }, quote: 'I follow the house of Ma. Ask me again when there is no house.' },
+    { id: 'machao', faction: 'mateng', city: 'tongguan', lv: 23, elusive: true, quote: 'My father went to the capital as a guest, and was killed there. I have come for the host.' },
+    { id: 'pangde', faction: 'mateng', city: 'tongguan', lv: 20, elusive: true, look: { horse: '#f0ece4' }, special: { name: 'White Horse Charge', zh: '白馬突陣', kind: 'sweep', power: 1.15 }, quote: 'I follow the house of Ma. Ask me again when there is no house of Ma.' },
     { id: 'chengyi', faction: 'mateng', city: 'tongguan', lv: 15, hold: true, name: 'Cheng Yi', zh: '成宜', war: 72, lead: 68, int: 40, troops: ['cavalry', 'sword'], special: { name: 'Guanzhong Charge', zh: '關中突騎', kind: 'stampede', power: 0.95 }, look: { body: 'male', skin: '#d9a77f', ...LIANG, helm: 'horned', hair: '#1a1410', beard: 'full', weapon: 'sword', mount: 'horse', horse: '#5a4030', cape: false }, quote: 'Ten lords rode east together. I mean to be one of those who rides home.' },
     { id: 'liangxing', faction: 'mateng', city: 'weikou', lv: 16, hold: true, name: 'Liang Xing', zh: '梁興', war: 74, lead: 70, int: 46, troops: ['cavalry', 'spear'], special: { name: 'Raid on the Sandbank', zh: '沙岸夜襲', kind: 'pierce', power: 1.0 }, look: { body: 'male', skin: '#d9a77f', ...LIANG, helm: 'cap', hair: '#1a1410', beard: 'short', weapon: 'spear', mount: 'horse', horse: '#3a2a1a', cape: false }, quote: 'Five thousand riders and a dark night. A river bank needs nothing more.' },
     { id: 'madai', faction: 'mateng', city: 'changan', lv: 17, hold: true, elusive: true },
 
     // Han Sui's Xiliang: the great camp at Weinan, and Gaoling north of the Wei
-    { id: 'hansui', faction: 'hansui', city: 'weinan', lv: 18, hold: true, quote: 'Forty years on the frontier. I have outlived every man who was sure of himself.' },
+    { id: 'hansui', faction: 'hansui', city: 'weinan', lv: 18, hold: true, quote: 'I have spent forty years on the frontier. Every man who was sure of himself is dead.' },
     { id: 'yanxing', faction: 'hansui', city: 'weinan', lv: 18, name: 'Yan Xing', zh: '閻行', war: 86, lead: 70, int: 58, troops: ['cavalry', 'spear'], special: { name: 'Broken Lance', zh: '折矛', kind: 'pierce', power: 1.1 }, look: { body: 'male', skin: '#e3b48c', ...HAN, helm: 'horned', hair: '#1a1410', beard: 'short', weapon: 'spear', mount: 'horse', horse: '#4a3a2a', cape: false }, quote: 'I broke a spear on Ma Chao\'s neck once. I kept the other half.' },
     { id: 'yangqiu', faction: 'hansui', city: 'gaoling', lv: 15, hold: true, name: 'Yang Qiu', zh: '楊秋', war: 70, lead: 72, int: 60, troops: ['cavalry', 'archer'], special: { name: 'Anding Horse Archers', zh: '安定騎射', kind: 'arrows', power: 0.95 }, look: { body: 'male', skin: '#d9a77f', ...HAN, helm: 'plume', hair: '#2a2018', beard: 'goatee', weapon: 'bow', mount: 'horse', horse: '#7a5434', cape: false }, quote: 'A lord of the frontier leans with the wind that is blowing.' },
 
     // She has seen what Ma Chao's riders do to a town, and knows every ford on the Wei (event `find_wangyi`).
-    { id: 'wangyi', faction: null, status: 'hidden', city: 'puban', lv: 16, find: 'always', quote: 'I know the fords of the Wei, and I know what his riders leave behind them.' },
+    { id: 'wangyi', faction: null, status: 'hidden', city: 'puban', lv: 16, find: 'always', quote: "I know every ford of the Wei river. And I know what Ma Chao's riders leave behind them." },
   ],
 
   items: ['yitian'],
@@ -179,12 +179,12 @@ export default {
     win: [
       { type: 'capture', city: 'tongguan', text: 'Take Tong Pass' },
       { type: 'capture', city: 'changan', text: 'Take Chang\'an' },
-      { type: 'flag', flag: 'west_done', text: 'Decide how the west is kept' },
+      { type: 'flag', flag: 'west_done', text: 'Decide who will guard the west' },
     ],
     lose: [
-      { type: 'captured', officer: 'caocao', text: 'Cao Cao has been taken by the riders of Xiliang. Ma Chao hangs a red robe from his standard, and rides east.' },
-      { type: 'lose_city', city: 'luoyang', text: 'Luoyang has fallen behind the army. The riders of the west water their horses in the Luo.' },
-      { type: 'deadline', week: 26, text: 'Spring comes, and the west still stands. In Hejian and in the south, men who were waiting to see begin to move.' },
+      { type: 'captured', officer: 'caocao', text: "Cao Cao has been captured by the riders of Xiliang. Ma Chao hangs Cao Cao's red robe from his standard, and rides east." },
+      { type: 'lose_city', city: 'luoyang', text: "Luoyang has fallen behind the army's back. The riders of the west water their horses in the Luo river." },
+      { type: 'deadline', week: 26, text: 'Spring comes, and the west is still at war. In the north and in the south, men who were waiting to see who would win begin to move.' },
     ],
   },
 
@@ -196,8 +196,8 @@ export default {
       { when: { choice: { guanzhong: 0 } }, text: 'Chang\'an is Cao Cao\'s. Ma Chao has gone west into Liang with Pang De and Ma Dai, and Han Sui has gone his own way. Cao Cao turns for home, and leaves Xiahou Yuan to hold the west.' },
       'Chang\'an is Cao Cao\'s. Ma Chao has gone west into Liang with Pang De and Ma Dai, and Han Sui has gone his own way. Cao Cao winters in the west, and sees its walls mended before he turns for home.',
     ],
-    defeat: 'The riders of Xiliang come down from the pass, and nothing east of it stops them. The north that Cao Cao put together in twenty years is unmade in one.',
-    teaser: 'An empty box, a wall across a valley, and a letter that is not to be opened until they come. Listen to the next chapter: Eight Hundred Men.',
+    defeat: 'The riders of Xiliang come down from the pass, and nobody to the east can stop them. It took Cao Cao twenty years to put the north together. It falls apart in one.',
+    teaser: 'Xun Yu has served Cao Cao for twenty years. Now Cao Cao sends him a box, and there is nothing in it. And at Hefei seven thousand men must face a hundred thousand, with a letter that they may not open until the enemy comes. Listen to the next chapter: Eight Hundred Men.',
   },
 
   events: [
@@ -206,26 +206,27 @@ export default {
     {
       id: 'terrace', trigger: 'start',
       actions: [
-        { do: 'narrate', scene: 'gate', lines: ['210, winter. On the river at Ye the Bronze Bird Terrace is finished. It is a hundred feet high, and Cao Cao has asked everybody.'] },
+        { do: 'narrate', scene: 'gate', lines: ['It is the winter of 210. At Ye, Cao Cao has built a great tower beside the river, the Bronze Bird Terrace. He has invited everybody.'] },
         { do: 'dialogue', scene: 'gate', where: { zh: '銅雀臺', en: 'The Bronze Bird Terrace' }, lines: [
-          ['narrator', 'He has a red robe hung on a willow, a hundred paces off. Whoever hits the mark below it may put it on.'],
-          ['narrator', 'Four officers hit it. Xiahou Yuan does it lying backwards. Then Xu Huang shoots through the branch, and rides under it.'],
+          ['narrator', 'He has a red robe hung on a willow, a hundred paces away. Whoever hits the mark below it may keep the robe.'],
+          ['narrator', 'Four officers hit the mark. Xiahou Yuan does it lying back on his horse. Then Xu Huang shoots through the branch, and catches the robe.'],
           ['xuhuang', 'My thanks to the Chancellor for the robe!'],
           ['xuchu', 'Take it off.'],
-          ['narrator', 'By the time that they have been pulled apart it is two robes. Cao Cao laughs, and gives every man there a bolt of brocade.'],
-          ['caozhi', 'Father, I have made an ode on the terrace. You said to do it by supper, so I have done two.'],
-          ['caopi', 'He had the first half ready yesterday.', { mood: 'wry' }],
-          ['caocao', '"I climb with my wise father, and am glad." Hah! Not a word to change, Zijian. Zihuan, where is yours?'],
-          ['caopi', '...I am still looking for a word, Father.'],
+          ['narrator', 'By the time they are pulled apart, there are two halves of a robe. Cao Cao laughs, and gives every man there a roll of brocade.'],
+          ['narrator', 'Then he calls his sons. Words come to young Cao Zhi like water. His elder brother Cao Pi has to dig for them.'],
+          ['caozhi', 'Father, I have written a poem about the tower. You told me to finish it by supper, so I have written two.'],
+          ['caopi', 'He had half of it ready yesterday.', { mood: 'wry' }],
+          ['caocao', '"I climb the tower with my wise father, and my heart is light." Hah! I would not change a word. And where is yours, Cao Pi?'],
+          ['caopi', '...I am still looking for one word, Father.'],
         ] },
         { do: 'dialogue', scene: 'moon', where: { zh: '銅雀臺', en: 'The Bronze Bird Terrace' }, lines: [
-          ['caocao', 'They say that I want the throne. If there had been no me, how many men would be calling themselves emperor by now?', { mood: 'grave' }],
-          ['caocao', 'They say, then let him give up his soldiers, and go home. Gladly. I would be dead in a month, and my sons in two.', { mood: 'grave' }],
-          ['narrator', 'He calls for a brush, to write a poem of his own. Someone comes up the steps with the news from the south.'],
-          ['jiaxu', 'Sun Quan has married his sister to Liu Bei, my lord. And he has lent him Jing.'],
-          ['narrator', 'The brush falls on the floor, and rolls under the table.'],
-          ['jiaxu', 'You have sat under arrows without blinking. Why does that frighten you?'],
-          ['caocao', 'He is a dragon, and all his life he has been on dry land. ...They have just given him the river.', { mood: 'grave' }],
+          ['caocao', 'People say that I want the throne. If I had not been here, how many men would be calling themselves emperor by now?', { mood: 'grave' }],
+          ['caocao', 'They say: then let him give up his army, and go home. I should like that. I would be dead in a month, and my sons in two.', { mood: 'grave' }],
+          ['narrator', 'He calls for a brush, to write a poem of his own. Just then somebody comes up the stairs, with news from the south.'],
+          ['jiaxu', 'Sun Quan has given Liu Bei his sister for a wife, my lord. And he has lent him Jing province.'],
+          ['narrator', "The brush falls from Cao Cao's hand, and rolls away under the table."],
+          ['jiaxu', 'I have seen you sit under a rain of arrows, my lord, and never blink. Why should a wedding frighten you?'],
+          ['caocao', 'Liu Bei is a dragon, and all his life he has been on dry land. ...Now they have given him the river.', { mood: 'grave' }],
         ] },
       ],
     },
@@ -234,32 +235,33 @@ export default {
       actions: [
         { do: 'look', officer: 'caocao', set: { capeColor: ROBE_RED, cape: true, beard: 'long' } },
         { do: 'narrate', lines: [
-          '211, autumn. Three years have passed since the fire on the river. The south is out of reach for now, and Cao Cao looks west.',
-          'Ma Teng of Xiliang was called to the capital, and came with two of his sons. A plot against Cao Cao was found there, and his name was in it.',
-          'He was put to death at Xuchang, and both sons with him. His eldest, Ma Chao, had stayed in the west, with the army.',
+          'It is the autumn of 211. Three years ago the fire at Red Cliffs drove Cao Cao out of the south. Now he turns to the west.',
+          "Ma Teng ruled Xiliang, in the far west. He was called to the capital, and there his name was found in a plot against Cao Cao's life.",
+          'He was put to death, and two of his sons with him. But the eldest, Ma Chao, had stayed at home in the west, with the army.',
         ] },
         { do: 'dialogue', place: 'hongnong', lines: [
-          ['narrator', 'Hongnong. Ma Chao and Han Sui, his father\'s sworn brother, have raised the west. A hundred thousand riders of Xiliang hold Tong Pass.'],
-          ['xiahouyuan', 'They ride in white, my lord, every man. They say Ma Teng came to the capital as a guest, and that there was no plot.'],
-          ['caocao', 'They say. And what do my own officers say, Miaocai, when I am out of the room?'],
-          ['xiahouyuan', 'That the west was always going to rise, my lord. And that this time we have handed it the reason ourselves.'],
+          ['narrator', "Now Ma Chao has risen to avenge him, with his father's sworn brother Han Sui. A hundred thousand riders hold Tong Pass, the western gate."],
+          ['narrator', 'Cao Cao has brought his army to Hongnong, just east of the pass. Xiahou Yuan has ridden up to look at the enemy.'],
+          ['xiahouyuan', 'They ride in white, my lord, as if to a funeral. They say that Ma Teng came to the capital as your guest, and that there was no plot.'],
+          ['caocao', 'That is what they say. And what do my own officers say, when I am out of the room?'],
+          ['xiahouyuan', 'That the west was always going to rise, my lord. And that this time we gave it a reason ourselves.'],
         ] },
         { do: 'choice', id: 'mateng', kind: 'reaction', place: 'hongnong',
-          prompt: 'Ma Teng died in the capital, and the west has risen for him. What does Cao Cao say of it?',
+          prompt: "Ma Teng died in the capital, and now his son has risen to avenge him. What does Cao Cao say about Ma Teng's death?",
           options: [
-            { label: 'A plotter was caught', zh: '罪', history: true, counsel: ['caoren', 'He plotted and he was caught, my lord. Say so once, and let Ma Chao shout what he likes from the far side of a wall.'],
+            { label: 'He was caught in a plot', zh: '罪', history: true, counsel: ['caoren', 'He plotted, and he was caught, my lord. Say so once. Then let Ma Chao shout what he likes, on his side of the wall.'],
               effects: [{ flag: 'mateng_named' }, { remember: 'mateng_unmourned' }, { rep: { dread: 2 } },
                 { annal: 'Cao Cao put Ma Teng to death in the capital, and said only that a plotter had been caught.' }],
               actions: [{ do: 'dialogue', place: 'hongnong', lines: [
-                ['caocao', 'He put his name to a plot against me in my own capital. I have nothing to add to that, and nothing to take back.'],
+                ['caocao', 'He put his name to a plot against my life, in my own capital. I have nothing to add to that, and nothing to take back.'],
               ] }] },
-            { label: 'Send his coffin west', zh: '棺', counsel: ['jiaxu', 'Send the coffin home with a general\'s rites, my lord. It costs a cart, and it shows the west which of you kept the forms.'],
+            { label: 'Send his coffin home', zh: '棺', counsel: ['jiaxu', "Send him home in his coffin with a general's honours, my lord. It costs you one cart, and the whole west will see it."],
               effects: [{ flag: 'mateng_coffin' }, { remember: 'mateng_mourned' }, { rep: { virtue: 3 } },
                 { annal: 'Cao Cao put Ma Teng to death in the capital, and sent his coffin home to Xiliang with the rites of a general.' }],
               actions: [
                 { do: 'supply', gold: -40 },
                 { do: 'dialogue', place: 'hongnong', lines: [
-                  ['caocao', 'He was a plotter, and he was a general of the Han for thirty years. Both are true. Send him home as the second.'],
+                  ['caocao', 'He was a plotter, and for thirty years he was a general of the Han. Both are true. Send him home as a general.'],
                 ] },
                 { do: 'toast', text: 'Ma Teng\'s coffin goes west with an escort: 40 gold.' },
               ] },
@@ -274,7 +276,7 @@ export default {
       actions: [
         { do: 'join', officer: 'dianwei', faction: 'player', city: 'hongnong', troops: 0.85 },
         { do: 'dialogue', place: 'hongnong', lines: [
-          ['dianwei', 'Riders? Let them come, my lord. A horse stops if the man in front doesn\'t move. I don\'t move.'],
+          ['dianwei', "Horses? Let them come, my lord. A horse stops, if the man in front of it doesn't move. I don't move."],
         ] },
       ],
     },
@@ -284,8 +286,8 @@ export default {
       id: 'robe_rides', trigger: 'week', when: { weekGte: 2 },
       actions: [
         { do: 'dialogue', place: 'tongguan', lines: [
-          ['narrator', 'Cao Cao brings the army up to the pass and offers battle. Ma Chao comes down to meet him in white armour, on a white horse.'],
-          ['caocao', 'So that is Ma Teng\'s boy. He sits a horse the way Lu Bu did. I had hoped not to see that twice in one life.'],
+          ['narrator', 'Cao Cao brings his army up to the pass. Ma Chao rides down to meet him on a white horse, in white, in mourning for his father.'],
+          ['caocao', "So that is Ma Teng's boy. He sits on a horse the way Lu Bu did. I had hoped never to see that again."],
         ] },
         { do: 'flag', set: 'robe_on' },
         ROBE_FIGHT,
@@ -296,22 +298,22 @@ export default {
     {
       id: 'robe_words_named', trigger: 'battle_start', when: { att: 'machao', def: 'caocao', flag: 'robe_on', choice: { mateng: 0 } },
       actions: [{ do: 'dialogue', lines: [
-        ['machao', 'Cao Cao! My father went to your capital as a guest. You called him a plotter and killed my brothers beside him. Come down!', { mood: 'angry' }],
+        ['machao', 'Cao Cao! My father went to your capital as your guest! You called him a plotter, and killed my brothers beside him! Come and fight me!', { mood: 'angry' }],
       ] }],
     },
     {
       id: 'robe_words_coffin', trigger: 'battle_start', when: { att: 'machao', def: 'caocao', flag: 'robe_on', choice: { mateng: 1 } },
       actions: [{ do: 'dialogue', lines: [
-        ['machao', 'You sent my father home in a BOX, Cao Cao! With flags, and a general\'s rites! I wanted him ALIVE! Come down!', { mood: 'angry' }],
+        ['machao', "You sent my father home in a box, Cao Cao! With flags, and a general's honours! I wanted him alive! Come and fight me!", { mood: 'angry' }],
       ] }],
     },
     {
       id: 'robe_words', trigger: 'battle_start', when: { att: 'machao', def: 'caocao', flag: 'robe_on' },
       actions: [{ do: 'dialogue', lines: [
-        ['narrator', 'The riders of Xiliang go through the centre like a spear through cloth. Pang De rides at Ma Chao\'s right hand, on a white horse.'],
-        ['narrator', 'A shout goes up among them: the one in the red robe is Cao Cao! He tears the robe from his shoulders and lets it fall.'],
-        ['narrator', 'The one with the long beard is Cao Cao! He cuts the beard short with his own sword as he rides.'],
-        ['caohong', 'Ride, my lord! Do not look back! Ma Chao! You do not touch my lord! Cao Hong is here!'],
+        ['narrator', "Ma Chao's riders go through the middle of Cao Cao's army like a spear through cloth. Beside him rides Pang De, on a white horse."],
+        ['narrator', 'They shout to each other: the one in the red robe is Cao Cao! He tears the robe off his shoulders, and lets it fall.'],
+        ['narrator', 'Then they shout: the one with the long beard is Cao Cao! He cuts off his beard with his own sword, still galloping.'],
+        ['caohong', 'Ride, my lord, and do not look back! You will not touch him, Ma Chao! You have to pass Cao Hong first!'],
       ] }],
     },
     {
@@ -325,8 +327,8 @@ export default {
       id: 'robe_clear', trigger: 'battle_end', when: { att: 'machao', def: 'caocao', flag: 'robe_on', escaped: true },
       actions: [
         { do: 'dialogue', place: 'hongnong', lines: [
-          ['narrator', 'Cao Cao comes into Hongnong at dusk without his robe, with his beard hacked short, and with the officers he rode out with.'],
-          ['caocao', 'If that boy lives, I shall have no ground to be buried in.'],
+          ['narrator', 'At dusk Cao Cao comes back to Hongnong. His robe is gone, and his beard is hacked short. But every officer who rode out with him is alive.'],
+          ['caocao', 'As long as that boy Ma Chao is alive, there is no safe place on earth, not even to bury me in.'],
         ] },
         { do: 'effects', list: [{ loyalty: ['caohong', 5] }, { deed: ['caohong', 'Kept Ma Chao off his lord before Tong Pass'] }] },
       ],
@@ -335,8 +337,8 @@ export default {
       id: 'robe_caught', trigger: 'battle_end', when: { att: 'machao', def: 'caocao', flag: 'robe_on', escaped: false },
       actions: [
         { do: 'dialogue', place: 'hongnong', lines: [
-          ['narrator', 'The centre breaks. Cao Cao is carried back into Hongnong in the rout, and many who rode out with him do not come back.'],
-          ['caocao', 'If that boy lives, I shall have no ground to be buried in.'],
+          ['narrator', "Cao Cao's army breaks. He is carried back to Hongnong in a crowd of running men, and many who rode out with him do not come back."],
+          ['caocao', 'As long as that boy Ma Chao is alive, there is no safe place on earth, not even to bury me in.'],
         ] },
       ],
     },
@@ -348,14 +350,14 @@ export default {
         // the robe is on the field and the beard with it
         { do: 'look', officer: 'caocao', set: { capeColor: '', cape: false, beard: 'short' } },
         { do: 'dialogue', place: 'hongnong', lines: [
-          ['caocao', 'Who was the rider on the white horse beside him? He came through three of my captains to reach me.'],
-          ['jiaxu', 'Pang De of Nanan, my lord. He has followed the house of Ma since he could sit a horse.'],
-          ['caocao', 'Remember the name. A man like that should not have to die for somebody else\'s father.'],
+          ['caocao', 'Who was that man beside him, on the white horse? He came through three of my captains to get at me.'],
+          ['jiaxu', 'That is Pang De of Nanan, my lord. He has followed the house of Ma ever since he could sit on a horse.'],
+          ['caocao', "Remember his name. A man like that ought not to die for somebody else's father."],
         ] },
         { do: 'effects', list: [{ remember: 'pangde_seen' }, { annal: 'Before Tong Pass, Ma Chao broke the line of Wei. Cao Cao cut off his beard and threw away his red robe to get away.' }] },
         // the victors ride back up to the pass in good order
         { do: 'rally', in: 'tongguan', faction: 'mateng', troops: 0.5 },
-        { do: 'objective', text: 'The pass cannot be forced from the east. Hold Hongnong, and look for another road.' },
+        { do: 'objective', text: 'The pass cannot be taken from the east. Hold Hongnong, and look for another road.' },
         { do: 'toast', text: 'The road up to Tong Pass is Ma Chao\'s: no army of yours can force it from this side. His riders will come down it for Hongnong.' },
       ],
     },
@@ -366,9 +368,9 @@ export default {
       actions: [
         { do: 'flag', set: 'puban_open' },
         { do: 'dialogue', place: 'hongnong', lines: [
-          ['narrator', 'For two weeks Cao Cao sits before the pass and does nothing. Each time another host of the west rides in to join Ma Chao, he smiles.'],
-          ['xuhuang', 'My lord, they have brought every man to the pass. Then nobody watches the river north of it. Let me cross at Puban.'],
-          ['caocao', 'That is why I have sat here, Gongming. Go by night, and dig in on the far bank before Ma Chao hears of it.'],
+          ['narrator', 'For two weeks Cao Cao sits in front of the pass, and does nothing. Each time another lord of the west rides in to join Ma Chao, he smiles.'],
+          ['xuhuang', 'They have brought every man to the pass, my lord. Nobody is watching the river to the north. Let me cross it at Puban, and get behind them.'],
+          ['caocao', 'That is what I have been waiting for, Xu Huang. Go by night, and dig in on the far bank before Ma Chao hears of it.'],
         ] },
         { do: 'camera', city: 'puban', distance: 50 },
         { do: 'objective', text: 'The ford at Puban is open. Cross the river there, and take Wei Mouth behind the pass.' },
@@ -381,45 +383,45 @@ export default {
       actions: [
         { do: 'flag', set: 'boat_done' },
         { do: 'dialogue', place: 'puban', lines: [
-          ['narrator', 'The army crosses the river north of the pass, a division a night. Cao Cao sits on a stool on the south bank and watches the last boats load.'],
-          ['narrator', 'Then dust on the bank road: Ma Chao with ten thousand riders, and arrows already falling among the boats.'],
-          ['xuchu', 'Mmh. Up, my lord. Now.'],
-          ['narrator', 'Xu Chu carries him aboard under one arm. The boatman is shot. Xu Chu poles with one hand, and holds a saddle over his lord with the other.'],
+          ['narrator', 'North of the pass, the army crosses the river in boats. Cao Cao sits on a stool on the south bank, to see the last of his men over.'],
+          ['narrator', 'Then dust rises on the road. It is Ma Chao, with ten thousand riders, and their arrows are already falling among the boats.'],
+          ['xuchu', 'Mmh. Get up, my lord. Now.'],
+          ['narrator', 'Xu Chu carries him aboard under one arm. The boatman is shot. Xu Chu rows with one hand, and holds up a saddle in the other, as a shield.'],
         ] },
         { do: 'choice', id: 'ford', kind: 'decision', place: 'puban',
-          prompt: 'Ma Chao\'s riders are shooting into the boats, and half the rear guard is still ashore. What is done?',
+          prompt: "Ma Chao's riders are shooting into the boats, and half the rear guard is still on the south bank. What does Cao Cao order?",
           options: [
-            { label: 'Loose the herds', zh: '牛', history: true, counsel: ['dingfei', 'Open the pens, my lord! Oxen and horses, all of them, down the bank. A man of Xiliang will leave a war to catch a horse.'],
+            { label: 'Let the cattle loose', zh: '牛', history: true, counsel: ['dingfei', 'Open the pens, my lord! Drive all our oxen and horses down the bank! A man of Xiliang will leave any battle to catch a horse.'],
               effects: [{ flag: 'herds_loosed' }, { annal: 'At the river crossing, Ding Fei loosed the army\'s oxen and horses, and Ma Chao\'s riders left Cao Cao\'s boat to chase them.' }],
               actions: [
                 { do: 'supply', food: -40 },
                 { do: 'dialogue', place: 'puban', lines: [
-                  ['narrator', 'The riders of Xiliang turn from the boats to chase the cattle. Cao Cao steps onto the north bank laughing.'],
-                  ['caocao', 'I was nearly caught today by a boy. Somebody make Ding Fei a colonel.'],
+                  ['narrator', 'The riders of Xiliang forget the boats, and go after the animals. Cao Cao steps onto the north bank, laughing.'],
+                  ['caocao', 'I was very nearly caught today, and by a boy! Somebody make Ding Fei a colonel.'],
                 ] },
                 { do: 'toast', text: 'The herds are gone: 40 food lost. The rear guard crosses without a fight.' },
               ] },
-            { label: 'Rear guard, stand', zh: '守', counsel: ['zhanghe', 'Cattle are grain on legs, my lord. Give me the rear guard, and I will hold the bank until the last boat is off.'],
+            { label: 'Let the rear guard hold', zh: '守', counsel: ['zhanghe', 'Those cattle are our supper, my lord. Give me the rear guard, and I will hold the bank until the last boat is away.'],
               effects: [{ flag: 'bank_held' }, { loyalty: ['zhanghe', 5] }, { deed: ['zhanghe', 'Held the south bank of the river until the last boat was off'] },
                 { annal: 'At the river crossing, Zhang He held the south bank with the rear guard until Cao Cao\'s boat was across.' }],
               actions: [
                 { do: 'losses', officer: 'zhanghe', troops: 0.75 },
                 { do: 'dialogue', place: 'puban', lines: [
-                  ['narrator', 'The rear guard holds the bank for an hour, and pays for it. Cao Cao steps onto the north bank laughing.'],
-                  ['caocao', 'I was nearly caught today by a boy. Junyi, come and get dry. That was well done.'],
+                  ['narrator', 'The rear guard holds the bank until the last boat is away, and pays for it. Cao Cao steps onto the north bank, laughing.'],
+                  ['caocao', 'I was very nearly caught today, and by a boy! Zhang He, come and get dry. That was well done.'],
                 ] },
                 { do: 'toast', text: 'Zhang He held the bank: his men took the losses, and the herds are safe.' },
               ] },
           ] },
-        { do: 'effects', list: [{ loyalty: ['xuchu', 5] }, { deed: ['xuchu', 'Held a saddle over his lord in the boat at Tong Pass, and poled with one hand'] }] },
+        { do: 'effects', list: [{ loyalty: ['xuchu', 5] }, { deed: ['xuchu', 'At the river, held up a saddle to shield his lord, and rowed with the other hand'] }] },
         { do: 'objective', text: 'The army is over the river. Take Wei Mouth, on the sandbanks behind the pass.' },
       ],
     },
     {
       id: 'find_wangyi', trigger: 'search', when: { city: 'puban', owner: { puban: 'player' }, status: { wangyi: 'hidden' } },
       actions: [{ do: 'dialogue', place: 'puban', lines: [
-        ['narrator', 'Among the people waiting at the ford is a woman in a soldier\'s coat, with a spear across her knees and a household behind her.'],
-        ['wangyi', 'I am Wang Yi of Tianshui. I have seen what his riders leave behind them, and I know every ford on the Wei. Use me.'],
+        ['narrator', "Among the people waiting at the ford is a woman in a soldier's coat. She has a spear across her knees, and her whole household behind her."],
+        ['wangyi', "I am Wang Yi of Tianshui. I have seen what Ma Chao's riders leave behind them, and I know every ford on this river. Let me help you."],
       ] }],
     },
 
@@ -427,8 +429,8 @@ export default {
     {
       id: 'weikou_words', trigger: 'battle_start', when: { city: 'weikou', kind: 'siege', player: true, def: 'liangxing' },
       actions: [{ do: 'dialogue', place: 'weikou', lines: [
-        ['narrator', 'Wei Mouth, where the Wei runs into the great river. Liang Xing has five thousand riders on the sandbanks, and no wall.'],
-        ['liangxing', 'They have crossed? Then they are standing with a river at their backs. Ride them into it!'],
+        ['narrator', 'At Wei Mouth, behind the pass, the Wei runs into the great river. Liang Xing holds it for Ma Chao, with five thousand riders and no wall.'],
+        ['liangxing', 'They have crossed the river? Then it is at their backs. Ride at them, and push them in!'],
       ] }],
     },
     {
@@ -438,11 +440,11 @@ export default {
         { do: 'flag', set: 'sand_on' },
         { do: 'ai', faction: 'mateng', aggression: 0.8 },
         { do: 'dialogue', place: 'weikou', lines: [
-          ['narrator', 'The army is behind the pass. But at Wei Mouth the ground is river sand, and a rampart raised by day is gone by night.'],
-          ['caoren', 'Three times we have raised the wall, my lord, and three times it has run back into the river. This sand will hold nothing.'],
-          ['caocao', 'Then Ma Chao will ride into this camp every night until one of us is gone. Keep the men under arms.'],
+          ['narrator', "Cao Cao's army is behind the pass at last. But the ground at Wei Mouth is all sand. A wall that they build by day is gone by night."],
+          ['caoren', 'We have built the wall three times, my lord, and three times it has run back into the river. Nothing will stand on this sand.'],
+          ['caocao', 'Then Ma Chao will ride into this camp every night, until he is dead or we are. Nobody takes off his armour.'],
         ] },
-        { do: 'objective', text: 'Hold Wei Mouth. While Ma Chao and Han Sui stand together, their horse holds the plain: part them.' },
+        { do: 'objective', text: 'Hold Wei Mouth. While Ma Chao and Han Sui stand together, their riders hold the plain. Set them against each other.' },
         { do: 'toast', text: 'Wei Mouth is all sand: it has no walls. Ma Chao\'s riders will come for it. Garrison it well.' },
         { do: 'toast', text: 'With an army behind the pass, Ma Chao cannot ride east: Hongnong is safe while you hold Wei Mouth.' },
         { do: 'toast', text: 'The horse of the west holds the plain. No road leads on from Wei Mouth until its two lords are parted.' },
@@ -469,8 +471,8 @@ export default {
       actions: [
         { do: 'flag', set: 'sand_raid_on' },
         { do: 'dialogue', place: 'weikou', lines: [
-          ['narrator', 'At Wei Mouth the fourth wall of sand is knee high when the pickets hear hooves. The riders of Xiliang do not wait for morning.'],
-          ['machao', 'He builds on sand, and his wall is a ditch by midnight. Ride over it!'],
+          ['narrator', "At Wei Mouth the fourth wall of sand is as high as a man's knee, when the sentries hear hooves. Ma Chao has not waited for morning."],
+          ['machao', 'He builds his walls of sand, and by midnight they are ditches. Ride over them!'],
         ] },
         { do: 'march', officer: 'machao', dest: 'weikou' },
         { do: 'march', officer: 'pangde', dest: 'weikou' },
@@ -486,8 +488,8 @@ export default {
       id: 'sand_held', trigger: 'battle_end', when: { city: 'weikou', kind: 'siege', att: 'machao', loser: 'machao', flag: 'sand_raid_on', notFlag: 'ice_done' },
       actions: [
         { do: 'dialogue', place: 'weikou', lines: [
-          ['narrator', 'The riders are thrown back out of the tent lines before dawn. The wall they rode over is gone as if it had never been raised.'],
-          ['caocao', 'He will come again tomorrow, and the night after. I can hold him once. I cannot hold him all winter on sand.'],
+          ['narrator', 'Before dawn the riders are thrown back out of the camp. The wall that they rode over is gone, as if nobody had ever built it.'],
+          ['caocao', 'He will come again tomorrow night, and the night after. I can hold him once. I cannot hold him all winter behind sand.'],
         ] },
         { do: 'effects', list: [{ annal: 'Ma Chao rode into the camp on the sand at Wei Mouth by night, and was thrown out of it before dawn.' }] },
       ],
@@ -496,7 +498,7 @@ export default {
     {
       id: 'ice_words', trigger: 'battle_start', when: { city: 'weikou', kind: 'siege', flag: 'ice_castle', notFlag: 'ice_seen', owner: { weikou: 'player' } },
       actions: [{ do: 'flag', set: 'ice_seen' }, { do: 'dialogue', place: 'weikou', lines: [
-        ['narrator', 'The riders of Xiliang come on at a gallop, and pull up under a wall of ice that shines like a blade. No horse will face it.'],
+        ['narrator', "Ma Chao's riders come on at a gallop, and pull up in front of a wall of ice that shines like a blade. No horse will go near it."],
       ] }],
     },
     // (the same wall, seen by riders too few to try it: they come up, look, and go home. Since a column counts its
@@ -504,8 +506,8 @@ export default {
     {
       id: 'ice_turned', trigger: 'balk', when: { city: 'weikou', kind: 'siege', flag: 'ice_castle', notFlag: 'ice_seen', owner: { weikou: 'player' } },
       actions: [{ do: 'flag', set: 'ice_seen' }, { do: 'dialogue', place: 'weikou', lines: [
-        ['narrator', 'The riders of Xiliang come on at a gallop, and pull up under a wall of ice that shines like a blade. No horse will face it.'],
-        ['narrator', 'They sit their horses a long moment in the cold. Then the column turns, and the hooves fade up the valley.'],
+        ['narrator', "Ma Chao's riders come on at a gallop, and pull up in front of a wall of ice that shines like a blade. No horse will go near it."],
+        ['narrator', 'They sit there for a long time in the cold. Then they turn round, and the sound of their hooves fades away up the valley.'],
       ] }],
     },
     // The ice castle (week 8 or later, in winter only): Lou Zibo.
@@ -514,30 +516,30 @@ export default {
       actions: [
         { do: 'flag', set: 'ice_done' },
         { do: 'dialogue', place: 'weikou', lines: [
-          ['narrator', 'The frost comes early to the Wei valley this year. An old man in a hermit\'s hood asks for Cao Cao, and gives his name as Lou Zibo.'],
-          ['louzibo', 'The Chancellor builds with sand, and wonders why it runs. Tonight the wind is in the north. Has he looked at the sky?'],
+          ['narrator', 'This year the frost comes early to the valley of the Wei. An old hermit asks to see Cao Cao. He says that his name is Lou Zibo.'],
+          ['louzibo', 'The Chancellor builds with sand, and wonders why it runs away. Tonight the wind blows from the north. Has he looked at the sky?'],
           ['caocao', 'Say it plainly, sir. I have not slept for three nights.'],
         ] },
         { do: 'choice', id: 'ice', kind: 'decision', place: 'weikou',
-          prompt: 'The sand at Wei Mouth will not hold a wall, and tonight the frost is hard. How does Cao Cao wall the camp?',
+          prompt: 'Sand will not stand up as a wall. But tonight there will be a hard frost. How does Cao Cao wall his camp?',
           options: [
-            { label: 'Pour water on the sand', zh: '冰', history: true, counsel: ['louzibo', 'Heap the sand and pour the river over it, bucket after bucket. By dawn the frost will have built what your men could not.'],
+            { label: 'Pour water on the sand', zh: '冰', history: true, counsel: ['louzibo', 'Heap up the sand, and pour the river over it, bucket after bucket. By dawn the frost will have built what your men could not.'],
               effects: [{ flag: 'ice_castle' }, { annal: 'At Wei Mouth, Cao Cao poured water on sand in a hard frost, and had a castle of ice by morning.' }],
               actions: [
                 { do: 'fort', city: 'weikou', value: 4 },
                 { do: 'dialogue', place: 'weikou', lines: [
                   ['narrator', 'By morning a wall of ice stands at Wei Mouth, higher than a rider\'s lance. Lou Zibo has gone, and has taken no reward.'],
-                  ['machao', 'Yesterday there was sand here. What god is this man keeping?'],
+                  ['machao', 'Yesterday there was nothing here but sand! Is some god working for this man?'],
                 ] },
                 { do: 'toast', text: 'A castle of ice stands at Wei Mouth: walls ★★★★. It will last as long as the cold does.' },
               ] },
-            { label: 'Fell timber upriver', zh: '木', counsel: ['caoren', 'Ice is a wall until the first warm day, my lord. Give me the woods upriver and some silver, and you shall have one that stays.'],
+            { label: 'Cut timber up the river', zh: '木', counsel: ['caoren', 'Ice is a wall until the first warm day, my lord. Give me the woods up the river, and some silver, and I will build you one that stays.'],
               effects: [{ flag: 'timber_wall' }, { loyalty: ['caoren', 5] }, { annal: 'At Wei Mouth, Cao Cao would not trust the frost, and walled his camp with timber floated down the river.' }],
               actions: [
                 { do: 'supply', gold: -80 },
                 { do: 'fort', city: 'weikou', value: 2 },
                 { do: 'dialogue', place: 'weikou', lines: [
-                  ['narrator', 'Lou Zibo bows and goes back to his mountain. In a week a stockade of pine stands at Wei Mouth, and it does not shine.'],
+                  ['narrator', 'Lou Zibo bows, and goes home to his mountain. A week later a wall of pine logs stands at Wei Mouth. It does not shine, but it stays.'],
                 ] },
                 { do: 'toast', text: 'A timber stockade stands at Wei Mouth: walls ★★, for 80 gold. It will not melt.' },
               ] },
@@ -548,7 +550,7 @@ export default {
       id: 'thaw', trigger: 'week', when: { weekGte: 25, flag: 'ice_castle', owner: { weikou: 'player' } },
       actions: [
         { do: 'fort', city: 'weikou', add: -3 },
-        { do: 'toast', text: 'Spring: the castle of ice at Wei Mouth is running back into the river.' },
+        { do: 'toast', text: 'It is spring, and the castle of ice at Wei Mouth is running back into the river.' },
       ],
     },
 
@@ -558,12 +560,12 @@ export default {
         any: [{ owner: { weikou: 'player' }, since: { ice_done: 1 } }, { weekGte: 13, any: WEST }] },
       actions: [
         { do: 'dialogue', place: 'weikou', lines: [
-          ['narrator', 'Ma Chao rides up to the lines with a hundred riders, and looks along the officers of Wei one by one.'],
-          ['machao', 'I hear that Cao Cao keeps a Tiger Marquis. Which of you is he?'],
+          ['narrator', "Ma Chao rides up to Cao Cao's lines with a hundred men, and looks along the officers, one by one."],
+          ['machao', 'I hear that Cao Cao keeps a man whom they call the Tiger Marquis. Which of you is he?'],
           ['xuchu', 'Mmh. Here.'],
-          ['narrator', 'Xu Chu looks back at him and does not blink. Ma Chao turns his horse. Next morning a challenge comes, by name.'],
+          ['narrator', "Xu Chu looks back at him, and does not blink. Ma Chao rides away. In the morning he sends a challenge, with Xu Chu's name on it."],
           ['xuchu', 'Armour is slow. Take it off me. Mmh. The shirt as well.'],
-          ['caocao', 'Zhongkang, it is snowing.'],
+          ['caocao', 'It is snowing, Xu Chu.'],
           ['xuchu', 'Then I will fight faster, my lord.'],
         ] },
         // he fights as what he is: the story lifts him to it if the campaign has not
@@ -586,8 +588,8 @@ export default {
       id: 'duel_won', trigger: 'battle_end', when: { att: 'xuchu', def: 'machao', flag: 'duel_on', winner: 'xuchu' },
       actions: [
         { do: 'dialogue', place: 'weikou', lines: [
-          ['narrator', 'Two hundred bouts. Both spears break, and they fight on with the halves, until Ma Chao\'s horse gives ground and the horns call him in.'],
-          ['machao', 'I have been in hard fights, and never seen a man fight like Xu Chu. That is a tiger, and a mad one!'],
+          ['narrator', "They fight for two hundred rounds. Both spears break, and they fight on with the pieces, until Ma Chao's horse can do no more."],
+          ['machao', 'I have fought many hard men, and never one like Xu Chu. That is a tiger, and a mad one!'],
           ['xuchu', 'Mmh. He is good. Is there breakfast?'],
         ] },
         { do: 'effects', list: [{ loyalty: ['xuchu', 5] }, { deed: ['xuchu', 'Fought Ma Chao bare-chested between two armies at the Wei, and drove him off'] },
@@ -598,7 +600,7 @@ export default {
       id: 'duel_lost', trigger: 'battle_end', when: { att: 'xuchu', def: 'machao', flag: 'duel_on', loser: 'xuchu' },
       actions: [
         { do: 'dialogue', place: 'weikou', lines: [
-          ['narrator', 'Two hundred bouts. Both spears break. Then the lines close round them, and Xu Chu comes out of it with two arrows in his arm.'],
+          ['narrator', 'They fight for two hundred rounds, and both spears break. Then the armies rush in, and Xu Chu comes out with two arrows in his arm.'],
           ['xuchu', 'Mmh. He is good. Tomorrow I will be better. Is there breakfast?'],
         ] },
         { do: 'effects', list: [{ deed: ['xuchu', 'Fought Ma Chao bare-chested between two armies at the Wei'] },
@@ -616,32 +618,32 @@ export default {
       actions: [
         { do: 'flag', set: 'parley_done' },
         { do: 'dialogue', place: 'weinan', lines: [
-          ['narrator', 'Ma Chao sends to ask for peace, and offers land for it. Cao Cao asks Jia Xu what to answer.'],
-          ['jiaxu', 'Say yes, my lord, and mean nothing by it. Then part them. Han Sui is old and careful. Ma Chao is young, and quick to doubt.'],
-          ['narrator', 'Han Sui rides out between the lines to settle terms. His father and Cao Cao\'s were friends, and the two were young in the capital together.'],
+          ['narrator', 'Ma Chao offers Cao Cao land in return for peace. Cao Cao asks Jia Xu how he should answer.'],
+          ['jiaxu', 'Say yes, my lord, and do not mean it. Then set them against each other. Han Sui is old and patient. Ma Chao is young, and suspicious.'],
+          ['narrator', 'Han Sui rides out between the two armies, to talk of peace. He and Cao Cao knew each other in the capital, when they were young.'],
         ] },
         { do: 'choice', id: 'parley', kind: 'decision', place: 'weinan',
-          prompt: 'Han Sui waits between the lines, and both armies are watching. How does Cao Cao talk to him?',
+          prompt: 'Han Sui is waiting, and both armies are watching. How does Cao Cao make Ma Chao suspect him?',
           options: [
-            { label: 'Old days, and nothing else', zh: '舊', history: true, counsel: ['jiaxu', 'Speak of the capital and of old friends, my lord. Not a word of the war. When Ma Chao asks what was said, nothing is the worst answer.'],
+            { label: 'Talk only of the old days', zh: '舊', history: true, counsel: ['jiaxu', 'Talk about the capital, my lord, and not about the war. Ma Chao will ask what you said. Han Sui must answer: nothing. Who believes that?'],
               effects: [{ flag: 'parley_mild' }, { annal: 'Between the lines at the Wei, Cao Cao talked with Han Sui for an hour of old days in the capital, and said nothing of the war.' }],
               actions: [{ do: 'dialogue', place: 'weinan', lines: [
-                ['caocao', 'Wenyue! I remember when neither of us had a grey hair, and we thought the capital was the whole world.'],
-                ['hansui', 'Forty years, Mengde. Forty years, and here we both sit in armour. Who would have said it?'],
-                ['narrator', 'They talk for an hour, knee to knee, and laugh, and clap their hands. Then each rides back to his own lines.'],
+                ['caocao', 'Han Sui! I remember when neither of us had a grey hair, and we thought that the capital was the whole world.'],
+                ['hansui', 'Forty years ago, Mengde! And now here we both sit in armour. Who would have thought it?'],
+                ['narrator', 'They talk for an hour, so close that their knees touch. They laugh, and clap their hands. Then each of them rides back to his own side.'],
                 ['machao', 'What did Cao Cao say to you, uncle?'],
-                ['hansui', 'Nothing. We spoke of the capital.'],
-                ['machao', 'An hour. Of nothing.', { mood: 'wry' }],
+                ['hansui', 'Nothing. We talked about the capital.'],
+                ['machao', 'For an hour. About nothing.', { mood: 'wry' }],
               ] }] },
-            { label: 'Send gifts to his tent', zh: '禮', counsel: ['caohong', 'Talk is cheap, my lord. Send wine and silk to his tent after, by daylight, with your seal on the cart. Let Ma Chao count the jars.'],
+            { label: 'Talk, and then send him gifts', zh: '禮', counsel: ['caohong', 'Talk is cheap, my lord. Send wine and silk to his tent as well, in broad daylight, with your seal on the cart. Let Ma Chao count the jars.'],
               effects: [{ flag: 'parley_gifts' }, { annal: 'Between the lines at the Wei, Cao Cao talked with Han Sui of old days, and sent wine and silk to his tent in open day.' }],
               actions: [
                 { do: 'supply', gold: -40 },
                 { do: 'dialogue', place: 'weinan', lines: [
-                  ['caocao', 'Wenyue! I remember when neither of us had a grey hair, and we thought the capital was the whole world.'],
-                  ['hansui', 'Forty years, Mengde. Forty years, and here we both sit in armour. Who would have said it?'],
-                  ['narrator', 'That afternoon a cart crosses to Han Sui\'s tent with Cao Cao\'s seal on it: twenty jars of wine, and ten bolts of silk.'],
-                  ['machao', 'He sends my uncle presents. He sends me nothing. What have the two of you agreed?', { mood: 'angry' }],
+                  ['caocao', 'Han Sui! I remember when neither of us had a grey hair, and we thought that the capital was the whole world.'],
+                  ['hansui', 'Forty years ago, Mengde! And now here we both sit in armour. Who would have thought it?'],
+                  ['narrator', "That afternoon a cart drives up to Han Sui's tent, with Cao Cao's seal on it. It holds twenty jars of wine, and ten rolls of silk."],
+                  ['machao', 'He sends my uncle presents, and he sends me nothing. What have you two agreed?', { mood: 'angry' }],
                 ] },
                 { do: 'toast', text: 'Wine and silk go to Han Sui\'s tent in open day: 40 gold.' },
               ] },
@@ -653,7 +655,7 @@ export default {
       id: 'parley_coffin', trigger: 'week', when: { since: { duel_over: 1 }, serves: { hansui: 'hansui' }, any: WEST, choice: { mateng: 1 } },
       actions: [
         { do: 'dialogue', place: 'weinan', lines: [
-          ['hansui', 'Shoucheng and I were sworn brothers. It was Mengde who sent him home with a general\'s rites, and not I. That sits badly with me.'],
+          ['hansui', "Ma Teng was my sworn brother. And it was Cao Cao who sent him home with a general's honours, not I. That lies heavy on me."],
         ] },
         { do: 'effects', list: [{ odds: ['hansui', 0.1] }] },
       ],
@@ -663,27 +665,27 @@ export default {
       actions: [
         { do: 'flag', set: 'letter_done' },
         { do: 'dialogue', place: 'weikou', lines: [
-          ['jiaxu', 'Now a letter to Han Sui, my lord, in your own hand. Blot the lines that matter and write over them, as if someone had changed it.'],
-          ['caocao', 'Zhou Yu sent me a letter once. It cost me two admirals and a fleet. I paid for that lesson, so I may as well use it.'],
-          ['jiaxu', 'Ma Chao will ask to see it. Han Sui will show it to him, because he has nothing to hide. That is what will undo him.'],
+          ['jiaxu', 'Now write Han Sui a letter, my lord, in your own hand. Then blot out the words that matter, as if somebody had wished to hide them.'],
+          ['caocao', 'Zhou Yu once left a letter for me to find. It cost me two admirals and a fleet. I have paid for that lesson, so I may as well use it.'],
+          ['jiaxu', 'Ma Chao will ask to see it. Han Sui will show it to him, because he has nothing to hide. And that is what will ruin him.'],
         ] },
         { do: 'choice', id: 'letter', kind: 'decision', place: 'weikou',
-          prompt: 'A letter goes to Han Sui tonight, and Ma Chao will ask to read it. What is in it?',
+          prompt: 'Tonight a letter goes to Han Sui, and Ma Chao is sure to ask to see it. What is in it?',
           options: [
-            { label: 'Blots where it matters', zh: '抹', history: true, counsel: ['jiaxu', 'Only blots, my lord. Let Ma Chao write the missing words himself. A man believes nothing so well as what he has guessed.'],
+            { label: 'Blots where it matters', zh: '抹', history: true, counsel: ['jiaxu', 'Nothing but blots, my lord. Let Ma Chao guess the missing words. Nobody believes anything so firmly as what he has guessed for himself.'],
               effects: [{ flag: 'letter_blotted' }, { annal: 'Cao Cao sent Han Sui a letter with its chief lines blotted out, and let Ma Chao wonder who had blotted them.' }],
               actions: [{ do: 'dialogue', place: 'weinan', lines: [
                 ['machao', 'Why is it blotted? Here, and here. What was written under this?'],
-                ['hansui', 'It came so. Perhaps he sent me the draft by mistake.'],
-                ['machao', 'Cao Cao is a careful man. He does not send drafts. You have changed it, so that I should not read it.', { mood: 'angry' }],
+                ['hansui', 'It came like that. Perhaps he sent me his rough copy by mistake.'],
+                ['machao', 'Cao Cao is a careful man. He does not send rough copies. You blotted it yourself, uncle, so that I could not read it.', { mood: 'angry' }],
               ] }] },
-            { label: 'Forge his answer too', zh: '偽', counsel: ['xiahouyuan', 'Why stop at blots, my lord? Write his answer for him, in his hand, promising us the pass. Let a rider be caught with it.'],
+            { label: 'Forge an answer as well', zh: '偽', counsel: ['xiahouyuan', 'Why stop at blots, my lord? Forge an answer from Han Sui too, promising us the pass. Then let the rider who carries it be caught.'],
               effects: [{ flag: 'letter_forged' }, { rep: { dread: 2 } }, { annal: 'Cao Cao sent Han Sui a blotted letter, and had a forged answer in Han Sui\'s hand found on a captured rider.' }],
               actions: [{ do: 'dialogue', place: 'weinan', lines: [
-                ['narrator', 'A rider of Wei lets himself be taken near Ma Chao\'s lines. In his boot is an answer in Han Sui\'s hand, naming a day and a gate.'],
+                ['narrator', "One of Cao Cao's riders lets himself be caught near Ma Chao's lines. In his boot is an answer in Han Sui's hand. It names a day, and a gate."],
                 ['machao', 'This is his writing. His own writing.', { mood: 'angry' }],
-                ['yanxing', 'My lord Han wrote no such letter, General. I was with him all that night.'],
-                ['machao', 'You are his son-in-law. Where else would you have been?'],
+                ['yanxing', 'My lord Han Sui never wrote that letter, General. I was with him all that night.'],
+                ['machao', 'You are his son-in-law. What else would you say?'],
               ] }] },
           ] },
       ],
@@ -693,23 +695,23 @@ export default {
       actions: [
         { do: 'flag', set: 'doubt_done' },
         { do: 'dialogue', place: 'weinan', lines: [
-          ['narrator', 'In the camp of the west the two armies still eat at the same fires. But Ma Chao\'s men have begun to post sentries facing inward.'],
-          ['hansui', 'Tomorrow I will call Cao Cao out to the lines, nephew. Hide by the gate, and strike him down when he comes. Will that prove me?'],
-          ['jiaxu', 'Han Sui will call you out tomorrow to prove himself, my lord. Do not go. The only question is what he hears in your place.'],
+          ['narrator', "In the camp of the west the two armies still eat round the same fires. But now Ma Chao's sentries stand with their faces to Han Sui's tents."],
+          ['hansui', 'Tomorrow I will call Cao Cao out to talk, nephew. Hide beside the gate, and when he comes, kill him. Will you believe me then?'],
+          ['jiaxu', 'Tomorrow Han Sui will call you out, my lord, to show that he is no traitor. Do not go. But what shall we let Ma Chao hear instead?'],
         ] },
         { do: 'choice', id: 'doubt', kind: 'decision', place: 'weikou',
-          prompt: 'Han Sui calls Cao Cao to the lines to prove his good faith, and Ma Chao is hidden by the gate. What is answered?',
+          prompt: 'Han Sui calls Cao Cao out to talk. Ma Chao is hiding beside the gate, ready to kill him. What does Cao Cao do?',
           options: [
-            { label: 'Send no answer', zh: '默', counsel: ['jiaxu', 'Send nobody and say nothing, my lord. Ma Chao will wait by that gate all morning, and think about why you did not come.'],
+            { label: 'Send no answer', zh: '默', counsel: ['jiaxu', 'Send nobody, and say nothing, my lord. Ma Chao will stand by that gate all morning, and wonder who told you not to come.'],
               effects: [{ flag: 'doubt_silent' }, { annal: 'When Han Sui called him to the lines, Cao Cao sent no answer at all, and let the silence do the work.' }],
               actions: [{ do: 'dialogue', place: 'weinan', lines: [
-                ['narrator', 'Nobody comes. At noon Ma Chao rides back from the gate, and does not speak to his uncle as he passes.'],
+                ['narrator', 'Nobody comes. At noon Ma Chao rides back from the gate. He passes his uncle, and does not speak to him.'],
               ] }] },
-            { label: 'Call: remember last night', zh: '喊', history: true, counsel: ['caohong', 'Let me ride out in your place, my lord, and call where every man can hear: the Chancellor says, do not forget what was agreed.'],
+            { label: 'Send a man to shout a lie', zh: '喊', history: true, counsel: ['caohong', 'Let me ride out in your place, my lord, and shout so that everybody hears it: the Chancellor says, do not forget your promise!'],
               effects: [{ flag: 'doubt_called' }, { annal: 'When Han Sui called him to the lines, Cao Cao sent Cao Hong to shout that the general should not forget what had been agreed.' }],
               actions: [{ do: 'dialogue', place: 'weinan', lines: [
-                ['caohong', 'General Han! The Chancellor says: do not forget what was agreed last night. And do not be late!'],
-                ['narrator', 'Ma Chao comes out from behind the gate with his spear levelled at his uncle\'s back. It takes five captains to drag him away.'],
+                ['caohong', 'General Han! The Chancellor says: do not forget what we agreed last night, and do not be late!'],
+                ['narrator', "Ma Chao comes out from behind the gate with his spear pointed at his uncle's back. It takes five captains to drag him away."],
               ] }] },
           ] },
       ],
@@ -740,12 +742,12 @@ export default {
         { do: 'relation', a: 'wei', b: 'hansui', rel: 'neutral' },
         { do: 'ai', faction: 'hansui', aggression: 0 },
         { do: 'dialogue', place: 'weinan', lines: [
-          ['narrator', 'Nothing is said aloud in the camp of the west. But Han Sui moves his tents a li upstream, and the horses are no longer watered together.'],
-          ['yanxing', 'Father-in-law, Cao Cao holds the court and the grain. Ma Chao holds a grudge. I know which of the two I would follow.'],
-          ['hansui', 'Not yet. I will not draw on Shoucheng\'s son. But I will not bleed for him either.'],
-          ['jiaxu', 'They are two armies now, my lord. The old man will not ride out for the young one. Beat Ma Chao once in the field, and Han Sui will choose.'],
+          ['narrator', 'Nothing is said aloud in the camp of the west. But Han Sui moves his tents up the river, and the two armies no longer eat together.'],
+          ['yanxing', 'Father-in-law, Cao Cao has the Emperor, and the grain. Ma Chao has nothing but his anger. I know which of them I would follow.'],
+          ['hansui', "Not yet. I will not draw my sword on Ma Teng's son. But I will not bleed for him either."],
+          ['jiaxu', 'They are two armies now, my lord. The old man will not fight for the young one. Beat Ma Chao once in the field, and Han Sui will choose.'],
         ] },
-        { do: 'effects', list: [{ deed: ['jiaxu', 'Parted Ma Chao from Han Sui at the Wei with a talk and a blotted letter'] },
+        { do: 'effects', list: [{ deed: ['jiaxu', 'Parted Ma Chao from Han Sui with one friendly talk and one blotted letter'] },
           { annal: 'Ma Chao and Han Sui parted their camps at the Wei. The alliance of the west was over, though nobody had said so.' }] },
         { do: 'objective', text: 'Han Sui stands aside, and Tong Pass is cut off from Chang\'an. Beat Ma Chao once in battle, and Han Sui will choose his side.' },
         { do: 'toast', text: '<b>The alliance is broken.</b> Han Sui\'s camps will not fight for Ma Chao, and no grain reaches the pass through Weinan.' },
@@ -761,12 +763,12 @@ export default {
         { do: 'owner', city: 'gaoling', faction: 'player' },
         { do: 'join', officer: 'hansui', faction: 'player', city: 'weinan', troops: 0.85 },
         { do: 'dialogue', place: 'weinan', lines: [
-          ['narrator', 'When word of Ma Chao\'s defeat reaches the upstream camp, Han Sui has its gates opened, and rides in to Cao Cao without his helmet.'],
-          ['hansui', 'Mengde. I am too old to choose twice. I choose the side that talks before it draws.'],
-          ['caocao', 'Wenyue. Sit down. We had not finished with the capital.'],
+          ['narrator', 'When Han Sui hears that Ma Chao has been beaten, he opens his gates, and rides in to Cao Cao with no helmet on.'],
+          ['hansui', 'I am too old to choose twice, Mengde. I choose the side that talks before it draws a sword.'],
+          ['caocao', 'Sit down, old friend. We had not finished talking about the capital.'],
         ] },
         { do: 'effects', list: [{ remember: 'hansui_turned' }, { rep: { virtue: 2 } }, { deed: ['hansui', 'Came over to Cao Cao at the Wei, after forty years on the frontier'] },
-          { annal: 'Han Sui opened his camps to Cao Cao at the Wei, and the west was halved without a battle.' }] },
+          { annal: 'Han Sui opened his camps to Cao Cao at the Wei, and half the west was won without a battle.' }] },
         { do: 'objective', text: 'Han Sui has come over, with Weinan and Gaoling. Take Tong Pass and Chang\'an.' },
         { do: 'toast', text: '<b>Han Sui</b> has joined you. Weinan and Gaoling are yours.' },
       ],
@@ -780,12 +782,12 @@ export default {
         { do: 'owner', city: 'gaoling', faction: 'player' },
         { do: 'join', officer: 'hansui', faction: 'player', city: 'weinan', troops: 0.85 },
         { do: 'dialogue', place: 'weinan', lines: [
-          ['narrator', 'When the banners change on Tong Pass, Han Sui has the gates of the upstream camp opened, and rides in to Cao Cao without his helmet.'],
-          ['hansui', 'Mengde. I am too old to choose twice. I choose the side that talks before it draws.'],
-          ['caocao', 'Wenyue. Sit down. We had not finished with the capital.'],
+          ['narrator', "When Cao Cao's flags go up over Tong Pass, Han Sui opens his gates, and rides in to Cao Cao with no helmet on."],
+          ['hansui', 'I am too old to choose twice, Mengde. I choose the side that talks before it draws a sword.'],
+          ['caocao', 'Sit down, old friend. We had not finished talking about the capital.'],
         ] },
         { do: 'effects', list: [{ remember: 'hansui_turned' }, { rep: { virtue: 2 } }, { deed: ['hansui', 'Came over to Cao Cao at the Wei, after forty years on the frontier'] },
-          { annal: 'Han Sui opened his camps to Cao Cao at the Wei, and the west was halved without a battle.' }] },
+          { annal: 'Han Sui opened his camps to Cao Cao at the Wei, and half the west was won without a battle.' }] },
         { do: 'objective', text: 'Han Sui has come over, with Weinan and Gaoling. Take Chang\'an.' },
         { do: 'toast', text: '<b>Han Sui</b> has joined you. Weinan and Gaoling are yours.' },
       ],
@@ -835,11 +837,11 @@ export default {
         { do: 'march', officer: 'machao', dest: 'weikou' },
         { do: 'march', officer: 'pangde', dest: 'weikou' },
         { do: 'dialogue', place: 'weinan', lines: [
-          ['narrator', 'That night Ma Chao walks into Han Sui\'s tent with his sword drawn. Han Sui throws up his left hand to stop the blade, and loses it.'],
-          ['yanxing', 'To the general! Cut the young lord\'s riders off from the tent!'],
-          ['narrator', 'The camp of the west fights itself by torchlight. Before dawn Han Sui\'s banners cross the lines, and his captains with them.'],
-          ['hansui', 'Mengde. He has taken my hand. Take my army, before he takes that as well.'],
-          ['jiaxu', 'Ma Chao will come for him at first light, my lord, and for us. He has nothing else left to be angry with.'],
+          ['narrator', "That night Ma Chao walks into Han Sui's tent with his sword drawn. Han Sui throws up his left hand to stop the blade, and loses the hand."],
+          ['yanxing', "Guard the general! Keep Ma Chao's riders away from the tent!"],
+          ['narrator', 'In the camp of the west, men who had supper together kill each other by torchlight. Before dawn Han Sui brings his army over to Cao Cao.'],
+          ['hansui', 'He has taken my hand, Mengde. Take my army, before he takes that as well.'],
+          ['jiaxu', 'At first light Ma Chao will come for him, my lord, and for us. He has nobody else left to be angry with.'],
         ] },
         { do: 'effects', list: [{ remember: 'hansui_turned' }, { rep: { dread: 1 } }, { deed: ['jiaxu', 'Set Ma Chao on Han Sui with a talk, a cart of wine and a letter'] },
           { deed: ['hansui', 'Lost his left hand to Ma Chao\'s sword, and came over to Cao Cao the same night'] },
@@ -879,11 +881,11 @@ export default {
         { do: 'march', officer: 'machao', dest: 'weikou' },
         { do: 'march', officer: 'pangde', dest: 'weikou' },
         { do: 'dialogue', place: 'weinan', lines: [
-          ['narrator', 'Ma Chao reads the answer in his uncle\'s hand a third time, and holds it to the lamp. The ink is from the east. The hand is too good.'],
-          ['machao', 'This is Cao Cao\'s work. All of it. The talk, the wine, the letter. And I let him lead me by the nose.', { mood: 'angry' }],
-          ['narrator', 'But he has called his uncle a traitor before the whole army, and men have died for it. Han Sui rides out that night with ten riders.'],
-          ['yanxing', 'We were all deceived by the same hand, General. Let us go and cut it off! The camp at Weinan rides with you.'],
-          ['jiaxu', 'I said blots, my lord. A man can doubt a blot for ever. A forgery he can catch. Now they are one army again, and angrier.'],
+          ['narrator', "Ma Chao reads his uncle's letter for the third time, and holds it to the lamp. The ink is Cao Cao's kind, and the writing is too neat."],
+          ['machao', "This is Cao Cao's work, all of it: the talk, the wine, the letter! And I let him lead me by the nose.", { mood: 'angry' }],
+          ['narrator', 'But he has called his uncle a traitor in front of the army, and men have died for it. That night Han Sui rides away, with ten men.'],
+          ['yanxing', 'One man tricked us all, General. Let us go and take his head! The camp at Weinan rides with you.'],
+          ['jiaxu', 'I said blots, my lord. A blot can be doubted for ever, but a forgery can be found out. Now they are one army again, and an angry one.'],
         ] },
         { do: 'effects', list: [{ remember: 'hansui_turned' }, { rep: { dread: 2 } }, { deed: ['hansui', 'Rode over to Cao Cao by night with ten men, when Ma Chao named him a traitor'] },
           { annal: 'Cao Cao pressed the trick too far, and Ma Chao saw whose hand had written the letter. Han Sui came over alone.' }] },
@@ -906,8 +908,8 @@ export default {
     {
       id: 'rage_words', trigger: 'battle_start', when: { att: 'machao', kind: 'siege', player: true, flag: 'rage' },
       actions: [{ do: 'dialogue', lines: [
-        ['narrator', 'First light, and snow. The riders of Xiliang come on without drums, and Ma Chao is a spear\'s length in front of all of them.'],
-        ['machao', 'Cao Cao! You took my father with a summons and my uncle with a letter. Come and take me with a sword!', { mood: 'angry' }],
+        ['narrator', "It is first light, and snowing. Ma Chao's riders come on without drums, and he is a spear's length in front of them all."],
+        ['machao', 'Cao Cao! You took my father from me with an invitation, and my uncle with a letter. Now come and take me, with a sword!', { mood: 'angry' }],
       ] }],
     },
     {
@@ -919,8 +921,8 @@ export default {
       id: 'rage_broken', trigger: 'battle_end', when: { att: 'machao', kind: 'siege', player: true, flag: 'rage', loser: 'machao' },
       actions: [
         { do: 'dialogue', lines: [
-          ['narrator', 'The charge breaks on the wall. Ma Chao is the last man of the west to turn his horse.'],
-          ['caocao', 'He fights like Lu Bu, and he reasons like him. I am glad of the second part.'],
+          ['narrator', 'The charge breaks on the wall. Of all the men of the west, Ma Chao is the last to turn his horse.'],
+          ['caocao', 'He fights like Lu Bu, and he thinks like Lu Bu. I am very glad of the second part.'],
         ] },
         { do: 'effects', list: [{ annal: 'Ma Chao came at Cao Cao\'s camp in a rage, and was thrown back from it.' }] },
       ],
@@ -934,8 +936,8 @@ export default {
     {
       id: 'pass_words', trigger: 'battle_start', when: { city: 'tongguan', kind: 'siege', player: true },
       actions: [{ do: 'dialogue', place: 'tongguan', lines: [
-        ['narrator', 'Tong Pass: the great river on one hand, the mountains on the other, and between them a road wide enough for two carts.'],
-        ['caohong', 'Nine days they stood under this gate, and cursed my family back to my grandfather! Today they get their answer!'],
+        ['narrator', 'Tong Pass has the great river on one side, and mountains on the other. The road between is just wide enough for two carts.'],
+        ['caohong', 'For nine days they stood on that gate, and cursed my family, right back to my grandfather! Today I have come to answer them!'],
       ] }],
     },
     {
@@ -946,8 +948,8 @@ export default {
     {
       id: 'white_horse_words', trigger: 'battle_start', when: { def: 'pangde', kind: 'siege', player: true, any: GATES },
       actions: [{ do: 'dialogue', lines: [
-        ['pangde', 'Pang De of Nanan holds this gate for the house of Ma. Send whoever is tired of living.'],
-        ['caocao', 'That is the one. Take him alive, if it can be done.'],
+        ['pangde', 'I am Pang De of Nanan, and I hold this gate for the house of Ma. Send me whoever is tired of living.'],
+        ['caocao', 'That is the man. Take him alive, if you can.'],
       ] }],
     },
     {
@@ -959,8 +961,8 @@ export default {
       id: 'pangde_away', trigger: 'battle_end', when: { loser: 'pangde', winnerSide: 'player', kind: 'siege', any: GATES },
       actions: [
         { do: 'dialogue', lines: [
-          ['narrator', 'Pang De cuts his way out by the west gate with a broken spear. Nobody who was near him can say how.'],
-          ['caocao', 'Let him go. I will have that man yet, and I want him whole.'],
+          ['narrator', 'Pang De cuts his way out by the west gate, with half a spear. Nobody who saw it can say how he did it.'],
+          ['caocao', 'Let him go. I shall have that man one day, and I want him in one piece.'],
         ] },
         { do: 'effects', list: [{ annal: 'Pang De of Nanan held a gate against the army of Wei, and cut his way out when it fell. Cao Cao asked his name twice.' }] },
       ],
@@ -969,7 +971,7 @@ export default {
       id: 'pass_falls', trigger: 'capture', when: { city: 'tongguan', to: 'player' },
       actions: [
         { do: 'dialogue', place: 'tongguan', lines: [
-          ['narrator', 'The banners of Wei go up over Tong Pass. The road from Luoyang to the old capital is open for the first time in a year.'],
+          ['narrator', "Cao Cao's flags go up over Tong Pass. The road from Luoyang to the old capital, Chang'an, is open again."],
         ] },
         { do: 'effects', list: [{ annal: 'Tong Pass fell to Cao Cao, and the gate of the west was open.' }] },
       ],
@@ -977,13 +979,13 @@ export default {
     {
       id: 'changan_words', trigger: 'battle_start', when: { city: 'changan', kind: 'siege', player: true },
       actions: [{ do: 'dialogue', place: 'changan', lines: [
-        ['narrator', 'Chang\'an, the old capital of the Han. Its walls are twenty years out of repair, and the riders of the west hold them.'],
+        ['narrator', "This is Chang'an, the old capital of the Han. Nobody has mended its walls for twenty years, and Ma Chao's riders are standing on them."],
       ] }],
     },
     {
       id: 'changan_madai', trigger: 'battle_start', when: { city: 'changan', kind: 'siege', player: true, fights: 'madai' },
       actions: [{ do: 'dialogue', place: 'changan', lines: [
-        ['madai', 'My uncle rode into your capital, Cao Cao, and never rode out. Put up your ladders! I have been waiting for you!'],
+        ['madai', 'My uncle rode into your capital, Cao Cao, and he never rode out again! Put up your ladders! I am waiting for you!'],
       ] }],
     },
 
@@ -992,18 +994,18 @@ export default {
       id: 'west_won', trigger: 'capture', when: { to: 'player', owner: { changan: 'player', tongguan: 'player' } },
       actions: [
         { do: 'dialogue', place: 'changan', lines: [
-          ['narrator', 'The west is broken. Ma Chao rides for Liang with Pang De and Ma Dai, and thirty riders left of a hundred thousand.'],
-          ['narrator', 'In Chang\'an the generals ask Cao Cao what none of them dared ask at the pass: why he smiled each time another host came to join Ma Chao.'],
-          ['caocao', 'The west is wide. If each of them had held his own valley, it would have cost me two years. They came to one place, and it cost one battle.'],
-          ['narrator', 'A rider comes in from the east: there is a rising in Hejian, behind the army. And Yang Fu of Liang asks to be heard.'],
+          ['narrator', 'The war in the west is won. Ma Chao flees into Liang with Pang De and Ma Dai. Of his hundred thousand men, thirty riders are left.'],
+          ['narrator', "In Chang'an the generals ask Cao Cao at last: why did he smile, at the pass, each time another lord came to join Ma Chao?"],
+          ['caocao', 'The west is wide. If they had all stayed at home, I would have needed two years. They came to one place, and I needed one battle.'],
+          ['narrator', 'Then a rider comes from the east. There is a revolt in Hejian, behind the army. And Yang Fu, an officer of Liang, asks to speak.'],
         ] },
         { do: 'choice', id: 'guanzhong', kind: 'decision', place: 'changan',
-          prompt: 'Ma Chao has gone west into Liang, and there is a rising behind the army in Hejian. What does Cao Cao do?',
+          prompt: 'Ma Chao has fled west into Liang, and there is a revolt behind the army, in Hejian. What does Cao Cao do?',
           options: [
-            { label: 'Turn for home', zh: '歸', history: true, counsel: ['jiaxu', 'The north is the root, my lord. Leave Xiahou Yuan in Chang\'an and go home. The west will keep. A fire in Hejian will not.'],
+            { label: 'Turn for home', zh: '歸', history: true, counsel: ['jiaxu', "The north is your root, my lord. Leave Xiahou Yuan in Chang'an, and go home. The west can wait. A fire at home cannot."],
               effects: [{ flag: 'west_done' }, { flag: 'west_left' }, { remember: 'liang_left' },
                 { annal: 'Cao Cao turned for home from Chang\'an, and left Xiahou Yuan to hold the west. Ma Chao was back in Liang within two years.' }] },
-            { label: 'Garrison Liang first', zh: '守', counsel: ['yangfu', 'Ma Chao has the courage of Han Xin, my lord, and the Qiang love him. If the army goes home with the west unready, the west is not yours.'],
+            { label: 'Put garrisons in Liang first', zh: '守', counsel: ['yangfu', 'Ma Chao is as brave as Lu Bu, my lord, and the tribes of the west love him. If you go home now, he will be back within the year.'],
               effects: [{ flag: 'west_done' }, { flag: 'west_kept' }, { remember: 'liang_guarded' }, { rep: { virtue: 2 } },
                 { annal: 'Cao Cao wintered in the west after Tong Pass, and saw the towns of Liang garrisoned before he turned for home.' }],
               actions: [{ do: 'supply', food: -60 }] },
@@ -1015,11 +1017,11 @@ export default {
     {
       id: 'night_xuhuang', trigger: 'week', when: { owner: { puban: 'player' }, notFlag: 'rift_done' },
       actions: [
-        { do: 'nighttalk', pair: ['caocao', 'xuhuang'], effects: [{ loyalty: ['xuhuang', 6] }, { deed: ['xuhuang', 'Asked for the ford at Puban, and dug in on the far bank before he ate'] }], lines: [
-          ['narrator', 'Night at the river. Xu Huang walks his sentry line himself, as he has every night since the crossing.'],
-          ['caocao', 'Gongming. Your men dug in on the far bank before they ate. Liang Xing looked for a beach, and found a stockade.'],
-          ['xuhuang', 'Camp first and supper after, my lord. I have never lost a fight I was dug in for. I do not want to learn what it is like.'],
-          ['caocao', 'Other generals want to win. You want not to lose. Do you know which I would sooner have with a river behind him?'],
+        { do: 'nighttalk', pair: ['caocao', 'xuhuang'], effects: [{ loyalty: ['xuhuang', 6] }, { deed: ['xuhuang', 'Asked to cross at Puban, and had his camp dug before his supper'] }], lines: [
+          ['narrator', 'It is night beside the river. Xu Huang walks round his sentries himself, as he has done every night since the crossing.'],
+          ['caocao', 'You dug in on the far bank before your men had eaten, Xu Huang. When the enemy came to push you out, he found a wall.'],
+          ['xuhuang', 'First the camp, my lord, and then the supper. I have never lost a battle that I was dug in for. I do not want to know what it is like.'],
+          ['caocao', 'Other generals want to win. You want not to lose. When there is a river behind me, do you know which I would rather have?'],
           ['xuhuang', 'I can guess, my lord. It is why I asked for the ford.'],
         ] },
       ],
@@ -1028,8 +1030,8 @@ export default {
       id: 'night_xuchu', trigger: 'week', when: { flag: 'boat_done', weekGte: 6 },
       actions: [
         { do: 'nighttalk', pair: ['caocao', 'xuchu'], effects: [{ loyalty: ['xuchu', 8] }, { deed: ['xuchu', 'Was named the Tiger Marquis by the men he fought'] }], lines: [
-          ['narrator', 'Night. Xu Chu sits by the fire with his left arm in his lap. Since the boat, it has not stopped shaking.'],
-          ['caocao', 'Zhongkang. How many arrows were in that saddle?'],
+          ['narrator', 'It is night. Xu Chu sits by the fire, with his left arm in his lap. It has been shaking ever since that day in the boat.'],
+          ['caocao', 'How many arrows were there in that saddle, Xu Chu?'],
           ['xuchu', 'Mmh. I did not count, my lord. It got heavy. Then it got heavier.'],
           ['caocao', 'Ma Chao asked a prisoner who the big man in the boat was. Over there they call you the Tiger Marquis now.'],
           ['xuchu', 'Mmh. Marquis. Does a marquis get a second supper?'],
@@ -1039,12 +1041,12 @@ export default {
     {
       id: 'night_jiaxu', trigger: 'week', when: { flag: 'letter_done' },
       actions: [
-        { do: 'nighttalk', pair: ['caocao', 'jiaxu'], effects: [{ loyalty: ['jiaxu', 6] }, { deed: ['jiaxu', 'Never wrote a letter of his own to anyone'] }], lines: [
-          ['narrator', 'Night. Jia Xu is trimming a lamp. On the table lies a fair copy of the letter to Han Sui, without one blot on it.'],
-          ['caocao', 'Wenhe. At Wan you turned a quiet camp on me in one night. Now you turn two friends on each other for me.'],
-          ['jiaxu', 'It is the same trick, my lord. A man believes his own eyes before his friend\'s word. I only choose what the eyes are shown.'],
-          ['caocao', 'And when somebody shows my eyes such a letter?'],
-          ['jiaxu', 'Then I hope you will ask me first, my lord. It is why I never write to anyone.'],
+        { do: 'nighttalk', pair: ['caocao', 'jiaxu'], effects: [{ loyalty: ['jiaxu', 6] }, { deed: ['jiaxu', 'Never writes letters to anybody'] }], lines: [
+          ['narrator', 'It is night. Jia Xu is trimming a lamp. On his table lies a clean copy of the letter to Han Sui, without one blot on it.'],
+          ['caocao', 'At Wancheng you turned a quiet camp against me in one night, Jia Xu. Now you turn two friends against each other for me.'],
+          ['jiaxu', "It is the same trick, my lord. A man believes his own eyes before his friend's word. I only choose what his eyes are shown."],
+          ['caocao', 'And what if somebody shows such a letter to me?'],
+          ['jiaxu', 'Then I hope that you will ask me first, my lord. It is the reason why I never write letters to anybody.'],
         ] },
       ],
     },
@@ -1062,7 +1064,7 @@ export default {
       style: 'fierce',
       start: ['For my father, and for my brothers. Forward!'],
       idle: ['Where is he? Find me Cao Cao!', 'The west does not kneel.'],
-      duelStart: ['Ma Mengqi. Say your name, {foe}, so that I know whom I have killed.'],
+      duelStart: ['I am Ma Chao. Say your name, {foe}, so that I know whom I have killed.'],
       duelWin: ['Go home, and say that Ma Chao sent you.'],
       duelHit: ['Good. Again.'],
       vs: {
@@ -1073,55 +1075,55 @@ export default {
     },
     pangde: {
       style: 'steady',
-      start: ['Pang De rides at the young lord\'s right hand.', 'White horse to the front.'],
+      start: ["Pang De rides at Ma Chao's right hand!", 'White horse to the front.'],
       idle: ['Hold the line. He will ask for us soon.'],
       duelStart: ['Pang De of Nanan. I do not give ground, {foe}. Do not wait for it.'],
       duelWin: ['Stay down, {foe}.'],
       vs: {
-        caocao: { duelStart: ['Lord Cao. My lord wants your head. I have no quarrel with the rest of you.'] },
+        caocao: { duelStart: ['My lord wants your head, Lord Cao. I have no quarrel with anybody else here.'] },
       },
     },
     madai: {
       style: 'steady',
-      start: ['My cousin will be back. Until then you have me.'],
+      start: ['My cousin Ma Chao will be back. Until then you have me.'],
     },
     chengyi: {
-      start: ['Guanzhong rides with Ma Chao!'],
-      duelStart: ['Cheng Yi, a lord of Guanzhong. This is my country, {foe}.'],
+      start: ['The west rides with Ma Chao!'],
+      duelStart: ['I am Cheng Yi. This is my country, {foe}, and not yours.'],
     },
     hansui: {
       style: 'steady',
       start: ['Old men win by waiting.'],
-      idle: ['I have seen forty years of this. It ends when one side is tired.'],
-      duelStart: ['Han Wenyue. I was fighting on this frontier before you were born, {foe}.'],
+      idle: ['I have watched wars for forty years. They end when one side is tired.'],
+      duelStart: ['I am Han Sui. I was fighting on this frontier before you were born, {foe}.'],
       vs: {
-        caocao: { duelStart: ['Mengde. I had hoped we would only ever talk.'] },
+        caocao: { duelStart: ['I had hoped that you and I would only ever talk, Mengde.'] },
       },
     },
     yanxing: {
       style: 'proud',
       start: ['Yan Xing rides for the general!'],
-      duelStart: ['Yan Xing of Jincheng. Ask Ma Chao about me, {foe}. He still has the scar.'],
-      duelWin: ['Another spear broken. Well.'],
+      duelStart: ['I am Yan Xing of Jincheng. Ask Ma Chao about me, {foe}. He still has the scar.'],
+      duelWin: ['Another spear broken. Well, I have more.'],
       vs: {
-        machao: { duelStart: ['General. Last time the spear broke. I have brought a better one.'] },
+        machao: { duelStart: ['Last time my spear broke, Ma Chao. I have brought a better one.'] },
       },
     },
     yangqiu: {
-      duelStart: ['Yang Qiu of Anding. I came to keep my valley, {foe}, not to die in yours.'],
+      duelStart: ['I am Yang Qiu. I came to keep my own valley, {foe}, not to die in yours.'],
     },
     caocao: {
       style: 'proud',
-      idle: ['Ten lords over there, and no two of them agree. Give them time.'],
+      idle: ['There are ten lords over there, and no two of them agree. Give them time.'],
       vs: {
-        machao: { losing: ['If that boy lives, I shall have no ground to be buried in.'], duelStart: ['Ma Teng\'s boy. You ride like Lu Bu. Do you know how he ended?'] },
-        hansui: { duelStart: ['Wenyue. We should have stayed talking.'] },
+        machao: { losing: ['As long as that boy Ma Chao is alive, there is no safe place on earth, not even to bury me in.'], duelStart: ["Ma Teng's boy! You ride like Lu Bu. Do you know how he ended?"] },
+        hansui: { duelStart: ['We should have gone on talking, old friend.'] },
       },
     },
     xuchu: {
       style: 'fierce',
       idle: ['Mmh. Cold. Good. I do not get tired in the cold.'],
-      musou: ['The Mad Tiger! Out of my way!'],
+      musou: ['The Mad Tiger is here! Out of my way!'],
       vs: {
         machao: { duelStart: ['Mmh. You asked for me. Here I am.'] },
         pangde: { duelStart: ['Mmh. White horse. My lord wants you alive. Hold still.'] },
@@ -1129,19 +1131,19 @@ export default {
     },
     xiahouyuan: {
       style: 'fierce',
-      start: ['Archers, mark the horses!'],
-      duelStart: ['Xiahou Miaocai. I got here before you did, {foe}. I always do.'],
+      start: ['Archers, aim for the horses!'],
+      duelStart: ['I am Xiahou Yuan. I got here before you did, {foe}. I always do.'],
     },
     xuhuang: {
       style: 'steady',
-      start: ['Dig in, then fight. In that order.'],
+      start: ['First dig in, then fight. In that order.'],
       idle: ['Let them tire their horses. We have legs.'],
-      duelStart: ['Xu Huang of Hedong, {foe}. Come and try the axe.'],
+      duelStart: ['I am Xu Huang of Hedong, {foe}. Come and try my axe.'],
     },
     caoren: {
       style: 'steady',
       start: ['Shields up. Horses do not like shields.'],
-      duelStart: ['Cao Zixiao stands here, {foe}. Go round, or go home.'],
+      duelStart: ['I am Cao Ren. Go round me, {foe}, or go home.'],
     },
     zhanghe: {
       style: 'proud',
@@ -1149,15 +1151,15 @@ export default {
     },
     caohong: {
       style: 'fierce',
-      start: ['Nine days I held my temper. Not today!'],
+      start: ['For nine days I held my temper. Not today!'],
     },
     jiaxu: {
       start: ['Let them charge. Then let them wonder why we were ready.'],
       duelStart: ['I am a counsellor, {foe}. I counsel you to look behind you.'],
     },
     wangyi: {
-      start: ['For the towns they burned.'],
-      duelStart: ['Wang Yi of Tianshui. I have a long memory, {foe}.'],
+      start: ['This is for the towns they burned.'],
+      duelStart: ['I am Wang Yi of Tianshui. I have a long memory, {foe}.'],
     },
   },
 };

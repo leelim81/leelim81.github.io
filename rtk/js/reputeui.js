@@ -75,7 +75,7 @@ export function rankScene(app, x) {
   const S = SIDES[x.side], now = effects(x.side, x.to), t = repTitle(game.s.rep);
   return app.ceremony({
     kind: `name ${x.side}`, zh: S.zh, title: x.side === 'virtue' ? `Your Virtue reaches rank ${x.to}` : `Your Dread reaches rank ${x.to}`,
-    sub: x.side === 'virtue' ? 'They speak of you kindly at wells you have never seen.' : 'They lower their voices when your banner goes by.',
+    sub: x.side === 'virtue' ? 'Even people you have never met speak of your kindness.' : 'People lower their voices when your banner goes by.',
     visual: `<div class="cv-name ${x.side}"><i class="cn-ring"></i><b class="zh">${S.zh}</b>${pips(x.side, game.s.rep[x.side], x.to)}</div>
       <ul class="cn-list">${now.map((e, i) => `<li class="${e.bad ? 'bad' : ''}" style="--i:${i}"><b class="zh">${e.zh}</b><span>${e.name}</span><em>${esc(e.text)}</em></li>`).join('')}</ul>`,
     note: `<span class="zh">${t.zh}</span> ${esc(t.en)}`,
@@ -99,7 +99,7 @@ export function nameOrderScene(app, r) {
   const flags = '<i></i>'.repeat(5);
   return app.ceremony({
     kind: `order ${relief ? 'virtue' : 'dread'}`, zh: relief ? '賑' : '法', title: relief ? 'The granaries are opened' : 'The law is read at the gate',
-    sub: relief ? 'Bowls are filled until the sacks are flat.' : 'One rule for the high and the low, and nobody is late for it.',
+    sub: relief ? 'Bowls are filled until the sacks are flat.' : 'One law for the high and the low, and everybody comes to hear it.',
     visual: relief ? `<div class="cv-relief">${'<i class="sack"></i>'.repeat(5)}<b class="zh">仁</b><span class="grain"></span></div>` : `<div class="cv-law"><i class="post"></i><i class="post r"></i><span class="board"><b class="zh">法</b></span><span class="lw-flags">${flags}</span></div>`,
     stats: ['virtue', 'dread'].map((k) => ({ label: SIDES[k].name, from: r.from[k], to: r.to[k], max: 100 })),
     name: r.name,
@@ -131,7 +131,7 @@ export function wireName(app) {
     app.toast(`${nameTag(did('dread', 'The gate opens'))} <span>Nobody in ${esc(CITY[x.city].name)} will fight you.</span>`, 4600);
   });
 }
-export const aweLine = (x) => `${fac(x.by).name} looks hard at ${CITY[x.city].name}, and thinks better of it.`;
+export const aweLine = (x) => `${fac(x.by).name} thought of attacking ${CITY[x.city].name}, but fears you too much.`;
 export const fadeLine = (x) => (x.side === 'dread' ? 'They are beginning to forget to fear you.' : 'Your good name has suffered.');
 /** The week's income by the name, as tags: [] when it brings nothing. */
 export const weekTags = (n) => [n?.food > 0 && did('virtue', `+${n.food} food`), n?.gold > 0 && did('dread', `+${n.gold} gold`)].filter(Boolean);
