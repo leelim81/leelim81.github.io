@@ -180,7 +180,8 @@ export class Book {
             const h = p.order[i], raw = m[i + 1];
             if (!closed(raw)) { ok = false; break; } // ("41 Spearmen under Cheng Pu)": the bracket belongs to the sentence round it)
             if (strict && (OVER.test(raw.replace(/^ · /, '')) || (strict > 1 && raw.includes(', ')))) { ok = false; break; }
-            if (!p.has.has(h)) { if (/[a-z]{4}/i.test(raw)) { ok = false; break; } continue; } // (a hole the Chinese has no use for holds a plural s, not a word that would be lost)
+            // (a hole the Chinese has no use for holds a plural s, or a name that another hole brings; never a word that would be lost)
+            if (!p.has.has(h)) { if (/[a-z]{4}/i.test(raw) && !p.order.some((o, j) => p.has.has(o) && m[j + 1] === raw)) { ok = false; break; } continue; }
             const v = this.arg(raw, depth + 1);
             if (v == null) lost.push(raw);
             got[h] = v ?? raw;

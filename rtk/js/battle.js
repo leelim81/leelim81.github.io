@@ -1271,7 +1271,7 @@ export class BattleScene {
     is.add(a.type || a.sd.type); if (K.season) is.add(K.season.toLowerCase());
     return {
       lord, ruler: lord ? lord === id : RULERS.has(id), vs: e.gen.id, vslord: lordOf(e), year: K.year ?? null, local: K.local, is, alone: !(a.alive > 0),
-      with: (x) => mates.has(x) || !!K.with?.(x, a.sd.fac?.id), holes: { foe: e.gen.name },
+      with: (x) => mates.has(x) || !!K.with?.(x, a.sd.fac?.id), holes: { foe: e.gen.name, dead: side === 1 && c.avenge || '' }, // (dead: whom the player put to death, for a man come to answer it)
     };
   }
 

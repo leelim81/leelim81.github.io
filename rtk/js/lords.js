@@ -19,8 +19,8 @@
 //
 // A lord whose last town falls is out. The game ends when one lord at the table is left standing, when every player
 // has fallen, or after the weeks agreed at the start, when the lord with the most towns wins (then officers, then
-// men). The computer's lords at the table (s.rivals) can win; the other rulers on the map only defend. (A game saved
-// before the computer took seats, one player alone on the whole map, is measured against the strongest other lord.)
+// men). The computer's lords at the table (s.rivals) can win; the other rulers on the map only defend, and may be asked
+// for an alliance (js/envoys.js). (A game saved before the computer took seats, one player alone on the whole map, is measured against the strongest other lord.)
 // While a player's house still stands, the card at the end offers to play on (goOn): past the weeks agreed, until one
 // lord stands; or, for the last lord standing, until every town on the map is theirs or their own last town falls.
 //
@@ -43,7 +43,7 @@ import { loadVoices } from './voices.js';
 import { portrait } from './portraits.js';
 import { TROOPS } from './troops.js';
 import { FORMATIONS, FORM_IDS, FORM_FX, historyDepth } from './formations.js';
-import { Counsel, tone } from './adviser.js';
+import { Counsel } from './adviser.js';
 import { isChinese, currentLang } from './lang.js';
 import { VS_SIDES } from './versus.js';
 import { keysOn, keyName, screenKeys } from './keys.js';
@@ -878,14 +878,14 @@ export async function planCard(app, e, k, secs = 0) {
     const scouts = () => {
       const depth = historyDepth(wit), hist = game.formHistory(foeId(), depth);
       return !depth ? `Recalls nothing of ${esc(GEN[foeId()].name)}'s formations.`
-        : hist.length ? `Their last ${hist.length > 1 ? `${hist.length} formations` : 'formation'}: <b>${hist.map((x) => `<span class="nw">${FORMATIONS[x].zh} ${FORMATIONS[x].name}</span>`).join(' → ')}</b>.`
+        : hist.length ? `Their last ${hist.length > 1 ? `${hist.length} formations` : 'formation'}: <b>${hist.map((x) => `<span class="nw">${FORMATIONS[x].zh} ${FORMATIONS[x].name}</span>`).join(' → ')}</b>`
           : `${esc(GEN[foeId()].name)} has not been seen in battle yet.`;
     };
     const advice = () => {
-      const a = k === 0 ? mine : e.att, d = k === 0 ? e.def : mine, p = game.fightOdds({ ...e, att: a, def: d, formA: k === 0 ? form : undefined, formD: k === 0 ? undefined : form });
+      const a = k === 0 ? mine : e.att, d = k === 0 ? e.def : mine, p = game.fightOdds({ ...e, att: a, def: d, formA: form, formD: form }); // (by strength alone: js/app.js, `advice`)
       const q = K.reads(k === 0 ? p : 1 - p, `${foeId()}|${e.kind}|${e.city || (e.road || []).join('-')}`), own = menIn(manned(game.battleCorps(mine, e))), theirs = menIn(manned(game.battleCorps(foeId(), e)));
       const is = [e.kind !== 'siege' ? 'field' : k === 0 ? 'siege' : 'wall', own * 1.5 < theirs && 'few', own > theirs * 1.5 && 'many', game.starving(mine, e) && 'hungry'].filter(Boolean);
-      return K.html(q, foeId(), { vs: foeId(), other: k === 0 ? e.defFac : e.attFac, city: e.city || e.road?.[0], is }, `<span class="${tone(q)}"><b>${K.put(q)}</b> to win</span><span class="lp-scout">${scouts()}</span>`);
+      return K.html(q, foeId(), { vs: foeId(), other: k === 0 ? e.defFac : e.attFac, city: e.city || e.road?.[0], is }, `<span class="lp-scout">${scouts()}</span>`);
     };
     const m = app.modal(`<div class="vs-l"><div class="title2"><span class="zh">${e.kind === 'siege' ? `${esc(where?.zh || '')}之戰` : '遭遇戰'}</span><span class="nw">${title}:</span> <span class="nw">${who(seat)}'s plan</span></div>
         <div class="sides"></div>

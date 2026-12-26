@@ -13,7 +13,7 @@ import { speakerOf } from './storyui.js';
 import { Counsel, mark, danger, sees } from './adviser.js';
 import { voicesSoon } from './voices.js';
 import { goWords, nightTalk, trapTalk, letterWords, hallTalk, oathTalk, breakWords, swornWords, counsel } from './envoytalk.js';
-import { open, asked, lordOf as lordId, allyOf, lords, envoysOf, spyTargets, whyNotAlly, spyOdds, allyOdds, between, sent, send, breakOff, answer, callBack, GIFTS, WARY, COLD } from './envoys.js';
+import { open, asked, lordOf as lordId, allyOf, realm, seated, envoysOf, spyTargets, whyNotAlly, spyOdds, allyOdds, between, sent, send, breakOff, answer, callBack, GIFTS, WARY, COLD } from './envoys.js';
 
 const side = (f) => C.FACTIONS[f] || asked(f)?.off || fac(f);
 /** The lord of side `f` by name (a side with no lord on record: the side's own name). */
@@ -48,10 +48,10 @@ const waiting = () => (game.s.offers || []).filter((o) => o.to === game.s.player
 /** Something on it that waits for a word from the player: an offer not yet answered. */
 export const envoysWaiting = () => waiting().filter((o) => !sent(game, game.s.player, 'answer').some((d) => d.to === o.by)).length;
 
-const NOBODY = { story: 'Not now', taken: 'You have an ally', ours: 'You are allies', ally: 'They have an ally', cold: 'They have just refused', gone: 'Nobody to ask', two: 'Only two lords left' };
+const NOBODY = { story: 'Not now', taken: 'You have an ally', ours: 'You are allies', ally: 'They have an ally', cold: 'They have just refused', gone: 'Nobody to ask', two: 'Only two lords left on the map' };
 /** Who can be asked for an alliance, and why not when nobody can. */
 function askable() {
-  const f = game.s.player, all = open(game).ally, who = all === true ? lords(game).filter((o) => o !== f) : all || [];
+  const f = game.s.player, all = open(game).ally, who = all === true ? realm(game).filter((o) => o !== f) : all || [];
   const yes = who.filter((o) => !whyNotAlly(game, f, o));
   const why = yes.length ? '' : NOBODY[who.map((o) => whyNotAlly(game, f, o)).find((w) => w !== 'gone') || 'gone'];
   return { yes, why };
@@ -165,7 +165,7 @@ export async function planEnvoy(app, k) {
         const back = gift(d) ? 'If it is declined, the gift comes home.' : 'A gift helps, and comes home if it is declined.';
         if (o) {
           const a = step(o.yes);
-          html = box(o.yes, { vs: T?.id, other: d.to, who: lordName(d.to) }, bar([['yes', a, 'accepts', K.put(o.yes)], ['no', 100 - a, 'refuses']]) + chips(o.why)) + (asked(d.to)?.gain ? `<p class="ev-gain">${esc(asked(d.to).gain)}</p>` : '');
+          html = box(o.yes, { vs: T?.id, other: d.to, who: lordName(d.to) }, bar([['yes', a, 'accepts', K.put(o.yes)], ['no', 100 - a, 'refuses']]) + chips(o.why)) + (asked(d.to)?.gain ? `<p class="ev-gain">${esc(asked(d.to).gain)}</p>` : C.scenario || seated(game, d.to) ? '' : `<p class="ev-gain">${esc(lordName(d.to))} only defends. As your ally, they march on the others too.</p>`);
           note = back;
         } else html = `<p class="ev-note big">${esc(lordName(d.to))} is a player, and answers in the next council. ${back}</p>`;
       }
@@ -193,7 +193,7 @@ export async function planEnvoy(app, k) {
         }
         if (p === 'to') {
           const id = spy ? await app.pickGen('Who is worth winning over?', spyTargets(game, f).map((x) => [x, reading(K, { ...d, to: x }).join]).sort((x, y) => y[1] - x[1]).map((x) => x[0]), null, (x) => tag(K, { ...d, to: x }))
-            : await app.pickGen('Whom do you ask?', askable().yes.map(lordId).filter((x) => game.st(x)));
+            : await app.pickGen('Whom do you ask?', askable().yes.filter((x) => game.st(lordId(x))).map((x) => [lordId(x), allyOdds(game, { ...d, to: x }) ? reading(K, { ...d, to: x }).yes : 2]).sort((x, y) => y[1] - x[1]).map((x) => x[0]), null, (x) => { const o = askable().yes.find((y) => lordId(y) === x); return game.isHuman(o) ? '<span class="vtag">Player</span>' : tag(K, { ...d, to: o }); });
           if (id) d.to = spy ? id : askable().yes.find((x) => lordId(x) === id) || d.to;
         }
       } finally { busy = false; }
@@ -229,10 +229,11 @@ const SFX = {
 // the words of js/envoytalk.js under a card: each speaks for the side they were on
 const quotes = (lines, f) => (lines || []).filter(Boolean).map(([id, text], i) => ({ id, text, side: side(Array.isArray(f) ? f[i] : f || game.st(id)?.faction) }));
 // where the talk is: by night in the town, or by day in the hall of the lord who was asked
-const night = (app, r, T) => app.dialogue(T.lines, r.city, { scene: 'moon' });
-function hall(app, T, f) {
+// (what was agreed has already been done when it is told: `was` is how the two stood while they spoke)
+const night = (app, r, T, was) => app.dialogue(T.lines, r.city, { scene: 'moon', was });
+function hall(app, T, f, r) {
   const cap = C.FACTIONS[f]?.capital, town = game.s.cities[cap] ? cap : game.citiesOf(f)[0];
-  return app.dialogue(T.lines, town, { where: asked(f)?.where });
+  return app.dialogue(T.lines, town, { where: asked(f)?.where, was: { [r.gen]: r.by, [lordId(r.by)]: r.by, [lordId(r.to)]: r.to } });
 }
 /** The envoy sets out. */
 export function sendScene(app, d) {
@@ -282,7 +283,7 @@ export async function envoyScene(app, r, f = game.s.player) {
   if (r.k === 'spy') {
     const T = GEN[r.to], tn = esc(T.name), mine = r.by === f, H = esc(lordName(r.from));
     const vis = (how, zh, a = por(r.gen, r.by, 'big'), b = por(r.to, r.end === 'join' ? r.by : r.from, 'big')) => pair(a, b, how, zh);
-    if (mine && r.end !== 'gone') { const talk = nightTalk(r); seen(talk.met); await night(app, r, talk); } else seen();
+    if (mine && r.end !== 'gone') { const talk = nightTalk(r); seen(talk.met); await night(app, r, talk, { [r.gen]: r.by, [r.to]: r.from }); } else seen();
     if (r.end === 'join') {
       if (mine) return app.ceremony({ kind: 'envoy', zh: '來', title: `${tn} joins you`, sub: `Won over in ${town(r.city)}.`, visual: vis('join', '來'),
         note: `${tn} reaches ${town(game.st(r.to).city)} with ${r.men} troops.`, sfx: SFX.join });
@@ -309,7 +310,7 @@ export async function envoyScene(app, r, f = game.s.player) {
     Audio.sfx('horn', { vol: 0.5 });
     const talk = hallTalk(r);
     seen(talk.met);
-    await hall(app, talk, f);
+    await hall(app, talk, f, r);
     const V = counsel(r);
     const yes = await app.ask('<span class="zh">盟</span>An offer of alliance', `<div class="ev-offer">${por(r.gen, r.by)}<div>
         <p><b>${ln}</b> offers an alliance. No war between you, prisoners go home, and either army may cross the other's land.${away ? ` With it comes a gift: <b>${esc(away)}</b>.` : ''}${r.foe ? ` ${ln} fears <b>${esc(lordName(r.foe))}</b>.` : ''}</p>
@@ -320,14 +321,14 @@ export async function envoyScene(app, r, f = game.s.player) {
     return undefined;
   }
   if (r.k === 'answer') {
-    if (!r.late) { const talk = hallTalk(r); seen(talk.met); await hall(app, talk, r.to); }
+    if (!r.late) { const talk = hallTalk(r); seen(talk.met); await hall(app, talk, r.to, r); }
     return app.ceremony({ kind: 'envoy', zh: '拒', title: r.late ? `${ln} has another ally` : `${ln} declines`, sub: `${en} is home${away ? ' with the gift' : ''}.`, visual: both('no', '拒'),
       note: r.late ? 'The order is yours again.' : `Ask again in ${COLD} weeks.`, sfx: SFX.no });
   }
   if (r.k === 'pact') {
     const talk = r.by === f && E ? hallTalk(r) : null, oath = oathTalk(r, f);
     seen(!!talk?.met || !!oath);
-    if (talk) await hall(app, talk, r.to);
+    if (talk) await hall(app, talk, r.to, r);
     return app.ceremony({ kind: 'envoy', zh: '盟', title: `You and ${ln} are allies`, sub: r.by === f && away ? `${esc(away)} given.` : 'Sworn before both houses.', visual: both('pact', '盟'),
       note: `${C.scenario ? 'Neither may march on the other.' : 'Neither may march on the other. Roads are open to both.'}${r.home?.length ? ` Home from prison: ${list(r.home)}.` : ''}`,
       quote: oath ? quotes(oath.lines, oath.lines.map(([id]) => (id === me ? f : other))) : talk ? null : quotes(swornWords(r), r.to), sfx: SFX.pact });

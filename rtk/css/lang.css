@@ -62,6 +62,8 @@ html[lang^='zh'] * { font-style: normal !important; }
 html[lang^='zh'] :is(.conversation, .narr, .modal, .chcard, .choice, .tut) :is(p, .line, .tx, h2, small, span) { text-wrap: pretty; }
 /* (centred lines are shared out evenly and turn at a comma or a stop, not inside a word: no 夜話。 by itself under a full line) */
 html[lang^='zh'] :is(.narr .line, .night-card *, .conversation.voiceover .words, .conversation.voiceover .words *, .pe-open, .pe-verses p, .pe-text, .bmsg, .toast, .tut-text, .tz-q, .ending p, .mh-obj .t) { text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; }
+/* (a Chinese quotation mark is as wide as a character, and its left half is empty: pulled back, the first line begins where the others do) */
+html[lang^='zh'] .adv-say { text-indent: -.5em; }
 /* (the box for ceremonies keeps its two words on one line) */
 html[lang^='zh'] .council footer label { white-space: nowrap; }
 /* (全 stands alone on the chip that commands every unit) */

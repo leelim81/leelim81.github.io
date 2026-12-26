@@ -4,8 +4,8 @@ export default {
     start: [
       "@!water The Wuhuan have a saying: when you see white horses, go round.|烏桓人有句老話：見了白馬，繞道走。",
       "@!water Left wing white, right wing white. Let them see nothing else.|左翼白馬，右翼白馬，叫他們眼中別無他色。",
-      "@vs:yuanshao Four generations of dukes, Benchu, and not one could sit a horse.|本初，你家四世三公，沒一個會騎馬。",
-      "@with:zhaoyun Zilong, stay where I can see you. It steadies the horse.|子龍，莫離我眼前。我這馬見了你便安。",
+      "@vs:yuanshao Four generations of dukes, Yuan Shao, and not one could sit a horse.|本初，你家四世三公，沒一個會騎馬。",
+      "@with:zhaoyun Zhao Yun, stay where I can see you. It steadies the horse, and me.|子龍，別離我太遠。看得見你，我的馬安心，我也安心。",
       "@snow Snow and white horses. They will not see us until we are among them.|大雪配白馬。殺到跟前，他們才知道。",
       "@water They tell me that the oars are the horses here. I have my doubts.|他們說，在這兒槳就是馬。某不大信。",
     ],
@@ -16,16 +16,16 @@ export default {
     ],
     winning: [
       "@!water They have turned. Nobody outruns a northern horse.|敵軍掉頭了。可誰跑得過北地的馬？",
-      "That is the sound the Xianbei made, going home.|鮮卑人敗回去的時候，便是這個聲音。",
+      "Listen to them run! The Xianbei sounded just like that.|聽他們逃的聲音！當年鮮卑人敗走，也是這樣。",
     ],
     losing: [
       "Where is the left wing? I can see no white over there.|左翼何在？那邊怎麼看不見一匹白的？",
       "@!water Give me a saddle, not a wall. We can still ride out of this.|給我馬鞍，不要給我高牆。還衝得出去！",
-      "@vs:yuanshao Crossbows under those shields! Who told Benchu how we ride?|盾下藏弩！是誰把我軍騎法告訴了本初？",
+      "@vs:yuanshao Crossbows behind those shields! Who told him how we ride?|盾牌後頭藏了強弩！是誰把我軍的騎法告訴了他？",
     ],
     hurt: [
       "Red on a white horse. They will see that a long way off.|白馬染了紅，老遠便看得見。",
-      "@vs:wenchou My helmet is gone, and my bow. Run, old friend, run!|頭盔丟了，弓也丟了。好馬兒，快跑！",
+      "@vs:wenchou My helmet and my bow are gone. Run, my good horse, run!|頭盔丟了，弓也丟了。好馬兒，快跑！",
     ],
     alone: ["@!water The horse is still here. The horse was always the best of us.|馬還在。咱們當中，本就數牠最強。"],
     kill: ["That one rode well. He deserved a better horse.|這人騎術不差，可惜馬不濟。"],
@@ -38,7 +38,7 @@ export default {
       "You sit that horse like a clerk on a stool.|你騎馬，倒像書吏坐板凳。",
       "There was a chief of the Xianbei who fought like you. I have his horse.|鮮卑有個頭領，路數與你相似。他的馬如今歸我了。",
     ],
-    duelWin: ["That was the other end.|方才那是另一頭。"],
+    duelWin: ["My spear has a blade at both ends. You forgot the other one.|我這矛兩頭有刃。你忘了提防另一頭。"],
     duelHit: ["Good! I was afraid that I should have to do all of it myself.|好！我還怕這一架，得由我一個人打完呢。"],
     duelClash: ["You will not give, and neither will the horses. Round again!|你不讓，馬也不讓。兜轉來再戰！"],
     victory: [
@@ -53,7 +53,7 @@ export default {
     envy: ["So {who} has the medal. Has {who} ever been north of the wall in winter?|{who}得了賞？{who}可曾在隆冬出過塞？"],
     train: ["Shoot left-handed at the gallop. When you can do that, do it with the reins in your teeth.|縱馬左手開弓。練成了，再把韁繩咬在嘴裡射。"],
     banquet: [
-      "@with:liubei Xuande and I had one teacher. He spent his lessons looking at horses, and I helped him look.|某與玄德同師讀書。他上課淨看馬，某便陪他一起看。",
+      "@with:liubei Liu Bei and I had one teacher. He spent his lessons looking at horses, and I helped him look.|某與劉玄德同師讀書。他上課淨看馬，某便陪他一起看。",
       "I have drunk with pedlars and fortune-tellers. They were better company than prefects.|某也與商販、卜者對飲過，比陪太守喝酒痛快。",
     ],
     bestow: ["{item}? Very fine. If it frightens the horses I shall have to give it back.|{item}？好東西。若是驚了馬，只好奉還。"],
@@ -72,16 +72,16 @@ export default {
     found: ["I am in the middle of grooming a horse. Take the other brush, and tell me what you want.|某正刷着馬。那把刷子給你，邊刷邊說吧。"],
     mood: [
       "Where is my horse? ...Tell me that, and then you may ask what you like.|我的馬呢？……先答這句，別的再問不遲。",
-      "@vslord:yuanshao Is this where your four generations stood, Benchu? How clean it is. Nobody has ever ridden in here.|本初，這就是你家四代人站的地方？真乾淨。從沒人騎馬進來過。",
+      "@vslord:yuanshao So this is the great hall of the Yuan family. How clean it is. I see that nobody has ever ridden a horse in here.|這就是你袁家的大堂？真乾淨。看得出來，從沒有人騎馬進來過。",
     ],
     refuse: ["When my old prefect was banished to the fever coast, I packed and went with him. I serve like that, {lord}, or not at all.|昔日府君流放日南，我收拾行裝便隨他去。要麼這樣侍奉，{lord}，要麼不侍奉。"],
     join: ["Very well. Give me three thousand white horses and a cold border, and you will hear nothing from me but good news.|也罷。給我三千白馬、一處苦寒邊地，往後你只會聽見捷報。"],
-    last: ["Do it outside. I was never any good indoors.|到外頭動手吧。我這人，在屋裡從來待不慣。"],
-    thanks: ["You let me ride out? Then one day, when you see white horses coming, you need not go round.|放我騎馬走？好。他日你見了白馬，不必繞道。"],
+    last: ["Do it outside, where I can see the horses. I was never any good indoors.|到外頭去，讓我看着馬走。我這人，在屋裡從來待不慣。"],
+    thanks: ["You let me ride out? Then one day, when you see white horses coming, {lord}, do not run. I shall remember this.|放我騎馬走？好。他日見了白馬，{lord}不必逃。這份情，我記着。"],
     invite: ["{name}, I do not ask about a man's house. Can you ride? Then we are friends already.|{name}，我不問家世。會騎馬麼？會，便已是朋友。"],
     ask: [
       "{name}, the north is cold and the pay is late. But nobody there will ask who your mother was.|{name}，北地苦寒，糧餉也常遲。但沒人會問你母親的出身。",
-      "@vs:zhaoyun Zilong. The horses have been looking for you, and so have I.|子龍。馬一直在找你。我也是。",
+      "@vs:zhaoyun Zhao Yun! I have a white horse that nobody else can ride, and I have kept it for you. Stay with me.|子龍！我有匹白馬，旁人誰也騎不了，一直替你留着。別走了，跟我吧。",
     ],
     free: ["Give {name} a horse. Not a white one. Now go home, {name}.|給{name}一匹馬，白的不給。{name}，回去吧。"],
     doom: ["I have no saddle for one who would put a spear in my back, {name}. Make it quick, men.|{name}，要從背後刺我的人，我沒有鞍給他。來人，利落些。"],
@@ -92,9 +92,9 @@ export default {
     start: [
       "Four generations, three dukes. Announce that first, and then attack.|先報上四世三公，然後再打。",
       "Is my parasol straight? Then you may begin.|我的傘蓋可正？那便開始吧。",
-      "@vs:yuanshao There is one Yuan house, Benchu, and you came in by the kitchen.|袁家只有一門，本初，你是從廚房進來的。",
+      "@vs:yuanshao Your mother was a maid in our house, Yuan Shao. I am the true heir!|本初，你母親不過是我家婢女。袁家的正主是我！",
       "@vs:liubei A seller of mats, with flags! Was there no market today?|織蓆的也打起旗號來了！今日沒有集市麼？",
-      "@vs:sunce,!year<195 Sun Lang! Is this how a son comes home? With my three thousand men?|孫郎！做兒子的這樣回家？還帶着我那三千兵！",
+      "@vs:sunce,!year<195 Sun Ce, my boy! Is this how you come home? With my three thousand men?|孫郎！你就這樣回家來見我？還帶着跟我借的三千兵！",
     ],
     idle: [
       "Will nobody carry me nearer? Then I see perfectly well from here.|沒人抬我上前？那在這裡看也很清楚。",
@@ -118,7 +118,7 @@ export default {
     ],
     duelStart: [
       "I do not as a rule do this myself. Consider it an honour.|這種事我向來不親手做。算你有幸。",
-      "@vs:guanyu,!year<190 The mounted archer! Has nobody thrown you out yet?|那個馬弓手！還沒有人把你轟出去？",
+      "@vs:guanyu,!year<190 You are the common archer I ordered out of our tent! Who let you back?|你不就是當年被我喝令趕出帳去的馬弓手？誰又放你進來的？",
     ],
     duelTaunt: [
       "You are perspiring on my sleeve.|你的汗滴到我袖子上了。",
@@ -151,11 +151,11 @@ export default {
       "@poor Nobody will lend to me. To me! A Yuan!|竟沒有人肯借錢給我。給我！姓袁的！",
       "{city} is doing nicely. I have not been out in it, but one hears it.|{city}好得很。我沒出去看過，不過聽得見。",
     ],
-    trail: ["There is nobody here. There are a great many people, but nobody.|此地無人。人倒是很多，只是無人。"],
+    trail: ["There is nobody here. There are a great many people, but nobody of good family.|此地無人。人倒是很多，只是沒有一個出身像樣的。"],
     found: ["You may come in. Wipe your feet. Which house did you say you were?|進來吧，先擦擦腳。你說你是哪一家的？"],
     mood: [
       "This rope is hemp. I must ask you for silk.|這繩子是麻的。煩你換成絲的。",
-      "@vslord:caocao Mengde! You always sat below me at dinner. Do tell somebody to bring me a cushion.|孟德！從前赴宴，你總坐在我下首。快叫人給我拿個墊子。",
+      "@vslord:caocao Cao Cao! You always sat below me at dinner. Do tell somebody to untie me, and to bring me a cushion.|孟德！從前赴宴，你總坐在我下首。快叫人給我鬆綁，再拿個墊子來。",
     ],
     refuse: ["My house has sat in the three highest seats for four generations. I cannot very well sit on your floor, {lord}.|我家四世位居三公，總不好坐到你的地上去，{lord}。"],
     join: ["I accept. I shall want rooms facing south, and a cook. Where do I sit? ...Higher than that.|我答應了。要朝南的屋子，還要個廚子。我坐哪兒？……再高些。"],
@@ -164,7 +164,7 @@ export default {
     invite: ["I am told that you are clever, {name}. Come and be clever where people can see it.|聽說你有才，{name}。來吧，到人看得見的地方去有才。"],
     ask: [
       "I do not as a rule ask, {name}. Kneel, and we shall say that you came of your own accord.|{name}，我一向不求人。跪下，就當你是自己來的。",
-      "@vs:sunce You have been out rather late, dear boy. I am not angry. Where are my horses?|好孩子，你在外頭玩得太久了。我不生氣。我的馬呢？",
+      "@vs:sunce,!year<195 You borrowed three thousand men from me, dear boy, and never came home. I am not angry. Come back to me.|好孩子，你跟我借了三千兵，一去就不回家了。我不生氣。回來吧。",
     ],
     free: ["Let {name} go. Somebody must tell the world how gracious I am.|放{name}走。我這等寬厚，總得有人傳出去。"],
     doom: ["What a tiresome face. Take {name} away, and air the room.|這張臉真掃興。把{name}帶下去，再給屋子通通風。"],
@@ -175,9 +175,9 @@ export default {
     start: [
       "Those are my uncle's old riders. Do not make me explain a defeat to them.|這些都是叔父帶出來的騎兵。別叫我向他們交代敗仗。",
       "@!water Spears low. Go for the horse's shoulder, and the man comes down by himself.|槍放低，刺馬肩。馬倒了，人自己會下來。",
-      "@with:jiaxu Wenhe says go, so we go. I have stopped asking him why.|文和說打，那就打。為什麼，我早就不問了。",
-      "@vs:caocao,!year<197 Cao Mengde. Wan city still has your horse's bones in it.|曹孟德，你那匹馬的骨頭，還在宛城。",
-      "@vs:dianwei Is he holding his halberds? Look carefully. Is he?|他手裡有雙戟沒有？看仔細，有沒有？",
+      "@with:jiaxu Jia Xu says go, so we go. I have stopped asking him why.|賈詡說打，那就打。為什麼，我早就不問了。",
+      "@vs:caocao,!year<197 Cao Cao! You fled from Wan city and left your best horse dead there!|曹操！當年你從宛城逃命，連最好的馬都死在那裡！",
+      "@vs:dianwei Is Dian Wei holding his two halberds? Look carefully. Is he?|典韋手裡有那對大戟沒有？看仔細，有沒有？",
     ],
     idle: [
       "Count their spears for me. No, only the ones held properly.|替我數數他們的槍。不，只數拿得對的。",
@@ -186,7 +186,7 @@ export default {
     ],
     winning: [
       "They are giving ground. Wait. Is it real? ...It is. Go!|敵軍在退。慢着，是真退麼？……是真的，上！",
-      "@with:jiaxu First he said do not chase. Now he says chase. Well, chase!|文和先說莫追，如今又說快追。那就追！",
+      "@with:jiaxu First Jia Xu says not to chase, and now he says chase. Well, chase!|賈詡先說莫追，如今又說快追。那就追！",
     ],
     losing: [
       "We have lost a camp before now. A camp is only cloth.|營寨又不是沒丟過。不過是幾塊布。",
@@ -194,7 +194,7 @@ export default {
     ],
     hurt: [
       "Tie the spear to my hand. The hand has stopped listening.|把槍綁在我手上。這隻手不聽使喚了。",
-      "@!year<197 It was an arrow for my uncle, at Rang. This is only a cut.|先叔在穰城中的是箭。我這不過是一刀。",
+      "@!year<197 An arrow killed my uncle. This is only a cut.|先叔是中箭死的。我這不過是一刀。",
     ],
     alone: ["They used to say that one spear from the north was enough. Let us see.|人都說北地一桿槍就夠。那就試試。"],
     kill: ["You looked at the tassel. Everyone looks at the tassel.|你看的是槍纓。人人都看槍纓。"],
@@ -212,7 +212,7 @@ export default {
     duelClash: ["Wood on wood. Mine is white ash. What is yours?|木碰木。我這是白蠟桿，你的呢？"],
     victory: [
       "Tell the old riders to water their horses. Tonight we need not go anywhere.|叫老弟兄們飲馬吧。今晚，哪兒也不必去了。",
-      "@vs:caocao,!year<197 Tell him that nobody in my uncle's house pours his wine.|回去告訴他：我叔父家裡，沒人給他斟酒。",
+      "@vs:caocao,!year<197 That was for my uncle's widow, Cao Cao. You should have let her be.|曹操，這一仗是替我嬸娘打的。你當初就不該招惹她！",
     ],
     defeat: ["Which road is open? Then that is the road I was always going to take.|哪條路是通的？那我本來就要走那條。"],
     order_retreat: ["Back, with your faces to them. We know this one well.|往後退，臉朝着他們。這個咱們熟。"],
@@ -225,7 +225,7 @@ export default {
     train: ["Hang up a copper coin and put the spear through the hole. When you can, you may have supper.|懸一枚銅錢，槍尖要穿過錢眼。穿得過，就開飯。"],
     banquet: [
       "@!ruler Not too near our lord, please. And not too near the door. ...Here will do.|別離主公太近，也別挨着門。……就坐這裡吧。",
-      "@with:caopi,!year<197 The young master has not touched his cup since I came in. I know why.|公子自我進門，便沒碰過酒杯。我知道是為什麼。",
+      "@with:caopi,!year<197 Young Cao Pi will not drink with me. My men killed his brother, and nobody at this table has forgotten it.|公子不肯與我同飲。他兄長死在我部下手裡，這滿座的人，誰也沒忘。",
     ],
     bestow: ["{item}? I have seen whole cities given away for less. Thank you.|{item}？為了比這還小的東西，我見人送過整座城。多謝。"],
     farm: [
@@ -242,16 +242,16 @@ export default {
     found: ["If you want the spear, you must take two hundred of my uncle's men as well. They eat.|你若要這桿槍，得連叔父那兩百舊部一起收。他們都是要吃飯的。"],
     mood: [
       "I have knelt in rooms like this one. Show me where.|這樣的大堂，我跪過。跪哪兒，你說。",
-      "@vslord:caocao,!year<197 You and I again, Lord Cao. This time neither of us has brought any wine.|又是你我，曹公。這回，誰也沒帶酒來。",
+      "@vslord:caocao,!year<197 You and I again, Lord Cao. The last time I knelt to you, you took my uncle's widow. What will you take this time?|又是你我，曹公。上回我降了你，你佔了我嬸娘。這回，你又要拿走什麼？",
     ],
     refuse: ["Whenever I kneel, {lord}, somebody takes a thing that was not in the terms. I will keep what I have left.|我每跪一回，{lord}，總有人多拿走一樣說好之外的東西。剩下的，我自己留着。"],
     join: ["A new lord is kindest while he has a use for you. Have you a use for a spear? Then I will come.|新主最厚道，是在用得着你的時候。你可用得着一桿槍？那我來。"],
-    last: ["Look after the spear. It was never on anybody's side.|好生收着那桿槍。它從沒站過誰那邊。"],
+    last: ["Look after my spear. It never changed sides. Only I did.|好生收着我這桿槍。換主公的是我，槍可從沒換過。"],
     thanks: ["You open the gate, and you take nothing? I did not know that lords could do that.|開了門，卻什麼也不拿？我竟不知，做主公的還能這樣。"],
     invite: ["{name}, I am a soldier with a city on his hands. I need somebody to tell me what one does with it.|{name}，我是個武人，手裡卻有座城。得有人告訴我，城該怎麼管。"],
     ask: [
       "I have stood where you are standing, {name}. It goes easier if you do not look at the floor.|你站的地方我站過，{name}。別看地上，心裡好受些。",
-      "@vs:dianwei,!year<197 Your halberds are outside, against the wall. This time nobody will touch them.|你的雙戟靠在外頭牆邊。這回，沒人會碰。",
+      "@vs:dianwei,!year<197 My men once stole your halberds, Dian Wei, and I am ashamed of it. Serve me, and nobody shall touch them again.|典將軍，當年是我的人偷了你的雙戟，這事我至今有愧。跟了我，再沒人敢碰它們。",
     ],
     free: ["Go on, {name}. Do not thank me, or I shall start to worry about it.|走吧，{name}。別謝我，你一謝我反倒犯愁。"],
     doom: ["I am sorry, {name}. I know what comes back through a gate that one leaves open.|對不住，{name}。留着門不關，會有什麼回來，我領教過。"],
@@ -275,11 +275,11 @@ export default {
       "You see? It was never Heaven that was holding them up.|看見了？撐着他們的，從來就不是天。",
     ],
     losing: [
-      "Seed goes into the ground first. Then the rest of it.|種子總要先埋進土裡，然後才有別的。",
+      "If we lose today, we are seed in the ground. Others will rise after us.|今日若敗，我們便是埋進土裡的種子。後頭總會有人長出來。",
       "Take the old people out by the back. I can stand here a little longer.|帶老人家從後頭走。我還能在這裡站一會兒。",
     ],
     hurt: ["Bring the cup. ...No, to him first. He is worse than I am.|拿符水來。……不，先給他。他傷得比我重。"],
-    alone: ["Thirty-six divisions, and one old man. It comes to the same.|三十六方，剩我一個老頭。數目還是一樣。"],
+    alone: ["I had thirty-six armies once. One old man can still stand here.|當年三十六方，如今剩我一個老頭。剩一個，也還站得住。"],
     kill: ["Lie easy. Nobody will collect a tax from you now.|安歇吧。往後再沒人向你催稅了。"],
     musou: [
       "I asked Heaven for rain, and it was keeping this for me instead!|我向天求的是雨，天卻給我留着雷！",
@@ -300,7 +300,7 @@ export default {
       "Cook what we took, and feed theirs along with ours.|繳來的糧都下鍋。他們的人也有份。",
       "@night Leave the lamps lit. Some of them are still looking for each other.|燈都別熄。還有人在找自己的親人。",
     ],
-    defeat: ["If they have burned the book it does not matter. I know it by heart.|書若是燒了，也不要緊。我背得出。"],
+    defeat: ["Let them burn my holy book. I know every word of it by heart.|經書讓他們燒去吧。一字一句，我都背得出。"],
     rout: ["Let them run. They are farmers, and the fields are waiting.|讓他們跑吧。都是種田人，田裡還等着。"],
     order_retreat: ["Go home by the field paths, with the yellow scarf inside your sleeve.|走田埂回家。把黃巾藏進袖子裡。"],
     reward: ["What this cost would keep a village in millet for nineteen days. I have worked it out.|做這一枚的錢，夠一村人吃十九天小米。老朽算過了。"],
@@ -311,7 +311,7 @@ export default {
       "@with:zhangliang/zhangbao My brothers are counting the eggs. Forgive them. It is an old habit.|舍弟在數桌上的蛋。諸位莫怪，是老習慣了。",
     ],
     bestow: ["{item}? It is beautiful. Do you know how many people it took to make?|{item}？真美。做它用了多少人，你可知道？"],
-    farm: ["Barley on the slope and beans below. And no fence at the corner by the road.|坡上種麥，坡下種豆。靠路那一角，別圍籬笆。"],
+    farm: ["Barley on the slope and beans below. And no fence by the road, so that a hungry man can help himself.|坡上種麥，坡下種豆。靠路那邊別圍籬笆，過路的人餓了，好摘一把。"],
     fort: ["Raise the wall, but first ask the people who live against it where the damp comes in.|牆築高吧。只是先問問貼着牆住的人家，哪裡返潮。"],
     levy: ["Who is holding your plough today? ...Then go home. I will write down that you came.|今天誰替你扶犁？……那你回去吧。我寫上你來過了。"],
     report: [
@@ -327,9 +327,9 @@ export default {
     ],
     refuse: ["You could give me a house, {lord}. I asked for one good harvest. We are not speaking of the same thing.|{lord}，你能給我一座宅子，我求的卻是一個豐年。你我說的不是一回事。"],
     join: ["Let my people go home with their hoes, and you may have what is left of an old schoolmaster.|讓我的人帶着鋤頭回家。剩下這個老教書匠，就歸你了。"],
-    last: ["Look up before you do it. It is not so very blue today, is it?|動手之前，先抬頭看看。今天的天，不那麼蒼了吧？"],
+    last: ["Look up before you do it. The Blue Heaven is dying as well. All I did was to say it aloud.|動手之前，先抬頭看看天。蒼天也快死了。我不過是把這話說出了口。"],
     thanks: ["When I ask for rain, {lord}, I shall ask for some on your fields as well.|{lord}，往後我求雨，也替你的田求一場。"],
-    invite: ["I cannot pay you, {name}. I can only show you whom it would be for.|{name}，我付不起俸祿，只能讓你看看，這是為了誰。"],
+    invite: ["I cannot pay you, {name}. I can only show you the hungry people whom you would be helping.|{name}，我付不起俸祿，只能帶你去看看，等着你幫的是些什麼樣的窮苦人。"],
     ask: ["Those who sent you here have never been hungry, {name}. Stay with the ones who have.|派你來的人從沒挨過餓，{name}。留下來，跟挨過餓的在一起吧。"],
     free: ["Untie {name}. Somebody is standing at a door tonight.|給{name}鬆綁。今晚，有人正倚着門等呢。"],
     doom: ["I have tried, {name}. Bring a cup of water first. Nobody should go thirsty.|我盡力了，{name}。先端碗水來。誰也不該渴着上路。"],
@@ -340,8 +340,8 @@ export default {
     start: [
       "The Yellow River bends nine times before it gets anywhere. So do I.|黃河九曲，才到得了東海。老夫也一樣。",
       "Let them shout first. One learns a good deal from shouting.|讓他們先喊。聽人喊話，能聽出不少事。",
-      "@with:mateng Side by side again, Shoucheng? It is cheaper than the other way.|壽成，又並肩了？這比對打省事得多。",
-      "@vs:caocao Mengde! You and my father were on the same list. He would blush for us both.|孟德！你與家父同年舉孝廉。他見了咱倆，都要臉紅。",
+      "@with:mateng Side by side again, Ma Teng? It is cheaper than fighting each other.|壽成，又並肩了？這可比咱倆對打省事得多。",
+      "@vs:caocao Cao Cao! You entered office with my father. He would blush for us both.|孟德！你與家父同年舉孝廉。他見了咱倆，都要臉紅。",
       "@vs:machao Nephew, I held you on your first horse. Put that spear down.|賢姪，你頭一回上馬，是我扶的。把槍放下。",
     ],
     idle: [
@@ -374,7 +374,7 @@ export default {
     duelClash: ["Let us both step back, and each say that the other did it first.|各退一步吧。回去都說是對方先退的。"],
     victory: [
       "Send somebody civil to the other side, before they have stopped shaking.|趁他們還在發抖，派個會說話的去那邊走一趟。",
-      "@vs:machao Bind his wounds, and put him in my own tent. He is Shoucheng's boy.|給他裹傷，抬到我帳裡去。那是壽成的孩子。",
+      "@vs:machao Bind his wounds, and put him in my own tent. He is my old friend's boy.|給他裹傷，抬到我帳裡去。那是我老友的孩子。",
     ],
     defeat: ["Burn the letters first. Then the tents.|先燒書信，再燒帳篷。"],
     flanked: ["Ah. So that is what the messenger would not look at me about.|哦。原來信使不敢看我，為的是這個。"],
@@ -384,7 +384,7 @@ export default {
     train: ["Ride in a ring and shoot inwards. If you hit a friend, you are riding too fast.|繞圈跑，朝裡射。射中自己人，就是跑快了。"],
     banquet: [
       "I taste it, and then I pass the cup along. It is only a frontier habit.|老夫淺嘗一口，便傳給下一位。不過是邊地的習慣。",
-      "@lord:caocao Mengde and I speak of old days in the capital, and of nothing else. It frightens everybody.|老夫與曹公只談京師舊事，別的一概不提。旁人聽了，反倒心慌。",
+      "@lord:caocao Lord Cao and I talk of old days in the capital, and of nothing else. It frightens everybody.|老夫與曹公只談京師舊事，別的一概不提。旁人聽了，反倒心慌。",
     ],
     bestow: ["{item}. Nobody gives me a thing like this for nothing. Now, what is the something?|{item}。沒人會白送老夫這樣的東西。說吧，為的是什麼？"],
     market: ["Horses, salt, hides, and nobody asks where they came from. Now that is a market.|馬、鹽、皮子，誰也不問來路。這才叫市集。"],
@@ -398,7 +398,7 @@ export default {
     found: ["Come in out of the wind. Whom else have you called on? Do say. I know of two already.|進來避避風。你還拜訪過誰？說吧，有兩個老夫已經知道了。"],
     mood: [
       "I have sat on that side of the table, {lord}, and on this. The wine is better on yours.|那一邊和這一邊，老夫都坐過，{lord}。還是你那邊的酒好。",
-      "@vslord:caocao Well, Mengde. We could send them all out, and talk about the capital.|好了，孟德。叫他們都出去，咱倆聊聊當年在京師的事。",
+      "@vslord:caocao Well, Lord Cao. Send them all out, and you and I shall talk about old days in the capital.|好了，孟德。叫他們都出去，咱倆聊聊當年在京師的事。",
     ],
     refuse: ["At my age one does not change horses, {lord}. One waits to fall off the old one.|到了老夫這把年紀，不換馬了，{lord}，只等着從老馬上摔下來。"],
     join: ["My word has been bent a few times. It has not been broken yet. You may have it.|老夫的話彎過幾回，還沒斷過。你要，便拿去。"],
@@ -504,7 +504,7 @@ export default {
       "@with:menghuo There, they are running. He would have made a speech first.|看，跑了。換作夫君，還要先講一番話。",
     ],
     losing: [
-      "A fire looks smallest just before the wind gets up.|火苗最小的時候，正是風要來的時候。",
+      "Are we losing? A fire looks smallest just before the wind gets up.|要輸了？火苗看着最小的時候，正是要起風的時候。",
       "@lord:menghuo Nobody runs past me. I know all your mothers.|誰也不許從我身邊跑過去。你們的娘，我個個認得。",
       "Do not look at them. Look at me. Do I seem worried?|別看他們，看我。我像着急的樣子麼？",
     ],
@@ -515,7 +515,7 @@ export default {
     duelStart: [
       "I am told that it is rude to strike a lady. Do remember that.|聽說跟女子動手很失禮。你千萬記着。",
       "A long spear, five knives, and no patience. Begin.|丈八長標，五口飛刀，沒有耐性。來吧。",
-      "@vs:madai,!year<225 Let me see the ground first. ...No ropes today? Good.|先讓我看看地上。……今天沒有絆馬索？好。",
+      "@vs:madai,!year<225 Ma Dai! Last time you tripped my horse with a rope. Show me the ground!|馬岱！上回你用絆馬索絆倒我的馬。先讓我看看地上！",
     ],
     duelTaunt: [
       "Was that a blow, or are you fanning me?|這是出招，還是替我搧風？",
@@ -526,7 +526,7 @@ export default {
     duelClash: ["Let go, or burn.|撒手，不然就燙着。"],
     victory: ["Put the fires out before we go. The grass had no part in this.|走之前把火滅了。這事跟草不相干。"],
     defeat: [
-      "Bank the fire. I did not say put it out.|把火封起來。我沒叫你們滅掉。",
+      "We have lost today. Keep the fire covered. We shall light it again.|今天是輸了。把火種蓋好，往後還要用它點起來。",
       "@with:menghuo We are going home, and nobody is to sulk. I mean you, husband.|回家去，誰也不許生悶氣。說的就是你，夫君。",
     ],
     burning: ["Fire? On my side? It must have lost its way.|火？燒到我這邊來？準是迷了路。"],
@@ -558,10 +558,10 @@ export default {
 
   kongrong: {
     start: [
-      "My ancestor was asked about tactics, and left the next day. I see why.|先祖被人問到戰陣，次日便走了。如今我懂了。",
+      "My ancestor Confucius would not talk about war. Now I see why.|先祖孔子不肯談戰陣之事。如今我懂了。",
       "Has anybody told them who we are? One does send in a card first.|可曾通名？照禮，總該先遞名刺。",
-      "@with:taishici Ziyi is here. I feel a great deal wiser already.|子義在此。我頓時覺得學問大進。",
-      "@vs:caocao Mengde! I wrote to you about wine. This is not an answer.|孟德！我寫信與你論酒。這可不算回信。",
+      "@with:taishici Taishi Ci is here. I feel a great deal braver already.|有太史子義在此，我頓時膽壯了許多。",
+      "@vs:caocao Cao Cao! I wrote to complain that you forbade wine. Is this your answer?|孟德！你下令禁酒，我寫信與你爭辯。這就是你的回信？",
     ],
     idle: [
       "Where was I? Ah, yes. Arrows.|方才說到哪兒了？哦，對，箭。",
@@ -579,13 +579,13 @@ export default {
     hurt: ["So that is what it is like. The poets have been careless.|原來是這滋味。詩人們寫得太草率了。"],
     alone: ["\"Though they be ten thousand, I will go.\" Did Mencius ever try it?|「雖千萬人，吾往矣。」孟子自己試過沒有？"],
     kill: ["Oh. ...I do beg your pardon.|啊。……失禮了。"],
-    musou: ["Twenty generations of the Master's house, all talking at once!|夫子二十世子孫，一齊開口！"],
+    musou: ["Twenty generations of the house of Confucius, all talking at once!|孔門二十世子孫，一齊開口！"],
     duelStart: [
       "I ought to warn you that I was a brilliant child.|先告訴你一聲：我小時候，是個神童。",
-      "@vs:guanhai Ten thousand measures of grain! You might have begun with five.|一萬石糧！你開口也該從五千講起。",
+      "@vs:guanhai You asked me for ten thousand measures of grain. Begin with five, next time!|你張口就要一萬石糧！下回也該從五千講起。",
     ],
     duelTaunt: [
-      "Will you take the larger pear? No? Then take this.|大的梨讓給你，要不要？不要？那就吃這個。",
+      "As a boy I gave my brothers the larger pear. You may have this instead!|我小時候，大的梨都讓給兄長。這一下，就讓給你了！",
       "You too, sir, must have been very clever when you were small.|想君小時，必當了了。",
     ],
     duelWin: ["I have surprised myself. Have I surprised you?|連我自己都吃了一驚。你呢？"],
@@ -593,11 +593,11 @@ export default {
     duelClash: ["We appear to have arrived at the same sentence.|你我竟說到同一句上了。"],
     victory: [
       "Fill the cups, and let in whoever is standing outside.|斟酒。門外站着誰，都請進來。",
-      "@with:taishici Ziyi did it. I shall do the writing about it.|仗是子義打的。文章，由我來寫。",
+      "@with:taishici Taishi Ci did the fighting. I shall do the writing about it.|仗是太史子義打的。文章，由我來寫。",
     ],
-    defeat: ["The Master was driven out of Lu twice. One gets used to the road.|夫子兩度被逐於魯。這條路，走走也就慣了。"],
+    defeat: ["Confucius was driven out of Lu twice. One gets used to the road.|夫子兩度被逐於魯。這條路，走走也就慣了。"],
     order_advance: ["Forward, gentlemen. In any order that you please.|諸君請進。先後隨意。"],
-    seasick: ["\"I shall get on a raft and float out to sea.\" The Master never did, I notice.|「乘桴浮於海。」難怪夫子只是說說。"],
+    seasick: ["\"I would float out to sea on a raft,\" said Confucius. He never did!|夫子曰：「乘桴浮於海。」難怪他老人家只是說說！"],
     reward: ["At four years old I took the smallest pear on the dish. I find that I have changed.|我四歲時，專挑盤裡最小的梨。如今可變了。"],
     envy: ["{who} is praised, and I say nothing. Have you ever known me say nothing? Do make a note of it.|{who}受賞，我一言不發。諸位幾時見過我一言不發？請記下來。"],
     train: ["Stand straight. Bow. Now take up the spear. The bow is not wasted; it loosens the back.|站直，行禮，再持槍。這禮不是白行的，能活動腰背。"],
@@ -606,7 +606,7 @@ export default {
       "@lord:caocao Wine has ruined kingdoms, and so you forbid it. So has marriage, my lord. Is that to be next?|說酒能亡國，所以要禁酒。婚姻也亡過國，主公下回可是要禁這個？",
     ],
     bestow: ["{item}! It ought to have an inscription. I have one ready. It is only four hundred characters.|{item}！該刻篇銘文才是。我正好有一篇。不長，四百字。"],
-    farm: ["\"I know less of it than an old farmer,\" said the Master. So I have sent for the old farmer.|夫子說：「吾不如老農。」所以我把老農請來了。"],
+    farm: ["\"I know less of it than an old farmer,\" said Confucius. So I have sent for the old farmer.|夫子說：「吾不如老農。」所以我把老農請來了。"],
     fort: ["A wall, and beside it a school. In ten years we shall see which has kept more people out of trouble.|築牆，牆邊再設一所學堂。十年後，看哪個更能教人免禍。"],
     levy: ["Can any of you read? One? Good. You are not going anywhere near the front.|有識字的沒有？一個？好。你給我離前陣遠遠的。"],
     report: [
@@ -618,16 +618,16 @@ export default {
     found: ["Come in, come in! I do not know you at all. Sit down. What are you drinking?|請進，請進！素未謀面。快坐，喝什麼？"],
     mood: [
       "One rises to receive a guest, {lord}. And as a rule one does not tie him up.|待客當起身相迎，{lord}。而且照例是不綁的。",
-      "@vslord:caocao I hear that you have been collecting my jokes, Mengde. Which did you like best?|聽說你在搜集我說過的笑話，孟德。最喜歡哪一句？",
+      "@vslord:caocao I hear that you have been collecting my jokes, Cao Cao, to use against me. Which did you like best?|聽說你在搜集我說過的笑話，好拿來治我的罪，孟德。你最喜歡哪一句？",
     ],
-    refuse: ["I have been rude to better men than you, {lord}, and very likely I shall go on.|比你高明的人，我都得罪過，{lord}。往後多半還要得罪下去。"],
+    refuse: ["I have been rude to better men than you, {lord}, and I should be rude to you every day. No, I will not serve you.|比你高明的人，我都得罪過，{lord}。留在你這裡，只怕天天要得罪你。算了，我不留。"],
     join: ["I accept, on the understanding that I shall disagree with you at dinner.|我答應。只是言明在先：到了席上，我還要跟明公唱反調。"],
     last: ["It was my tongue that did this. I have no complaint. It was a very good tongue.|禍從口出，我不怨。這條舌頭，着實是條好舌頭。"],
     thanks: ["We dine at dusk, {lord}, and there is always a place. Do bring somebody interesting.|我家黃昏開席，{lord}，總有空座。來時帶個有趣的人。"],
     invite: ["{name}! I have read your essay. It was not yours? Well, somebody's. Come to dinner.|{name}！你的文章我拜讀了。不是你的？總是誰的。來吃飯吧。"],
     ask: ["I have argued with half the ministers of the Han, {name}, and I miss it. Do stay and be difficult.|滿朝公卿，我辯過一半，{name}。如今怪想念的。留下來，跟我抬槓吧。"],
     free: ["Let {name} go, and put up something to eat on the road. A guest is a guest.|放{name}走，再備些路上吃的。來者是客。"],
-    doom: ["The Master did this once, {name}, and scholars are quarrelling about it yet. I am sorry.|夫子也誅過一個人，後儒至今爭論不休。{name}，對不住了。"],
+    doom: ["Confucius once had a man put to death, {name}, and scholars are quarrelling about it yet. I am sorry.|夫子也誅過一個人，後儒至今爭論不休。{name}，對不住了。"],
     welcome: ["Another mat! Another cup! {name}, do you know any songs?|添席！添杯！{name}，可會唱曲？"],
   },
 
@@ -635,7 +635,7 @@ export default {
     start: [
       "I was only passing. Is this something that you do often?|貧道只是路過。你們常這樣麼？",
       "One eye, one good leg, and plenty of time. After you.|一隻眼，一條好腿，時日倒多。你先請。",
-      "@vs:caocao,!year<216 Good day! I was the old ram. No, the other old ram.|你好啊！那頭老公羊就是貧道。不，另一頭。",
+      "@vs:caocao,!year<216 Cao Cao! You hunted for me among the sheep. I was the old ram.|曹操！你到羊群裡找過貧道。那頭老公羊，就是我。",
       "@rain Dear me. Somebody up there has knocked over the bucket.|哎呀。上頭準是誰碰翻了水桶。",
     ],
     idle: [
@@ -663,9 +663,9 @@ export default {
       "You have killed my shadow twice. It does not hold it against you.|你殺了貧道的影子兩回。它倒沒記恨。",
       "Behind you. No. Behind you again.|在你背後。不對。還是背後。",
     ],
-    duelWin: ["That was a wine cup. You were watching the dove.|那是只酒杯。你光顧着看鴿子了。"],
+    duelWin: ["I threw my cup, and it turned into a dove. You looked at the dove.|貧道擲出酒杯，變成了鴿子。你光顧着看鴿子了。"],
     duelHit: ["Very good! You have hit the robe. I was over there.|打得好！打中袍子了。貧道在那邊。"],
-    duelClash: ["How hard you push. What is it that you are holding up?|你推得真用力。你到底在撐着什麼？"],
+    duelClash: ["How hard you push! Shall I fall over, to please you?|你推得真用力。要不貧道倒下去，讓你高興高興？"],
     victory: ["Now everyone has won, except these gentlemen lying down.|這下人人都贏了，只除了躺着的這幾位。"],
     defeat: ["I believe that I left something boiling on the mountain.|貧道記起來了，山上還煨着東西。"],
     flanked: ["Somebody behind us? I do hope that it is me.|背後有人？但願是貧道自己。"],
@@ -677,7 +677,7 @@ export default {
       "Would anybody like a perch? What sort of river do you prefer?|有人要吃鱸魚麼？喜歡哪一條江的？",
       "@lord:caocao I have cut this cup of wine in half with a hairpin, my lord. That side is yours.|這杯酒，貧道拿簪子劃開了。那一半，是主公的。",
     ],
-    bestow: ["{item}! How heavy it is, for a thing that is not there.|{item}！本是空的，竟這樣沉。"],
+    bestow: ["{item}! How kind. It will be a great weight to carry up a mountain. May I leave it with you?|{item}！多謝多謝。只是揹上山去太沉，先寄在你這兒成不成？"],
     farm: ["I put in a seed while you were talking. There. Would you like the first melon?|你說話的工夫，貧道種了粒籽。喏，頭一個瓜，給你？"],
     market: ["I bought a cabbage, and paid for it with a smile, and he gave me change. They are honest people here.|貧道買了棵菜，付他一個笑，他還找了錢。這裡的人真老實。"],
     fort: ["A fine wall. I came through it this morning.|好牆。今早貧道就是從牆裡穿過來的。"],
@@ -690,9 +690,9 @@ export default {
     found: ["You have found me. Are you quite sure? I should look at the goat as well.|你找到貧道了。真找到了？那頭羊，你也看看。"],
     mood: [
       "I am afraid that you have tied up a broom. I am over here, by the pears.|恐怕你綁的是把掃帚。貧道在這邊，梨旁邊。",
-      "@vslord:caocao,!year<216 Is it about the oranges? They were quite full when I looked at them.|為的是那筐柑子麼？貧道看的時候，個個都有肉的。",
+      "@vslord:caocao,!year<216 Is this about your oranges, {lord}? I only borrowed the insides. All the peel was there.|為的是那筐柑子麼，{lord}？貧道不過借走了裡頭的瓤。皮，可是一個也沒少。",
     ],
-    refuse: ["Kneel? The knees are willing, {lord}. It is the cloud that will not bend.|跪？膝蓋倒是肯，{lord}。只是腳下這朵雲彎不了。"],
+    refuse: ["Serve you, {lord}? I should be on some other mountain by tomorrow, and you would only be cross. No.|跟着你，{lord}？明天一早貧道又不知到了哪座山上，徒然惹你生氣。不必了。"],
     join: ["I will stay until the peaches are ripe. Do not ask me which peaches.|貧道待到桃子熟。別問是哪一棵桃樹。"],
     last: ["Do mind your sleeves. Last time there was some blue smoke, and everybody was so upset.|當心袖子。上回冒了一縷青氣，大家好生難過。"],
     thanks: ["You are letting me go? How kind. I left yesterday.|放貧道走？真客氣。貧道昨天就走了。"],
@@ -701,7 +701,7 @@ export default {
   chunyuqiong: {
     start: [
       "Let me finish this cup. ...There. Now, where are they?|等我喝完這杯。……好了，人在哪兒？",
-      "@!year<188 Eight colonels of the Western Garden. I was the one who brought the wine.|西園八校尉，帶酒的那個就是我。",
+      "@!year<188 There were eight colonels in the emperor's guard. I brought the wine.|當年天子親軍有八校尉。帶酒的那個就是我。",
     ],
     idle: [
       "My hand is quite steady. I have poured in worse weather than this.|手穩得很。比這更糟的天，我也沒灑過一滴。",
@@ -717,7 +717,7 @@ export default {
     musou: ["That was MY jar you broke!|你打破的，是我的罈子！"],
     duelStart: [
       "Come along, then. I can see at least one of you.|來吧。你們裡頭，我至少看得清一個。",
-      "@vs:caocao,!year<188 Mengde! We drew the same pay in the Western Garden. And now look.|孟德！西園當差時，你我同俸。再看看如今。",
+      "@vs:caocao,!year<188 Cao Cao! We were colonels together once, on the same pay. And now look!|孟德！當年你我同為校尉，俸祿一般多。再看看如今！",
     ],
     duelTaunt: ["You fight like a man who has had nothing but water.|你這打法，一看就是只喝清水的。"],
     duelWin: ["There! And I did not spill any.|中了！酒還一滴沒灑。"],
@@ -737,7 +737,7 @@ export default {
 
   jiling: {
     start: [
-      "Fifty jin, three tips, two edges. I hope one of you is worth the carrying.|五十斤，三尖兩刃。總得碰上個值得我扛來的。",
+      "My blade weighs fifty jin. I hope one of you is worth the carrying.|我這口三尖刀重五十斤。總得碰上個值得我扛它來的。",
       "@lord:yuanshu My lord says to begin. He said it from the carriage.|主公下令開打。是在車裡說的。",
     ],
     idle: [
@@ -750,14 +750,14 @@ export default {
       "Keep your faces to them. I cannot explain your backs to anyone.|臉朝着他們。你們的背，我沒法向人交代。",
     ],
     hurt: ["I can still lift it. Only not so high.|還舉得動。只是舉不了那麼高。"],
-    kill: ["One tip would have been enough.|其實一個尖就夠了。"],
+    kill: ["My blade has three tips. One was enough for him.|我這刀有三個尖。對付他，一個就夠。"],
     musou: ["Fifty jin, and here is the whole of it!|五十斤，全給你！接着！"],
     duelStart: [
       "Is there nobody bigger? Then I shall try to be careful.|沒有個頭大些的？也罷，我下手輕些。",
       "@vs:lubu,!year<196 You pulled me off a chair once like a child. I am standing up today.|你曾把我從席上提起來，像提個娃娃。今天我站着。",
     ],
     duelTaunt: [
-      "It has three tips. You have stopped one.|有三個尖。你才擋住一個。",
+      "My blade has three tips. You have stopped one of them.|我這刀有三個尖，你才擋住一個。",
       "Rest if you need to. I never thought the worse of a man for it.|要歇就歇。打到一半歇口氣，我從不笑話人。",
     ],
     duelWin: ["There. My arm was tired of waiting.|中。這膀子等得都酸了。"],
@@ -766,7 +766,7 @@ export default {
       "@vs:guanyu Thirty rounds! Stop a little! ...Does he never need to?|三十合了！且歇一歇！……他都不用歇的？",
     ],
     victory: ["Wipe the blade. All three tips. I will not carry rust home.|刀擦乾淨。三個尖都要擦。我不扛着鏽回家。"],
-    defeat: ["He will ask how it happened. I shall say that it was a long day.|主公要問怎麼敗的。我就說，這一天太長了。"],
+    defeat: ["My lord will ask me how we lost. I shall say that it was a long day.|主公要問怎麼敗的。我就說，這一天太長了。"],
     reward: [
       "I had been hoping for boots, for the men. ...But I thank you, my lord.|末將原想替弟兄們要些靴子。……不過，謝主公。",
       "@lord:yuanshu For me, my lord? Are you feeling quite well?|賞我的？主公……身子可還好？",
@@ -774,7 +774,7 @@ export default {
     banquet: ["I will stand, my lord. As soon as I sit down, somebody sends me somewhere.|末將站着就好。一坐下，總有人派我出門。"],
     fort: ["Sound work. I leaned on it as hard as I could.|築得實在。我使足了勁靠上去試過。"],
     report: [
-      "@hungry There is no rice, my lord. There is no millet. Please do not ask me about the honey.|主公，沒有米，也沒有粟。蜂蜜的事，請別問末將。",
+      "@hungry There is no rice, my lord, and no millet. The men have begun to look at the horses.|主公，米沒了，粟也沒了。士卒們已經在盯着馬看了。",
       "{city} is quiet. I walk the wall myself at night, so that I can say so.|{city}無事。末將夜裡自己上城走一遍，才敢這麼說。",
     ],
     refuse: ["Mine is not much of a lord, {lord}. He is the one I have.|我那主公不怎麼樣，{lord}。可我就這一個。"],
@@ -832,11 +832,11 @@ export default {
     musou: ["Everybody let go! Now it is MINE!|都放手！現在歸我了！"],
     duelStart: [
       "That is a good one. What does it weigh?|這件好。有多重？",
-      "@vs:dianwei,!year<197 Big man! You have your halberds back? ...Are you still angry?|大個子！雙戟找回來了？……還生氣呢？",
+      "@vs:dianwei,!year<197 Big man! I stole your halberds once. ...Are you still angry?|大個子！上回是我偷了你的雙戟。……還生氣呢？",
     ],
     duelTaunt: [
       "Where do you put that when you sleep? By the door? I only ask.|你睡覺的時候，那個放哪兒？門邊？我就問問。",
-      "Hold it tighter. No, tighter than that.|握緊些。不，再緊些。",
+      "Hold your weapon tighter. I am about to take it from you.|兵器握緊些，我這就要來奪了。",
     ],
     duelWin: ["Your left hand let go. I saw it.|你左手鬆了。我看見了。"],
     duelHit: ["Strong! Did you carry water when you were small?|好力氣！小時候挑過水？"],
@@ -847,13 +847,13 @@ export default {
     envy: ["{who} is honoured? How much can {who} lift?|{who}受賞？{who}舉得起多少？"],
     banquet: [
       "I do not get drunk. The wine goes down to my legs, and they use it up.|我喝不醉。酒都走到腿上去，叫腿用完了。",
-      "@with:dianwei,!year<197 You sit so far from me, big man. The halberds are still there. I only looked.|大個子，坐那麼遠幹什麼。雙戟還在呢。我就看了看。",
+      "@with:dianwei,!year<197 Why sit so far from me, big man? I stole your halberds only once. Today I just looked at them.|大個子，坐那麼遠幹什麼？我就偷過你那雙戟一回。今天只是看了看。",
     ],
     farm: ["The ox was tired, so I pulled. It watched me.|牛累了，換我來拉。牠在旁邊看。"],
     fort: ["I brought stones up from the river. How many did you want? ...Oh. Not so many.|石頭我從河裡背上來了。你要多少？……哦，用不着這麼多。"],
     report: ["I ran round {city}. Then I ran round it again. It was the same.|我繞着{city}跑了一圈。又跑了一圈。一樣的。"],
-    refuse: ["I took this off your horse while they were tying me. Here. I do not want to work for you.|他們綁我的時候，我順手拿了你馬上的嚼子。還你。我不跟你。"],
-    join: ["Since I came in, nobody has counted the cups. ...All right. I will stay.|我進來以後，沒人去數杯子。……好，我留下。"],
+    refuse: ["I took the bit off your horse while they were tying me up, {lord}. Here. I do not want to work for you.|他們綁我的時候，{lord}，我順手拿了你馬上的嚼子。還你。我不想跟你。"],
+    join: ["I am a thief, and since I came in nobody here has counted the cups. ...All right. I will stay.|都知道我手腳不乾淨，可我進來以後，沒人去數杯子。……好，我留下。"],
   },
 
   peiyuanshao: {
@@ -897,16 +897,16 @@ export default {
       "They will see giants in that dust. They bring the fear along themselves.|塵沙裡，他們會看見巨人。那怕，是自己帶來的。",
     ],
     idle: [
-      "Paper men and straw horses. A starving man looks just the same.|紙人草馬罷了。餓狠了的人，也是那副模樣。",
+      "My soldiers are paper men and straw horses. Do not tell the enemy.|我的兵都是紙人草馬變的。別叫對面知道了。",
       "@with:zhangjiao My elder brother asks for rain. I ask for wind. It comes sooner.|大哥求雨，我求風。風來得快。",
       "@rain Wet paper does not march. Send the men.|紙濕了，走不動。用人吧。",
     ],
     winning: ["Look, they are fighting the dust. Do not interrupt them.|看，他們在跟塵土廝殺。別去打擾。"],
     losing: [
-      "Somebody over there has brought pig's blood. I can smell it.|對面有人帶了豬血來。我聞見了。",
+      "They have brought pig's blood to break my magic! I can smell it!|他們帶了豬血來破我的法術！我聞見了！",
       "Stand still! If you stand still the wind goes round you!|站定！站定了，風自會繞開你！",
     ],
-    hurt: ["Go on, earth, drink. It is only a loan.|喝吧，土地。不過是借給你的。"],
+    hurt: ["Drink my blood, earth. It is only a loan.|土地啊，我這點血，你喝吧。不過是借給你的。"],
     kill: ["Go back to the earth. It never bore you any grudge.|歸於土吧。土，從沒記恨過你。"],
     musou: ["Black wind, up! All whom we buried in the hungry year, up!|黑風起！荒年裡埋下的人，都起來！"],
     duelStart: ["They call me General of the Earth. You are standing on it.|人稱我地公將軍。你腳下踩着的，就是。"],
@@ -923,7 +923,7 @@ export default {
     farm: ["I have sold charms for a good harvest. This year, let us try dung.|求豐年的符，我賣過。今年，咱們試試糞肥。"],
     report: ["@hungry I can make a stone look like bread. I have never been able to make it taste so.|我能叫石頭看着像餅。吃起來也像，我從來辦不到。"],
     refuse: ["You offer me a roof, {lord}. I have promised people a new sky.|你給我的是一片屋頂，{lord}。我許給別人的，是一片新天。"],
-    join: ["The wind has gone round. It is my trade; I notice before other people do.|風向轉了。我是吃這碗飯的，比旁人先知道。"],
+    join: ["The wind has changed, {lord}, so I will serve you. Wind is my trade. I notice such things before other people do.|風向轉了，{lord}，我跟你。我是靠風吃飯的，轉沒轉，比旁人先知道。"],
   },
 
   guanhai: {
@@ -952,19 +952,19 @@ export default {
       "You have had breakfast. It makes you slow!|你吃過早飯了吧。怪不得慢！",
       "Look at you. You have cheeks!|瞧瞧你。臉上還有肉！",
     ],
-    duelWin: ["Half the weight that I was, and still!|瘦得只剩一半，照樣打得中你！"],
+    duelWin: ["I weigh half what I did, and I can still hit you!|我瘦得只剩一半，照樣打得中你！"],
     duelHit: ["Good. You mean it. So do I.|好。你是當真的。我也是。"],
     victory: ["None for me until the last child has had some.|最後一個孩子沒吃上，我一粒也不要。"],
-    defeat: ["I would have gone away for half. Nobody ever asks.|給一半我就走了。從沒人問一聲。"],
+    defeat: ["I would have gone away for half the grain. Nobody ever asks.|肯給一半糧，我早就走了。從沒人來問一聲。"],
     reward: ["Could it be millet next time? This will not boil soft.|下回給小米成不成？這個煮不爛。"],
     banquet: ["There is still meat on those bones. When they throw them out, where do they throw them?|那些骨頭上還有肉呢。他們扔出去，是扔在哪兒？"],
     farm: ["If I had had a field like this one, I should never have picked up anything but a hoe.|早有這麼塊地，我手裡除了鋤頭，什麼也不會拿。"],
     levy: ["You are old enough to carry, and not to fight. Get in behind me.|你夠大能挑擔，還不能打仗。到我後頭來。"],
     report: [
       "@hungry I know that look on people. Open the last store now, not next month.|這種臉色，我認得。最後一倉，現在就開，別等下個月。",
-      "At dusk there was smoke over every house in {city}. I counted. That is how you can tell.|黃昏時，{city}家家都冒煙。我數過。看這個就知道了。",
+      "At dusk there was smoke from every kitchen in {city}. I counted. Nobody is going hungry tonight.|黃昏時，{city}家家灶上都冒煙。我一戶戶數過。今晚沒人挨餓。",
     ],
-    refuse: ["You would feed me, {lord}. And them? ...I thought so.|{lord}，你肯給我飯吃。那他們呢？……我就知道。"],
+    refuse: ["You would feed me, {lord}, but not the people I came with. Then I will go hungry with them.|{lord}，你肯養我，卻不肯養跟我來的人。那我陪他們一起餓着。"],
     join: ["Grain first, for all of them. After that you may have the big one.|先發糧，人人都有。然後，我這大個子歸你。"],
     ask: ["Sit and eat, {name}. We can go on being enemies afterwards.|坐下吃，{name}。吃完了，再接着當仇人。"],
     free: ["Go on, {name}. I cannot feed you, and I find that I cannot hate you.|走吧，{name}。我養不起你，也恨不起你。"],
@@ -973,7 +973,7 @@ export default {
 
   zhangliang: {
     start: [
-      "Heaven is my big brother's. Men are mine. So come on, men!|天歸大哥，地歸二哥，人歸我。是人的，跟我走！",
+      "My brother speaks for Heaven. I speak for the men who plough. Come on!|大哥替天說話，我替種田的說話。弟兄們，跟我走！",
       "They took our plough for the tax. I kept the handle.|官府把犁拿去抵了稅。犁把，我留下了。",
       "@with:zhangjiao Brother, stay by the tent and keep warm. I will do the shouting.|大哥，你在帳邊暖着。喊殺的事，歸我。",
     ],
@@ -1006,11 +1006,11 @@ export default {
     farm: ["Now that is a straight furrow. My father would have walked a day to see it.|這道犁溝真直。我爹要是在，走上一天也來看。"],
     levy: ["If your mother has only you, take one step back. ...There are more of you than that.|家裡老娘只剩你一個的，退後一步。……不止這幾個吧。"],
     report: ["@poor We have no money. I never had any in my life. What is the trouble?|沒錢了。我這輩子就沒有過錢。有什麼好愁的？"],
-    refuse: ["There were three of us when we began, {lord}. I never learned to count down to one.|起事的時候，我們是三個人，{lord}。往下數到一，我沒學過。"],
+    refuse: ["My two brothers and I swore to do this together, {lord}. I will not go over to a new lord without them.|我們兄弟三個發過誓，生死都在一起，{lord}。撇下他們去投新主，我不幹。"],
     join: ["I have carried stones for worse men. If the people eat, I will carry yours.|比你壞的人，我也替他背過石頭。百姓有飯吃，你的我就背。"],
     invite: ["Can you dig, {name}? Can you read? Either will do. We are short of both.|{name}，會挖地麼？會認字麼？有一樣就成，兩樣咱都缺人。"],
     ask: ["You fought hard, {name}, for people who do not know your name. We would know it.|{name}，你拚命，替的是些不知你名字的人。在我們這兒，人人都會知道。"],
-    doom: ["No, {name}. If you go back to them, they come back to us.|不成，{name}。你一回他們那兒，他們就回我們這兒來了。"],
+    doom: ["No, {name}. If I let you go, you will come back with an army, and it is my people who will pay for it.|不成，{name}。放你回去，你就會帶着兵再來，遭殃的是我這些鄉親。"],
     welcome: ["Shift along, all of you! {name} is cold.|大夥都挪一挪！{name}冷着呢。"],
   },
 
@@ -1034,7 +1034,7 @@ export default {
     musou: ["Let the whole of Liang Province ride through them!|教整個涼州，從他們當中踏過去！"],
     duelStart: [
       "I have sons who wished to do this. So I had better do it well.|幾個兒子都爭着要上。做爹的，可得打好些。",
-      "@vs:caocao,!year<200 I signed my name in blood, Cao Cao. It has not dried.|曹操，我是用血簽的名。那血還沒乾。",
+      "@vs:caocao,!year<200 I swore in blood to rid the Han of you, Cao Cao. I keep my oaths.|曹操，我曾歃血立誓，要為漢室除你。這誓，我守到底。",
     ],
     duelTaunt: [
       "You cut across the grain. Cut along it.|你這是橫着紋路砍。該順着砍。",
@@ -1055,8 +1055,8 @@ export default {
       "@front I have told the outposts to light the fire first, and make sure of it afterwards.|我吩咐了哨卡：先點火，再看清楚。",
       "Everyone in {city} tells me about his daughter's wedding. It must be a quiet town.|{city}人人都跟我說嫁女兒的事。可見地方太平。",
     ],
-    refuse: ["My house has served the Han since the Wave-Queller, {lord}. It shall not be I who stops.|自伏波將軍以來，我家世代事漢，{lord}。不能斷在我手裡。"],
-    join: ["I ask one thing: never make me lie to my sons about you.|只求明公一事：別叫我為了你，對兒子說謊。"],
+    refuse: ["My house has served the Han for two hundred years, {lord}. It shall not be I who stops.|自伏波將軍以來，我家世代事漢，{lord}。不能斷在我手裡。"],
+    join: ["I will serve you, {lord}, and I ask for one thing: never make me lie to my sons about you.|我願效力，{lord}。只求一事：別叫我為了你，對兒子說謊。"],
     last: ["Somebody must tell my eldest. Send a man who can run.|總得有人去告訴我長子。派個跑得快的去。"],
     invite: ["It is dusty here, {name}, and it is always mutton. But we look each other in the face.|{name}，這裡風沙大，頓頓是羊肉。但人跟人說話，都看着臉說。"],
     ask: ["You held your ground, {name}. My house is built of people like that. Will you come in?|{name}，你沒退一步。我馬家就是這種人撐起來的。進門來吧？"],
@@ -1068,7 +1068,7 @@ export default {
   yanxing: {
     start: [
       "Bring me a sound spear. They do not last long with me.|拿桿結實的槍來。槍到我手裡，用不久。",
-      "@vs:machao,!year<196 Ma Chao! How is the neck?|馬超！脖子可好些了？",
+      "@vs:machao,!year<196 Ma Chao! I nearly killed you once with half a spear. Again?|馬超！上回我拿半截斷槍，險些要了你的命。再來？",
       "@with:hansui Stay behind the bend, Father-in-law. I will see to the front.|岳父，您在河灣後頭歇着。前頭交給我。",
     ],
     idle: [
@@ -1078,28 +1078,28 @@ export default {
     winning: ["They were finished this morning. They have only now been told.|他們早上就完了。只是這會兒才知道。"],
     losing: [
       "I know a losing side when I am standing in it. Move, while we may choose where.|敗局，我一站進去就知道。趁還能自己選地方，走。",
-      "Pick up the half with the blade on it!|撿有槍頭的那半截！",
+      "My spear has snapped! Pass me the half with the blade on it!|我的槍折了！把有槍頭的那半截遞給我！",
     ],
     hurt: ["Half of me, then. I once did very well with half a spear.|就剩半條命了。半截槍，我都使得很好。"],
     kill: ["Not him. The one behind him, with the good helmet.|不是他。是他後頭那個，頭盔好的。"],
-    musou: ["It is the broken end that kills!|要命的，是斷了的那一頭！"],
+    musou: ["Break my spear, and I shall kill you with the broken end!|打斷我的槍，我就拿斷的那頭要你的命！"],
     duelStart: ["Is there a song about you? The last verse will have to be changed.|有人唱你的歌？末一段，得改改了。"],
     duelTaunt: [
       "You have a great name and a slow elbow.|名氣大，手肘慢。",
       "@!year<196 The splendid Ma Chao bled like anybody else.|錦馬超流的血，跟旁人也沒兩樣。",
     ],
-    duelWin: ["An inch to the left, and we should be done talking.|再偏左一寸，就不必說話了。"],
-    duelHit: ["Hm. So you are not only a tune.|嗯。原來你不光是支曲子。"],
-    duelClash: ["It is going to snap. Good. I like it better so.|槍要斷了。好。我就愛用斷的。"],
+    duelWin: ["An inch to the left, and you would be dead.|再偏左一寸，你就沒命了。"],
+    duelHit: ["Hm. So your great name is not all talk.|嗯。原來你這名氣，不全是吹出來的。"],
+    duelClash: ["My spear is going to snap. Good. I fight better with half of one.|我這槍要斷了。好。使半截槍，我更拿手。"],
     victory: ["Now they will have to learn my name. They will get it wrong.|這下他們得記我的名字了。還會記錯。"],
-    defeat: ["I said where this road went. Somebody might listen, one day.|這條路通到哪兒，我說過。哪天，也許有人會聽。"],
+    defeat: ["I said that this would happen. One day somebody may listen to me.|我早說過會這樣。哪天，也許有人肯聽我的。"],
     reward: ["Good. I had rather serve a lord who can count.|好。我情願跟個會算帳的主公。"],
     envy: ["{who}. Yes. Some people are better known than they are good.|{who}？是啊。有些人，名聲比本事大。"],
-    banquet: ["@lord:hansui He gave me his daughter so that I should not leave. Then I grew fond of her. He had counted on that.|岳父把女兒嫁我，是怕我走。後來我真喜歡上她了。這也在他算中。"],
+    banquet: ["@lord:hansui My lord gave me his daughter so that I should not leave him. Then I grew fond of her. He had counted on that.|岳父把女兒嫁給我，是怕我走。後來我真喜歡上她了。連這個，他也算到了。"],
     train: ["Your spear has snapped. Well? Nobody will stop a battle to bring you another. Go on.|槍折了。那又怎樣？沒人會停下仗，給你換一根。接着打。"],
     report: ["@front They have asked what {city} would cost. So they do not think that they can take it.|他們來打聽{city}要什麼價錢。可見，他們自知打不下來。"],
     found: ["I have been waiting for a better offer. Is this it?|我一直在等個更好的去處。就是你這兒？"],
-    refuse: ["I weigh things, {lord}. I have weighed you.|凡事我都要掂一掂，{lord}。你，我掂過了。"],
+    refuse: ["I have weighed you against my old lord, {lord}, and I find you the lighter. No.|凡事我都要掂一掂，{lord}。你跟我舊主，我也掂過了，你輕些。不降。"],
     join: ["You have the road, and the grain. The rest is songs. I will serve you.|路在你手裡，糧也在你手裡。其餘都是唱詞。我跟你。"],
   },
 
@@ -1155,12 +1155,12 @@ export default {
     winning: ["Good. Now stop, before somebody wishes to be a king.|好。見好就收，別等有人想稱王。"],
     losing: [
       "If we must give way, give way slowly. One gets better terms.|要退，就慢慢退。退得慢，條件才好談。",
-      "This is on my list. It is the third thing on my list.|這在我料想之中。排在第三條。",
+      "I made a list of what could go wrong. This is the third thing on it.|會出什麼岔子，我列過單子。這是第三條。",
     ],
     hurt: ["I did ask to stand further back. I asked in writing.|我說過該站遠些的。還上了條陳。"],
     kill: ["How very final.|這可真沒有轉圜了。"],
     musou: ["I allow myself one bold plan a year. This is it!|我一年只許自己出一條險計。就是這條！"],
-    duelStart: ["I must have misread the order.|想必是我看錯了軍令。"],
+    duelStart: ["A duel? I am an adviser. I must have misread the order.|單挑？我是出主意的。想必是我看錯了軍令。"],
     duelTaunt: ["What do you stand to gain by this? Do think it over. Take all day.|你圖的是什麼？好好想想。想上一整天都行。"],
     duelWin: ["You left that open. It would have been wasteful not to.|是你自己留的空子。不用，太可惜了。"],
     duelHit: ["Yes. I foresaw that as well.|是。這一下，我也料到了。"],
@@ -1194,18 +1194,18 @@ export default {
       "Fill that hole! With a cart, with a door, with me!|堵住那個缺口！拿車堵，拿門板堵，拿我堵！",
       "@wall One gate bar left? Then we are still shut!|門閂還剩一根？那就還關着！",
     ],
-    hurt: ["A crack. Put some mud in it.|裂了條縫。抹點泥。"],
+    hurt: ["I am cracked, not broken. Bind it up.|裂了道口子，還沒垮。給我紮上。"],
     kill: ["He knocked. That was the answer.|他敲了門。這就是回話。"],
-    musou: ["You would not come to Yangping, so Yangping has come to you!|你們不來陽平關，陽平關自己來了！"],
+    musou: ["I was the wall of Yangping Pass! Come and break yourselves on me!|我就是陽平關的那道牆！來啊，看你們撞不撞得動！"],
     duelStart: ["You are free to go round. It is four hundred li.|你盡可以繞道。四百里。"],
     duelTaunt: [
       "Knock harder.|敲重些。",
       "That side is closed as well.|那邊也不通。",
     ],
-    duelWin: ["You put your hand in the door.|你把手伸進門縫裡了。"],
-    duelHit: ["It shook. It did not open.|晃了一晃。沒開。"],
+    duelWin: ["That is what comes of putting your hand in my gate.|誰叫你把手伸進我的門縫裡來。"],
+    duelHit: ["That shook me. It takes more than that to open a gate.|晃了我一下。要撞開城門，這點力氣可不夠。"],
     victory: ["Sweep out the gateway. They will be back.|把門洞掃乾淨。他們還會來的。"],
-    defeat: ["I shut it. I did shut it. It was the hinges.|我關了的。真的關了。是門軸不行。"],
+    defeat: ["@wall It is lost! I held the gate until they broke it down!|守不住了！他們撞破城門，我才退的！"],
     reward: ["Thank you, my lord. Could I have it in stone?|謝主公。能折成石料給我麼？"],
     banquet: ["I will sit across the doorway, if it is all the same to you.|諸位若不介意，我就坐在門口。"],
     fort: ["Another hand thicker. ...And another. I shall know when.|再厚一掌。……再厚一掌。夠了，我自然知道。"],
@@ -1214,17 +1214,17 @@ export default {
       "@open I walked into {city} without once slowing down. Give me masons, my lord.|我走進{city}，連腳步都沒慢過。主公，給我石匠。",
       "Two of the gates of {city} squeak. Leave them. I like a gate that says who is there.|{city}有兩座門會響。別去修。會報信的門，我喜歡。",
     ],
-    refuse: ["Shut, {lord}. I have no other answer.|關着，{lord}。我沒有別的答話。"],
+    refuse: ["I have been a gate all my life, {lord}, and to you I stay shut. No.|我這輩子就是一扇門，{lord}。對你，我不開。"],
     join: ["You came in by the front, my lord, and you mended what you broke. That gate I can keep.|主公是從正門進來的，打壞的還修好了。這座門，我替你守。"],
   },
 
   duosi: {
     start: [
-      "There are four springs on my road, and there was a sign. I took it down.|我那條路上有四口泉，本來立着塊牌子。我拔了。",
+      "There are four poisoned springs on my road. There was a sign. I took it down.|我那條路上有四口毒泉，本來立着塊牌子。我拔了。",
       "Nobody has come up my valley and gone home talking.|進過我那山谷的，沒有一個還能說着話回去。",
     ],
     idle: [
-      "I do not hurry. Thirst never does.|我不急。口渴從來不急。",
+      "I am in no hurry. Sooner or later they will be thirsty, and drink.|我不急。他們遲早會口渴，遲早要喝水。",
       "See, they drink only from their own flasks. Somebody has warned them.|看，他們只喝自己水囊裡的。有人提醒過了。",
     ],
     winning: ["Now they will be looking for water. Poor things.|這會兒，他們該找水喝了。可憐。"],
@@ -1234,17 +1234,17 @@ export default {
     ],
     hurt: ["Do not wash it in that. ...Nor in that.|別用那個洗。……那個也不行。"],
     kill: ["One should always ask before one drinks.|喝之前，總該先問一聲。"],
-    musou: ["Breathe in. Go on. Everybody has to, in the end.|吸口氣。吸呀。人總得吸氣的。"],
+    musou: ["The mist of my valley is poison! Hold your breath while you can!|我這山谷的霧有毒！能憋多久，就憋多久吧！"],
     duelStart: ["Will you drink something first? No? You were well brought up.|先喝一杯？不喝？家教不錯。"],
     duelTaunt: [
-      "Your lips are dry.|你嘴唇乾了。",
-      "Are your knees quite well? Give it a little while.|膝蓋還好吧？再等一會兒。",
+      "Your lips are dry. There is a spring just over there. Do drink.|你嘴唇乾了。那邊就有口泉，去喝吧。",
+      "Are your knees weak yet? My poisons take a little while.|膝蓋發軟了沒有？我的毒，要過一會兒才見效。",
     ],
-    duelWin: ["The black spring would have been kinder than I am.|喝黑泉，都比碰上我痛快。"],
+    duelWin: ["My black spring would have killed you more gently than I do.|喝我那口黑泉，都比死在我手裡痛快。"],
     duelHit: ["Careful. I should not get that on your hands.|當心。我這血，別沾到你手上。"],
     victory: ["Nobody is to drink from the stream for three days. We are not, either.|三天之內，誰也不許喝溪水。咱們自己也不行。"],
-    defeat: ["Go home by the upper path. The lower one is thirsty.|走上頭那條路回去。下頭那條，渴得很。"],
-    reward: ["So many guests, and all of them mean to go home again. My valley is not used to it.|來了這麼多客人，還都打算回去。我那山谷可不習慣。"],
+    defeat: ["Go home by the upper path. My springs are on the lower one.|走上頭那條路回去。下頭那條，有我的毒泉。"],
+    reward: ["More men for me? Thank you. Tell them not to be afraid of my cooking. Only of my springs.|又撥兵給我？多謝。叫他們別怕我煮的飯，怕我的泉水就夠了。"],
     banquet: ["You are all looking at my cup. It is only wine. See, I am drinking it.|都盯着我的杯子。不過是酒。看，我自己也喝。"],
     bestow: ["{item}. It shines. In my hills, it is the bright frogs that one does not touch.|{item}。亮晶晶的。在我們山裡，越鮮亮的蛙，越碰不得。"],
     farm: ["This is good water. I have tasted it. Stand back a moment, and let me enjoy that.|這水是好的，我嘗過了。都退後些，讓我好好高興一會兒。"],
@@ -1252,7 +1252,7 @@ export default {
       "@summer Boil the water. Everybody. It is I who am telling you this.|水要煮開了喝，人人都要。連我都這麼說了。",
       "I have tasted every well in {city}. Two are good, and one is interesting.|{city}的井，我口口嘗過。兩口好，一口有意思。",
     ],
-    refuse: ["I am lord of four springs and a mist, {lord}. You could take them. You could not live there.|我是四口泉、一片霧的主人，{lord}。你奪得走，可住不下。"],
+    refuse: ["I am lord of four springs and a mist, {lord}, and I have never needed a lord of my own. No.|我是四口泉、一片霧的主人，{lord}。我自己就是洞主，用不着再認一個主公。不降。"],
     join: ["You asked which spring was the safe one, and then you waited for me to drink. We shall get on.|你先問哪口泉能喝，又等着我先喝。你我處得來。"],
   },
 
@@ -1283,7 +1283,7 @@ export default {
     ],
     duelWin: ["That one was from both of us.|這一下，算我們兄弟倆的。"],
     duelHit: ["Not bad. What is your name? My brother is sure to ask me.|打得不賴。你叫什麼？我大哥準要問。"],
-    victory: ["Roast something. We shall have to hear it from the beginning tonight.|烤點什麼吧。今晚準得從頭再聽一遍。"],
+    victory: ["Roast something! I want to tell this story from the beginning tonight.|烤點什麼吧！今晚這一仗，我要從頭講給大夥聽。"],
     defeat: ["@lord:menghuo We are going up, not away. The hills are still ours.|咱們是上山，不是逃。山，還是咱們的。"],
     reward: ["This is the first present that my brother did not have to ask for.|頭一回有人賞我東西，不是大哥替我討的。"],
     banquet: [
@@ -1329,12 +1329,12 @@ export default {
     fort: ["A wall shows the tiger where to wait.|牆一砌好，老虎就知道該在哪兒等了。"],
     report: ["In {city} the dogs sleep with their backs to the gate. You need nothing more from me.|{city}的狗，都背朝着城門睡覺。別的，我不必多說了。"],
     refuse: ["They would not come to your bell, {lord}. And I go where they go.|你的鈴，牠們不應，{lord}。牠們去哪兒，我就去哪兒。"],
-    join: ["She took a banana from your hand. She has never done that. ...Very well.|牠吃了你手裡的芭蕉。從沒有過的事。……也罷。"],
+    join: ["My elephant took a banana from your hand, {lord}. She has never done that. ...Very well. I will serve you.|我的象吃了你手裡的芭蕉，{lord}。從沒有過的事。……也罷，我跟你。"],
   },
 
   wutugu: {
     start: [
-      "Rattan. In the oil, in the sun, in the oil again. One year. Now hit it.|藤。浸油，曬乾，再浸油。要一年。來，砍吧。",
+      "Our armour is rattan. It lies in oil for a year. Now hit it.|我們的甲是藤編的，在油裡浸過一年。來，砍吧。",
       "@!water We came over the river sitting on our coats.|我們是坐在甲上，漂過河來的。",
     ],
     idle: [
@@ -1348,7 +1348,7 @@ export default {
     ],
     hurt: ["It went in? ...It went in.|進來了？……真進來了。"],
     kill: ["Good try. You were small, and you tried.|打得好。你個子小，還是打了。"],
-    musou: ["Now I lean.|我壓過去了。"],
+    musou: ["Now I lean on you.|我壓到你們身上來了。"],
     duelStart: [
       "You hit first. Everybody does.|你先打。人人都先打。",
       "@vs:weiyan,!year<225 You ran away from me fifteen times. Is this sixteen?|你從我跟前逃了十五回。這是第十六回？",
@@ -1375,7 +1375,7 @@ export default {
     start: [
       "The nice thing about a hammer is that you never sharpen it.|錘子有樣好處：用不着磨。",
       "@lord:kongrong Lord Kong does the talking. I do this.|孔北海動口。我動手。",
-      "@vs:lubu,!year<191 Count my hands, Lu Bu. One is enough to come back with.|呂布，數數我幾隻手。一隻，也夠回來找你。",
+      "@vs:lubu,!year<191 Lu Bu! You cut off my hand, and I have come back with the other!|呂布！你砍了我一隻手，我用另一隻回來找你了！",
     ],
     idle: [
       "Swing, step, swing. One learns it at the anvil.|掄，踏，再掄。這是在砧子旁邊學的。",
@@ -1389,7 +1389,7 @@ export default {
     duelStart: ["I ought to say that I have only one stroke. It is down.|先說一聲，我只會一招。往下。"],
     duelTaunt: [
       "Your sword has a chip in it. It will have more.|你的刀崩了個口。還會再多幾個。",
-      "Catch.|接着。",
+      "Catch this hammer.|錘子來了，接着。",
     ],
     duelWin: ["You held up a stick to a hammer. Why?|你拿根棍子來擋錘子。圖什麼？"],
     duelHit: ["Fair enough. I am slow; you were owed one.|公道。我慢，該你一下。"],
@@ -1402,7 +1402,7 @@ export default {
     ],
     farm: ["I have mended seven ploughs since sunrise. It is the same hammer. You do it gently.|天亮到現在，我修了七張犁。還是這把錘，輕輕使就是。"],
     report: ["The forge in {city} is cold. Find it some iron, my lord, and the rest of the town will wake up.|{city}的鐵爐是冷的。主公給它些鐵，全城就醒過來了。"],
-    refuse: ["The man I serve poured my wine with his own hand, {lord}. I was only standing at the door.|我那主公親手給我斟過酒，{lord}。那時，我不過是個站在門口的。"],
+    refuse: ["The man I serve poured my wine himself, {lord}, when I was only a guard at his door. I will not leave him.|我只是個守門的時候，主公就親手給我斟過酒，{lord}。我不離開他。"],
     join: ["Is there a forge here? Then I shall be of use on quiet days as well.|這裡有鐵爐麼？那沒仗打的日子，我也有用處。"],
   },
 
@@ -1438,7 +1438,7 @@ export default {
       "Scholars keep coming to {city} with nothing but their books. I have had some shelves made.|不斷有讀書人投奔{city}，除了書，什麼也沒帶。我叫人做了些書架。",
     ],
     refuse: ["I have a small warm country to look after, {lord}, and nobody else knows where things are kept.|我有塊暖和的小地方要照看，{lord}。東西放在哪兒，旁人都不知道。"],
-    join: ["It was always going to be somebody. I am glad that it is somebody who listens.|遲早總要跟個人。這人肯聽別人把話說完，老夫放心。"],
+    join: ["I had to serve somebody in the end, {lord}. I am glad that it is somebody who listens.|遲早總得認個主公，{lord}。碰上個肯聽人把話說完的，老夫放心了。"],
     invite: ["The north is all on fire, {name}. We have a library, and a breeze.|{name}，北方到處是火。我這兒有書，有風。"],
     ask: ["You must be tired, {name}. If I can help it, nobody here will send you to a war.|{name}，你累了吧。到了這兒，只要我辦得到，誰也不會派你去打仗。"],
     free: ["See {name} on to a good ship, and find a hat to keep the sun off.|替{name}找條好船，再拿頂斗笠，好遮太陽。"],
@@ -1449,7 +1449,7 @@ export default {
   shamoke: {
     start: [
       "Two bows at my belt. One for the man, and one for his horse.|腰裡兩張弓。一張射人，一張射馬。",
-      "The five streams have all come down. Hear them?|五溪的人都下山了。聽見沒有？",
+      "The tribes of all five streams have come down to fight. Hear them?|五溪的人都下山來打仗了。聽見沒有？",
       "@lord:liubei The Han king sent salt, and a letter. We could read the salt.|漢王送來鹽，還有一封信。鹽，我們看得懂。",
       "@vs:ganning You are the one with the bells. I can hear where you are.|你就是掛鈴鐺的那個。你在哪兒，我聽得見。",
     ],
@@ -1464,7 +1464,7 @@ export default {
     ],
     hurt: ["My face is red already. Who is going to notice?|我這張臉本來就紅。誰看得出來？"],
     kill: [
-      "@lord:liubei That is one. Tell the salt men that is one.|這是一個。告訴送鹽的，一個了。",
+      "@lord:liubei That is one. Tell the Han king that I am paying for his salt.|這是一個。告訴漢王，他送的鹽，我正在還。",
       "Strong legs, for a man from the flat.|平地來的人，腿勁倒不小。",
     ],
     musou: ["Thorns! There is no way up this hill but thorns!|刺！要上這座山，條條路都是刺！"],
@@ -1475,14 +1475,14 @@ export default {
     ],
     duelWin: ["You see? A thorn is only touched once.|看見了？刺，摸一回就夠了。"],
     duelHit: ["Good! I shall tell my sons about you!|好！我要跟兒子們講你！"],
-    victory: ["Now the salt. We did say salt.|現在，鹽拿來。說好了有鹽的。"],
+    victory: ["We have won. Now, where is the salt? I was promised salt.|打贏了。鹽呢？說好了有鹽的。"],
     defeat: ["Into the stream, and walk in the water. It keeps no tracks.|下溪，在水裡走。水不留腳印。"],
     reward: ["Good cloth. I like the red. What do you want for it? ...That? I did that for nothing.|好布。這紅的好。要換什麼？……那件事？那是我白幫的。"],
     banquet: ["We do not drink to a lord. We drink with him. Come down here.|我們不向主人敬酒，是跟主人一起喝。你下來坐。"],
     farm: ["You cut down the trees, and now you dig for water. The trees knew where it was.|你們把樹砍了，又挖地找水。水在哪兒，樹本來知道。"],
     levy: ["My people come for a reason. Tell them the reason. Do not tell them the number.|我的族人，有緣由才來。告訴他們緣由，別報人數。"],
     report: ["{city} has a great many wells, and no songs. I am teaching them one.|{city}井有好多口，歌一首也沒有。我在教他們一首。"],
-    refuse: ["I gave my word for salt and cloth, {lord}. Yours is silver. It is not the same word.|我為鹽和布許了話，{lord}。你拿的是銀子。那不是同一句話。"],
+    refuse: ["I gave another man my word, {lord}, for salt and cloth. You offer me silver. I do not break my word for silver.|我為鹽和布，許過別人一句話，{lord}。你拿銀子來。為銀子，我不能說話不算話。"],
     join: ["Leave the five streams alone. Say it again, standing in the water. Then I will come.|別動五溪。你站到水裡，再說一遍。我就來。"],
     ask: ["You did not shut your eyes, {name}. Come up the hill, and eat.|{name}，你沒閉眼。上山來，吃飯。"],
     free: ["Follow the stream down, {name}. It is going where you are going.|順着溪走下去，{name}。你去哪兒，它也去哪兒。"],
@@ -1496,7 +1496,7 @@ export default {
     ],
     idle: [
       "Nobody chases. I do not care how tired they look.|誰也別追。他們看着再累，也別追。",
-      "@night Horns. I distinctly saw horns.|角。我分明看見了角。",
+      "@night I saw horns out there in the dark! ...Deer, I hope.|黑地裡有角，我看見了！……但願是鹿。",
     ],
     winning: ["They run in very good order, for beaten men.|敗兵，跑得倒挺齊整啊。"],
     losing: [
@@ -1517,7 +1517,7 @@ export default {
     defeat: ["There was fog. Do put that in the report. There was fog.|有霧。報上去，要寫。有霧。"],
     reward: ["Thank you, my lord. I only stayed where I was put.|謝主公。末將不過是待在該待的地方。"],
     banquet: ["When I was a boy everyone gave five pecks of rice, and nobody went hungry. I still cannot explain it.|小時候，人人交五斗米，倒沒有一家挨餓。我至今也沒想通。"],
-    fort: ["And a fence, to keep out deer. I know what I am asking for.|再加一道攔鹿的柵欄。我知道自己在說什麼。"],
+    fort: ["And a fence, to keep out the deer. A herd of deer can ruin a camp in one night.|再加一道攔鹿的柵欄。一群野鹿闖進來，一夜就能毀了一座營寨。"],
     report: [
       "@front I have two hundred men watching the road, my lord, and four watching the deer. Please do not laugh.|主公，兩百人看着路，四個人看着鹿。請別笑。",
       "Nothing has happened in {city}, my lord. I was there for all of it.|主公，{city}什麼事也沒發生。從頭到尾，末將都在。",
@@ -1541,13 +1541,13 @@ export default {
     defeat: ["@lord:yuanshao,vslord:caocao The grain carts are on fire. ...I shall be a foot soldier by supper.|糧車都燒了。……到晚飯時，我就是個步卒了。"],
     report: ["The granary of {city} is full. I pushed on the door, and it pushed me back.|{city}的倉是滿的。我去推門，門把我頂回來了。"],
     levy: ["Those who went straight in at the gate, to the front. Those who asked first, to the wagons.|進門不問話的，站前頭。先問清楚才進來的，去趕車。"],
-    refuse: ["I never look where I am going, {lord}. I do remember where I came from.|我從不看往哪兒去，{lord}。從哪兒來的，倒還記得。"],
-    join: ["Which way is the enemy now? ...Good. That is all I ever need to know.|如今敵人在哪邊？……好。我只要知道這個。"],
+    refuse: ["I never look where I am going, {lord}, but I remember where I belong, and it is not here.|我從不看往哪兒去，{lord}。可我是哪家的人，還記得清楚。不是你家的。"],
+    join: ["Which way is the enemy now, {lord}? ...Good. That is all I ever need to know. I am yours.|如今敵人在哪邊，{lord}？……好。我只要知道這個，別的不問。我跟你。"],
   },
 
   jiangqi: {
     start: [
-      "We are expected somewhere, and I have never been late.|有地方等着咱們去。我從沒誤過期。",
+      "Friends are waiting for our help, and I have never been late.|自己人等着咱們去救。我赴援，從沒誤過期。",
       "@night No lamps, and no talking. Ride for the smell of smoke.|不點燈，不說話。朝有煙味的地方走。",
     ],
     idle: ["This was not in the marching order. Finish it.|行程裡沒有這一條。快些了結。"],
@@ -1601,10 +1601,10 @@ export default {
       "@!year<191 I was sent to govern a province. I have yet to see more than half of it.|派我來做刺史。這一州，我至今才見着半邊。",
     ],
     duelHit: ["That settles nothing, you know.|你也知道，這一下，什麼也定不了。"],
-    victory: ["We have it back. It is the same field. Do look at it.|奪回來了。還是那塊田。你們看看它。"],
+    victory: ["We have this field back. It has cost more men than it will ever feed.|這塊田奪回來了。為它死的人，比它養得活的還多。"],
     farm: ["Nobody has ploughed here since the armies came. There is a helmet in that furrow. Go round it.|過兵以後，這地就沒人犁過。那條溝裡有頂頭盔。繞過去吧。"],
     report: ["@hungry We have stopped counting in sacks, my lord. We count in handfuls.|主公，如今不按袋數了。按把數。"],
-    refuse: ["I have sat out worse things than a rope, {lord}.|比繩子難熬的，我都熬過來了，{lord}。"],
+    refuse: ["I have sat out worse things than a rope, {lord}. I can wait here as long as you please, but I shall not serve you.|比這繩子難熬的，我都熬過來了，{lord}。你要關多久都行，要我投降，不行。"],
     join: ["Give me a place where the fields are green, my lord, and I will stand in front of it.|主公，給我一處田裡還綠着的地方，我就站在它前頭。"],
   },
 
@@ -1661,7 +1661,7 @@ export default {
     defeat: ["A captain by day, a bandit by night. One wears the same boots.|白天是將，夜裡是賊。穿的是同一雙靴子。"],
     fort: ["A wall is only a hill that somebody had to carry.|牆嘛，不過是一座靠人背來的山。"],
     report: ["@front I have picked out a hill for us, my lord, just in case. ...Two hills.|主公，我替咱們挑好了一座山，以防萬一。……兩座。"],
-    refuse: ["Every lord tells me 'for ever', {lord}. I know a mountain that says nothing at all.|個個主公都跟我說「長久」，{lord}。我認得一座山，它什麼也不說。"],
+    refuse: ["Every lord tells me 'for ever', {lord}, and none of them means it. I am going back to my mountain.|個個主公都跟我說「長久」，{lord}，沒有一個當真。我還是回我那座山去。"],
   },
 
   zhangxian: {
@@ -1682,8 +1682,8 @@ export default {
     duelHit: ["Good. I hate it when they do not answer.|好。我最恨那種不還手的。"],
     victory: ["The wounded ride. The rest of us walk, and that means me.|傷兵騎馬，其餘走路。我也走路。"],
     train: ["Sleep in the saddle tonight. If you fall off, you will have learned something.|今晚睡在鞍上。摔下來，就算學會了。"],
-    banquet: ["@with:zhangxiu He and I once shared a skin of wine with two hundred men. All this is too much for me.|我跟他，與兩百弟兄分過一皮囊酒。這一席，我受不起。"],
-    refuse: ["He came back for us once, {lord}, over a river, in the dark. So, no.|他曾摸黑渡河，回來救我們，{lord}。所以，不成。"],
+    banquet: ["@with:zhangxiu Zhang Xiu and I once shared one skin of wine with two hundred men. This feast is too much for me.|我跟張將軍，曾和兩百弟兄分過一皮囊酒。這麼豐盛的酒席，我受不起。"],
+    refuse: ["My old general came back for us once, {lord}, over a river, in the dark. I shall not walk away from him now.|我們將軍曾摸黑渡河，回來救我們，{lord}。如今要我丟下他走，不成。"],
   },
 
   leixu: {
@@ -1693,13 +1693,13 @@ export default {
     ],
     idle: ["That drum moves my men's feet. It is moving yours, too. Had you noticed?|這鼓管着我軍的腳步。你們的腳也在跟，發覺沒有？"],
     losing: ["Keep the beat! When it stops, they will know!|鼓別斷！一斷，他們就知道了！"],
-    hurt: ["I can still hold one stick.|還拿得住一根鼓槌。"],
-    musou: ["All of them! Everything that has a skin on it!|全擂起來！蒙了皮的，都給我敲！"],
+    hurt: ["One arm is cut. I can still beat the drum with the other.|傷了一條膀子。另一條，還能擂鼓。"],
+    musou: ["Beat them all! Every drum we have!|有多少鼓，全給我擂起來！"],
     duelStart: ["I would sooner have met you in the dark.|我原想摸黑會你的。"],
-    duelWin: ["On the beat.|正在點上。"],
-    duelHit: ["Off the beat. My fault.|慢了半拍。怪我。"],
-    victory: ["One drum, and slowly. It is for both sides.|只敲一面，敲慢些。兩邊的人，都算在裡頭。"],
-    defeat: ["Leave the drums going. Tie a goat to each.|鼓別停。每面鼓上，拴一頭羊。"],
+    duelWin: ["I hit on the beat, every time.|我下手，下下都在鼓點上。"],
+    duelHit: ["I was half a beat late, and he hit me.|我慢了半拍，叫他打中了。"],
+    victory: ["Beat one drum, and slowly. It is for the dead of both sides.|只敲一面鼓，敲慢些。敬兩邊死去的弟兄。"],
+    defeat: ["Tie a goat to each drum to kick it. They will think that we stayed.|每面鼓上拴一頭羊，讓牠蹬着鼓響。他們就當咱們還在。"],
     train: ["Walk to the drum. Now I stop it, and you go on. That is what a soldier is.|跟着鼓走。我停了鼓，你們接着走。這才叫當兵。"],
     report: ["@front I have the watch drum beaten at odd hours, my lord. They have stopped sleeping over there.|主公，更鼓我改得時辰不定。對面的人，已經不敢睡了。"],
     refuse: ["I have marched to one drum too long, {lord}. My feet would not follow yours.|一家的鼓點，我踩得太久了，{lord}。你的，我這腳跟不上。"],
@@ -1707,20 +1707,20 @@ export default {
 
   zhangmancheng: {
     start: [
-      "I am only the messenger. The message is very short.|我不過是神上使。要傳的話，很短。",
+      "I am only Heaven's messenger, and the message is very short.|我不過是替天傳話的。要傳的話，很短。",
       "Heaven does not write to the rich. It has sent me instead.|天不給富人寫信。它派我來。",
     ],
     idle: ["@siege I can sit under a wall for a hundred days. The crickets will know us.|我能在城下坐一百天。連蟋蟀都會認得咱們。"],
-    losing: ["The messenger may fall. It has been said already.|傳話的可以倒下。話，已經傳出去了。"],
+    losing: ["You may kill Heaven's messenger. The message is out already.|替天傳話的人，你們殺得了。話已經傳出去了，收不回來。"],
     kill: ["Go up and tell Heaven that we are still waiting.|上去告訴天，我們還在等。"],
     musou: ["You were deaf to the crying. Then hear this!|哭聲你們聽不見。那就聽這個！"],
     duelStart: ["You have your lord's order. I have a field full of new graves.|你奉的是主公的令。我奉的，是滿地新墳。"],
-    duelWin: ["Did you hear it that time?|這回聽見了？"],
+    duelWin: ["Did you hear Heaven that time?|這回，聽見天說話了沒有？"],
     duelHit: ["Strike the messenger. Everyone does.|打傳話的吧。人人都這樣。"],
-    victory: ["Do not kneel to me. I only carried it.|別跪我。我只是個送信的。"],
+    victory: ["Do not kneel to me. I only carried the message.|別跪我。我只是個替天傳話的。"],
     farm: ["The first sheaf is for whoever has none. After that, share it as you like.|頭一捆，給一無所有的。剩下的，隨你們怎麼分。"],
     report: ["@lord:zhangjiao In the poor lanes of {city} they leave a lamp lit for us. I counted forty, and then I stopped.|{city}的窮巷裡，有人給咱們留燈。我數到四十盞，就沒再數了。"],
-    refuse: ["You cannot hire the messenger, {lord}, once the message has been read.|信都念完了，{lord}，再僱送信的，晚了。"],
+    refuse: ["I speak for Heaven, {lord}, and for people who are hungry. You cannot hire me to speak for you.|我是替天說話，替挨餓的人說話，{lord}。你僱不動我，叫我替你說話。"],
   },
 
   gongdu: {
@@ -1767,11 +1767,11 @@ export default {
 
   bocai: {
     start: [
-      "@!water Who has pitched a tent in the long grass? Take it down. Now.|誰把帳篷搭在長草裡了？拆掉。馬上拆。",
+      "@!water Who has pitched a tent in the long grass? One torch, and we all burn!|誰把帳篷搭在長草裡了？一個火把，大夥都得燒死！",
       "@!year<185 We beat a general of the Han with hoes. I was there.|拿着鋤頭，咱們贏過朝廷的大將。我就在場。",
     ],
-    idle: ["Which way is the wind? Go on telling me.|風往哪邊吹？隔一會兒就來報我。"],
-    losing: ["Leave the tents! Get on to ploughed land!|帳篷不要了！都到犁過的地裡去！"],
+    idle: ["Which way is the wind? If they bring fire, I want to know.|風往哪邊吹？他們要是放火，我得先知道。"],
+    losing: ["Leave the tents! Get on to ploughed land, where nothing burns!|帳篷不要了！都到犁過的地裡去，那裡燒不起來！"],
     hurt: ["Nothing is on fire? Then I am all right.|身上沒着火吧？那就不要緊。"],
     musou: ["This time it is we who bring the fire!|這回，輪到咱們放火！"],
     duelStart: ["I was a thatcher. I know what makes a thing come down.|我本是蓋茅屋的。東西怎麼會塌，我清楚。"],
@@ -1780,7 +1780,7 @@ export default {
     victory: ["Wet the grass down first. Then we can sing.|先把草潑濕。然後再唱歌。"],
     farm: ["Keep me the long straw off this field. I have twenty roofs to mend before the rains.|這塊田的長草給我留着。雨季之前，還有二十家屋頂要補。"],
     fort: ["A jar of water every ten paces along the wall. And somebody to see that it stays full.|沿着牆，每十步擺一口水缸。再派個人看着，別讓它乾了。"],
-    refuse: ["I have mended roofs for every sort of lord, {lord}. Not one of them ever looked up.|什麼樣的老爺，我都替他修過屋頂，{lord}。沒有一個抬頭看過。"],
+    refuse: ["I have mended roofs for every sort of lord, {lord}, and not one ever asked my name. I shall not serve another.|什麼樣的老爺，我都替他修過屋頂，{lord}。沒一個問過我叫什麼。再伺候一位？不了。"],
   },
 
   chengyi: {
@@ -1795,13 +1795,13 @@ export default {
     victory: ["We shall count ourselves at the ford. Not here.|到了渡口，再點人數。別在這兒點。"],
     levy: ["Whose farm is next to whose? Put neighbours together. They will be ashamed to run.|誰家挨着誰家？鄰居排在一塊兒。要跑，也沒臉回村。"],
     report: ["A loaded ox takes two days from {city} to the pass. I walked beside him, to be sure.|從{city}到關上，重車要走兩天。我跟着牛走過一趟，錯不了。"],
-    refuse: ["@!year<211 Ten of us shook hands on it, {lord}. I cannot answer for the other nine.|我們十家握過手的，{lord}。另外九家怎樣，我說不準。我不變。"],
+    refuse: ["@!year<211 Ten of us swore to stand together, {lord}. I cannot answer for the other nine, but I keep my word.|我們十家立過誓，同進同退，{lord}。另外九家怎樣，我說不準。我說話算話。"],
     join: ["Let me be at home for the winters, and you may have all my summers.|冬天讓我在家過，夏天就都歸你。"],
   },
 
   liangxing: {
     start: [
-      "Catch them with one boot wet. There is no more to it than that.|趁他們一隻靴子還濕着，就打。門道全在這兒。",
+      "Hit them before they have found their feet. That is all I know of war.|趁他們腳跟還沒站穩就打。打仗的門道，我只懂這一條。",
       "@night Cloth round the bits. Nobody is to hear us but the frogs.|馬嚼子裹上布。除了青蛙，誰也別驚動。",
     ],
     idle: ["Every army has a bank that it must get back to. Where is theirs?|哪支兵，都有個非回不可的岸。他們的在哪兒？"],
@@ -1809,14 +1809,14 @@ export default {
       "@!water Get off the sand! A horse cannot turn in sand!|別站在沙上！馬在沙裡轉不過身！",
       "@vs:caocao,winter They built a wall of wet sand in one night? And it FROZE?|一夜之間，堆起一座沙城？還凍上了？",
     ],
-    musou: ["Five thousand horses, and no bridge! In you go!|五千匹馬，一座橋也沒有！都下水！"],
-    duelStart: ["You ought to have crossed higher up.|你該從上游過河的。"],
-    duelWin: ["You still had one foot in the boat.|你還有一隻腳在船上呢。"],
-    duelHit: ["So you have found firm ground. Well struck.|你到底站穩了。這一下打得好。"],
-    victory: ["Let the last boat go. I want somebody to tell it.|最後一條船放走。總得有人回去說。"],
+    musou: ["Here come my horses, like a river in flood!|我的馬隊來了，就像河水決了堤！"],
+    duelStart: ["I have beaten better men than you at every ford in the west.|關西的渡口，哪一處我沒贏過人？個個都比你強。"],
+    duelWin: ["You had not found your footing, and I did not wait.|你腳跟還沒站穩，我可不等你。"],
+    duelHit: ["So you have found your footing at last. Well struck.|你到底站穩了。這一下打得好。"],
+    victory: ["Let the last of them go. I want somebody to tell the story.|最後那幾個放走。總得有人回去說說這一仗。"],
     market: ["Let the ferrymen name their own price. They see everyone who comes.|讓船家自己開價。來來往往的人，他們個個見過。"],
     report: ["@front I have a man under every ferry, my lord. Not on it. Under it.|主公，每條渡船底下，都有我的人。不是船上，是底下。"],
-    refuse: ["I never could abide the middle of a river, {lord}. I am staying on this bank.|河當中，我從來待不住，{lord}。我就留在這一岸。"],
+    refuse: ["A man must stand on one bank or the other, {lord}. I stand on my old lord's side. No.|過河的人，總得站定一邊岸，{lord}。我站的是舊主那一邊。不降。"],
   },
 
   yangqiu: {
@@ -1832,14 +1832,14 @@ export default {
     defeat: ["I think that we leaned a little far. Let us stand up straight.|身子好像歪過頭了。咱們站直些。"],
     reward: ["My lord, I have been loyal ever since the day that I was certain.|主公，自打拿定主意那天起，末將一直忠心。"],
     report: ["The people of {city} are all behind you, my lord. They told me so when they saw your flag.|{city}百姓都向着主公。看見主公的旗，他們就這麼跟我說了。"],
-    refuse: ["Not yet, {lord}. Ask me again when I have looked at the sky.|還不成，{lord}。等我看過天色，你再問。"],
+    refuse: ["Not yet, {lord}. Ask me again when I can see who is going to win.|現在還不成，{lord}。等我看得出誰會贏，你再來問。"],
     join: ["With pleasure, my lord. I was coming here all the time. The road had a bend in it.|樂意之至，主公。我一直是往這兒來的。只是路上有個彎。"],
   },
 
   dailaidongzhu: {
     start: ["My sister told me where to stand. I am standing there.|姐姐叫我站哪兒，我就站哪兒。"],
     idle: [
-      "@with:zhurong Do not duck. She never misses, and it annoys her.|別躲。她從不失手。你一躲，她就生氣。",
+      "@with:zhurong Do not duck when my sister throws a knife. It annoys her.|姐姐擲飛刀的時候，誰也別躲。她從不失手，你一躲，她就生氣。",
       "I know a man in the next valley who could help. I generally do.|隔壁山谷，有個人能幫忙。這種人，我總認得一個。",
     ],
     losing: ["I can be in three valleys before dawn, asking. Hold until then.|天亮前，我能跑三個山谷去求援。撐到那時候。"],
@@ -1851,7 +1851,7 @@ export default {
     victory: ["I will run home and tell them. It is always I who runs.|我跑回去報信。每回報信的，都是我。"],
     farm: ["We hang the seed in the smoke all winter. Then nothing eats it.|我們冬天把種子掛在灶煙上頭。這樣，什麼蟲都不吃。"],
     report: ["I called on every headman round {city}, and each had dinner ready. That is a good sign.|{city}周圍的頭人，我都拜訪過了，家家備了飯。這是好兆頭。"],
-    refuse: ["I should have to tell my sister, {lord}. You have not met my sister.|那我得去跟姐姐說，{lord}。你是沒見過我姐姐。"],
+    refuse: ["I should have to tell my sister, {lord}, and you have not met my sister. No.|那我得去跟姐姐說，{lord}。你是沒見過我姐姐。不行，不行。"],
   },
 
   dongtuna: {
@@ -1888,7 +1888,7 @@ export default {
     victory: ["Nobody has eaten anybody. I must tell my aunt.|誰也沒吃誰。我得回去告訴姑姑。"],
     market: ["A woman here sold me a comb, and asked how old my children were. Nobody had told me to expect that.|這兒有個婦人賣我一把梳子，還問我孩子多大了。這個，可沒人跟我提過。"],
     report: ["@front The children do not play by the river any more. They always know before we do.|孩子們不到河邊去玩了。他們總比我們先知道。"],
-    refuse: ["My trees are a month's walk from here, {lord}. I can hear them from this room.|我那些樹，離這兒要走一個月，{lord}。我在這屋裡，也聽得見。"],
+    refuse: ["I cannot live where I do not hear my own trees, {lord}. They are a month's walk from here. No.|聽不見我們山裡的樹聲，我活不下去，{lord}。那些樹，離這兒要走一個月。我不留。"],
     join: ["You gave my men shoes for the road. An enemy does not do that. I will stay.|你給我的人鞋子，好走路。仇人不會這樣。我留下。"],
   },
 
@@ -1905,12 +1905,12 @@ export default {
       "If you win, take a ring. If I win, I want that buckle.|你贏了，拿走一個環。我贏了，要你那個帶鉤。",
       "@vs:zhaoyun You move very quietly, for a man all in silver.|一身銀甲的人，走路倒沒聲響。",
     ],
-    duelWin: ["The buckle, please.|帶鉤，拿來。"],
+    duelWin: ["I shall have that belt buckle of yours, please.|你腰上那個帶鉤，歸我了。拿來。"],
     duelHit: ["Fair. That was not worth a whole ring, though.|行。不過這一下，還不值一整個環。"],
     victory: ["Nothing is to be melted. The dead keep what they are wearing.|什麼也不許熔。死者身上戴的，歸死者。"],
     reward: ["Is it a ring? No? ...It could be made into one.|是個環麼？不是？……打成一個就是了。"],
     report: ["Nobody bars his door in {city}. I went round in the dark, and tried them all.|{city}沒人閂門。我摸黑走了一圈，挨家推過。"],
-    refuse: ["These were put on me with a song, {lord}. They do not come off with a rope.|這些環，是有人唱着歌給我戴上的，{lord}。繩子解不下來。"],
+    refuse: ["My people sang when they put these rings on me, {lord}. I shall not take them off for you.|這些環，是族人唱着歌給我戴上的，{lord}。我不會為了你摘下來。"],
   },
 
   zongbao: {
@@ -1933,7 +1933,7 @@ export default {
     start: ["My father would have sent them a letter. I am sending you.|換作家父，會送封信去。我派你們去。"],
     idle: ["Father always let the other side talk first. And then what?|家父總讓對方先說話。那之後呢？"],
     losing: [
-      "@!lord:shixie How did he keep them off for so long? He only ever smiled at them.|他怎麼擋了他們那麼多年？他不過對人笑笑。",
+      "@!lord:shixie How did Father keep them off for so long? He only smiled at them.|家父怎麼擋了他們那麼多年？他不過對人笑笑。",
       "@water Block the harbour! ...What with? With anything!|把港口堵上！……拿什麼？拿什麼都行！",
       "Get the ships loaded! ...No, the family first. Then the ledgers.|快裝船！……不，先上家眷，再搬帳簿。",
     ],
@@ -1947,16 +1947,16 @@ export default {
       "@!lord:shixie Everybody in {city} tells me how well my father used to do it. Every single day.|{city}人人都跟我說，家父從前辦得多好。天天說。",
       "The merchants of {city} no longer haggle with me. They only sigh.|{city}的商人不跟我還價了，改成嘆氣。",
     ],
-    refuse: ["I know that voice, {lord}. It says: only come out, and all is forgiven.|這種口氣，我認得，{lord}。「只要出來，既往不咎。」"],
-    join: ["You would swear to it? In front of people? ...Then I will come out.|你肯立誓？當着眾人的面？……那，我出來。"],
+    refuse: ["'Only come out, and all is forgiven.' I have heard that before, {lord}, and I do not believe it. No.|「只要出來，既往不咎。」這種話我聽過，{lord}，我不信。不降。"],
+    join: ["You would swear to spare us? In front of everybody? ...Then I will serve you, {lord}.|你肯當着眾人立誓，饒我一家？……那，我降，{lord}。"],
   },
 
   zhaocen: {
     start: [
       "Somebody must stay with the gate. It has always been I.|總得有人守着關門。向來都是我。",
-      "@vs:guanyu,!year<190 That beard! He rode past our gate with a head. Let me in!|那把鬍子！他提着人頭，從關前過去的。放我進去！",
+      "@vs:guanyu,!year<190 That beard! That is the man who killed Hua Xiong! Let me back in!|那把鬍子！斬了華雄的就是他！快開門，放我進去！",
     ],
-    idle: ["Seven went out. I have them on my list. None of them is back.|出去七個。我都記着。一個也還沒回來。"],
+    idle: ["Seven scouts went out. I have them on my list. Not one is back.|派出去七個探子，名字我都記着。一個也還沒回來。"],
     losing: [
       "There is a side door. There is always a side door, and I have the key.|有道邊門。哪兒都有道邊門。鑰匙在我這兒。",
       "@wall Drop the gate! ...Are they all in? Drop it anyway!|落閘！……人都進來了？不管了，落！",
@@ -1969,7 +1969,7 @@ export default {
     defeat: ["I locked up when we left. It will not stop them. But I locked up.|走的時候，我上了鎖。擋不住他們。可我鎖了。"],
     fort: ["One more bolt. And a little window, so that one can see who it is before one says no.|再加一道閂。再開個小窗，好先看清是誰，再說不開。"],
     report: ["I write down everyone who comes in to {city}. Yesterday it was forty people and a goose.|進{city}的，我都記在簿上。昨天是四十個人，一隻鵝。"],
-    refuse: ["I have never in my life let anybody by without an order, {lord}.|沒見着軍令，{lord}，我這輩子沒放過一個人過關。"],
+    refuse: ["I open for nobody without an order from my own lord, {lord}. So I cannot serve you.|沒有自家主公的軍令，{lord}，我誰也不開門。所以，不能跟你。"],
     join: ["The keys are on my belt. The long one sticks. ...I suppose that is my answer, my lord.|鑰匙在我腰上。長的那把會卡。……主公，這大概就算答應了。"],
   },
 

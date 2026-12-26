@@ -35,12 +35,12 @@ const TO_THE_RIVER = [
 ];
 // The last choice of the chapter (also offered again each week until it is made, so a reload cannot lose it).
 const ALTAR_CHOICE = { do: 'choice', id: 'yu_altar', kind: 'reaction', place: 'yushui',
-  prompt: 'A letter from Jia Xu lies on the altar at the Yu river. What does Cao Cao do with it?',
+  prompt: 'Jia Xu, who planned the night raid, has left Cao Cao a letter. He hints that he might serve him one day. What does Cao Cao do with it?',
   options: [
-    { label: 'Keep the letter', zh: '留', history: true, counsel: ['guojia', 'The man who wrote this nearly ended you, my lord. That is a reason to want him, not to hate him.'],
+    { label: 'Keep the letter', zh: '留', history: true, counsel: ['guojia', 'This man nearly killed you with one plan, my lord. That is a reason to want him on our side, and not a reason to hate him.'],
       effects: [{ flag: 'altar_done' }, { remember: 'xiu_door_open' }, { rep: { virtue: 3 } },
-        { annal: 'At the Yu river, Cao Cao kept Jia Xu\'s letter. The door to Zhang Xiu stayed open.' }] },
-    { label: 'Burn it', zh: '焚', counsel: ['xiahoudun', 'Burn it, my lord. Some debts are paid in ash. The men who crossed this river with you will understand.'],
+        { annal: "At the Yu river, Cao Cao kept Jia Xu's letter. One day Zhang Xiu might still come over to him." }] },
+    { label: 'Burn it', zh: '焚', counsel: ['xiahoudun', "Burn it, my lord! That man's plan killed our people in the dark. What will the soldiers say, if you keep his letter?"],
       effects: [{ flag: 'altar_done' }, { rep: { dread: 3 } }, { loyalty: ['xiahoudun', 5] },
         { annal: 'At the Yu river, Cao Cao burned Jia Xu\'s letter on the altar of his dead.' }] },
   ] };
@@ -59,8 +59,8 @@ export default {
   player: 'wei',
   // Chapter card couplet (STORY_BIBLE §6.1), novel chapter 16.
   act: { n: 2, zh: '中原群狼', en: 'Wolves of the Central Plains' },
-  couplet: { zh: '呂奉先射戟轅門　曹孟德敗師淯水', en: 'Lu Fengxian shoots the halberd at the gate. Cao Mengde\'s army is broken at the Yu river.' },
-  blurb: 'Zhang Xiu gives up Wan without a fight, and Cao Cao grows careless. In one night he loses his guard, his horse and his camp. Then he comes back.',
+  couplet: { zh: '呂奉先射戟轅門　曹孟德敗師淯水', en: "Lu Bu shoots at a halberd by the camp gate. Cao Cao's army is broken at the Yu river." },
+  blurb: 'Zhang Xiu surrenders the city of Wan without a fight, and Cao Cao grows careless. In one night he loses his camp, his horse, and almost his life. Then he comes back for revenge.',
   region: { lon: [110.9, 115.4], lat: [31.3, 35.3] },
   camera: { city: 'yushui', distance: 58 },
   resources: { gold: 120, food: 220 },
@@ -116,9 +116,9 @@ export default {
   // What earlier chapters remembered (STORY_ENGINE §4). Effects apply only if the flag was set on the Wei path.
   onMemory: {
     // Puyang taught him about gates: the guard at his tent is a little larger
-    trusted_tian: { effects: [{ troops: ['dianwei', 0.1] }], line: ['caocao', 'At Puyang a gate opened in the dark, and I paid for it. This one opened at noon. I told myself that was different.'] },
+    trusted_tian: { effects: [{ troops: ['dianwei', 0.1] }], line: ['caocao', 'At Puyang somebody opened a gate for me by night, and it was a trap. Wan opened its gates at noon. I told myself that this time I was safe.'] },
     xu_answered: { effects: [{ loyalty: ['xiahoudun', 5] }] },
-    xu_unanswered: { effects: [{ loyalty: ['xunyu', -5] }], line: ['xunyu', 'The men remember the Si river, my lord. They follow you. They do not yet rest easy near you.'] },
+    xu_unanswered: { effects: [{ loyalty: ['xunyu', -5] }], line: ['xunyu', 'The men have not forgotten the killing at the Si river, my lord. They still follow you, but some of them are afraid of you.'] },
   },
 
   officers: [
@@ -157,7 +157,7 @@ export default {
   // Twin Iron Halberds: Dian Wei's own, stolen before the raid and won back from Hu Che'er (a story item:
   // never found by searching).
   items: ['shadowrunner', 'yitian',
-    { id: 'twinhalberds', name: 'Twin Iron Halberds', zh: '雙鐵戟', stat: 'war', bonus: 6, story: true, desc: 'Eighty jin the pair. Stolen from a sleeping guard, on the night he needed them most.' }],
+    { id: 'twinhalberds', name: 'Twin Iron Halberds', zh: '雙鐵戟', stat: 'war', bonus: 6, story: true, desc: "Dian Wei's two halberds, eighty jin in weight. They were stolen while he slept, on the night when he needed them most." }],
   treasury: [],
 
   objectives: {
@@ -168,13 +168,13 @@ export default {
       { type: 'flag', flag: 'altar_done', text: 'Pour the wine at the Yu river' },
     ],
     lose: [
-      { type: 'lose_city', city: 'xuchang', text: 'Xuchang has fallen, and the emperor with it. Cao Cao has no court left to speak through.' },
-      { type: 'captured', officer: 'caocao', text: 'Cao Cao has been taken. The north will be united by someone else, or by no one.' },
+      { type: 'lose_city', city: 'xuchang', text: 'Xuchang has fallen, and the Emperor is in other hands. Without him, Cao Cao is only one more warlord.' },
+      { type: 'captured', officer: 'caocao', text: 'Cao Cao has been captured. Somebody else will have to unite the north, if anybody can.' },
       // Wan by the end of week 20. Taking it starts two weeks of bridge-building that the player can only watch, and
       // the limit does not count through them (December 17: Wan taken in week 19 lost the chapter with the road to
       // Rang still shut). Rang has until week 20, or three weeks from the day the bridges stand if that is later.
-      { type: 'deadline', week: 20, unless: 'relief_sent', text: 'The season is gone, and Zhang Xiu still stands. Yuan Shao looks south and sees a man who can be beaten.' },
-      { type: 'deadline', after: 'rang_open', weeks: 3, week: 20, text: 'The season is gone, and Zhang Xiu still stands. Yuan Shao looks south and sees a man who can be beaten.' },
+      { type: 'deadline', week: 20, unless: 'relief_sent', text: 'The season is over, and Zhang Xiu still holds out. In the north, Yuan Shao has seen that Cao Cao can be beaten.' },
+      { type: 'deadline', after: 'rang_open', weeks: 3, week: 20, text: 'The season is over, and Zhang Xiu still holds out. In the north, Yuan Shao has seen that Cao Cao can be beaten.' },
     ],
   },
 
@@ -192,13 +192,13 @@ export default {
   story: {
     // the first entry whose `when` holds is shown (app.js storyText)
     victory: [
-      { when: { status: { dianwei: 'active', caoang: 'active' } }, text: 'Wan is taken, and the two men history meant to bury at the Yu river ride home beside Cao Cao. He never again mistakes a kneeling man for a beaten one.' },
-      { when: { status: { dianwei: 'active' } }, text: 'Wan is taken. Dian Wei stands at the tent door again, and there is an empty saddle in the column that no one speaks of. Cao Cao pours the wine himself.' },
-      { when: { status: { caoang: 'active' } }, text: 'Wan is taken. Cao Ang rides home at his father\'s side. At the Yu river a gatepost stands alone, and Cao Cao bows to it before he leaves.' },
-      'Wan is taken, a year late, and paid for with a son, a nephew and the best guard a lord ever had. Cao Cao pours wine into the Yu river and weeps for Dian Wei alone.',
+      { when: { status: { dianwei: 'active', caoang: 'active' } }, text: 'Wan is taken. In the histories, Dian Wei and Cao Ang both died at the Yu river. Here they ride home beside Cao Cao, and he will never be so careless again.' },
+      { when: { status: { dianwei: 'active' } }, text: 'Wan is taken. Dian Wei stands guard at the tent door again. But Cao Ang is dead, and nobody dares to speak of him. Cao Cao pours out wine for his son with his own hands.' },
+      { when: { status: { caoang: 'active' } }, text: "Wan is taken, and Cao Ang rides home at his father's side. By the Yu river one gatepost still stands, where Dian Wei died to save them both. Cao Cao bows to it before he leaves." },
+      'Wan is taken. It has cost Cao Cao his eldest son, his nephew, and the best guard that a lord ever had, and all for ten days of wine. He pours a cup into the Yu river, and weeps aloud for Dian Wei.',
     ],
-    defeat: 'Cao Cao rode south for an easy city and never rode back the same. History loses the man who would have united the north.',
-    teaser: 'East of here, Lu Bu has stolen Xu from the man who sheltered him, and sits in Xiapi behind two rivers. Chen Gong begs him to strike. His wife begs him to stay. Listen to the next chapter: The Flood of Xiapi.',
+    defeat: 'Cao Cao rode south to take an easy city, and it was the end of all his hopes. History loses the man who would have united the north.',
+    teaser: 'In the east, Lu Bu has stolen Xu province from Liu Bei, the man who gave him shelter. He sits safe behind the walls of Xiapi, with two rivers around him. How will Cao Cao ever get him out? Listen to the next chapter: The Flood of Xiapi.',
   },
 
   events: [
@@ -208,23 +208,23 @@ export default {
       id: 'emperor', trigger: 'start',
       actions: [
         { do: 'narrate', scene: 'storm', lines: [
-          '196. The Emperor has got away from Chang\'an, and walked home, or gone by bullock cart. Home is Luoyang, and it is still ash.',
-          'He holds his court in it. In the mornings his ministers go out to look for weeds that can be eaten.',
+          "The year is 196. The young Emperor has escaped from the warlords in Chang'an. On foot and by ox cart, he has come home to Luoyang.",
+          'But Luoyang is still a field of ash. He holds his court in the ruins, and every morning his ministers go out to look for weeds to eat.',
         ] },
         { do: 'dialogue', scene: 'nightcamp', where: { zh: '軍帳', en: 'Cao Cao\'s tent, Yanzhou' }, lines: [
-          ['xunyu', 'Duke Wen of Jin took in his king, and the lords followed him for it. If we do not go to the Emperor now, somebody else will.'],
-          ['caocao', 'And when I have got him? What does one do with an emperor, Wenruo?', { mood: 'wry' }],
+          ['xunyu', 'The Emperor is starving in the ruins, my lord. Whoever saves him will win the heart of the whole realm. Go now, before somebody else does.'],
+          ['caocao', 'And when I have him, Wenruo? What does one do with an emperor?', { mood: 'wry' }],
           ['xunyu', 'One serves him, my lord.'],
           ['caocao', 'Of course.'],
-          ['narrator', 'They look at each other, and are both content. It will be sixteen years before they find out that they meant two different things.'],
+          ['narrator', 'Both men are content. Sixteen years will pass before they learn that one of them meant to save the Emperor, and the other to use him.'],
         ] },
         { do: 'dialogue', scene: 'storm', where: { zh: '洛陽', en: 'What is left of Luoyang' }, lines: [
-          ['xiandi', 'Somebody has come with soup. Who is it?'],
+          ['xiandi', 'Somebody has brought Us hot soup. Who are you?'],
           ['caocao', 'Cao Cao, of Yanzhou, Your Majesty. There is meat in it.'],
-          ['xiandi', 'We were nine when they first carried Us off. Everyone since has wanted something. Say what it is now, while We are still warm.', { mood: 'grave' }],
-          ['caocao', 'Only that Your Majesty should come to Xuchang. There are walls there, and a roof, and grain for two years.'],
-          ['xiandi', 'And who will keep the key?'],
-          ['narrator', 'Nobody answers that. It is very good soup.'],
+          ['xiandi', 'We were nine years old when Dong Zhuo took Us. Everyone who has helped Us since has wanted something. What do you want?', { mood: 'grave' }],
+          ['caocao', 'Only that Your Majesty should come and live in my city, Xuchang. There are walls there, and a palace, and grain for two years.'],
+          ['xiandi', 'And who will keep the key of Our palace, Cao Cao? We, or you?'],
+          ['narrator', 'Cao Cao does not answer. The Emperor finishes his soup, and goes with him, for he has nowhere else to go.'],
         ] },
       ],
     },
@@ -232,44 +232,44 @@ export default {
       id: 'opening', trigger: 'start',
       actions: [
         { do: 'narrate', lines: [
-          '197. The emperor sits in Xuchang now, in a palace Cao Cao built for him, and the court speaks with Cao Cao\'s voice.',
-          'South lies Wan, held by Zhang Xiu with the riders his uncle Zhang Ji left him. Cao Cao marches. Zhang Xiu does not fight.',
-          'On the advice of his strategist Jia Xu, he opens the gates and kneels. The army camps on the Yu river, and for ten days there is wine.',
+          'The year is 197. The Emperor lives in Xuchang, in a palace that Cao Cao built for him, and he gives the orders that Cao Cao writes.',
+          'To the south lies the city of Wan. Zhang Xiu holds it, with the fierce riders whom his uncle Zhang Ji left him. Cao Cao marches there.',
+          "Zhang Xiu's adviser Jia Xu tells him not to fight. Wan opens its gates. Cao Cao camps by the Yu river, and feasts there for ten days.",
         ] },
         { do: 'dialogue', place: 'wan', lines: [
-          ['zhangxiu', 'Wan is yours, Lord Cao. I ask only that my uncle\'s men keep their horses and their names.'],
-          ['caocao', 'Keep both, General. A man who saves me a siege has earned more than that.'],
-          ['jiaxu', 'He is generous when he wins easily. Let us see what he is when he is comfortable.'],
+          ['zhangxiu', "Wan is yours, Lord Cao. I ask only one thing: let my uncle's soldiers stay together, and keep their horses."],
+          ['caocao', 'Keep them, General. You have saved me a long siege, and I shall not forget it.'],
+          ['jiaxu', 'He is kind to you now, General, because he won so easily. Watch him. A man like that soon grows careless.'],
         ] },
         // Told, not chosen (STORY_BIBLE §2.4): the player chooses only what comes of it.
         { do: 'narrate', lines: [
-          'Zhang Ji\'s widow, the Lady Zou, lives in the city. Cao Cao has her brought to his tent, and keeps her there, and stops holding council.',
-          'She is the aunt of the man who has just knelt to him. By the second night, everyone in Wan knows.',
+          "Lady Zou, the widow of Zhang Xiu's uncle, lives in the city. Cao Cao has her brought to his tent, keeps her there, and forgets his army.",
+          'She is the aunt of the man who has just surrendered to him. By the second night all of Wan knows of it, and Zhang Xiu knows it too.',
         ] },
         { do: 'dialogue', place: 'wan', lines: [
-          ['zhangxiu', 'He took my city, and I knelt. Now my uncle\'s widow! Cao Cao, you shame me too far!'],
-          ['jiaxu', 'Do not shout, General. Ask him a small favour: leave to move your camps nearer his, for fear of deserters.'],
-          ['jiaxu', 'And send Hu Che\'er to drink with the giant at his tent door. His halberds weigh eighty jin. Even that man must sleep.'],
-          ['hucheer', 'Eighty jin? Hah! I carry five hundred, and run seven hundred li in a day! He\'ll wake up with two empty hands.'],
+          ['zhangxiu', "He took my city, and I knelt to him. Now he takes my uncle's widow! Cao Cao, you have shamed me too far!"],
+          ['jiaxu', 'Speak softly, General. Ask him to let you camp beside him. Say that your men are deserting. Then we can strike him by night.'],
+          ['jiaxu', "But first there is his guard, Dian Wei, whom nobody can beat. Hu Che'er, get him drunk, and steal his two iron halberds."],
+          ['hucheer', 'Hah! I can carry five hundred jin, and run seven hundred li in a day! When he wakes up, his hands will be empty.'],
         ] },
         { do: 'dialogue', place: 'yushui', lines: [
-          ['yujin', 'My lord, Zhang Xiu asks leave to move four camps inside our lines. He says his men are deserting.'],
-          ['caoang', 'Father, the men have not seen you in six days. Let me walk the lines tonight in your place.'],
+          ['yujin', 'My lord, Zhang Xiu asks leave to move four camps inside our lines. He says that his men are deserting.'],
+          ['caoang', 'Father, the men have not seen you for six days. Let me inspect the guards tonight in your place.'],
         ] },
         { do: 'choice', id: 'camps', place: 'yushui',
-          prompt: 'Zhang Xiu asks to move his camps inside Cao Cao\'s lines.',
+          prompt: "Zhang Xiu asks to move his camps inside Cao Cao's own lines. Should Cao Cao allow it?",
           options: [
-            { label: 'Grant it', zh: '准', history: true, counsel: ['caocao', 'He kneels well enough. Let him camp where he likes. And I am not to be disturbed tonight.'],
+            { label: 'Grant it', zh: '准', history: true, counsel: ['caocao', 'He has surrendered, so let him camp where he likes. And nobody is to disturb me tonight.'],
               effects: [{ flag: 'camps_in' }, { annal: 'Cao Cao let Zhang Xiu move his camps inside the lines at the Yu river.' }] },
             { label: 'Keep him outside', zh: '拒', counsel: ['yujin', 'A surrendered army camps outside the ditch, my lord. That is not suspicion. That is the rule.'],
               effects: [{ flag: 'camps_out' }, { loyalty: ['yujin', 5] }, { annal: 'Cao Cao kept Zhang Xiu\'s camps outside the ditch. They came over it in the night all the same.' }] },
           ] },
         { do: 'dialogue', place: 'yushui', lines: [
-          ['narrator', 'The fourth watch. Hu Che\'er has matched Dian Wei cup for cup since dusk, and Dian Wei sleeps sitting up, as he always does.'],
-          ['hucheer', 'Sleep, big man. I will look after these for you.'],
-          ['narrator', 'Then drums, on every side at once, and fire in the horse lines.'],
+          ['narrator', "It is deep in the night. Hu Che'er has been drinking with Dian Wei since dusk. At the gate of the camp, the great guard falls asleep."],
+          ['hucheer', 'Sleep, big man. I will look after your halberds for you.'],
+          ['narrator', 'Suddenly there are drums on every side, and fire among the horses. Zhang Xiu is attacking the camp.'],
           ['dianwei', 'My halberds. Where are my halberds?'],
-          ['dianwei', 'Never mind them! Give me that man\'s sword! Wake my lord, get him to the river, and don\'t look back at this gate!'],
+          ['dianwei', "No time! Give me that man's sword! Wake my lord, and get him to the river. I will hold this gate!"],
         ] },
         { do: 'relation', a: 'wei', b: 'zhangxiu', rel: 'hostile' },
         // most of the guard is asleep or drunk in the horse lines: Dian Wei has the few men at the tent door
@@ -289,7 +289,7 @@ export default {
       id: 'gate_words', trigger: 'battle_start', when: { def: 'dianwei', att: 'hucheer', flag: 'raid_gate' },
       actions: [
         { do: 'dialogue', lines: [
-          ['hucheer', 'There he stands, and no halberds. Lei Xu, the left. Zhang Xian, the right. A hundred gold to the man who brings him down!'],
+          ['hucheer', 'There he stands, with no halberds! Lei Xu, go left! Zhang Xian, go right! A hundred in gold to the man who brings him down!'],
           ['dianwei', 'Come, then. One at a time, or all together. The gate is this wide, and so am I.'],
         ] },
       ],
@@ -298,14 +298,14 @@ export default {
       id: 'gate_battle', trigger: 'battle_start', once: false, when: { def: 'dianwei', att: 'hucheer', flag: 'raid_gate', notFlag: 'camps_out' },
       actions: [
         { do: 'battle', endure: 95, hunt: true, time: 'night', weather: 'embers', place: 'camp', myPower: 0.85, loseFate: 'slain', title: 'Dian Wei Holds the Gate', titleZh: '典韋死戰',
-          held: { gen: 0.42, zh: '死守', en: 'GATE HELD', zh1: '守', done: 'Gate held', line: 'Dian Wei holds the gate until Cao Cao is across the river.', log: 'Dian Wei held the gate of the Yu river camp against Hu Che\'er.', msg: '<b>Hold the gate.</b> Last until the clock runs out. The more strength Dian Wei keeps, the better his chance to live.' } },
+          held: { gen: 0.42, zh: '死守', en: 'GATE HELD', zh1: '守', done: 'Gate held', line: 'Dian Wei holds the gate until Cao Cao has got away.', log: 'Dian Wei held the gate of the Yu river camp against Hu Che\'er.', msg: '<b>Hold the gate.</b> Last until the clock runs out. The more strength Dian Wei keeps, the better his chance to live.' } },
       ],
     },
     {
       id: 'gate_battle_short', trigger: 'battle_start', once: false, when: { def: 'dianwei', att: 'hucheer', flag: 'raid_gate', notFlag: 'camps_in' },
       actions: [
         { do: 'battle', endure: 80, hunt: true, time: 'night', weather: 'embers', place: 'camp', myPower: 0.85, loseFate: 'slain', title: 'Dian Wei Holds the Gate', titleZh: '典韋死戰',
-          held: { gen: 0.42, zh: '死守', en: 'GATE HELD', zh1: '守', done: 'Gate held', line: 'Dian Wei holds the gate until Cao Cao is across the river.', log: 'Dian Wei held the gate of the Yu river camp against Hu Che\'er.', msg: '<b>Hold the gate.</b> The camps are outside the ditch, so the clock is shorter. The more strength he keeps, the better.' } },
+          held: { gen: 0.42, zh: '死守', en: 'GATE HELD', zh1: '守', done: 'Gate held', line: 'Dian Wei holds the gate until Cao Cao has got away.', log: 'Dian Wei held the gate of the Yu river camp against Hu Che\'er.', msg: '<b>Hold the gate.</b> The camps are outside the ditch, so the clock is shorter. The more strength he keeps, the better.' } },
       ],
     },
     // He held, and kept his strength: the secret ending of the gate. Dian Wei lives.
@@ -313,9 +313,9 @@ export default {
       id: 'gate_lives', trigger: 'battle_end', when: { def: 'dianwei', flag: 'raid_gate', escaped: true, hpGte: { dianwei: DIANWEI_HP } },
       actions: [
         { do: 'dialogue', place: 'yushui', lines: [
-          ['narrator', 'The horns at the river fall silent: Cao Cao is across. Dian Wei looks at the dead heaped before the gate, then at the dark behind him.'],
-          ['dianwei', 'My lord\'s away! Then I\'m done here. Move, or I\'ll move you.'],
-          ['narrator', 'He walks out through them with a broken sword and a dead man\'s shield. No one in Zhang Xiu\'s army cares to be next.'],
+          ['narrator', 'The gate has held long enough: Cao Cao has got away to the river. Dian Wei looks at the dead before the gate, and at the dark behind him.'],
+          ['dianwei', 'My lord has got away! Then I am done here. Out of my way, or I will move you!'],
+          ['narrator', "He walks out through the enemy with a broken sword and a dead man's shield. Nobody in Zhang Xiu's army dares to stop him."],
         ] },
         { do: 'effects', list: [{ flag: 'dianwei_lives' }, { remember: 'dianwei_lives' }, { deed: ['dianwei', 'Held the gate at the Yu river without his halberds, and walked away'] },
           { annal: 'Dian Wei held the gate at the Yu river, and lived. The histories say otherwise.' }] },
@@ -328,12 +328,12 @@ export default {
       actions: [
         { do: 'status', officer: 'dianwei', status: 'dead' },
         { do: 'dialogue', place: 'yushui', lines: [
-          ['narrator', 'His sword breaks. He fights on with two dead men for clubs. No one will come within reach, so they shoot him from the dark.'],
+          ['narrator', 'His sword breaks. He picks up two dead men, and fights on with them. Nobody dares to come near, so they shoot him from the dark.'],
           ['dianwei', 'No one passes this gate while my lord is behind it.'],
           ['narrator', 'He dies on his feet, braced against the gatepost. It is a long time before anyone dares to walk past him.'],
         ] },
         { do: 'effects', list: [{ deed: ['dianwei', 'Held the gate at the Yu river until his lord was away, and died standing'] },
-          { annal: 'Dian Wei died at the gate of the Yu river camp. Cao Cao was already across.' }] },
+          { annal: 'Dian Wei died at the gate of the Yu river camp. By then Cao Cao had got away.' }] },
         ...TO_THE_RIVER,
       ],
     },
@@ -342,8 +342,8 @@ export default {
       id: 'gate_falls', trigger: 'battle_end', when: { def: 'dianwei', flag: 'raid_gate', escaped: false },
       actions: [
         { do: 'dialogue', place: 'yushui', lines: [
-          ['narrator', 'Spears from the front, arrows from the dark. Dian Wei goes down in the gateway, and the gate goes with him.'],
-          ['narrator', 'Zhang Xiu\'s riders pour through into a camp that is not yet awake.'],
+          ['narrator', 'Spears come from the front, and arrows from the dark. Dian Wei falls in the gateway, and there is nobody left to hold it.'],
+          ['narrator', "Zhang Xiu's riders pour through it, into a camp that is only half awake."],
         ] },
         { do: 'losses', officers: ['caocao', 'caoang', 'yujin'], troops: 0.75 },
         { do: 'effects', list: [{ deed: ['dianwei', 'Died at the gate of the Yu river camp'] }, { annal: 'Dian Wei fell at the gate of the Yu river camp, and Zhang Xiu\'s riders came through.' }] },
@@ -356,11 +356,11 @@ export default {
       id: 'river_words', trigger: 'battle_start', when: { def: 'caocao', att: 'zhangxiu', flag: 'raid_river' },
       actions: [
         { do: 'dialogue', lines: [
-          ['narrator', 'The Yu river, black and fast. Behind Cao Cao the camp is burning. Ahead there is one ford, and Zhang Xiu knows where it is.'],
-          ['zhangxiu', 'Cao Mengde! You took my city with a smile and my uncle\'s house with both hands. Leave the horse. You will not need it.'],
-          ['caocao', 'I have been careless for ten days, General. I do not mean to make it eleven.'],
-          ['jiaxu', 'Archers, mark the black horse. Shoot the horse, and the rider will keep.'],
-          ['caoang', 'Father, ride for the ford. Yu Jin and I will keep the bank.'],
+          ['narrator', 'Cao Cao has reached the Yu river, and behind him his camp is burning. There is only one ford, and Zhang Xiu is riding for it too.'],
+          ['zhangxiu', "Cao Cao! I gave you my city, and still you took my uncle's widow! You will not cross this river alive!"],
+          ['caocao', 'I have been careless for ten days, General. Tonight you have woken me up.'],
+          ['jiaxu', 'Archers, aim at the black horse! Without his horse, Cao Cao cannot get away.'],
+          ['caoang', 'Father, ride for the ford! Yu Jin and I will hold them on this bank.'],
         ] },
       ],
     },
@@ -368,15 +368,15 @@ export default {
       id: 'river_battle', trigger: 'battle_start', once: false, when: { def: 'caocao', att: 'zhangxiu', flag: 'raid_river' },
       actions: [
         { do: 'battle', endure: 70, hunt: true, time: 'night', weather: 'embers', place: 'river', loseFate: 'fled', title: 'Flight across the Yu River', titleZh: '淯水之難',
-          held: { gen: 0.5, zh: '渡河', en: 'ACROSS THE RIVER', zh1: '渡', done: 'Across the river', line: 'Cao Cao is across the Yu river.', log: 'Cao Cao crossed the Yu river under Zhang Xiu\'s spears.', msg: '<b>Reach the far bank.</b> Hold out until the clock runs out. Every wound Cao Cao takes is paid for on the far side.' } },
+          held: { gen: 0.5, zh: '渡河', en: 'ACROSS THE RIVER', zh1: '渡', done: 'Across the river', line: 'Cao Cao is across the Yu river.', log: 'Cao Cao crossed the Yu river under Zhang Xiu\'s spears.', msg: '<b>Reach the far bank.</b> Hold out until the clock runs out. Every wound that Cao Cao takes here will cost him men on the other side.' } },
       ],
     },
     {
       id: 'river_ang_lives', trigger: 'battle_end', when: { def: 'caocao', flag: 'raid_river', ...ANG_LIVES },
       actions: [
         { do: 'dialogue', place: 'yushui', lines: [
-          ['narrator', 'In midstream an arrow takes Shadow Runner in the eye. The horse that outran its own shadow goes down in the Yu river.'],
-          ['caoang', 'Take mine, Father. Do not argue. You can be angry with me on the far bank.'],
+          ['narrator', "In the middle of the river an arrow hits Cao Cao's horse in the eye. Shadow Runner, the fastest horse in the army, goes down."],
+          ['caoang', 'Take my horse, Father. Do not argue. You can be angry with me on the far bank.'],
           ['narrator', 'Cao Ang runs at the stirrup with one hand on the saddle strap, and Yu Jin\'s shields close behind them. Both reach the bank.'],
         ] },
         { do: 'effects', list: [{ flag: 'ang_lives' }, { remember: 'ang_lives' }, { deed: ['caoang', 'Gave his horse to his father in the Yu river, and ran beside it'] },
@@ -388,9 +388,9 @@ export default {
       actions: [
         { do: 'status', officer: 'caoang', status: 'dead' },
         { do: 'dialogue', place: 'yushui', lines: [
-          ['narrator', 'In midstream an arrow takes Shadow Runner in the eye. The horse that outran its own shadow goes down in the Yu river.'],
-          ['caoang', 'Take mine, Father. The army can lose a son. It cannot lose you. Ride!'],
-          ['narrator', 'Cao Cao comes out of the river on his son\'s horse. Cao Ang turns to face the bank on foot, and the arrows find him there.'],
+          ['narrator', "In the middle of the river an arrow hits Cao Cao's horse in the eye. Shadow Runner, the fastest horse in the army, goes down."],
+          ['caoang', 'Take my horse, Father. If I die, you lose a son. If you die, all these men are lost. Ride!'],
+          ['narrator', "Cao Cao reaches the far bank on his son's horse. Behind him Cao Ang, on foot, turns to face the enemy, and the arrows find him."],
         ] },
         { do: 'effects', list: [{ deed: ['caoang', 'Gave his horse and his life to his father at the Yu river'] },
           { annal: 'Cao Ang gave his father his horse at the Yu river, and died on the bank.' }] },
@@ -401,11 +401,11 @@ export default {
       id: 'lament_both', trigger: 'battle_end', when: { def: 'caocao', flag: 'raid_river', status: { dianwei: 'dead' }, ...ANG_FALLS },
       actions: [
         { do: 'dialogue', place: 'wuyin', lines: [
-          ['narrator', 'Wuyin, at dawn. The survivors come in by tens. Cao Cao counts them himself, twice.'],
-          ['yujin', 'Dian Wei held the gate until you were across, my lord. He is standing there still. They are afraid to take him down.'],
-          ['caocao', 'My eldest son is dead, and my brother\'s son with him. That is a father\'s grief. I can carry it.'],
+          ['narrator', 'At dawn the survivors come in to the town of Wuyin, ten at a time. Cao Cao counts them himself, twice.'],
+          ['yujin', 'Dian Wei held the gate until you were safe, my lord. He is dead, but he is still on his feet there, and nobody dares to go past him.'],
+          ['caocao', "My eldest son is dead, and my brother's son with him. That is a father's grief, and I can bear it."],
           ['caocao', 'It is Dian Wei I weep for. Let every man here see it, and know what his lord owes him.'],
-          ['narrator', 'He says it for the army to hear. Those who stood nearest say he meant every word, and that it was not the whole of it.'],
+          ['narrator', 'He says it so that the army will hear, and he means it. But that night, when nobody is looking, he weeps for his son as well.'],
         ] },
       ],
     },
@@ -413,11 +413,11 @@ export default {
       id: 'lament_dianwei', trigger: 'battle_end', when: { def: 'caocao', flag: 'raid_river', status: { dianwei: 'dead' }, ...ANG_LIVES },
       actions: [
         { do: 'dialogue', place: 'wuyin', lines: [
-          ['narrator', 'Wuyin, at dawn. The survivors come in by tens. Cao Cao counts them himself, twice.'],
-          ['yujin', 'Dian Wei held the gate until you were across, my lord. He is standing there still. They are afraid to take him down.'],
-          ['caocao', 'My son is alive because he is quick. I am alive because one man would not move. I will not find another Dian Wei.'],
-          ['caoang', 'He told the guard not to look back at the gate, Father. I looked back. I wish I had not.'],
-          ['caocao', 'Let every man here see me weep, and know what his lord owes him.'],
+          ['narrator', 'At dawn the survivors come in to the town of Wuyin, ten at a time. Cao Cao counts them himself, twice.'],
+          ['yujin', 'Dian Wei held the gate until you were safe, my lord. He is dead, but he is still on his feet there, and nobody dares to go past him.'],
+          ['caocao', 'My son is alive because he is quick. I am alive because one man would not move. I shall never find another Dian Wei.'],
+          ['caoang', 'He told us not to look back at the gate, Father. I looked back. I wish that I had not.'],
+          ['caocao', 'Let every man here see me weep, and know what his lord owes to Dian Wei.'],
         ] },
       ],
     },
@@ -425,9 +425,9 @@ export default {
       id: 'lament_ang', trigger: 'battle_end', when: { def: 'caocao', flag: 'raid_river', status: { dianwei: 'active' }, ...ANG_FALLS },
       actions: [
         { do: 'dialogue', place: 'wuyin', lines: [
-          ['narrator', 'Wuyin, at dawn. Near noon a last man walks in from the south road, alone, with a broken sword and a stranger\'s shield.'],
-          ['dianwei', 'My lord. I lost the halberds. And the young lord... I was at the wrong gate.'],
-          ['caocao', 'You were at the gate I needed. My son chose his own. Sit down, old friend, before you fall down.'],
+          ['narrator', "The survivors gather in the town of Wuyin. Near noon the last man walks in alone, with a broken sword and a stranger's shield: Dian Wei."],
+          ['dianwei', 'My lord, I drank, and I let them steal my halberds. And the young lord is dead. I should have been at the river with him.'],
+          ['caocao', 'If you had left that gate, we should all be dead. My son chose to give me his horse. Sit down, old friend, before you fall down.'],
           ['narrator', 'Cao Cao does not weep until the camp is asleep. Dian Wei, at the tent door, pretends not to hear.'],
         ] },
       ],
@@ -436,11 +436,11 @@ export default {
       id: 'lament_none', trigger: 'battle_end', when: { def: 'caocao', flag: 'raid_river', status: { dianwei: 'active' }, ...ANG_LIVES },
       actions: [
         { do: 'dialogue', place: 'wuyin', lines: [
-          ['narrator', 'Wuyin, at dawn. Near noon a last man walks in from the south road, alone, with a broken sword and a stranger\'s shield.'],
-          ['dianwei', 'My lord. I lost the halberds.'],
-          ['caocao', 'Ten days of wine. It cost me a horse, a camp and a thousand men, and it should have cost me the two of you.'],
-          ['caoang', 'And the lady, Father? Nobody has asked what it cost her.'],
-          ['caocao', 'No. Nobody has. ...Zhang Xiu will find that I learn quickly when I am ashamed.'],
+          ['narrator', "The survivors gather in the town of Wuyin. Near noon the last man walks in alone, with a broken sword and a stranger's shield: Dian Wei."],
+          ['dianwei', 'My lord, I drank, and I let them steal my halberds.'],
+          ['caocao', 'Ten days of wine have cost me my horse, my camp, and a thousand men. By rights they should have cost me the two of you as well.'],
+          ['caoang', 'And the lady, Father? Nobody has asked what it has cost her.'],
+          ['caocao', 'No. I did not ask her either, and I am ashamed of it. But I learn quickly when I am ashamed. Zhang Xiu will find that out.'],
         ] },
       ],
     },
@@ -467,9 +467,9 @@ export default {
       id: 'march_south', trigger: 'week', when: { week: 5, flag: 'raid_over' },
       actions: [
         { do: 'dialogue', place: 'xuchang', lines: [
-          ['xunyu', 'The ranks are full again, my lord, and the granaries will carry a campaign to midsummer. Not past it.'],
-          ['guojia', 'Zhang Xiu has ridden at our walls for a month and taken none of them. He is brave. He is also tired.'],
-          ['caocao', 'Then we go back the way we came. This time nobody drinks until Wan is mine.'],
+          ['xunyu', 'Our ranks are full again, my lord. We have food for one campaign, until midsummer and no longer.'],
+          ['guojia', 'Zhang Xiu has been riding against our walls for a month. His men are brave, but by now they are tired. This is the time to strike.'],
+          ['caocao', 'Then we go back the way we came. And this time nobody drinks until Wan is mine.'],
         ] },
         { do: 'flag', set: 'south_open' },
         { do: 'objective', text: 'The roads south are open. Take Wan, then Rang, before the end of week 20.' },
@@ -482,8 +482,8 @@ export default {
       id: 'pursuit', trigger: 'week', when: { week: 2, flag: 'raid_over', owner: { wuyin: 'player' }, status: { zhangxian: 'active' } },
       actions: [
         { do: 'dialogue', place: 'yushui', lines: [
-          ['zhangxiu', 'He is at Wuyin with half an army and no horse. Zhang Xian, take the lancers and finish it before he reaches Xuchang.'],
-          ['jiaxu', 'A beaten army that has stopped running is not the same animal, General. But go, if you must. I will keep the gate.'],
+          ['zhangxiu', 'Cao Cao has only half an army left at Wuyin. Zhang Xian, take the lancers, and finish him before he can get his breath back.'],
+          ['jiaxu', 'Take care, General. We beat them because they were asleep. They are awake now. But go, if you must. I will guard the gate.'],
         ] },
         { do: 'march', officer: 'zhangxian', dest: 'wuyin' },
         { do: 'toast', text: 'Zhang Xian\'s lancers are riding for Wuyin. Choose who holds the wall.' },
@@ -495,9 +495,9 @@ export default {
       id: 'xuchu_hears', trigger: 'week', when: { week: 2, flag: 'raid_over', status: { dianwei: 'dead', xuchu: 'active' } },
       actions: [
         { do: 'dialogue', place: 'yexian', lines: [
-          ['messenger', 'He held the gate alone, General, with a sword he took from a dead man. They say he is standing there still.'],
-          ['xuchu', 'Dian Wei? No. He owes me a second fight. He said tomorrow, and then tomorrow again.'],
-          ['xuchu', 'Mmh. Then somebody has to stand at my lord\'s tent now. I am not as good as him. I am hungrier, though.'],
+          ['messenger', 'General, Dian Wei is dead. He held the gate alone, without his halberds, until Lord Cao had got away.'],
+          ['xuchu', 'Dian Wei? No. We never finished our fight. He said that we would do it tomorrow, and every day it was tomorrow again.'],
+          ['xuchu', "Mmh. Then somebody else must stand at my lord's tent now. I am not as good as he was. But I will be there every night."],
         ] },
       ],
     },
@@ -507,16 +507,16 @@ export default {
       id: 'yujin_accused', trigger: 'week', when: { week: 3, flag: 'raid_over', status: { yujin: 'active' } },
       actions: [
         { do: 'dialogue', place: 'wuyin', lines: [
-          ['narrator', 'In the rout, the Qingzhou troops, old Yellow Turbans whom Cao Cao took into his army, fall to robbing the villages on the road.'],
-          ['narrator', 'Yu Jin turns his column on them and cuts down the worst. The rest run to Cao Cao and swear that Yu Jin has mutinied.'],
-          ['messenger', 'My lord, Yu Jin is outside with his whole division. He has not come in to answer the charge. He is digging a ditch.'],
+          ['narrator', 'On the retreat, the Qingzhou troops begin to rob the villages. They were rebels, Yellow Turbans, before Cao Cao took them in.'],
+          ['narrator', "Cao Cao's general Yu Jin attacks the robbers, and kills the worst of them. The rest run to Cao Cao, and swear that Yu Jin has rebelled."],
+          ['messenger', 'My lord, Yu Jin is outside with all his men. He has not come in to defend himself. He is digging a ditch round his camp.'],
         ] },
         { do: 'choice', kind: 'reaction', place: 'wuyin',
-          prompt: 'Yu Jin is accused of mutiny, and he is building a camp instead of answering. What does Cao Cao do?',
+          prompt: 'Yu Jin is accused of rebellion. He has not come to defend himself: he is building his camp first. What does Cao Cao do?',
           options: [
-            { label: 'Wait for him', zh: '待', history: true, counsel: ['guojia', 'A man who meant to rebel would not spend the daylight on a ditch, my lord. Let him finish it.'],
+            { label: 'Let him finish his camp', zh: '待', history: true, counsel: ['guojia', 'A man who meant to rebel would not spend the daylight digging a ditch for you, my lord. Let him finish it.'],
               effects: [{ flag: 'yujin_trusted' }, { loyalty: ['yujin', 10] }, { annal: 'Cao Cao waited for Yu Jin to finish his camp before he heard the charge against him.' }] },
-            { label: 'Summon him now', zh: '召', counsel: ['caocao', 'A general answers when his lord calls. Bring him in, ditch or no ditch.'],
+            { label: 'Summon him now', zh: '召', counsel: ['caocao', 'A general comes when his lord calls. Bring him here, ditch or no ditch.'],
               effects: [{ flag: 'yujin_summoned' }, { loyalty: ['yujin', -5] }, { rep: { dread: 2 } }, { annal: 'Cao Cao called Yu Jin away from his half-built camp to answer a charge of mutiny.' }] },
           ] },
       ],
@@ -526,8 +526,8 @@ export default {
       actions: [
         { do: 'dialogue', place: 'wuyin', lines: [
           ['yujin', 'The enemy was behind us, my lord. An explanation could wait. A ditch could not.'],
-          ['caocao', 'At the Yu river I was careless, and you were not. You kept your ranks in a rout and built a wall under slander.'],
-          ['caocao', 'The famous generals of old could do no more. Wuyin has a proper camp now, and you have a marquis\'s seal.'],
+          ['caocao', 'At the Yu river I was careless, and you were not. All the rest ran, and your men kept their ranks. You saw to our safety before your name.'],
+          ['caocao', 'The famous generals of old could do no more. For that I make you a marquis.'],
         ] },
         { do: 'fort', city: 'wuyin', add: 1 },
         { do: 'level', officer: 'yujin', add: 1 },
@@ -539,8 +539,8 @@ export default {
       id: 'yujin_called', trigger: 'week', when: { week: 4, flag: 'yujin_summoned', status: { yujin: 'active' } },
       actions: [
         { do: 'dialogue', place: 'wuyin', lines: [
-          ['yujin', 'I came as I was ordered, my lord. The ditch is half dug. If Zhang Xiu\'s riders come tonight, they will find it easy to cross.'],
-          ['caocao', 'The charge was false. I see that now. Go back to your ditch, General. I should have let you finish it.'],
+          ['yujin', "I came as you ordered, my lord. But the ditch is only half dug. If Zhang Xiu's riders come tonight, they will cross it easily."],
+          ['caocao', 'They lied to me about you. I see that now. Go back to your ditch, General. I should have let you finish it.'],
         ] },
       ],
     },
@@ -550,15 +550,15 @@ export default {
       id: 'plum_thirst', trigger: 'march', when: { player: true, flag: 'south_open' },
       actions: [
         { do: 'dialogue', lines: [
-          ['narrator', 'The spring rains have failed. The road south is white dust, the wells along it are dry, and men fall out of the column.'],
+          ['narrator', 'The spring rains have failed. On the road south the wells are dry, and thirsty men are falling out of the column.'],
           ['caocao', 'Listen, all of you! Beyond that ridge there is a grove of plum trees, heavy with fruit. Sour enough to twist your face!'],
-          ['narrator', 'Every mouth in the army waters at once. They march on the thought of plums, and reach water before nightfall.'],
+          ['narrator', 'Every mouth in the army waters at once. They march on, thinking of plums, and they reach water before nightfall.'],
           ['guojia', 'There is no grove beyond that ridge, my lord.'],
-          ['caocao', 'No. But there is a river beyond the next one, and now they will reach it.'],
+          ['caocao', 'No. But there is a river beyond the next one, and now they will live to reach it.'],
         ] },
         { do: 'orders', add: 1 },
-        { do: 'effects', list: [{ annal: 'On the dry road to Wan, Cao Cao promised his army a plum grove. There was none. They marched anyway.' }] },
-        { do: 'toast', text: 'Quenching thirst with plums: the army marches on its own spit. One more order this week.' },
+        { do: 'effects', list: [{ annal: 'On the dry road to Wan, Cao Cao promised his army a plum grove. There was none, but the thought of it kept them marching.' }] },
+        { do: 'toast', text: 'Quenching thirst with plums: the army takes heart. One more order this week.' },
       ],
     },
 
@@ -568,17 +568,17 @@ export default {
       actions: [
         { do: 'dialogue', lines: [
           ['narrator', 'The wheat is ripe along the road, and the farmers have fled. Cao Cao gives an order: any man who tramples the grain dies.'],
-          ['farmer', 'They walk their horses round the edge of the field, Excellency. In sixty years I never saw soldiers do that.'],
-          ['narrator', 'A dove bursts out of the wheat. Cao Cao\'s horse shies, and plunges through the standing grain.'],
-          ['caocao', 'The law is mine, and I have broken it. Master of Records, what is the sentence?'],
-          ['xunyu', 'The Spring and Autumn Annals do not apply the law to the highest, my lord. And an army cannot be led by a dead man.'],
+          ['farmer', 'They walk their horses round the edge of my field, Excellency! In sixty years I never saw soldiers do that.'],
+          ['narrator', "Just then a dove bursts out of the wheat. Cao Cao's own horse takes fright, and plunges into the standing grain."],
+          ['caocao', 'I made that law, and now I have broken it. Wenruo, what is the punishment?'],
+          ['xunyu', 'The old books say that the law does not reach the highest, my lord. And a dead man cannot lead an army.'],
         ] },
         { do: 'choice', kind: 'reaction',
-          prompt: 'Cao Cao\'s own horse has trampled the wheat. The sentence he set is death. How does he answer his own law?',
+          prompt: "Cao Cao's own horse has trampled the wheat, and by his own law he must die. What does he do?",
           options: [
-            { label: 'Cut the hair', zh: '割', history: true, counsel: ['caocao', 'Then let my hair stand for my head. Cut it, and show it to every company. The law has no favourites.'],
+            { label: 'Cut the hair', zh: '割', history: true, counsel: ['caocao', "A man's hair is a gift from his parents. Let mine stand for my head. Cut it off, and show it to every company."],
               effects: [{ flag: 'hair_cut' }, { rep: { virtue: 3 } }, { loyalty: ['yujin', 5] }, { annal: 'Cao Cao\'s horse trampled the wheat. He cut off his hair in place of his head, and the army trembled.' }] },
-            { label: 'Pay for the field', zh: '償', counsel: ['guojia', 'Pay the old man three times the harvest, my lord, and ride on. A lord who shames himself twice in a season is believed less.'],
+            { label: 'Pay for the field', zh: '償', counsel: ['guojia', 'Pay the old man three times what his harvest is worth, my lord, and ride on. The army needs you to lead it, not to punish yourself.'],
               effects: [{ flag: 'field_paid' }, { rep: { virtue: 1 } }, { annal: 'Cao Cao\'s horse trampled the wheat. He paid the farmer in silver, and said nothing of the law.' }] },
           ] },
       ],
@@ -587,7 +587,7 @@ export default {
       id: 'wheat_gift', trigger: 'week', when: { week: 7, flag: 'hair_cut' },
       actions: [
         { do: 'dialogue', lines: [
-          ['farmer', 'The villages heard about the hair, Excellency. We have brought what we hid from Zhang Xiu\'s riders. It is not much. It is yours.'],
+          ['farmer', 'We heard that you cut off your own hair to pay for my field, Excellency. So we have brought you the grain that we hid from Zhang Xiu.'],
         ] },
         { do: 'supply', food: 50 },
         { do: 'toast', text: 'The villages along the road bring out their hidden grain: +50 food.' },
@@ -606,8 +606,8 @@ export default {
       id: 'camp_retaken_gone', trigger: 'capture', when: { city: 'yushui', to: 'player', flag: 'raid_over', status: { dianwei: 'dead' } },
       actions: [
         { do: 'dialogue', place: 'yushui', lines: [
-          ['narrator', 'The camp at the Yu river is ash and trampled reeds. The gatepost still stands. No one from Wan has dared to pull it down.'],
-          ['xiahoudun', 'Leave the post where it is. Any man who wants to know what a guard is can come here and look at it.'],
+          ['narrator', 'The camp at the Yu river is ash and trampled reeds. But the gatepost where Dian Wei died still stands. Nobody has dared to touch it.'],
+          ['xiahoudun', 'Leave that post where it is. Anyone who wants to know what a good guard is can come here and look at it.'],
         ] },
       ],
     },
@@ -615,8 +615,8 @@ export default {
       id: 'camp_retaken', trigger: 'capture', when: { city: 'yushui', to: 'player', flag: 'raid_over', status: { dianwei: 'active' } },
       actions: [
         { do: 'dialogue', place: 'yushui', lines: [
-          ['narrator', 'The camp at the Yu river is ash and trampled reeds. The gatepost still stands.'],
-          ['dianwei', 'Here. This is the place. The one who took my halberds is mine, my lord. Nobody else touches him!'],
+          ['narrator', 'The camp at the Yu river is ash and trampled reeds. Of the gate that Dian Wei held, only one post is left.'],
+          ['dianwei', 'This is the place, my lord. The thief who took my halberds is mine. Nobody else is to touch him!'],
         ] },
       ],
     },
@@ -626,16 +626,16 @@ export default {
       id: 'wan_plan', trigger: 'march', when: { player: true, through: 'wan', flag: 'south_open', owner: { wan: 'zhangxiu' } },
       actions: [
         { do: 'dialogue', place: 'wan', lines: [
-          ['narrator', 'Cao Cao rides round the walls of Wan for three days. The south-east corner is old brick, newly patched. The north-west is sound.'],
-          ['caocao', 'Pile the firewood at the north-west, loudly, where he can watch us do it. We go over the south-east in the dark.'],
-          ['xunyu', 'Jia Xu is inside those walls, my lord. He has watched you ride round them for three days as well.'],
+          ['narrator', 'Cao Cao rides round the walls of Wan for three days. At the south-east corner the bricks are old, and badly mended.'],
+          ['caocao', 'Pile firewood at the north-west, and make a great noise about it, so that Zhang Xiu goes there. Then by night we climb the south-east.'],
+          ['xunyu', 'Jia Xu is inside those walls, my lord. For three days you have watched the city, and he has watched you.'],
         ] },
         { do: 'choice', id: 'wan_plan', place: 'wan',
-          prompt: 'How does the army go in at Wan?',
+          prompt: 'How shall the army attack Wan?',
           options: [
-            { label: 'Feint north-west', zh: '詐', history: true, counsel: ['caocao', 'Make a noise in the west and strike in the east. It is in every book. That is why it works.'],
+            { label: 'Feint north-west', zh: '詐', history: true, counsel: ['caocao', 'We make a noise in the west and strike in the east. Every book on war has it, because it works.'],
               effects: [{ flag: 'wan_feint' }, { annal: 'At Wan, Cao Cao feinted at the north-west and went in over the south-east wall by night.' }] },
-            { label: 'Storm by day', zh: '攻', counsel: ['xiahoudun', 'No more clever doors, my lord. Give me ladders, daylight, and a gate I can see.'],
+            { label: 'Storm by day', zh: '攻', counsel: ['xiahoudun', 'No more tricks, my lord. Give me ladders, and daylight, and a gate that I can see.'],
               effects: [{ flag: 'wan_storm' }, { loyalty: ['xiahoudun', 5] }, { annal: 'At Wan, Cao Cao sent the ladders up in daylight, at the gate.' }] },
           ] },
       ],
@@ -646,13 +646,13 @@ export default {
       actions: [
         { do: 'flag', set: 'ruse_sprung' },
         { do: 'dialogue', place: 'wan', lines: [
-          ['jiaxu', 'He piles his firewood at the north-west and looks at the south-east. Feed our best men now, and let them sleep under that wall.'],
-          ['zhangxiu', 'And the north-west?'],
-          ['jiaxu', 'Dress the townsfolk as soldiers and let them shout. He will go where he means to go. We shall be there first.'],
-          ['narrator', 'The ladders go up the south-east wall in silence. The top of it is very quiet. Then the torches come up all at once.'],
+          ['jiaxu', 'He piles his firewood at the north-west, but his eyes are on the south-east. Feed our best men, and hide them under that wall.'],
+          ['zhangxiu', 'And who will guard the north-west?'],
+          ['jiaxu', 'Dress the townsfolk as soldiers, and let them shout. Cao Cao will think that he has fooled us, and he will climb into our hands.'],
+          ['narrator', 'The ladders go up the south-east wall in silence. Nobody is on guard there. Then a hundred torches are lit, all at once.'],
         ] },
         { do: 'battle', time: 'night', place: 'walls', foePower: 1.15, title: 'Jia Xu Turns the Ruse', titleZh: '將計就計',
-          note: '<b>Jia Xu turns the ruse.</b> The defenders were waiting, rested and fed. They fight harder tonight.' },
+          note: '<b>Jia Xu has seen through the trick.</b> The defenders were waiting for you, rested and fed. They fight harder tonight.' },
       ],
     },
     {
@@ -660,7 +660,7 @@ export default {
       actions: [
         { do: 'flag', set: 'ruse_done' },
         { do: 'dialogue', place: 'wan', lines: [
-          ['jiaxu', 'He walked into the trap and broke it. Hm. I counted his men. I did not count how angry they were.'],
+          ['jiaxu', 'He walked into my trap, and broke out of it. I had counted his soldiers. I had not counted on how angry they were.'],
         ] },
         { do: 'fort', city: 'wan', add: -1 },
         { do: 'toast', text: 'The ambush at the south-east wall is broken, and the patched brick with it: Wan\'s walls −1.' },
@@ -671,8 +671,8 @@ export default {
       actions: [
         { do: 'flag', set: 'ruse_done' },
         { do: 'dialogue', place: 'wan', lines: [
-          ['zhangxiu', 'They run! Wenhe, give me the riders. I will chase him to Xuchang.'],
-          ['jiaxu', 'Chase him and you will lose, General. He commands the rear himself. Wait until he thinks he has got away. Then go.'],
+          ['zhangxiu', 'They are running! Jia Xu, give me the riders! I will chase him all the way to Xuchang!'],
+          ['jiaxu', 'Chase him now, and you will lose, General. He is guarding the rear himself. Wait until he thinks that he is safe, and then go.'],
         ] },
       ],
     },
@@ -680,8 +680,8 @@ export default {
       id: 'wan_storm', trigger: 'battle_start', when: { city: 'wan', kind: 'siege', player: true, flag: 'wan_storm', owner: { wan: 'zhangxiu' }, status: { jiaxu: 'active' } },
       actions: [
         { do: 'dialogue', place: 'wan', lines: [
-          ['jiaxu', 'Ladders at the gate, in daylight. No feint at all. Someone in that army has stopped him being clever.'],
-          ['jiaxu', 'A pity. I had the south-east wall ready for him. Man the gate, General. Today it is only work.'],
+          ['jiaxu', 'Ladders at the gate, in broad daylight, and no trick at all. Somebody in that army has talked him out of being clever.'],
+          ['jiaxu', 'A pity. I had a trap ready for him at the south-east wall. Go and hold the gate, General. Today the stronger army will win.'],
         ] },
       ],
     },
@@ -691,9 +691,9 @@ export default {
       id: 'spear_king', trigger: 'battle_start', when: { officer: 'zhangxiu', player: true, flag: 'raid_over' },
       actions: [
         { do: 'dialogue', lines: [
-          ['zhangxiu', 'I KNELT to you, Cao Mengde! I gave you a city, and not a man lost! And you took my uncle\'s widow like a cup off a table!'],
-          ['zhangxiu', 'Tell me I was wrong to draw this spear! Tell me, in front of your own men!'],
-          ['caocao', 'You were not wrong, General. You were late, that is all, and I mean to be later still.'],
+          ['zhangxiu', "I knelt to you, Cao Cao! I gave you a city, and it did not cost you one man! And you took my uncle's widow, like a cup off a table!"],
+          ['zhangxiu', 'Was I wrong to draw my spear on you? Tell me, in front of your own men!'],
+          ['caocao', 'You were not wrong, General. I was, and good men died for it. But I have come to finish this war, and I shall.'],
         ] },
       ],
     },
@@ -711,8 +711,8 @@ export default {
       actions: [
         { do: 'flag', set: 'thief_met' },
         { do: 'dialogue', lines: [
-          ['hucheer', 'You! They told me you were dead at the gate! ...I\'ve got your halberds here, big man. Fine iron. Heavy!'],
-          ['dianwei', 'I know what they weigh. Put them down, and stand where you stood that night. I am awake now.'],
+          ['hucheer', 'You! They told me that you were dead! ...I have your halberds here on my saddle, big man. Good iron. Heavy!'],
+          ['dianwei', 'I know how heavy they are. That night you robbed me while I slept. I am awake now. Give them back!'],
         ] },
         { do: 'battle', duel: true, left: 'dianwei', fate: 'captured', title: 'The Thief of Halberds', titleZh: '盜戟之賊', music: 'duel' },
       ],
@@ -722,8 +722,8 @@ export default {
       actions: [
         { do: 'flag', set: 'thief_met' },
         { do: 'dialogue', lines: [
-          ['hucheer', 'Another big one? Cao Cao breeds them. I took the last one\'s halberds while he slept. What have you got worth taking?'],
-          ['xuchu', 'Mmh. You are the one who drank with him. He would have killed you himself. Now I have to do it for him.'],
+          ['hucheer', "Another big one? Where does Cao Cao find them? I stole the last one's halberds while he slept. What have you got for me?"],
+          ['xuchu', 'Mmh. You are the one who got Dian Wei drunk. He would have killed you himself. Now I have to do it for him.'],
         ] },
         { do: 'battle', duel: true, left: 'xuchu', fate: 'captured', title: 'The Thief of Halberds', titleZh: '盜戟之賊', music: 'duel' },
       ],
@@ -733,7 +733,7 @@ export default {
       actions: [
         { do: 'item', item: 'twinhalberds', to: 'dianwei' },
         { do: 'dialogue', lines: [
-          ['dianwei', 'Eighty jin. They feel lighter than I remember. Tell my lord his gate has its halberds back.'],
+          ['dianwei', 'I have my halberds back, all eighty jin of them. Go and tell my lord that he can sleep soundly again.'],
         ] },
         { do: 'effects', list: [{ deed: ['dianwei', 'Took his halberds back from Hu Che\'er with his own hands'] }] },
         { do: 'toast', text: 'Treasure won back: Twin Iron Halberds, in Dian Wei\'s hands again.' },
@@ -744,7 +744,7 @@ export default {
       actions: [
         { do: 'item', item: 'twinhalberds' },
         { do: 'dialogue', lines: [
-          ['xuchu', 'Mmh. Heavy. I could use them. I will not. Put them by my lord\'s tent door, where he stood.'],
+          ['xuchu', "Mmh. I am strong enough to use them. But they are Dian Wei's. Put them by my lord's tent door, where he used to stand."],
         ] },
         { do: 'effects', list: [{ deed: ['xuchu', 'Won back Dian Wei\'s halberds from the man who stole them'] }] },
         { do: 'toast', text: 'Treasure won back: Twin Iron Halberds. They are in the treasury, for whoever is fit to carry them.' },
@@ -759,13 +759,13 @@ export default {
         { do: 'flag', set: 'relief_sent' },
         { do: 'dialogue', place: 'rang', lines: [
           ['narrator', 'Wan has fallen. Zhang Xiu\'s riders go south-west over the Tuan river to Rang, and the bridges burn behind the last of them.'],
-          ['jiaxu', 'He must build two bridges before he can reach us, General, and he cannot build them and watch his back at once.'],
-          ['zhangxiu', 'Then write to Xiangyang. Tell Liu Jingsheng that if Rang falls, there is nothing between Cao Cao and his own gate.'],
+          ['jiaxu', 'He must build two bridges before he can reach us, General. While he is building, somebody must attack him from behind.'],
+          ['zhangxiu', 'Then write to Liu Biao in Xiangyang. Tell him that Rang is the last wall between Cao Cao and his own province.'],
         ] },
         { do: 'dialogue', place: 'xiangyang', lines: [
-          ['kuaiyue', 'Cao Cao has Wan, Governor. If Zhang Xiu falls, the next wall he looks at is ours.'],
-          ['liubiao', 'I asked heaven for one quiet year. Very well. Send Wen Pin north, and tell him to come back.'],
-          ['wenpin', 'I will bring your army back, Governor, every man I can. Wan I cannot promise you.'],
+          ['kuaiyue', 'Zhang Xiu asks for help, Governor. He is right to ask. If he falls, Cao Cao will come for us next.'],
+          ['liubiao', 'One quiet year is all that I ever asked of Heaven. Very well. Send Wen Pin north with an army. But tell him to bring it back.'],
+          ['wenpin', 'I will bring back every man I can, Governor. But I cannot promise you that I will take Wan.'],
         ] },
         { do: 'ai', faction: 'liubiao', aggression: 0.6 },
         { do: 'march', officer: 'wenpin', dest: 'wan' },
@@ -781,7 +781,7 @@ export default {
         { do: 'dialogue', lines: [
           ['narrator', 'The army of Jing comes up the south road in good order, shields locked, in no hurry at all.'],
           ['wenpin', 'I am Wen Pin, and I was born in Wan. It was my city before it was Zhang Xiu\'s, and long before it was Cao Cao\'s.'],
-          ['wenpin', 'I am not here to chase anyone. I am here to stand where I am put. Come and move me.'],
+          ['wenpin', 'I have not come here to chase anybody. I stand where my lord puts me. Come and move me, if you can.'],
         ] },
       ],
     },
@@ -797,8 +797,8 @@ export default {
       actions: [
         { do: 'flag', set: 'bridges_half' },
         { do: 'dialogue', place: 'wan', lines: [
-          ['caoren', 'The piles are in on the near bank, my lord. Zhang Xiu\'s archers shoot at the carpenters from the far one.'],
-          ['caocao', 'Then give the carpenters shields, Zixiao, and double their rice. I want to walk across that river, not look at it.'],
+          ['caoren', "The first piles are in, my lord. But Zhang Xiu's archers are shooting at our carpenters from the far bank."],
+          ['caocao', 'Then give the carpenters shields, Zixiao, and double their rice. I mean to walk across that river, not to look at it.'],
         ] },
         { do: 'toast', text: 'The engineers are bridging the Tuan river. The roads to Rang open next week.' },
       ],
@@ -809,8 +809,8 @@ export default {
         { do: 'flag', set: 'rang_open' },
         { do: 'dialogue', place: 'rang', lines: [
           ['narrator', 'The bridges stand. On the far bank is Rang, the last wall Zhang Xiu owns, and every man he has left is on it.'],
-          ['zhangxiu', 'No more rivers, Wenhe. No more uncle\'s city to give away. Here I stand or here I end.'],
-          ['jiaxu', 'Stand, then, General. I have a horse saddled all the same. One of us should think about the day after.'],
+          ['zhangxiu', 'There is no river left to hide behind, Jia Xu, and no more cities to give away. I shall win here, or I shall die here.'],
+          ['jiaxu', 'Then fight, General. All the same, I have a horse saddled for you. One of us should think about tomorrow.'],
         ] },
         { do: 'objective', text: 'The bridges stand. Take Rang before the season ends.' },
         { do: 'toast', text: 'The Tuan river is bridged: the roads to Rang are open. At least three weeks are left to take it.' },
@@ -826,9 +826,9 @@ export default {
         { do: 'status', officer: 'jiaxu', status: 'reserve' },
         { do: 'dialogue', place: 'xinye', lines: [
           ['narrator', 'Wan and Rang are taken. Zhang Xiu rides south with what is left of his uncle\'s riders, to Liu Biao.'],
-          ['zhangxiu', 'Jing province will have me, Wenhe? After all this?'],
-          ['jiaxu', 'Liu Jingsheng will feed you and never trust you, General. It is a place to wait. It is not a place to stay.'],
-          ['jiaxu', 'One day Yuan Shao will send for you, and so will Cao Cao. On that day, ask me which of them needs you more.'],
+          ['zhangxiu', 'Will Liu Biao really take me in, after all this?'],
+          ['jiaxu', 'He will feed you, General, and he will never trust you. We can wait there. We cannot stay there.'],
+          ['jiaxu', 'One day Yuan Shao will send for you, and so will Cao Cao. When that day comes, ask me which of them needs you more.'],
         ] },
       ],
     },
@@ -836,8 +836,8 @@ export default {
       id: 'altar_gone', trigger: 'capture', when: { to: 'player', owner: { wan: 'player', rang: 'player' }, status: { dianwei: 'dead' } },
       actions: [
         { do: 'dialogue', place: 'yushui', lines: [
-          ['narrator', 'Cao Cao rides back to the Yu river. He has an altar built where the camp gate stood, and pours the wine himself.'],
-          ['caocao', 'Many died here for my ten days of wine. It is Dian Wei I see when I close my eyes. Drink, old friend. I am sober now.'],
+          ['narrator', 'Cao Cao rides back to the Yu river. He builds an altar where the camp gate stood, and pours out the wine himself.'],
+          ['caocao', 'Many died here for my ten days of wine. But when I close my eyes, it is Dian Wei whom I see. Drink, old friend. I am sober now.'],
         ] },
       ],
     },
@@ -845,9 +845,9 @@ export default {
       id: 'altar_guard', trigger: 'capture', when: { to: 'player', owner: { wan: 'player', rang: 'player' }, status: { dianwei: 'active' } },
       actions: [
         { do: 'dialogue', place: 'yushui', lines: [
-          ['narrator', 'Cao Cao rides back to the Yu river. He has an altar built where the camp gate stood, and pours wine for the men who did not cross.'],
-          ['dianwei', 'I will stand here while you pour, my lord. It is the same gate.'],
-          ['caocao', 'It is. This time I am on the right side of it, and awake.'],
+          ['narrator', 'Cao Cao rides back to the Yu river. He builds an altar where the camp gate stood, and pours out wine for the men who died there.'],
+          ['dianwei', 'I will stand guard while you pour, my lord. It is the same gate.'],
+          ['caocao', 'It is the same gate, and the same guard. But this time I am sober, and I can thank you.'],
         ] },
       ],
     },
@@ -855,13 +855,13 @@ export default {
       id: 'yu_altar', trigger: 'capture', when: { to: 'player', owner: { wan: 'player', rang: 'player' } },
       actions: [
         { do: 'dialogue', place: 'yushui', lines: [
-          ['narrator', 'A letter lies on the altar, unsigned, in a hand that wastes no ink.'],
-          ['narrator', '"The General acted for his house. I acted for the General. When the north wind rises, remember who nearly beat you."'],
+          ['narrator', 'Somebody has left a letter on the altar. It is not signed. But Cao Cao knows who wrote it: Jia Xu, who planned the night raid.'],
+          ['narrator', '"Zhang Xiu fought for his family, and I planned for him. Soon you must fight Yuan Shao. Remember then who nearly beat you."'],
         ] },
         ALTAR_CHOICE,
         { do: 'dialogue', place: 'xuchang', lines: [
-          ['xunyu', 'Zhang Xiu is gone to Jing, and Wan is ours. Now the east, my lord. Lu Bu has taken Xu from Liu Bei.'],
-          ['caocao', 'A wolf in Xu, and a guest who has lost his house. Write to Liu Xuande, Wenruo. Tell him I have room at my table.'],
+          ['xunyu', 'Zhang Xiu has fled to Jing, and Wan is ours. Now look east, my lord. Lu Bu has stolen Xu province from Liu Bei.'],
+          ['caocao', 'Then Liu Bei has no home. Write to him, Wenruo, and say that he is welcome at my table. Together we shall deal with Lu Bu.'],
         ] },
       ],
     },
@@ -879,10 +879,10 @@ export default {
       actions: [
         { do: 'nighttalk', pair: ['caocao', 'xuchu'],
           effects: [{ loyalty: ['xuchu', 5] }, { deed: ['xuchu', 'Took Dian Wei\'s watch at his lord\'s tent door'] }], lines: [
-          ['narrator', 'Night. There is a new shape at the door of Cao Cao\'s tent. It is the wrong shape, and both men know it.'],
+          ['narrator', "It is night. Dian Wei is dead, and tonight another man is standing guard at the door of Cao Cao's tent. It is Xu Chu."],
           ['caocao', 'You do not have to stand there, Zhongkang. I have guards.'],
           ['xuchu', 'You had guards at the river too, my lord. Mmh. I do not say it to hurt.'],
-          ['caocao', 'He never sat down. All those years, and I never once saw him sit while I was awake.'],
+          ['caocao', 'Dian Wei never sat down. In all those years, I never once saw him sit while I was awake.'],
           ['xuchu', 'Then I will not sit either. But I will eat standing. He would allow that.'],
         ] },
       ],
@@ -891,9 +891,9 @@ export default {
       id: 'night_two_guards', trigger: 'week', when: { flag: 'raid_over', weekGte: 3, status: { dianwei: 'active' } },
       actions: [
         { do: 'nighttalk', pair: ['dianwei', 'xuchu'],
-          effects: [{ bond: ['dianwei', 'xuchu', 'friend'] }, { deed: ['xuchu', 'Asked to be woken next time'] }], lines: [
-          ['narrator', 'Night. Dian Wei sits against the tent post with both arms bound in linen. He is still watching the dark.'],
-          ['xuchu', 'They say you fought with a dead man\'s sword.'],
+          effects: [{ bond: ['dianwei', 'xuchu', 'friend'] }, { deed: ['xuchu', 'Told Dian Wei to wake him up, the next time there was trouble'] }], lines: [
+          ['narrator', "It is night. Both of Dian Wei's arms are in bandages, but he is on guard at Cao Cao's tent all the same. Xu Chu comes and sits with him."],
+          ['xuchu', "They say that you held the gate with a dead man's sword."],
           ['dianwei', 'I had no halberds. A man uses what is near.'],
           ['xuchu', 'Mmh. Next time, wake me. I am near. I am heavier than a sword, and I hit back.'],
           ['dianwei', 'Next time I will not drink with strangers. But yes. I will wake you.'],
@@ -904,20 +904,20 @@ export default {
       id: 'night_lady_ding', trigger: 'week', when: { flag: 'raid_over', weekGte: 6, status: { caoang: 'dead' } },
       actions: [
         { do: 'nighttalk', pair: ['caocao', 'xunyu'], effects: [{ loyalty: ['xunyu', 5] }], lines: [
-          ['narrator', 'Night. A letter from Xuchang lies open on the table. The Lady Ding, who raised Cao Ang as her own, has gone home to her father.'],
+          ['narrator', 'It is night. A letter has come from Xuchang. Lady Ding, the wife who brought up Cao Ang as her own son, has left Cao Cao.'],
           ['caocao', 'She wrote one line, Wenruo. "You killed my son, and you do not even think of him."'],
           ['xunyu', 'Do you think of him, my lord?'],
-          ['caocao', 'Each time I mount a horse. I told the army I wept for Dian Wei. It was true. It was also easier to say.'],
-          ['xunyu', 'Then go to her and say the harder thing. Not as the Excellency of Works. As his father.'],
-          ['caocao', 'I will go. She will not turn from her loom, and she will be right.'],
+          ['caocao', 'Every time I mount a horse. I told the army that I wept for Dian Wei, and it was true. But I did not tell them the harder thing.'],
+          ['xunyu', "Then go to her and say it. Do not go as the Emperor's great minister. Go as the boy's father."],
+          ['caocao', 'I will go. She will not turn from her loom to look at me, and she will be right.'],
         ] },
       ],
     },
     {
       id: 'night_father_son', trigger: 'week', when: { flag: 'raid_over', weekGte: 5, status: { caoang: 'active' } },
       actions: [
-        { do: 'nighttalk', pair: ['caocao', 'caoang'], effects: [{ loyalty: ['caoang', 5] }, { deed: ['caoang', 'Did not ask his father first'] }], lines: [
-          ['narrator', 'Night. Cao Ang is mending a saddle strap that does not need mending.'],
+        { do: 'nighttalk', pair: ['caocao', 'caoang'], effects: [{ loyalty: ['caoang', 5] }, { deed: ['caoang', 'Gave up his horse to his father without asking him first'] }], lines: [
+          ['narrator', 'It is night. Cao Ang is mending a saddle strap. There is nothing wrong with it. He cannot sleep, and neither can his father.'],
           ['caocao', 'You gave me your horse in a river full of arrows. Who taught you that?'],
           ['caoang', 'You did, Father. You told me an army can replace a captain. It cannot replace its head.'],
           ['caocao', 'I was speaking of other men\'s sons when I said it.'],
@@ -929,12 +929,12 @@ export default {
       id: 'night_guojia_hand', trigger: 'week', when: { flag: 'raid_over', weekGte: 7 },
       actions: [
         { do: 'nighttalk', pair: ['caocao', 'guojia'], effects: [{ loyalty: ['guojia', 5] }], lines: [
-          ['narrator', 'Night. Guo Jia has drawn the walls of Wan in spilled wine on the table, and is frowning at them.'],
-          ['guojia', 'Zhang Xiu is a spear. Somebody else is the hand. Get me the hand, my lord, and you may keep the spear.'],
-          ['caocao', 'Jia Wenhe. He served Dong Zhuo, then Li Jue, then Zhang Xiu. Every master fell. He never did.'],
-          ['guojia', 'Then he is not loyal to masters. He is loyal to staying alive. That is a thing you can bargain with, my lord.'],
-          ['caocao', 'You want me to forgive the man who planned that night, Fengxiao.'],
-          ['guojia', 'I want him planning nights for us. Forgiving him is only the price.'],
+          ['narrator', 'It is night. Guo Jia has dipped his finger in wine and drawn the walls of Wan on the table, and he is frowning at them.'],
+          ['guojia', 'Zhang Xiu is only the spear, my lord. Jia Xu is the hand that holds it. Win over the hand, and the spear will come with it.'],
+          ['caocao', 'Jia Xu has served Dong Zhuo, then Li Jue, and now Zhang Xiu. His masters fall, one after another, and he never does.'],
+          ['guojia', 'Then he is loyal to one thing only, and that is staying alive. That is a man you can bargain with, my lord.'],
+          ['caocao', 'He planned that night, Fengxiao. Do you want me to forgive him?'],
+          ['guojia', 'I want him to make his plans for us, and not against us. If forgiving him is the price, it is a low one.'],
         ] },
       ],
     },
@@ -950,27 +950,27 @@ export default {
       duelWin: ['Go back and tell Cao Cao what a surrender costs.'],
       musou: ['Hundred Birds Bow to the Phoenix!'],
       vs: {
-        caocao: { duelStart: ['Cao Mengde. My aunt sends no greeting.'], duelWin: ['For my uncle\'s house.'] },
-        dianwei: { duelStart: ['The gate guard. You cost me a whole night. I have not forgotten.'] },
-        caoang: { duelStart: ['The son. You should have kept your horse, boy.'] },
+        caocao: { duelStart: ["Cao Cao! This is for what you did to my uncle's house!"], duelWin: ['That was for my uncle!'] },
+        dianwei: { duelStart: ['You held that gate, and Cao Cao got away. I have not forgotten.'] },
+        caoang: { duelStart: ['You are the son who gave away his horse. You should have kept it, boy.'] },
       },
     },
     jiaxu: {
       style: 'wise',
-      start: ['They have found our weak side. I left it out for them.'],
-      idle: ['He will do the clever thing. Clever men always do.', 'Do not chase. Wait. Then chase.'],
+      start: ['They have found our weak side. I left it open for them.'],
+      idle: ['Let them think that they are winning. It makes men careless.', 'Do not chase them yet. Wait until they think that they are safe.'],
       duelStart: ['You have come a long way to fight an old clerk, {foe}.'],
-      duelWin: ['I have outlived four masters. You were not going to be the one.'],
+      duelWin: ['I have outlived four masters. I shall outlive you too.'],
       vs: {
         caocao: { duelStart: ['Lord Cao. They say you bear no grudge against a man who serves his lord.'] },
-        guojia: { duelStart: ['You are the young one who sees through walls. Good. I was growing bored.'] },
+        guojia: { duelStart: ["So you are Guo Jia, who reads men's minds. What am I thinking now?"] },
       },
     },
     hucheer: {
       style: 'fierce',
       start: ['Ha! Which of you has something worth stealing?'],
       duelStart: ['Hu Che\'er! I took a giant\'s halberds. I will take your head too, {foe}.'],
-      duelWin: ['Lighter than the halberds.'],
+      duelWin: ["Dian Wei's halberds were harder to lift than you are!"],
       duelHit: ['Ow! You hit like the big one.'],
       vs: {
         dianwei: { duelStart: ['You were asleep the last time we met. I liked you better that way.'], duelHit: ['Not the face! I only took what was lying about!'] },
@@ -981,16 +981,16 @@ export default {
       style: 'fierce',
       start: ['Nobody gets by. Not the front way. Not the side way.'],
       vs: {
-        hucheer: { duelStart: ['You poured the wine. I remember your face.'], duelWin: ['Mine. Give them here.'] },
+        hucheer: { duelStart: ['You got me drunk, and you robbed me. I remember your face.'], duelWin: ['Those halberds are mine! Give them back!'] },
         zhangxiu: { duelStart: ['You sent a thief first. Now come yourself.'] },
       },
     },
     xuchu: {
       style: 'fierce',
       start: ['My lord sleeps when I am awake. So I am awake.'],
-      idle: ['Somebody stole from the big man. I am still cross.'],
+      idle: ['They robbed Dian Wei in his sleep. I am still angry.'],
       vs: {
-        hucheer: { duelStart: ['You drank with Dian Wei. Now drink with me.'], duelWin: ['That was for the gate.'] },
+        hucheer: { duelStart: ['You drank with Dian Wei. Now drink with me.'], duelWin: ['That was for Dian Wei!'] },
       },
     },
     caoang: {
@@ -1008,7 +1008,7 @@ export default {
       idle: ['They are braver than they are patient. Wait for it.'],
       duelStart: ['I am ill and I dislike exercise, {foe}. Let us be quick.'],
       vs: {
-        jiaxu: { duelStart: ['The hand behind the spear. I have wanted to meet you.'] },
+        jiaxu: { duelStart: ['So you are the mind behind Zhang Xiu, Jia Xu. I have wanted to meet you.'] },
       },
     },
     yujin: {
@@ -1030,7 +1030,7 @@ export default {
       duelStart: ['Zhang Xian rides for the Spear King. Out of the saddle, {foe}!'],
     },
     leixu: {
-      duelStart: ['Lei Xu. Look behind you, {foe}. No? I would.'],
+      duelStart: ['Lei Xu is here! Do not look at me, {foe}. Look behind you!'],
     },
   },
 };

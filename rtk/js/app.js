@@ -28,7 +28,7 @@ import { coopChoices } from './coop.js';
 import { Counsel, tone, sees, adviserOf, mark, steady } from './adviser.js';
 import { siegeChance } from './strategy.js';
 import { envoysOpen, envoysWaiting, lessonsDue, envoysPage, envoysPress, planEnvoy, askBreak, sendScene, envoyScene, tells, rumour } from './envoyui.js';
-import { awayNote } from './envoys.js';
+import { awayNote, allyOf } from './envoys.js';
 import { mapKeyCamera } from './appkeys.js';
 const HULAO = REG.wei_01_hulao;
 const PUYANG = REG.wei_02_puyang;
@@ -130,7 +130,7 @@ function progress() {
 // What a stand or a break-out asked of the player, said back to him when he has done it (a stand's battle speaks
 // first, held.msg; a break-out does not). The order itself is not repeated: some open on a name or a scene
 // ('Zhou Yu has landed ...'), which read wrongly here.
-const goalMet = (held) => (held?.msg ? 'you held until the clock ran out.' : 'he broke out, and the enemy could not stop him.');
+const goalMet = (held) => (held?.msg ? 'you held until the clock ran out.' : 'your men broke out, and the enemy could not stop them.');
 function markCleared(id) {
   try { const p = progress(); p[id] = 'cleared'; localStorage.setItem('rtk.progress', JSON.stringify(p)); } catch (e) { /* ignore */ }
 }
@@ -355,6 +355,7 @@ export class App {
   // Nothing told or asked before this counts any more: another game is about to stand here. (A scene whose panel had been
   // swept off the screen never came to an end, and held the next game still.)
   callOff() {
+    this._reports = this.weekName = null; this.goalNew = false; // (what an officer said of a town, and the week's news, were the last game's)
     if (!this.running && !this.tasks.length) return;
     this.era = (this.era || 0) + 1;
     this.tasks = [];
@@ -1166,7 +1167,7 @@ export class App {
       </div>`;
     const sh = el('div', 'panel sheet', `
       <div class="hd">${sealHTML(cs.owner ? F.zh : '空', F.color)}
-        <div class="tt"><div class="a"><span class="zh">${esc(c.zh)}</span>${esc(c.name)} ${isCap ? '<span class="tag even">Capital</span>' : ''}${c.kind === 'gate' ? '<span class="tag">Fortress</span>' : ''}</div>
+        <div class="tt"><div class="a"><span class="zh">${esc(c.zh)}</span>${esc(c.name)} ${isCap ? '<span class="tag even">Capital</span>' : ''}${cs.owner && allyOf(game, game.s.player) === cs.owner ? '<span class="tag good">Ally</span>' : ''}${c.kind === 'gate' ? '<span class="tag">Fortress</span>' : ''}</div>
         <div class="b">${cs.owner ? esc(F.title || F.name) : 'Unclaimed'} · Walls <span class="fort">${'★'.repeat(cs.fort)}${'☆'.repeat(5 - cs.fort)}</span></div></div>
         <button class="x" aria-label="Close">${SVG.x}</button></div>
       ${cinfo}
@@ -1195,7 +1196,7 @@ export class App {
     } else if (!mine) {
       const adjMine = ADJ[id].filter((n) => game.s.cities[n].owner === game.s.player && game.gensIn(n).length && game.roadOpen(n, id, game.s.player));
       const barred = ADJ[id].filter((n) => !game.roadOpen(n, id, game.s.player));
-      if (game.friendly(cs.owner, game.s.player)) acts.innerHTML = `<span class="note">Allied camp: your officers cannot stay here.</span>`;
+      if (game.friendly(cs.owner, game.s.player)) acts.innerHTML = `<span class="note">${C.scenario ? 'Allied camp: your officers cannot stay here.' : 'An ally\'s town: your armies may pass, but not stay.'}</span>`;
       else if (adjMine.length) acts.innerHTML = `<span class="note">Attack from ${adjMine.map((n) => esc(CITY[n].name)).join(' or ')}.</span>`;
       if (barred.length && !game.friendly(cs.owner, game.s.player)) acts.innerHTML += `<span class="note" style="color:#ffc46a">The road${barred.length > 1 ? 's' : ''} from ${barred.map((n) => esc(CITY[n].name)).join(' and ')} ${barred.length > 1 ? 'are' : 'is'} barred.</span>`;
             if (game.s.burning?.[id]) acts.innerHTML += `<span class="note" style="color:#ff8a5a">${esc(CITY[id].name)} is burning.</span>`;
@@ -1318,7 +1319,7 @@ export class App {
     const M = this.marching;
     if (!M || dest === M.from) return;
     const owner = game.s.cities[dest].owner;
-    if (owner && owner !== game.s.player && game.friendly(owner, game.s.player)) { this.toast(`${esc(CITY[dest].name)} is an allied camp.`); return; }
+    if (owner && owner !== game.s.player && game.friendly(owner, game.s.player)) { this.toast(C.scenario ? `${esc(CITY[dest].name)} is an allied camp.` : `${esc(CITY[dest].name)} is your ally's town.`); return; }
     const path = game.path(M.from, dest);
     if (!path) { this.toast('No road leads there.'); return; }
     if (M.asking) return; // (the words are on their way: a second tap put a second question on top of the first)
@@ -1350,7 +1351,7 @@ export class App {
     let counsel = '';
     if (K?.A) {
       const q = K.reads(steady(`${gate}|${column.join()}`, () => siegeChance(game, column, gate, 40).take), gate), first = game.bestDefender(gate, column[0]);
-      counsel = K.html(q, gate, { vs: first, other: game.s.cities[gate].owner, city: gate }, `<span class="${tone(q)}"><b>${K.put(q)}</b> to take ${esc(CITY[gate].name)}</span>`);
+      counsel = K.html(q, gate, { vs: first, other: game.s.cities[gate].owner, city: gate });
     }
     const ok = await this.ask(`<span class="zh">${esc(tgt.zh)}</span>${hostile ? `Attack ${esc(tgt.name)}?` : `March to ${esc(tgt.name)}?`}`, body + counsel, [{ label: 'Cancel', v: false, cls: 'ghost' }, { label: hostile ? '<span class="zh">攻</span>Attack' : 'March', v: true, cls: 'primary' }]);
     this.map.clearPath();
@@ -1779,7 +1780,7 @@ export class App {
       const row = soldier.repeat(3);
       return this.ceremony({
         kind, zh: '練', title: up ? `${esc(g.name)} reaches level ${r.lv}!` : r.held ? `${esc(g.name)} is ready to awaken` : `${esc(g.name)} drills the troops`,
-        sub: r.held ? 'The yard has taught him all it can. Battle will do the rest.' : up ? 'The drill yard rings with one voice.' : 'Sweat in the yard saves blood on the field.',
+        sub: r.held ? 'The yard has nothing more to teach. Battle will do the rest.' : up ? 'The drill yard rings with one voice.' : 'Sweat in the yard saves blood on the field.',
         visual: `<div class="cv-train ${up ? 'up' : ''}" style="--fc:${fac(p).color}">${por(r.id, 'big')}
           <div class="cv-yard"><div class="yd-row back">${row}</div><div class="yd-row">${row}</div>
             <i class="yd-dust d1"></i><i class="yd-dust d2"></i><b class="yd-ha h1 zh">哈!</b><b class="yd-ha h2 zh">哈!</b></div>
@@ -2132,18 +2133,25 @@ export class App {
     const chip = (zh, label, c) => `<span class="edge"><b class="zh">${zh}</b>${label} <span class="tag ${c}">${word(c)}</span></span>`;
     const lesson = ov.duel || rest ? null : this.tutorial.moment('m_formation'); // the formation lesson, the second panel a player sees
     const lesson2 = ov.duel || rest || lesson || !this.tutorial.done('m_formation') ? null : this.tutorial.moment('m_adviser'); // and what an adviser is worth, on a later one
-    // How the fight would likely go if it is left to the officers, as the adviser reads it: the odds the automatic
-    // result is rolled at, with the enemy's formation as they expect it. (A player who only pressed Auto lost the same
-    // fight for 30 weeks and nothing told him why.)
+    // How Auto would settle it, as the adviser reads it: the odds the automatic result is rolled at, with the enemy's
+    // formation as they expect it. A word on the Auto button, where nobody changes formation, and nowhere else. (A
+    // player who only pressed Auto lost the same fight for 30 weeks and nothing told him why.)
     const chance = () => {
       const q = game.fightOdds({ ...e, formA: playerAtt ? myForm : seen, formD: playerAtt ? seen : myForm });
       return K.reads(playerAtt ? q : 1 - q, `${foeId}|${e.kind}|${e.city || (e.road || []).join('-')}`);
     };
+    // What the adviser says goes by the strength of the two sides alone (men, arms, officers, walls, hunger), and no
+    // chance to win is given: the formations change in a battle and the player commands it, so a number promised what
+    // nobody can know (the owner, 26 December 2026: "remove this info altogether so that it does not mislead player").
+    const standing = () => {
+      const q = game.fightOdds({ ...e, formA: myForm, formD: myForm });
+      return K.reads(playerAtt ? q : 1 - q, `${foeId}|${e.kind}|${e.city || (e.road || []).join('-')}`);
+    };
     const advice = () => {
-      const q = chance(), mine = men(myCorps, true), theirs = men(foeCorps, false);
+      const q = standing(), mine = men(myCorps, true), theirs = men(foeCorps, false);
       const is = [e.kind !== 'siege' ? 'field' : playerAtt ? 'siege' : 'wall', ov.naval && 'water', mine * 1.5 < theirs && 'few', mine > theirs * 1.5 && 'many', game.starving(myId, e) && 'hungry'].filter(Boolean);
       return K.html(q, foeId, { vs: R.gen.id, other: R.state?.faction, who: R.gen.name, city: e.city || e.road?.[0], is },
-        `<span class="${tone(q)}"><b>${K.put(q)}</b> to win</span><span>Expects <b class="nw"><span class="zh">${FORMATIONS[seen].zh}</span> ${FORMATIONS[seen].name}</b></span>${hist.length ? `<small class="fmhist">Before: ${hist.map((f) => FORMATIONS[f].zh).join(' → ')}</small>` : ''}`);
+        `<span>Expects <b class="nw"><span class="zh">${FORMATIONS[seen].zh}</span> ${FORMATIONS[seen].name}</b></span>${hist.length ? `<small class="fmhist">Before: ${hist.map((f) => FORMATIONS[f].zh).join(' → ')}</small>` : ''}`);
     };
     const formRow = () => `<div class="forms">${FORM_IDS.map((id) => { const F = FORMATIONS[id]; return `<button class="fm ${id === myForm ? 'on' : ''}" data-f="${id}" title="${esc(F.desc)}"><span class="zh">${F.zh}</span><span class="fn">${F.name}<small>${FORM_FX[id] || ''}</small></span></button>`; }).join('')}</div>
       ${advice()}${lesson ? `<p class="fmlesson"><b class="zh">教</b>${lesson}</p>` : lesson2 ? `<p class="fmlesson"><b class="zh">教</b>${lesson2}</p>` : ''}`;
@@ -2173,7 +2181,7 @@ export class App {
         <p><b>Officers</b> · Riders beat archers and mages. Armour stops riders. Mages beat armour, and archers beat mages.</p>
         <p><b>Formations</b>: Arrowhead beats Square, Square beats Crane Wing, Crane Wing beats Arrowhead. Fish Scale is neutral.</p>
         <p><b>Lines</b>: tap 前 Front, 中 Middle or 後 Rear to place each army. A line never passes the one ahead, so shields in front screen bowmen behind.</p>
-        <p><b>Adviser</b>: the officer of yours with the highest INT reads the scouts' reports. The higher their INT, the closer the forecast, and the surer the formation. ${recall}</p>
+        <p><b>Adviser</b>: the officer of yours with the highest INT reads the scouts' reports. The higher their INT, the more often their advice and the formation they expect are right. Both sides can change formation in a battle. ${recall}</p>
         <p><b>Two players</b>: with two armies or more, ${addP2} hands one to a friend, who commands it from a pad of their own. Tap again for the next army, or to take it back.</p>
         <p class="guide-row"><span><b>Field guide</b>: every counter on one page.</span> ${guideLink()}</p></div>`;
     };
@@ -2254,7 +2262,7 @@ export class App {
       return;
     }
     if (choice === 'rest') { F.rest = here; rest = true; }
-    const hope = ov.duel || !K.A ? 1 : chance(); // (what the adviser gave it, before anybody has fallen)
+    const hope = ov.duel || !K.A ? 1 : standing(); // (what the adviser gave it, before anybody has fallen)
     let result;
     if (choice === 'fight') result = await this.runBattle(e, playerAtt, L, R, ov, myCorps, foeCorps, p2);
     else result = game.autoResolve(e);
@@ -2383,6 +2391,7 @@ export class App {
       aiSkill: game.difficulty?.ai ?? 1,
       talk: { local: C.scenario?.banter, year: game.s.year, season: game.date().season, with: (x, f) => game.st(x)?.status === 'active' && game.st(x).faction === f },
       repMood: R.fac.id !== game.s.player && game.s.rep ? battleMood(game.s.rep, game.st(R.gen.id), game.s.player) : null,
+      avenge: GEN[game.st(R.gen.id)?.blood]?.name || null,
       fear: R.fac.id !== game.s.player ? game.repute().fear : 0, // (their men have heard of the player's Dread: js/repute.js)
     });
     await Promise.race([loadVoices(), sleep(4000)]);

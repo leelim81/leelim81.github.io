@@ -35,7 +35,7 @@ const LINES = {
   },
   found: ['Who goes there? …You seek me? Interesting.', 'I have heard of you. What brings you to my door?', 'So the lord himself comes searching. Speak.'],
   foundJoin: ['Very well. I will lend you my strength.', 'At last, a lord worth serving!', 'Then let us change the realm together.'],
-  foundRefuse: ['Not yet. Prove yourself first.', 'I am content where I am. Perhaps another time.', 'The road has not shown me your banner yet.'],
+  foundRefuse: ['Not yet. Prove yourself first.', 'I am content where I am. Perhaps another time.', 'I do not know enough about you yet, and I will not serve a stranger.'],
 };
 
 // by the face the realm sees: what a stranger has heard of the player

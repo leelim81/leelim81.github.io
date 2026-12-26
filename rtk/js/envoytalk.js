@@ -35,7 +35,44 @@ const PAST = ['friend', 'bad', 'old', 'debt'];
 const past = (m, a, ka, xa, b, kb, xb) => PAST.some((k) => m?.is?.includes(k)) || hasOwn(speakerOf(a), ka, xa, 4) || hasOwn(speakerOf(b), kb, xb, 4);
 // (only the reason that was given weighs in the answer: he does not speak of a debt nobody has mentioned)
 const only = (m, ...more) => [...new Set([...(m?.is || []).filter((k) => !REASONS.has(k)), m?.why, ...more])].filter(Boolean);
-const stage = (lines, left) => lines.filter(Boolean).map(([id, t]) => [id, t, { side: left.includes(id) ? 'left' : 'right' }]);
+const stage = (lines, left) => lines.filter(Boolean).map(([id, t, o]) => [id, t, id === 'narrator' ? o || {} : { side: left.includes(id) ? 'left' : 'right' }]);
+
+// The storyteller opens every scene: where we are, who has sent whom, and what for. What lies between the two is told
+// here first, so that whoever has never heard of either can follow all that they say (docs/VOICES.md, "Clear first").
+// Both stand on the stage while it is read (`show`, js/dialogue.js).
+const pick = (l) => l[Math.floor(Math.random() * l.length)];
+const tell = (text, a, b) => ['narrator', text, a && b ? { show: [[a, 'left'], [b, 'right']] } : {}];
+// (`old`: the two have a scene of their own to follow, which tells what lies between them. It may be the first word they
+// have ever said to each other, or one friend to another across an old wrong: "once more" and "bad blood" are not for it)
+function nightOpening(r, old) {
+  const E = nameOf(r.gen), T = nameOf(r.to), a = lordName(r.by), b = lordName(r.from), town = CITY[r.city]?.name, is = new Set(r.m?.is);
+  const self = lordOf(r.by) === r.gen, why = (k) => r.m?.why === k || is.has(k);
+  if (!old && is.has('again')) return `${T} has turned ${a}'s envoys away before. Tonight ${E} has come to ${town}, to ask once more whether ${T} will leave ${b}.`;
+  if (why('debt')) return `${a} once set ${T} free when ${T} was a prisoner. Tonight ${E} has come to ${town} in secret, hoping that ${T} remembers.`;
+  if (why('friend')) return `${E} and ${T} are friends, but they serve on different sides. Tonight ${E} has come to ${town} in secret, to ask ${T} to leave ${b}.`;
+  if (self) return `It is past midnight at ${town}. ${E} has come in person, in a plain cloak, to win over ${T}, an officer of ${b}.`;
+  if (!old && is.has('bad')) return `There is bad blood between ${E} and ${T}. All the same, ${a} has sent ${E} to ${town} tonight, to win ${T} over from ${b}.`;
+  if (why('fall')) return `${b} has only one town left, and ${T} is still there. Tonight ${a} has sent ${E} to ${town}, to offer ${T} a way out.`;
+  if (why('unhappy')) return `${a} has heard that ${T} is not happy in the service of ${b}. Tonight ${E} has come to ${town} in secret, to make an offer.`;
+  return pick([
+    `It is past midnight at ${town}. ${a} has sent ${E} in secret, to win over ${T}, an officer of ${b}.`,
+    `The watch has changed at ${town}, and nobody saw ${E} come in. ${a} wants ${T} to leave ${b}, and tonight ${E} has come to ask.`,
+    `${T} serves ${b}, and ${a} hopes to change that. Late tonight ${E}, the envoy of ${a}, comes to see ${T} alone at ${town}.`,
+  ]);
+}
+function hallOpening(r, L, old) {
+  const E = nameOf(r.gen), a = lordName(r.by), b = nameOf(L) || lordName(r.to), is = new Set(r.m?.is), foe = r.m?.fear && nameOf(r.m.fear);
+  if (lordOf(r.by) === r.gen) return `${E} has come in person, and stands before ${b} to ask for an alliance.`;
+  if (is.has('broke')) return `${a} has broken an alliance before, and everybody here knows it. Even so, ${E} has come to ask ${b} for a new one.`;
+  if (!old && is.has('again')) return `${b} has refused ${a} once already. Today ${E} has come back, to ask for an alliance again.`;
+  if (foe) return `${a} and ${b} both have reason to fear ${foe}. Today ${E} stands before ${b}, with an offer of alliance from ${a}.`;
+  if (is.has('bad')) return `There is an old quarrel between ${a} and ${b}. Today ${E} has come before ${b}, to offer peace and an alliance.`;
+  if (is.has('old')) return `${a} and ${b} have known each other for years. Today ${E} has come to ask ${b} for an alliance between the two houses.`;
+  return pick([
+    `An envoy asks to be heard by ${b}. It is ${E}, sent by ${a} with an offer of alliance.`,
+    `${a} wants an end to the war with ${b}. Today ${E} has come before ${b}, to ask for an alliance.`,
+  ]);
+}
 
 /** As the envoy of errand `d` leaves: a word to his lord, for the card. */
 export function goWords(d, m) {
@@ -48,9 +85,13 @@ export function nightTalk(r) {
   const E = r.gen, T = r.to, a = r.by, b = r.from, m = r.m, guard = r.guard || T, gifts = [r.gold && 'gold', r.item && 'treasure'];
   const old = meet(E, T, 'spy', moment(r, E, a, T, b), moment(r, T, b, E, a)), met = !!old || past(m, E, 'spyAsk', moment(r, E, a, T, b), T, 'spyHear', moment(r, T, b, E, a));
   const lines = old || [say(E, 'spyAsk', moment(r, E, a, T, b, { is: only(m, ...gifts) })), say(T, 'spyHear', moment(r, T, b, E, a, { is: only(m) }))];
+  lines.unshift(tell(nightOpening(r, old), E, T));
   if (r.end === 'caught') {
-    const xg = moment(r, guard, b, E, a), xe = moment(r, E, a, guard, b);
-    lines.push(...(meet(guard, E, 'trap', xg, xe) || [say(guard, 'spyTrap', xg), say(E, 'spyCaught', xe)]));
+    const xg = moment(r, guard, b, E, a), xe = moment(r, E, a, guard, b), G = nameOf(guard), who = nameOf(T);
+    lines.push(guard === T ? tell(`${who} has heard enough, and calls the guards. Armed men fill the doorway.`, E, T)
+      : tell(`Before ${who} can answer, the door is thrown open. It is ${G}, who keeps watch over ${CITY[r.city]?.name} tonight.`, E, guard));
+    // (the one who heard the offer turns him in, or somebody who keeps watch walks in on them: two different things to say)
+    lines.push(...(guard === T ? [say(T, 'spyCall', xg), say(E, 'spyCaught', xe)] : meet(guard, E, 'trap', xg, xe) || [say(guard, 'spyTrap', xg), say(E, 'spyCaught', xe)]));
   } else {
     lines.push(say(E, 'spyPitch', moment(r, E, a, T, b, { is: [m?.why || 'plain'] })));
     lines.push(r.end === 'join' ? say(T, 'spyJoin', moment(r, T, b, E, a, { is: only(m, ...gifts) })) : say(T, 'spyNo', moment(r, T, b, E, a)));
@@ -60,7 +101,10 @@ export function nightTalk(r) {
 /** A spy caught in the town of the lord who is listening: { lines }. */
 export function trapTalk(r) {
   const g = r.guard || r.to, xg = moment(r, g, r.from, r.gen, r.by), xe = moment(r, r.gen, r.by, g, r.from);
-  const lines = meet(g, r.gen, 'trap', xg, xe) || [say(g, 'spyTrap', xg), say(r.gen, 'spyCaught', xe)];
+  const lines = g === r.to ? [say(g, 'spyCall', xg), say(r.gen, 'spyCaught', xe)] : meet(g, r.gen, 'trap', xg, xe) || [say(g, 'spyTrap', xg), say(r.gen, 'spyCaught', xe)];
+  const E = nameOf(r.gen), T = nameOf(r.to), G = nameOf(g), a = lordName(r.by), town = CITY[r.city]?.name;
+  lines.unshift(tell(g === r.to ? `${a} has sent ${E} to ${town} by night, to win over ${T}. But ${T} listens to the end, and then calls the guards.`
+    : `At ${town} there is still a light in the room of ${T}, late at night. ${G} opens the door, and finds ${E}, sent by ${a} to win ${T} over.`, g, r.gen));
   return { lines: stage(lines, [g]) };
 }
 /** What the officer who went over left behind, and what his old lord says of it: for the card. */
@@ -76,12 +120,14 @@ export function hallTalk(r) {
   const E = r.gen, a = r.by, b = r.to, L = lordOf(b), m = r.m, open = r.k === 'offer';
   const xe = moment(r, E, a, L, b, { is: only(m, r.gold && 'gold', r.item && 'treasure') }), xl = moment(r, L, b, E, a);
   const old = meet(E, L, 'ally', xe, xl), mine = old ? null : told(b, E), met = !!old || past(m, E, 'allyAsk', xe, L, 'allyHear', xl);
+  const mineOpens = !!mine && mine[0][0] === 'narrator', left = open || r.to === game.s.player ? L : E;
   const lines = old || mine || [say(E, 'allyAsk', xe), say(L, 'allyHear', xl)];
+  if (!mineOpens) lines.unshift(tell(hallOpening(r, L, old), left, left === L ? E : L));
   lines.push(say(E, 'allyPitch', moment(r, E, a, L, b, { is: [m?.why || 'plain'] })));
   if (!open) {
     // (his cleverest officer mostly sees it as he does, and now and then has to be overruled)
     const V = speaker(b), xv = V && moment(r, V, b, lordOf(a), a);
-    if (V && V !== L) lines.push(say(V, (Math.random() < 0.78) === !!r.yes ? 'allyFor' : 'allyAgainst', xv));
+    if (V && V !== L) lines.push(tell(`${nameOf(L)} turns to ${nameOf(V)}, the wisest of those present, and asks what to do.`, ...(left === L ? [L, E] : [E, L])), say(V, (Math.random() < 0.78) === !!r.yes ? 'allyFor' : 'allyAgainst', xv));
     lines.push(say(L, r.yes ? 'allyYes' : 'allyNo', moment(r, L, b, E, a, { who: lordName(a) })));
   }
   return { lines: stage(lines, r.k === 'offer' || r.to === game.s.player ? [L] : [E]), met };
@@ -95,7 +141,7 @@ function told(f, E) {
 export function oathTalk(r, f) {
   const o = r.by === f ? r.to : r.by, me = lordOf(f), L = lordOf(o);
   const lines = meet(me, L, 'oath', moment(r, me, f, L, o), moment(r, L, o, me, f), false);
-  return lines && { lines: stage(lines, [me]) };
+  return lines && { lines: stage([tell(`The wine is poured, and the oath is written. ${nameOf(me)} and ${nameOf(L)} have met to swear an alliance.`, me, L), ...lines], [me]) };
 }
 /** One breaks the alliance, the other hears of it: two lines for the card. */
 export function breakWords(r) {

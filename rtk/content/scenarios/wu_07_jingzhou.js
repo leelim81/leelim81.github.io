@@ -23,9 +23,9 @@ const VOICES_FIGHT = { do: 'fight', att: 'guanyu', def: 'jiangqin', road: ['sizh
 // 3. The road to Linju, in the snow.
 const ROPE_FIGHT = { do: 'fight', att: 'guanyu', def: 'panzhang', road: ['maicheng', 'linju'], sup: { panzhang: ['mazhong', 'zhuran'] } };
 
-const REEDS = { at: 0.5, heal: 0.2, atk: 1.25, def: 1.2, secs: 25, zh: '持重', en: 'NOT YET', line: 'Let him come. Let him come on. It is a long way home for him now.' };
-const WALL = { at: 0.55, heal: 0.25, atk: 1.3, def: 1.35, secs: 30, zh: '守路', en: 'NOT THIS ROAD', line: 'Let them hear it. Only stand here, and let them hear it.' };
-const ROPE = { at: 0.55, heal: 0.25, atk: 1.3, def: 1.3, secs: 30, zh: '不退', en: 'HOLD THE ROPE', line: 'He is one man! He is one man, and he is tired! Hold on to it!' };
+const REEDS = { at: 0.5, heal: 0.2, atk: 1.25, def: 1.2, secs: 25, zh: '持重', en: 'NOT YET', line: 'Let him come on! He is a long way from home, and tired. We are neither.' };
+const WALL = { at: 0.55, heal: 0.25, atk: 1.3, def: 1.35, secs: 30, zh: '守路', en: 'NOT THIS ROAD', line: 'Stand where you are! We need not beat them. We need only keep this road shut!' };
+const ROPE = { at: 0.55, heal: 0.25, atk: 1.3, def: 1.3, secs: 30, zh: '不退', en: 'HOLD THE ROPE', line: 'He is only one man, and he is tired! Hold on to that rope!' };
 const BEARD = { at: 0.5, heal: 0.15, atk: 1.15, def: 1.1, secs: 20, zh: '武聖', en: 'THE LAST RIDE', line: 'You have dug a pit for me. Is there a man among you who dares to stand in front of it?' };
 
 const CROSSED = [
@@ -38,10 +38,10 @@ const GONGAN_WHEN = { flag: 'towers_over', notFlag: 'gongan_over', serves: { fus
 const GONGAN = [
   { do: 'flag', set: 'gongan_over' },
   { do: 'dialogue', place: 'gongan', lines: [
-    ['narrator', 'Gong\'an shuts its gates. A thin man in a scholar\'s cap walks up to the ditch by himself and waits there with an umbrella.'],
+    ['narrator', "Fu Shiren holds Gong'an for Guan Yu, and shuts the gates. A scholar of Wu walks up to the ditch alone, and waits there under an umbrella."],
     ['yufan', 'Fu Shiren! It is Yu Fan. We shared a bowl at school. Are you coming down, or am I to shout your business up at you?'],
-    ['fushiren', 'I have a wall, and I have orders. Go away, Zhongxiang.'],
-    ['yufan', 'You were late with his fodder. He has said he will deal with you when he comes back. When did Guan Yunchang ever forget his word?'],
+    ['fushiren', 'I have a wall, and I have orders. Go away, Yu Fan.'],
+    ['yufan', "You were late with Guan Yu's fodder. He has said he will deal with you when he comes back. When did he ever forget his word?"],
     ['fushiren', 'I have thought of nothing else for forty days.', { mood: 'grief' }],
     ['yufan', 'The beacons are ours. You can die for a man who means to have you flogged, or you can lend me your arm. It is wet out here.'],
     ['narrator', 'The gate opens a hand\'s width, and then the rest of the way.'],
@@ -56,12 +56,12 @@ const MIFANG_WHEN = { flag: 'gongan_over', serves: { mifang: 'shu', fushiren: 'w
 const MIFANG = [
   { do: 'flag', set: 'jing_open' },
   { do: 'dialogue', place: 'jiangling', lines: [
-    ['mifang', 'My family has followed Liu Bei for twenty-five years. My own sister went into a well for his child. And you ask me to open a gate?', { mood: 'angry' }],
-    ['fushiren', 'I ask you to think about when he comes back.', { mood: 'grave' }],
-    ['narrator', 'A rider comes in from Fan, spattered to the eyes. The army wants a hundred thousand sacks of rice from Jiangling and Gong\'an, tonight.'],
+    ['mifang', 'My family has followed Liu Bei for twenty-five years. My own sister drowned herself to save his child. And you ask me to open a gate?', { mood: 'angry' }],
+    ['fushiren', 'I ask you to think what will happen when Guan Yu comes back.', { mood: 'grave' }],
+    ['narrator', 'Then a rider comes in from Guan Yu, muddy to the eyes. The army must have a hundred thousand sacks of rice from the two of them, tonight.'],
     ['narrator', 'If it is a day late, says the rider, forty strokes. If it is two days late, both their heads.'],
-    ['mifang', 'A hundred thousand sacks. In the dark. Over the river that Wu is sitting on.', { mood: 'grief' }],
-    ['narrator', 'It is Fu Shiren who draws his sword first. The rider falls down with the letter still held out. After that there is nothing left to discuss.'],
+    ['mifang', "A hundred thousand sacks. In the dark. Over a river that is full of Wu's ships!", { mood: 'grief' }],
+    ['narrator', 'It is Fu Shiren who draws his sword first. The rider falls with the letter still held out. Now neither of them can go back to Guan Yu.'],
   ] },
   { do: 'owner', city: 'jiangling', faction: 'wu' },
   { do: 'join', officer: 'mifang', faction: 'wu', city: 'jiangling', troops: 0.5 },
@@ -73,9 +73,9 @@ const SHUT = [
   { do: 'flag', set: 'jing_shut' },
   { do: 'rally', in: 'jiangling', faction: 'shu', troops: 0.4 },
   { do: 'dialogue', place: 'jiangling', lines: [
-    ['mifang', 'The beacons are lit, Fu Shiren! He knows! He is on his way, and what do you suppose he will do to a man he finds with the gate open?'],
-    ['fushiren', 'The same as he will do to a man he finds with the gate shut.', { mood: 'grave' }],
-    ['mifang', 'Then I will be hanged on the inside.', { mood: 'grief' }],
+    ['mifang', 'The beacons are lit, Fu Shiren! Guan Yu knows! He is on his way, and what do you suppose he will do to a man who has opened the gate?'],
+    ['fushiren', 'The same as he will do to a man who was late with the rice.', { mood: 'grave' }],
+    ['mifang', 'Then I would sooner be hanged inside the gate than outside it.', { mood: 'grief' }],
   ] },
   { do: 'objective', text: 'Mi Fang has shut the gates. Take Jiangling by storm before Guan Yu is home.' },
 ];
@@ -85,26 +85,26 @@ const WON = [
   { do: 'dialogue', place: 'jiangling', lines: [
     ['narrator', 'Sun Quan feasts his army at Jiangling, and puts Lü Meng in the seat of honour with his own hands.'],
     ['sunquan', 'Zhou Yu won me Red Cliffs. Lu Su gave me an empire in one conversation. And you have got me Jing, and not lost a man I could name.'],
-    ['sunquan', 'Zijing said lend it. It is the only bad advice he ever gave me. Drink, Ziming. Drink!'],
+    ['sunquan', 'Lu Su told me to lend it to Liu Bei. It is the only bad advice he ever gave me. Drink, Lü Meng. Drink!'],
     ['narrator', 'Lü Meng lifts the cup. He is looking past Sun Quan, at the bench along the far wall. There is nobody on it.', { mood: 'grave' }],
     ['lumeng', 'Who asked him to sit down?', { mood: 'grave' }],
-    ['sunquan', 'Who, Ziming?', { mood: 'grave' }],
-    ['lumeng', 'He is very courteous. He has left his blade at the door. He says he has all the time in the world, and will wait for me.'],
-    ['narrator', 'The cup goes over. By the time they reach him he is on the floor, and the wine has got as far as the empty bench.', { mood: 'grief' }],
+    ['sunquan', 'Who, Lü Meng?', { mood: 'grave' }],
+    ['lumeng', 'Guan Yu. He is very courteous. He has left his blade at the door. He says he has all the time in the world, and will wait for me.'],
+    ['narrator', 'The cup goes over. By the time they reach Lü Meng he is on the floor, and the wine has run as far as the empty bench.', { mood: 'grief' }],
   ] },
   { do: 'narrate', lines: [
-    'He had once pretended to be ill. Now he does not have to pretend.',
+    'To win Jing, Lü Meng once pretended to be ill. Now he does not have to pretend.',
     'Sun Quan has him carried into his own palace, and a hole cut in the wall, so that he can look in without making the sick man stand up.',
-    'When Lü Meng eats a little, the lord of Wu runs about laughing and telling the servants. When he does not, nobody in the house can sleep.',
+    'When Lü Meng eats a little, Sun Quan runs about laughing and telling the servants. When he does not, nobody in the house can sleep.',
   ] },
   { do: 'dialogue', place: 'jiangling', lines: [
-    ['lumeng', 'My lord. I can see your eye.', { mood: 'wry' }],
-    ['sunquan', 'You could never see it before.', { mood: 'grief' }],
-    ['lumeng', 'I was being polite. Come in. ...I used to read with my finger. You told me to look at history. Now I know how all of it comes out.'],
-    ['sunquan', 'If anything should happen, whom do I ask?', { mood: 'grave' }],
-    ['lumeng', 'Zhu Ran, for the wall. And for the rest of it, Lu Boyan. He is polite to everyone. Do not be taken in, as the old man was.'],
+    ['lumeng', 'My lord. I can see your eye in the wall.', { mood: 'wry' }],
+    ['sunquan', 'You never said so before.', { mood: 'grief' }],
+    ['lumeng', 'I was being polite. Come in. ...I used to read with my finger. You told me to read history. Now I know how all those stories end.'],
+    ['sunquan', 'If I should lose you, whom do I ask?', { mood: 'grave' }],
+    ['lumeng', 'Zhu Ran, to hold a wall. For all the rest, Lu Xun. He is polite to everyone, my lord. Do not be fooled by it, as Guan Yu was.'],
     ['lumeng', 'The gold and the silk you gave me are in the storehouse, with the labels on. Take it all back. And a plain funeral. I grew up poor.'],
-    ['narrator', 'He is forty-one. Sun Quan stands at the hole in the wall for a long time after there is anything to look at.', { mood: 'grief' }],
+    ['narrator', 'Lü Meng dies at forty-one. Sun Quan goes on standing at the hole in the wall, long after there is nothing left to see.', { mood: 'grief' }],
   ] },
   { do: 'status', officer: 'lumeng', status: 'dead' },
   { do: 'effects', list: [{ annal: 'Lü Meng, who took Jing without a siege, fell ill at the feast in his honour, and died before the new year. He sent back all the gold.' }] },
@@ -122,8 +122,8 @@ export default {
   player: 'wu',
   act: { n: 4, zh: '三分天下', en: 'Three Thrones' },
   // the novel's own chapter 75, second half, and chapter 77, first half
-  couplet: { zh: '呂子明白衣渡江　關雲長敗走麥城', en: 'Lü Ziming crosses the river in white robes. Guan Yunchang, beaten, goes to Maicheng.' },
-  blurb: 'Guan Yu is winning the greatest victory of his life, two hundred miles away from his own front door. Lü Meng has been looking at the door.',
+  couplet: { zh: '呂子明白衣渡江　關雲長敗走麥城', en: 'Lü Meng crosses the river in white robes. Guan Yu, beaten, goes to Maicheng.' },
+  blurb: 'Guan Yu is winning the greatest victory of his life, far to the north. He has left his own front door behind him, and Lü Meng, across the river, has been looking at that door.',
   region: { lon: [110.0, 115.3], lat: [28.4, 33.6] },
   camera: { city: 'lukou', distance: 58 },
   resources: { gold: 220, food: 420 },
@@ -172,14 +172,14 @@ export default {
     { ...CAST.zhugejin, faction: null, status: 'hidden', city: 'lukou', lv: 18, find: 'story' },
     { ...CAST.zhangzhao, faction: null, status: 'hidden', city: 'lukou', lv: 17, find: 'story' },
     // the river guard, until a letter makes him laugh
-    { id: 'mifang', faction: 'shu', city: 'jiangling', lv: 19, hold: true, name: 'Mi Fang', zh: '糜芳', war: 58, lead: 56, int: 48, troops: ['shield', 'archer'], special: { name: 'Keeper of the Stores', zh: '守倉', kind: 'rally', power: 0.8 }, look: { body: 'male', skin: '#d9a77f', ...SHU, helm: 'cap', hair: '#2a2018', beard: 'short', weapon: 'sword', mount: 'none', horse: '#6b4a2e', cape: true }, quote: 'My sister married his brother. You would think that counted for something.' },
-    { id: 'fushiren', faction: 'shu', city: 'gongan', lv: 18, hold: true, name: 'Fu Shiren', zh: '傅士仁', war: 60, lead: 54, int: 40, troops: ['spear', 'sword'], special: { name: 'Gate of Gong\'an', zh: '公安守', kind: 'pierce', power: 0.8 }, look: { body: 'male', skin: '#d9a77f', ...SHU, helm: 'horned', hair: '#1a1410', beard: 'full', weapon: 'spear', mount: 'horse', horse: '#4a3a2a', cape: false }, quote: 'I kept his gate. He never once thanked me for it.' },
+    { id: 'mifang', faction: 'shu', city: 'jiangling', lv: 19, hold: true, name: 'Mi Fang', zh: '糜芳', war: 58, lead: 56, int: 48, troops: ['shield', 'archer'], special: { name: 'Keeper of the Stores', zh: '守倉', kind: 'rally', power: 0.8 }, look: { body: 'male', skin: '#d9a77f', ...SHU, helm: 'cap', hair: '#2a2018', beard: 'short', weapon: 'sword', mount: 'none', horse: '#6b4a2e', cape: true }, quote: 'My sister married Liu Bei, whom Guan Yu calls his brother. You would think that counted for something.' },
+    { id: 'fushiren', faction: 'shu', city: 'gongan', lv: 18, hold: true, name: 'Fu Shiren', zh: '傅士仁', war: 60, lead: 54, int: 40, troops: ['spear', 'sword'], special: { name: 'Gate of Gong\'an', zh: '公安守', kind: 'pierce', power: 0.8 }, look: { body: 'male', skin: '#d9a77f', ...SHU, helm: 'horned', hair: '#1a1410', beard: 'full', weapon: 'spear', mount: 'horse', horse: '#4a3a2a', cape: false }, quote: "I keep Guan Yu's gate for him. He has never once thanked me for it." },
     { id: 'wangfu', faction: 'shu', city: 'towers', lv: 22, hold: true, elusive: true, name: 'Wang Fu', zh: '王甫', war: 62, lead: 72, int: 78, troops: ['archer', 'shield'], special: { name: 'Fire Answers Fire', zh: '烽火相望', kind: 'fire', power: 0.9 }, look: { body: 'male', skin: '#e3b48c', ...SHU, helm: 'cap', hair: '#2a2018', beard: 'goatee', weapon: 'bow', mount: 'none', horse: '#6b4a2e', cape: true }, quote: 'I built the towers. I cannot make the men in them look at the river.' },
     { id: 'zhaolei', faction: 'shu', city: 'maicheng', lv: 19, hold: true, elusive: true, name: 'Zhao Lei', zh: '趙累', war: 71, lead: 68, int: 64, troops: ['spear', 'shield'], special: { name: 'The Quartermaster\'s Road', zh: '糧道', kind: 'sweep', power: 0.9 }, look: { body: 'heavy', skin: '#d9a77f', ...SHU, helm: 'plume', hair: '#1a1410', beard: 'full', weapon: 'spear', mount: 'horse', horse: '#5a4030', cape: false }, quote: 'Every sack is counted. Somebody in this army ought to be.' },
     { id: 'fanyou', faction: 'shu', city: 'yiling', lv: 24, hold: true, name: 'Fan You', zh: '樊友', war: 64, lead: 70, int: 60, troops: ['shield', 'archer'], special: { name: 'Prefect of Yidu', zh: '宜都太守', kind: 'rally', power: 0.85 }, look: { body: 'male', skin: '#e3b48c', ...SHU, helm: 'scholar', hair: '#2a2018', beard: 'long', weapon: 'sword', mount: 'none', horse: '#6b4a2e', cape: true }, quote: 'The gorge is behind me and the river is in front. I am told that this is a strong position.' },
     { id: 'zhanyan', faction: 'shu', city: 'linju', lv: 24, hold: true, name: 'Zhan Yan', zh: '詹晏', war: 74, lead: 66, int: 46, troops: ['spear', 'archer'], special: { name: 'Hold the High Path', zh: '據險', kind: 'pierce', power: 0.9 }, look: { body: 'heavy', skin: '#cf9a6e', ...SHU, helm: 'horned', hair: '#1a1410', beard: 'full', weapon: 'axe', mount: 'none', horse: '#4a3a2a', cape: false }, quote: 'One path, one axe. Do the sum.' },
     // Fan: the greatest army in the south, looking the other way
-    { id: 'guanyu', faction: 'shu', city: 'sizhong', lv: 27, elusive: true, items: ['greendragon', 'redhare'], quote: 'I am Guan Yunchang. The whole realm knows the name.' },
+    { id: 'guanyu', faction: 'shu', city: 'sizhong', lv: 27, elusive: true, items: ['greendragon', 'redhare'], quote: 'I am Guan Yu. The whole realm knows the name.' },
     { id: 'guanping', faction: 'shu', city: 'sizhong', lv: 21, elusive: true },
     { id: 'zhoucang', faction: 'shu', city: 'jiangling', lv: 21, elusive: true, look: { ...SHU } },
     { id: 'liaohua', faction: 'shu', city: 'jiangling', lv: 20, elusive: true, look: { ...SHU } },
@@ -209,16 +209,16 @@ export default {
   difficulty: { easy: { enemyPower: 0.85, enemyRecruit: 0.85 }, normal: { enemyPower: 1.15, enemyRecruit: 1.1 }, hard: { enemyPower: 1.37, enemyRecruit: 1.38 } },
 
   story: {
-    victory: 'All of Jing is Wu\'s, from the gorges to the lakes. Lü Meng read every book there was on how to win it. On what it costs there was one line, near the end, and he had marked the page.',
+    victory: "All of Jing is Wu's, from the gorges to the lakes. Guan Yu is dead, and so is Lü Meng, who beat him. Lü Meng had read every book there was on how to win a land like this. What it costs was written there too, and he had marked the page.",
     teaser: 'Liu Bei puts on white and marches for his brother with seven hundred thousand men. Wu sends out a scholar to meet him. Listen to the last chapter: The Fire at Yiling.',
-    defeat: 'One beacon was lit, and then the next. By morning there were fires all the way to Fan, and Guan Yu had turned his horse round.',
+    defeat: 'Guan Yu has turned round. He stands on the river bank with his whole army behind him, and this time he is looking south.',
   },
 
   onMemory: {
-    jing_lent: { line: ['zhugejin', 'We lent him Jing with a good grace, my lord. Zijing used to say that a loan is a kind of rope. It depends on who is holding the other end.'] },
+    jing_lent: { line: ['zhugejin', 'We lent Liu Bei that land with a good grace, my lord. Lu Su used to say that a loan is a rope, and it depends who holds the other end.'] },
     jing_grudged: { line: ['zhangzhao', 'I have the note here, my lord. "Lent to Liu Bei", and the date, in your own hand. You pressed so hard that it went through the paper.'] },
     feud_ended: { line: ['narrator', 'At Ruxu, Gan Ning and Ling Tong keep the wall against Cao Cao together. They argue all day about whose turn it is to be brave.'] },
-    zhoutai_cup: { effects: [{ loyalty: ['zhoutai', 5] }], line: ['zhoutai', 'They get up when I come in now. I do not like it. My lord should not have counted them out loud.'] },
+    zhoutai_cup: { effects: [{ loyalty: ['zhoutai', 5] }], line: ['zhoutai', 'The other officers stand up when I come in now. I do not like it. My lord should not have counted my scars out loud.'] },
   },
 
   events: [
@@ -235,12 +235,12 @@ export default {
           ['zhugejin', 'My lord has a son, General, and hears that you have a daughter. Let our two houses be one family, and break Cao Cao together.'],
           ['guanyu', 'My tiger\'s daughter, for a boy from Wu?', { mood: 'angry' }],
           ['zhugejin', 'I will find some other way of putting that, General.'],
-          ['guanyu', 'Were you not Kongming\'s brother, your head would stay here. Not another word!', { mood: 'angry' }],
+          ['guanyu', "Were you not Zhuge Liang's brother, your head would stay here. Not another word!", { mood: 'angry' }],
         ] },
         { do: 'dialogue', place: 'lukou', lines: [
           ['zhugejin', 'He said that the young lady is not yet of an age to marry, my lord.'],
           ['sunquan', 'Zhuge Jin. You are the only man in my house who cannot lie. What did he say?', { mood: 'grave' }],
-          ['narrator', 'So he says it. The lord of Wu does not break anything. He puts down his brush, very straight, along the edge of the paper.'],
+          ['narrator', 'So Zhuge Jin says it. Sun Quan does not break anything. He puts down his brush, very straight, along the edge of the paper.'],
         ] },
         { do: 'choice', id: 'insult', kind: 'decision', place: 'lukou',
           prompt: 'Guan Yu has said that no boy in Wu is fit for his daughter. All of Wu will have heard it by the end of the week. What does Sun Quan do?',
@@ -268,8 +268,8 @@ export default {
               ] },
           ] },
         { do: 'dialogue', place: 'lukou', lines: [
-          ['narrator', 'Lü Meng holds Lukou, opposite Jing. He has the best army Wu ever had, and every evening he climbs up and looks at the other bank.'],
-          ['lumeng', 'Every twenty li, on every hill, a tower with firewood on the top. If I launch a duck, he knows about it in Fan before the duck is dry.'],
+          ['narrator', 'Lü Meng holds Lukou, across the river from Jing. He has the best army Wu ever had. Every evening he climbs up to look at the other bank.'],
+          ['lumeng', 'Guan Yu has a tower on every hill, with firewood on the top. If I launch a duck, he knows about it in Fan before the duck is dry.'],
           ['jiangqin', 'You promised our lord you would do it this year.'],
           ['lumeng', 'I did. I think I am going to be ill.', { mood: 'grave' }],
         ] },
@@ -284,9 +284,9 @@ export default {
         { do: 'join', officer: 'luxun', faction: 'wu', city: 'lukou', troops: 1 },
         { do: 'dialogue', place: 'lukou', lines: [
           ['narrator', 'It is given out that General Lü Meng is gravely ill. Sun Quan sends a young man to ask after him, with a basket of pears.'],
-          ['luxun', 'Lu Xun, sir. Lu Boyan. Nobody has heard of me. How is the pain?'],
+          ['luxun', 'My name is Lu Xun, sir. Nobody has heard of me. How is the pain?'],
           ['lumeng', 'It comes and goes.'],
-          ['luxun', 'It comes on hills. Every twenty li. I have a prescription for it, if the General would care to send out the servants.', { mood: 'wry' }],
+          ['luxun', 'It comes on hills, I think, one every twenty li, with firewood on the top. If you will send out the servants, I have a prescription for it.', { mood: 'wry' }],
           ['lumeng', '...Go on.', { mood: 'grave' }],
           ['luxun', 'Guan Yu is afraid of one man in Wu, and it is you. So go home and be ill. Let somebody have this post who does not matter.'],
           ['luxun', 'Somebody young, who writes him admiring letters. He will send his river guard to Fan, and never look round again.'],
@@ -306,8 +306,8 @@ export default {
         { do: 'losses', officers: ['mifang', 'fushiren', 'wangfu'], troops: 0.7 },
         { do: 'fort', city: 'jiangling', add: -1 },
         { do: 'dialogue', place: 'sizhong', lines: [
-          ['narrator', 'Fan is under water to the top of its gate. Seven armies have drowned. In the middle of this a letter comes, with a horse and some silk.'],
-          ['guanping', '"Your humble student has read of the General\'s victories until the lamp went out. He is only a scholar, and afraid of his new duties."'],
+          ['narrator', "In the north Guan Yu has flooded Fan, and drowned seven of Cao Cao's armies. Now a letter comes from Lu Xun, with a horse and some silk."],
+          ['guanping', '"I have read of the General\'s victories until my lamp went out. I am only a scholar, and very much afraid of my new duties."'],
           ['guanyu', 'Sun Quan has short sight. He takes away Lü Meng, and gives me a schoolboy.', { mood: 'wry' }],
           ['zhaolei', 'I have counted, sir. He praises you nine times, and does not say once how many men he has at Lukou.'],
           ['guanyu', 'I have no more need to be troubled about the south. Bring up the river guard. I will finish Cao Ren with them.'],
@@ -334,7 +334,7 @@ export default {
         { do: 'choice', id: 'crossing', kind: 'decision', place: 'lukou',
           prompt: 'Eighty barges are waiting at Xunyang. Across the river are the beacon towers, and the men in them are bored. How does Lü Meng cross?',
           options: [
-            { label: 'In the white robes of traders', zh: '白', set: 'crossing_robes', history: true, counsel: ['luxun', 'Nobody counts merchants, General. Put the oars in white, and the army underneath, and let them ask to shelter from the wind.'],
+            { label: 'In the white robes of traders', zh: '白', set: 'crossing_robes', history: true, counsel: ['luxun', 'Nobody counts merchants, General. Put white robes on the oarsmen, and hide the army underneath. Say that you need shelter from the wind.'],
               effects: [{ rep: { dread: 2 } }, { flag: 'robes_go' }],
               actions: [
                 { do: 'join', officer: 'lumeng', faction: 'wu', city: 'lukou', troops: 1 },
@@ -351,7 +351,7 @@ export default {
                 { do: 'join', officer: 'lumeng', faction: 'wu', city: 'lukou', troops: 1 },
                 { do: 'dialogue', place: 'lukou', lines: [
                   ['lumeng', 'No robes, then, and no acting. All the ships there are, straight across, and we race the fire to Jiangling.'],
-                  ['narrator', 'They are half way over when the first tower lights. A minute later there is a second light behind it, and a third behind that.'],
+                  ['narrator', 'They are half way over when the first tower lights its fire. Soon there is a second fire behind it, and a third behind that.'],
                 ] },
                 SHIPS_FIGHT,
               ] },
@@ -363,9 +363,9 @@ export default {
       actions: [
         { do: 'camera', city: 'towers', distance: 36 },
         { do: 'dialogue', place: 'towers', lines: [
-          ['narrator', 'All day the barges have been coming in to the bank, one by one, under the towers. White robes, straw hats, a smell of fish.'],
+          ['narrator', "All day Lü Meng's barges have been coming in to the bank under the towers. The men wear white robes and straw hats, and smell of fish."],
           ['jiangqin', 'We are only cloth merchants, Captain. There is a wind getting up. Might we lie here until morning? There is a little something for the men.'],
-          ['narrator', 'By the second watch every tower on the river but one has gone quiet. The merchants\' cloth is lying on the bank, and nobody is under it.'],
+          ['narrator', "Before midnight every tower but one has gone quiet. The merchants' cloth is lying on the bank, and the soldiers who hid under it are gone."],
           ['wangfu', 'What was in those boats? ...Who counted the oars? Get up! Get up, and bring me a torch!', { mood: 'angry' }],
           ['lumeng', 'That one is awake. Quickly, now. Before he finds his flint.', { mood: 'grave' }],
         ] },
@@ -383,8 +383,8 @@ export default {
       actions: [
         { do: 'effects', list: [{ remember: 'beacons_dark' }, { annal: 'Soldiers in the white robes of merchants took the beacon towers of Jing in one night. Not one fire was lit, and Guan Yu heard nothing.' }] },
         { do: 'dialogue', place: 'towers', lines: [
-          ['narrator', 'The firewood on the last tower is dry, and stacked, and has been doused with fish oil. Lü Meng puts his hand on it. It is quite cold.'],
-          ['lumeng', 'The books say that the best victory is the one nobody hears. I never believed it. Listen to that.', { mood: 'grave' }],
+          ['narrator', 'The firewood on the last tower is dry, and has been doused with fish oil. Lü Meng puts his hand on it. It is quite cold.'],
+          ['lumeng', 'The books say that the best victory is the one nobody hears. I never believed it. Now listen. Not a sound.', { mood: 'grave' }],
         ] },
         ...CROSSED,
         { do: 'toast', text: '<b>No beacon was lit.</b> Jing does not know that you are here.' },
@@ -396,7 +396,7 @@ export default {
         { do: 'flag', set: 'alarm' },
         { do: 'effects', list: [{ annal: 'The white robes had taken every tower but one. The last one lit its fire, and the hills passed it on to Fan.' }] },
         { do: 'dialogue', place: 'towers', lines: [
-          ['narrator', 'Wang Fu holds the stair long enough for one man to strike one flint. The fire goes up behind him as tall as a tree.'],
+          ['narrator', 'Wang Fu holds the stair long enough for one man to strike one flint. The beacon goes up behind him as tall as a tree.'],
           ['lumeng', 'Now they know. Never mind the robes. Jiangling, and do not stop for anything!', { mood: 'angry' }],
         ] },
         ...CROSSED,
@@ -415,7 +415,7 @@ export default {
         { do: 'effects', list: [{ annal: 'Lü Meng went straight across the river with every ship in Wu. The beacons beat him to Jiangling by about an hour.' }] },
         { do: 'dialogue', place: 'towers', lines: [
           ['zhoutai', 'That is the towers done.'],
-          ['luxun', 'Yes. You can see them from here to Fan.', { mood: 'wry' }],
+          ['luxun', 'Yes. You can see them burning from here to Fan.', { mood: 'wry' }],
         ] },
         ...CROSSED,
         { do: 'toast', text: '<b>The river is yours, and Jing knows it.</b> Guan Yu will turn for home at once.' },
@@ -449,7 +449,7 @@ export default {
         { do: 'unflag', set: 'jing_not_yet' },
         { do: 'camera', city: 'jiangling', distance: 32 },
         { do: 'dialogue', place: 'jiangling', lines: [
-          ['narrator', 'In Jiangling are the wives and parents of every man in Guan Yu\'s army. They have shut their doors, and are listening to the boots.'],
+          ['narrator', "In Jiangling live the wives and parents of every man in Guan Yu's army. They have shut their doors, and are listening to the boots of Wu."],
           ['lumeng', 'Nobody goes into a house. Nobody takes a thread. The sick get medicine, and the hungry get rice. Guan Yu\'s storehouse is sealed.'],
           ['narrator', 'It rains. A soldier from Runan, Lü Meng\'s own village, takes a straw hat from a doorway, to keep the wet off his company\'s armour.'],
         ] },
@@ -461,12 +461,12 @@ export default {
               actions: [
                 { do: 'dialogue', place: 'jiangling', lines: [
                   ['lumeng', 'He taught me to swim.', { mood: 'grief' }],
-                  ['narrator', 'He gives the order himself, and stands there in the rain without a hat until it is done, and the whole street can see that he is weeping.'],
+                  ['narrator', 'Lü Meng gives the order himself, and stands in the rain without a hat until it is done. The whole street can see that he is weeping.'],
                   ['narrator', 'That night things dropped in the road at Jiangling lie where they fell. In the morning the doors are open.'],
                 ] },
                 { do: 'toast', text: 'Jiangling opens its doors. Word goes north, and <b>Guan Yu\'s army will melt faster.</b>' },
               ] },
-            { label: 'Flog him, and pay for the hat', zh: '恕', set: 'hat_spared', counsel: ['jiangqin', 'He was covering the armour, Ziming. It is our armour. I would have taken the hat myself.'],
+            { label: 'Flog him, and pay for the hat', zh: '恕', set: 'hat_spared', counsel: ['jiangqin', 'He was covering the armour, Lü Meng. It is our armour. I would have taken the hat myself.'],
               effects: [{ rep: { virtue: 2 } }, { loyalty: ['jiangqin', 8] }, { loyalty: ['panzhang', 5] }, { annal: 'In Jiangling a soldier took a straw hat in the rain. Lü Meng had him flogged, and paid for the hat. The town talked about the hat.' }],
               actions: [
                 { do: 'rally', in: 'jiangling', faction: 'wu', troops: 0.25 },
@@ -491,10 +491,10 @@ export default {
           ['sunquan', 'He is not right, he is only loud. Yu Fan, put down the whip.', { mood: 'grave' }],
         ] },
         { do: 'dialogue', place: 'jiangling', lines: [
-          ['narrator', 'All the officials of Jing come to bow, but one. Pan Jun is in bed with his face in the pillow. Sun Quan has him carried in, bed and all.'],
-          ['panjun', 'I was his secretary, and he never liked me. I would still sooner look at this pillow than at you.', { mood: 'grief' }],
-          ['sunquan', 'Chengming, great men have changed lords before, and been the better ministers for having minded it so much.'],
-          ['narrator', 'The lord of Wu takes out his own handkerchief, and dries the man\'s face. Pan Jun gets up. By evening he is running the commandery.'],
+          ['narrator', 'All the officials of Jing come to bow, except one. Pan Jun is in bed with his face in the pillow. Sun Quan has him carried in, bed and all.'],
+          ['panjun', "I was Guan Yu's secretary, and he never liked me. I would still sooner look at this pillow than at you.", { mood: 'grief' }],
+          ['sunquan', 'Pan Jun, great men have changed lords before, and been the better ministers for having minded it so much.'],
+          ['narrator', "Sun Quan takes out his own handkerchief, and dries the man's face. Pan Jun gets up. By evening he is running the whole commandery."],
         ] },
         { do: 'effects', list: [{ rep: { virtue: 4 } }, { annal: 'Pan Jun would not get out of bed for Sun Quan, so Sun Quan had the bed brought in, and dried his tears with his own handkerchief.' }] },
         { do: 'supply', gold: 80, food: 80 },
@@ -506,7 +506,7 @@ export default {
       actions: [
         { do: 'flag', set: 'gorge_talk' },
         { do: 'dialogue', place: 'jiangling', lines: [
-          ['luxun', 'Two more doors, General. Yiling is where the river comes out of the gorges. If Liu Bei sends help, that is where it will arrive.'],
+          ['luxun', 'Jing has two more doors, General. Yiling is where the river comes out of the gorges. If Liu Bei sends help, that is where it will arrive.'],
           ['luxun', 'And Linju, on the hill road to the west. If Guan Yu ever wants to go home without meeting anybody, he will go that way.'],
           ['lumeng', 'You have thought about how he will leave.', { mood: 'grave' }],
           ['luxun', 'I wrote to him for a month, sir. I began by flattering him. By the end I meant it.', { mood: 'grave' }],
@@ -529,10 +529,10 @@ export default {
       id: 'turns_late', trigger: 'week', when: { since: { towers_over: 4 }, notFlag: 'guan_turns' },
       actions: [
         { do: 'dialogue', place: 'sizhong', lines: [
-          ['narrator', 'Before Fan, Xu Huang has come up with fresh men. He rides out alone, and he and Guan Yu talk about old times across the ditch.'],
-          ['guanyu', 'Gongming. We have both gone grey.'],
-          ['narrator', 'Then Xu Huang turns to his men, and says, a thousand gold for Guan Yu\'s head. It is the country\'s business, he says. The rest was only ours.'],
-          ['liaohua', 'My lord! There are arrows in the camp, with a letter on every one. They say that Jiangling fell a month ago!', { mood: 'grief' }],
+          ['narrator', "At Fan, Cao Cao's general Xu Huang has come up with fresh men. He rides out alone, and talks to Guan Yu about old times across the ditch."],
+          ['guanyu', 'Xu Huang. We have both gone grey.'],
+          ['narrator', 'Then Xu Huang turns to his men. "A thousand gold for Guan Yu\'s head!" he calls. "We are old friends, General, but I serve my country."'],
+          ['liaohua', 'My lord! There are arrows in the camp, with a letter on every one. They say that Jiangling fell long ago!', { mood: 'grief' }],
           ['guanyu', 'It is a trick of Cao Cao\'s. Jiangling has towers all along the river. ...Has anybody seen a beacon?', { mood: 'grave' }],
         ] },
         { do: 'flag', set: 'guan_turns' },
@@ -544,7 +544,7 @@ export default {
         { do: 'rally', in: 'sizhong', faction: 'shu', troops: 0.3 },
         { do: 'dialogue', place: 'sizhong', lines: [
           ['guanping', 'Father, the hills are on fire. All of them. It is the beacons.'],
-          ['guanyu', 'So. The schoolboy has finished his lessons.', { mood: 'angry' }],
+          ['guanyu', 'So. That schoolboy Lu Xun has finished his lessons.', { mood: 'angry' }],
           ['guanyu', 'Turn the army round. Leave the tents. Leave Cao Ren the tents! I will be in Jiangling before the ash is cold.', { mood: 'angry' }],
         ] },
         { do: 'flag', set: 'guan_turns' },
@@ -566,13 +566,13 @@ export default {
       id: 'envoys', trigger: 'week', when: { since: { coming_home: 1 }, owner: { jiangling: 'player' }, serves: { lumeng: 'wu' }, notFlag: 'maicheng_shut' },
       actions: [
         { do: 'dialogue', place: 'jiangling', lines: [
-          ['narrator', 'Guan Yu sends a rider to ask Lü Meng what he means by it. Lü Meng gives the man dinner, and lets him walk about the town as he likes.'],
-          ['lumeng', 'When Yunchang and I were neighbours I thought the world of him. I still do. This is orders. Tell him that, and take these with you.'],
-          ['narrator', 'It is a sack of letters. The baby has a tooth. The roof is mended. A Wu soldier carries the water now, and will not take a coin for it.'],
-          ['zhaolei', 'You let him read them out in camp, sir? All of them?', { mood: 'grave' }],
-          ['guanping', 'They were already standing round him, Zhao Lei. What was I to do?', { mood: 'grief' }],
+          ['narrator', 'Guan Yu sends a rider to ask Lü Meng why he has broken the alliance. Lü Meng gives the man dinner, and lets him walk about the town.'],
+          ['lumeng', 'When Guan Yu and I were neighbours I thought the world of him. I still do. But I have my orders. Tell him that, and take these with you.'],
+          ['narrator', 'It is a sack of letters from home. The baby has a tooth. The roof is mended. A Wu soldier carries the water, and will take no coin for it.'],
+          ['zhaolei', 'You let the rider read them out in camp, sir? All of them?', { mood: 'grave' }],
+          ['guanping', 'The men were already standing round him, Zhao Lei. What was I to do?', { mood: 'grief' }],
         ] },
-        { do: 'effects', list: [{ annal: 'Guan Yu\'s messengers came back from Jiangling with their arms full of letters from home. After that his army began to walk.' }] },
+        { do: 'effects', list: [{ annal: "Guan Yu's messengers came back from Jiangling with their arms full of letters from home. After that his soldiers began to slip away." }] },
       ],
     },
     { id: 'melts_fast', trigger: 'week', once: false, when: { since: { melting: 0, doors_open: 0 }, owner: { jiangling: 'player' } }, actions: [{ do: 'losses', officers: JING_ARMY, troops: 0.86 }] },
@@ -584,10 +584,10 @@ export default {
         { do: 'flag', set: 'voices_go' },
         { do: 'move', officers: ['jiangqin', 'zhoutai'], city: 'jiangling' },
         { do: 'dialogue', place: 'maicheng', lines: [
-          ['narrator', 'Dusk, on the Jiangling road. Jiang Qin stands across it with three thousand men. Guan Yu lifts his blade and comes on.'],
-          ['jiangqin', 'Yunchang! Give it up!'],
+          ['narrator', 'It is dusk on the road to Jiangling. Jiang Qin of Wu bars it with three thousand men. Guan Yu lifts his blade and comes on.'],
+          ['jiangqin', 'Guan Yu! Give it up!'],
           ['guanyu', 'I am a general of the Han. I do not bow to Wu. Stand aside!', { mood: 'angry' }],
-          ['narrator', 'Then the hills begin to call. Old men, women, children, on every slope, with lanterns. Third Son! Ah Niu! It is your mother! Come home!'],
+          ['narrator', 'Then the hills begin to call. His soldiers\' families are on every slope, with lanterns. "Third Son! Ah Niu! It is your mother! Come home!"'],
           ['jiangqin', 'Do not chase the ones who run. Only hold this road, and let them hear it.', { mood: 'grave' }],
         ] },
         { do: 'flag', set: 'voices_fight' },
@@ -641,8 +641,8 @@ export default {
         { do: 'ai', faction: 'shu', aggression: 0, holds: ['guanyu', 'guanping', 'zhoucang', 'zhaolei', 'wangfu'] },
         { do: 'camera', city: 'maicheng', distance: 34 },
         { do: 'narrate', lines: [
-          'Jiangling is shut to him, and the gorges, and the hill road. Guan Yu puts what is left of his army into Maicheng, which has a mud wall.',
-          'Liao Hua cuts his way out to Shangyong, where Liu Feng and Meng Da have an army. They give him a cup of tea, and a great many reasons.',
+          'Every road is shut to Guan Yu: Jiangling, the gorges, and the hills. He leads the last of his army into Maicheng, a town with a mud wall.',
+          'Liao Hua cuts his way out to ask for help at Shangyong, where Liu Bei has an army. They give him a cup of tea, and a great many reasons.',
         ] },
         { do: 'dialogue', place: 'maicheng', lines: [
           ['narrator', 'It snows. An unarmed man on a donkey comes to the gate. It is Zhuge Jin.'],
@@ -650,7 +650,7 @@ export default {
           ['guanyu', 'I was a common soldier from Xieliang, and my lord treated me as his own brother. Shall I betray him, and serve his enemy?', { mood: 'grave' }],
           ['guanyu', 'Jade can be broken, but it stays white. Bamboo can be burned, but its joints stay straight. My body may fall. My name will not.', { mood: 'grave' }],
           ['guanping', 'Let me kill him, Father.', { mood: 'angry' }],
-          ['guanyu', 'His brother is with ours, in Shu. Let him go back the way he came. ...Go home, Ziyu. The snow is getting deep.', { mood: 'wry' }],
+          ['guanyu', 'His brother is with ours, in the west. Let him go back the way he came. ...Go home, Zhuge Jin. The snow is getting deep.', { mood: 'wry' }],
           ['zhugejin', 'It took me all day to ride ten li, General. I did not want to get here.', { mood: 'grief' }],
         ] },
         { do: 'dialogue', place: 'jiangling', lines: [
@@ -671,8 +671,8 @@ export default {
         { do: 'dialogue', place: 'maicheng', lines: [
           ['wangfu', 'Take the high road, sir. There will be men waiting on the small one.', { mood: 'grave' }],
           ['guanyu', 'Then there will be men waiting. What have I to be afraid of?'],
-          ['wangfu', 'I will hold this wall with Zhou Cang. If it is taken, we are not. Be careful of the road, my lord. We will be looking out for you.', { mood: 'grief' }],
-          ['narrator', 'Guan Yu gets up on Red Hare. He looks back at the wall once, which nobody has seen him do before, and goes out north into the snow.'],
+          ['wangfu', 'I will hold this wall with Zhou Cang. The town may fall, but we shall not yield. Be careful on the road, my lord. We will watch for you.', { mood: 'grief' }],
+          ['narrator', 'Guan Yu gets up on Red Hare. He looks back once at the wall, which nobody has ever seen him do. He goes out by the north gate, into snow.'],
         ] },
         ROPE_FIGHT,
       ],
@@ -680,7 +680,7 @@ export default {
     { id: 'rope_again', trigger: 'week', once: false, when: { flag: 'rope_fight', notFlag: 'guan_taken' }, actions: [
       { do: 'losses', officers: ['guanyu', 'guanping'], troops: 0.7 },
       { do: 'rally', in: 'linju', faction: 'wu', troops: 0.3 },
-      { do: 'dialogue', place: 'linju', lines: [['zhuran', 'He has turned back into the trees. He is on foot half the time, leading the horse. He will try again tonight. There is no other road.', { mood: 'grave' }]] },
+      { do: 'dialogue', place: 'linju', lines: [['zhuran', 'Guan Yu has turned back into the trees. Half the time he is on foot, leading his horse. He will try again tonight. There is no other road.', { mood: 'grave' }]] },
       ROPE_FIGHT,
     ] },
     {
@@ -695,12 +695,12 @@ export default {
         { do: 'status', officer: 'guanyu', status: 'reserve' },
         { do: 'status', officer: 'guanping', status: 'reserve' },
         { do: 'dialogue', place: 'linju', lines: [
-          ['narrator', 'The last watch of the night. There are reeds on both sides, and snow on the reeds. The great red horse goes down on its knees.'],
+          ['narrator', "It is nearly dawn. There is snow on the reeds, and a rope stretched among them. Guan Yu's great red horse goes down on its knees."],
           ['mazhong', 'Mind his arm. Mind his arm! ...Sir, I\'m sorry. Is it true? Is it really you? Nobody is ever going to believe me.'],
           ['guanyu', 'What is your name?', { mood: 'grave' }],
           ['mazhong', 'Ma Zhong, sir. You will not have heard of it.'],
-          ['guanyu', 'No.', { mood: 'grave' }],
-          ['narrator', 'His son Guan Ping hears the shouting, and comes back down the road alone to get him, and there are hooks for him too.', { mood: 'grief' }],
+          ['guanyu', 'I have not.', { mood: 'grave' }],
+          ['narrator', 'His son Guan Ping hears the shouting, and comes back down the road alone to save him. There are ropes and hooks waiting for him too.', { mood: 'grief' }],
         ] },
         { do: 'effects', list: [{ deed: ['mazhong', 'Took Guan Yu alive on the road to Linju, with a rope.'] }, { deed: ['panzhang', 'Stopped Guan Yu on the road to Linju.'] },
           { annal: 'In the snow, on the road to Linju, a rope in the reeds brought down Red Hare. Guan Yu was taken alive by Ma Zhong, of whom nobody had heard.' }] },
@@ -711,7 +711,7 @@ export default {
       actions: [
         { do: 'move', officer: 'guanyu', city: 'maicheng' },
         { do: 'dialogue', place: 'linju', lines: [
-          ['narrator', 'He goes through Pan Zhang\'s men with that blade like a door slamming. But the road behind them is roped as well, and he has to turn.'],
+          ['narrator', "Guan Yu goes through Pan Zhang's men like a storm through a fence. But there are ropes on the road behind them too, and he must turn back."],
         ] },
         { do: 'toast', text: 'Guan Yu fights clear, and is still inside the net. He will try again.' },
       ],
@@ -722,13 +722,13 @@ export default {
       actions: [
         { do: 'flag', set: 'prisoner_over' },
         { do: 'dialogue', place: 'jiangling', lines: [
-          ['narrator', 'They bring him in at first light. He is fifty-eight years old, and will not kneel, and after a time they stop asking him.'],
+          ['narrator', 'They bring Guan Yu in at first light. He is fifty-eight years old. He will not kneel, and after a time they stop asking him to.'],
           ['sunquan', 'I have admired you since I was a boy, General. I wanted our two houses to be one. You used to think that there was nobody like you.'],
           ['sunquan', 'How is it that you are here?', { mood: 'grave' }],
           ['guanyu', 'Green eyes, and a purple beard. So you are Sun Quan. I swore an oath in a peach garden, to hold up the Han. What have I to say to you?', { mood: 'angry' }],
           ['guanyu', 'I have fallen into a trap. There is only death. Why waste words?', { mood: 'grave' }],
-          ['narrator', 'Sun Quan looks round at his officers. He is a hero of this age, he says. I would like to treat him well, and keep him. How would that be?'],
-          ['luxun', 'Cao Cao had him, my lord. A marquis\'s seal. A feast every three days. Gold when he mounted, silver when he got down.', { mood: 'grave' }],
+          ['narrator', 'Sun Quan looks round at his officers. "He is a hero of this age," he says. "I would like to keep him, and treat him well. What do you say?"'],
+          ['luxun', "Cao Cao once kept him, my lord. He gave him a marquis's seal, a feast every three days, gold when he mounted, and silver when he got down.", { mood: 'grave' }],
           ['luxun', 'He left all of it on the table, and killed six captains on his way out. And this year Cao Cao nearly moved his capital to get away from him.'],
           ['narrator', 'Sun Quan does not say anything for a long time. It is still snowing. Then he nods, without looking at anybody.', { mood: 'grief' }],
         ] },
@@ -737,9 +737,9 @@ export default {
         { do: 'item', item: 'greendragon', to: 'panzhang', take: true },
         { do: 'item', item: 'redhare', remove: true },
         { do: 'narrate', lines: [
-          'In the twelfth month of the year 219 Guan Yu and his son Guan Ping died together at Linju, and the whole army of Wu was very quiet about it.',
+          'In the twelfth month of the year 219 Guan Yu and his son Guan Ping were put to death at Linju. In the whole army of Wu nobody cheered.',
           'Pan Zhang was given the great blade, and Ma Zhong was given Red Hare. The horse would not eat. It stood facing west, and then it lay down.',
-          'At Maicheng they showed the wall what they had brought. Wang Fu and Zhou Cang had said they would not be taken, and they were not.',
+          'At Maicheng they showed the men on the wall what had happened. Wang Fu and Zhou Cang had said they would not surrender, and they did not.',
         ] },
         { do: 'status', officer: 'zhoucang', status: 'dead' },
         { do: 'status', officer: 'wangfu', status: 'dead' },
@@ -753,9 +753,9 @@ export default {
       actions: [
         { do: 'flag', set: 'box_over' },
         { do: 'dialogue', place: 'jiangling', lines: [
-          ['narrator', 'Zhang Zhao has come all the way from Jianye without stopping, at the age of sixty-four, and has forgotten to take off his hat.'],
-          ['zhangzhao', 'What have you done, my lord? Those three swore to die on the same day! Liu Bei will bring the whole of Shu down the river to do it!'],
-          ['sunquan', 'I know what they swore, Zibu. I have been hearing it since daybreak.', { mood: 'grave' }],
+          ['narrator', 'Zhang Zhao has come to Sun Quan all the way from Jianye without stopping, at the age of sixty-four, and has forgotten to take off his hat.'],
+          ['zhangzhao', 'What have you done, my lord? Liu Bei and his two brothers swore to die on the same day! Now he will come down the river with all of Shu!'],
+          ['sunquan', 'I know what they swore, Zhang Zhao. I have been hearing it since daybreak.', { mood: 'grave' }],
         ] },
         { do: 'choice', id: 'box', kind: 'decision', place: 'jiangling',
           prompt: 'Liu Bei will come for his brother with everything he has. What does Sun Quan do with the body of Guan Yu?',
@@ -764,16 +764,16 @@ export default {
               effects: [{ remember: 'guan_boxed' }, { rep: { dread: 3 } }, { annal: 'Sun Quan sent Guan Yu\'s head to Cao Cao in a wooden box. Cao Cao understood the present perfectly, and buried it as a prince is buried.' }],
               actions: [{ do: 'dialogue', place: 'jiangling', lines: [
                 ['sunquan', 'A present, then. For the most suspicious man in the world.', { mood: 'grave' }],
-                ['narrator', 'Cao Cao opens it himself, and is seen to wish it good morning. Then he orders a body of aloes wood, and every officer in Wei into white.'],
-                ['luxun', 'He has seen through it, my lord. He is weeping very loudly, and in the direction of Shu.'],
+                ['narrator', 'Cao Cao opens the box. "I hope that you have been well, General," he says. He has a body carved to go with it, and puts Wei into mourning.'],
+                ['luxun', 'He has seen through it, my lord. He is weeping very loudly, so that Liu Bei will hear him and not blame him.'],
               ] }] },
             { label: 'Bury him here, as a lord', zh: '葬', set: 'box_buried', counsel: ['lumeng', 'He was my neighbour for three years, my lord. Let him lie where I can go and see him.'],
-              effects: [{ remember: 'guan_buried' }, { rep: { virtue: 5 } }, { annal: 'Sun Quan buried Guan Yu whole, at Dangyang, with the honours of a lord. The people of Jing came for miles. Nobody had told them to.' }],
+              effects: [{ remember: 'guan_buried' }, { rep: { virtue: 5 } }, { annal: 'Sun Quan buried Guan Yu whole, at Dangyang, with the honours of a lord. The people of Jing came from far away. Nobody had told them to.' }],
               actions: [{ do: 'dialogue', place: 'jiangling', lines: [
                 ['sunquan', 'Whole. Under a proper hill, with pines on it. I ordered it, and I will say that I ordered it.', { mood: 'grave' }],
                 ['narrator', 'The people of Jiangling come out in the snow, and stand along the road in white. Sun Quan sees how many there are. He takes his hat off too.'],
-                ['zhangzhao', 'It is very handsome, my lord. It will not stop him.', { mood: 'grave' }],
-                ['sunquan', 'No.', { mood: 'grave' }],
+                ['zhangzhao', 'It is very handsome, my lord. It will not stop Liu Bei.', { mood: 'grave' }],
+                ['sunquan', 'I know.', { mood: 'grave' }],
               ] }] },
           ] },
         { do: 'objective', text: 'Jing is Wu\'s. There is to be a feast for Lü Meng.' },
@@ -787,9 +787,9 @@ export default {
       actions: [
         { do: 'nighttalk', city: 'jiangling', pair: ['lumeng', 'luxun'], title: 'The Margin', effects: [{ loyalty: ['luxun', 5] }], lines: [
           ['luxun', 'You have written in the margin here, sir. "He does not look down." Is that about Guan Yu?'],
-          ['lumeng', 'It is about everybody who has ever lost. I put it in the margin of all of them. Lord Zhou told me to look for the thing they have in common.'],
+          ['lumeng', 'It is about everybody who has ever lost. I put it in the margin of all of them. Zhou Yu told me to look for the thing they have in common.'],
           ['luxun', 'And what will they write about you?'],
-          ['lumeng', 'That I went in by the back door. ...It was the only one that was open, Boyan.', { mood: 'grave' }],
+          ['lumeng', 'That I went in by the back door. ...It was the only one that was open, Lu Xun.', { mood: 'grave' }],
         ] },
       ],
     },
@@ -797,16 +797,16 @@ export default {
       id: 'night_pirates', trigger: 'week', when: { since: { ill: 1 }, notFlag: 'coming_home', serves: { zhoutai: 'wu', jiangqin: 'wu' } },
       actions: [
         { do: 'nighttalk', city: 'lukou', pair: ['zhoutai', 'jiangqin'], title: 'The River Trade', effects: [{ loyalty: ['zhoutai', 5] }], lines: [
-          ['jiangqin', 'Do you remember when it was us in the reeds, and somebody else\'s soldiers in the boats?'],
+          ['jiangqin', "Do you remember when we were river thieves? We lay in the reeds, and somebody else's soldiers sat in the boats."],
           ['zhoutai', 'Yes.'],
-          ['jiangqin', 'We used to watch for the ones that sat too low in the water. Merchants with something heavy in the hold.'],
-          ['zhoutai', 'I told Lü Meng that. He has put stones in the empty ones.', { mood: 'wry' }],
+          ['jiangqin', 'We used to watch for the boats that sat too low in the water. Those were merchants with something heavy in the hold.'],
+          ['zhoutai', 'I told Lü Meng that. He has put stones in the empty boats, so that they all sit the same.', { mood: 'wry' }],
         ] },
       ],
     },
     {
       id: 'deadline_warning', trigger: 'week', when: { week: 19, notFlag: 'guan_taken' },
-      actions: [{ do: 'dialogue', lines: [['luxun', 'The rivers in Shu are open, General, and Liu Bei has heard by now. We have five weeks before the gorges are full of boats.', { mood: 'grave' }]] }],
+      actions: [{ do: 'dialogue', lines: [['luxun', 'The ice has gone from the rivers of Shu, General, and Liu Bei has heard by now. We have five weeks before the gorges are full of his boats.', { mood: 'grave' }]] }],
     },
   ],
 };

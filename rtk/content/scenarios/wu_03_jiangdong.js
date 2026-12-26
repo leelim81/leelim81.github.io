@@ -15,17 +15,17 @@ const NIU_WHEN = { flag: 'boats', notFlag: 'niu_over', serves: { zhangying: 'liu
 const NIU = [
   { do: 'flag', set: 'niu_over' },
   { do: 'dialogue', place: 'niuzhu', lines: [
-    ['narrator', 'Niuzhu, where the river is narrow. Zhang Ying has a hundred thousand sacks of grain in his camp and his whole army on the beach.'],
+    ['narrator', 'Sun Ce means to cross the river at Niuzhu, where it is narrow. Zhang Ying is waiting on the beach with an army, and his granary behind him.'],
     ['zhangying', 'Is that Sun Jian\'s boy? Does his nurse know he has taken the boat out?', { pose: 'taunt' }],
-    ['handang', 'One arrow, my lord. His hat is worth four coins. The arrow is worth five. I will pay the difference.'],
+    ['handang', 'Let me put an arrow through his hat, my lord. The hat is worth four coins and the arrow five, but I will pay the difference.'],
     ['zhouyu', 'He has watched the river all week, and never once looked behind him. Two gentlemen came to see me about that.'],
     ['jiangqin', 'Jiang Qin, sir, and this is Zhou Tai. We are in the river trade. Other people\'s, mostly.'],
-    ['zhoutai', 'We have oil.'],
+    ['zhoutai', 'We have oil. He has a granary.'],
   ] },
   { do: 'choice', id: 'niuzhu', kind: 'decision', place: 'niuzhu',
     prompt: 'Zhang Ying holds the beach. Two river pirates offer to burn the granary behind him. How does Sun Ce cross?',
     options: [
-      { label: 'Wait for the smoke, then land', zh: '火', set: 'niu_smoke', history: true, counsel: ['zhouyu', 'A man cannot face two ways, Bofu. Let him start to turn, and then arrive.'],
+      { label: 'Wait for the smoke, then land', zh: '火', set: 'niu_smoke', history: true, counsel: ['zhouyu', 'A man cannot face two ways, Sun Ce. Let him turn round to look at the fire, and then we land.'],
         effects: [{ loyalty: ['zhouyu', 3] }, { annal: 'Jiang Qin and Zhou Tai set fire to the granary at Niuzhu, and Sun Ce landed while Zhang Ying was looking at it.' }],
         actions: [
           { do: 'losses', officers: ['zhangying', 'fanneng'], troops: 0.75 },
@@ -36,11 +36,11 @@ const NIU = [
           { do: 'flag', set: 'niu_fight' },
           NIU_FIGHT,
         ] },
-      { label: 'Keep the grain. Take the beach', zh: '糧', set: 'niu_grain', counsel: ['lvfan', 'A hundred thousand sacks, my lord. I would sooner count them than smell them.'],
+      { label: 'Keep the grain. Take the beach', zh: '糧', set: 'niu_grain', counsel: ['lvfan', 'A hundred thousand sacks, my lord. I would sooner count them than smell them burning.'],
         effects: [{ annal: 'Sun Ce would not burn the granary at Niuzhu. He took it off the beach instead, one sack and one spear at a time.' }],
         actions: [
           { do: 'dialogue', place: 'niuzhu', lines: [
-            ['sunce', 'Burn it? I have five thousand men and four days\' rice. Sit on the lid until I get there, and nobody lights anything.'],
+            ['sunce', 'Burn it? I have five thousand men, and rice for four days. Go and guard that granary until I get there, and nobody lights anything!'],
             ['zhoutai', 'Pity.'],
           ] },
           { do: 'flag', set: 'niu_rice' },
@@ -64,17 +64,17 @@ const WON = [
   { do: 'flag', set: 'jiangdong_won' },
   { do: 'camera', city: 'qua', distance: 36 },
   { do: 'dialogue', place: 'qua', lines: [
-    ['narrator', 'Qu\'e, in the autumn. Two brides, two bridegrooms, and more lanterns than the town has walls to hang them on.'],
+    ['narrator', "That autumn there is a double wedding at Qu'e. Sun Ce marries the elder of the two Qiao sisters, and Zhou Yu marries the younger."],
     ['daqiao', 'They told me I was to marry a tiger. I have been looking under the table for him all evening.'],
     ['sunce', 'He is here. He is on his best behaviour. It will not last.', { mood: 'wry' }],
     ['xiaoqiao', 'Sister, mine has corrected the flute player twice. Is that usual?'],
     ['zhouyu', 'He was flat, my lady. I turned round only the once.', { mood: 'wry' }],
     ['zhoutai', 'It was twice.'],
   ] },
-  { do: 'narrate', lines: ['Late, when the lanterns are going out, two brothers walk up to a grave above the river. One of them is carrying a jug, and the other a coat.'] },
+  { do: 'narrate', lines: ["Late that night Sun Ce and Sun Quan walk up to their father's grave above the river, with a jug of wine and an old coat."] },
   { do: 'dialogue', place: 'qua', lines: [
-    ['sunce', 'I said I would put the whole of Jiangdong on his grave, Quan. Here it is. Six commanderies. I have brought it in a jug.', { mood: 'grave' }],
-    ['sunquan_boy', 'He would ask whether you had kept anything for the boats.', { mood: 'wry' }],
+    ['sunce', 'I said I would lay the whole of Jiangdong on his grave, Quan. Here it is, all six commanderies. Let us drink to it with him.', { mood: 'grave' }],
+    ['sunquan_boy', 'He would ask whether you had saved any money to build more boats.', { mood: 'wry' }],
     ['sunce', 'What would you have told him?', { mood: 'grave' }],
     ['sunquan_boy', 'That you did in four years what he could not in twenty. And that six old lords would like you dead, and you still ride out alone.'],
     ['sunce', 'I am twenty-four years old, and I have never once been caught.'],
@@ -94,8 +94,8 @@ export default {
   player: 'wu',
   act: { n: 2, zh: '江東小霸', en: 'The Little Conqueror' },
   // the novel's own couplet, chapter 15
-  couplet: { zh: '太史慈酣鬥小霸王　孫伯符大戰嚴白虎', en: 'Taishi Ci fights the Little Conqueror to a standstill. Sun Bofu makes war on the White Tiger.' },
-  blurb: 'Sun Ce is twenty, with a borrowed bed, a red box, and four old men who still call him the young lord. Across the river are six commanderies and nobody he likes.',
+  couplet: { zh: '太史慈酣鬥小霸王　孫伯符大戰嚴白虎', en: 'Taishi Ci fights the Little Conqueror to a standstill. Sun Ce makes war on the White Tiger.' },
+  blurb: 'Sun Ce is twenty. His father is dead, another lord has his soldiers, and all he owns is the Imperial Seal in a red box. He means to buy an army with it, and conquer the land south of the river.',
   region: { lon: [115.9, 121.7], lat: [29.2, 33.2] },
   camera: { city: 'liyang', distance: 52 },
   resources: { gold: 120, food: 260 },
@@ -190,14 +190,14 @@ export default {
   difficulty: { easy: { enemyPower: 1 }, normal: { enemyPower: 1.15, enemyRecruit: 1 }, hard: { enemyPower: 1.42, enemyRecruit: 1.25 } },
 
   story: {
-    victory: 'Six commanderies in four years. In the villages they have stopped barring the doors when they hear his horse, and come out instead to look at him. They call him the Little Conqueror. He pretends not to like it.',
-    teaser: 'A prefect with a grudge writes one letter to Cao Cao, and three quiet men go hunting. Listen to the next chapter: Avenging the Tiger.',
+    victory: 'Sun Ce has taken six commanderies in four years. In the villages they have stopped barring the doors when they hear his horse, and come out instead to look at him. They call him the Little Conqueror. He pretends not to like it.',
+    teaser: 'The prefect Xu Gong has written to Cao Cao in secret: Sun Ce is dangerous, and must be destroyed. Whose life will that letter cost? Listen to the next chapter: Avenging the Tiger.',
     defeat: 'He had crossed the river with everything he owned. The river did not give any of it back.',
   },
 
   onMemory: {
-    seal_sun: { line: ['narrator', 'There is a red box under Sun Ce\'s bed. It has bought nothing yet, and it has cost him a father.'] },
-    tiger_stood: { line: ['narrator', 'The veterans still tell it to the recruits: how he was on his feet on Mount Xian when the torches came round the hill.'] },
+    seal_sun: { line: ['narrator', "The Imperial Seal lies in a red box under Sun Ce's bed. It has bought him nothing yet, and it has cost him his father."] },
+    tiger_stood: { line: ['narrator', 'The veterans still tell it to the recruits: how Sun Jian was still on his feet on Mount Xian, under the arrows, when help came too late.'] },
   },
 
   events: [
@@ -206,28 +206,28 @@ export default {
       id: 'opening', trigger: 'start',
       actions: [
         { do: 'narrate', lines: [
-          'Four years since Mount Xian. Yuan Shu sits in Shouchun with a third of the south, and the soldiers Sun Jian left behind him.',
-          'Sun Ce, twenty years old, wins his battles for him. He is thanked for each of them, and given nothing.',
+          'It is four years since Sun Jian was killed. Yuan Shu, who rules in Shouchun, has taken over his soldiers, and his eldest son with them.',
+          "Sun Ce is twenty years old, and wins Yuan Shu's battles for him. He is thanked for each of them, and given nothing.",
         ] },
         { do: 'dialogue', place: 'shouchun', lines: [
-          ['yuanshu', 'If I had a son like Sun Lang, I could die without a complaint in the world!'],
+          ['yuanshu', 'If I had a son like Sun Ce, I could die without a complaint in the world!'],
           ['sunce', 'You promised me Jiujiang, my lord. And then you promised me Lujiang. I took it for you, and you gave it to Liu Xun.', { mood: 'grave' }],
           ['yuanshu', 'Did I? Well. A son would understand. Sit down lower, dear boy, you are in the draught.'],
-          ['narrator', 'That night he walks up and down in his courtyard under the moon, and is found to be crying, and is furious about it.'],
+          ['narrator', "That night Sun Ce walks up and down in his courtyard under the moon. A friend of his father's finds him crying, and he is furious about it."],
           ['zhuzhi', 'Your father used to ask me things, young lord, when he was in that state. What are we asking?'],
           ['sunce', 'How a man gets an army back from someone who is fond of him.', { mood: 'grief' }],
-          ['lvfan', 'You have the one thing on earth he wants. He has never taken his eyes off your luggage.'],
+          ['lvfan', 'You have the one thing on earth he wants, the Imperial Seal. He has never taken his eyes off your luggage.'],
         ] },
         { do: 'dialogue', place: 'liyang', lines: [
           ['narrator', 'The red box is on the table. Sun Quan is thirteen. He has come down for a cup of water, and has been standing there for some time.'],
-          ['sunquan_boy', 'It is goods, not a crown. I told Father that. He laughed, and then he sailed.'],
-          ['sunce', 'And what are goods for, Quan?', { mood: 'grave' }],
-          ['sunquan_boy', 'Selling. And you want to do it soon. He is the only buyer, and he is mad, and it might pass.'],
+          ['sunquan_boy', 'It is something to sell, not a crown to wear. I told Father so when I was nine. He kept it, and now he is dead.'],
+          ['sunce', 'And to whom would you sell it, Quan?', { mood: 'grave' }],
+          ['sunquan_boy', 'To Yuan Shu, and soon. He wants to be emperor. Nobody else is mad enough to pay for it, and he might get better.'],
         ] },
         { do: 'choice', id: 'pawn', kind: 'decision', place: 'shouchun',
           prompt: 'Yuan Shu has wanted the Imperial Seal all his life. Sun Ce brings it to him in its red box. How does he ask?',
           options: [
-            { label: 'Kneel, and leave him a pledge', zh: '質', set: 'pawn_kneel', history: true, counsel: ['lvfan', 'You want to rescue your uncle, and you leave him a pledge. A pledge, my lord. He will say the rest to himself.'],
+            { label: 'Kneel, and leave him a pledge', zh: '質', set: 'pawn_kneel', history: true, counsel: ['lvfan', 'Say that you must rescue your uncle over the river, and leave the Seal as a pledge. Once it is in his hands, he will not ask for you back.'],
               effects: [{ annal: 'Sun Ce left the Imperial Seal with Yuan Shu as a pledge, and rode off to rescue his uncle with three thousand men and his father\'s veterans.' }],
               actions: [
                 { do: 'dialogue', place: 'shouchun', lines: [
@@ -261,9 +261,9 @@ export default {
         { do: 'join', officer: 'zhouyu', faction: 'wu', city: 'liyang', troops: 1 },
         { do: 'flag', set: 'boats' },
         { do: 'dialogue', place: 'liyang', lines: [
-          ['narrator', 'On the road to Liyang a column is coming the other way. At the head of it is a young man in white, and he has stopped to listen to a lark.'],
-          ['sunce', 'Gongjin!'],
-          ['zhouyu', 'Bofu. You wrote that you had an army and no boats. I have my uncle\'s boats. I may not have mentioned it to my uncle.', { mood: 'wry' }],
+          ['narrator', "On the road to Liyang a column is coming the other way. At its head is Sun Ce's oldest friend, Zhou Yu, who has stopped to listen to a lark."],
+          ['sunce', 'Zhou Yu!'],
+          ['zhouyu', "Sun Ce. You wrote that you had an army and no boats. I have my uncle's boats. I may not have mentioned it to my uncle.", { mood: 'wry' }],
           ['sunce', 'We were ten years old. You gave my mother half your house, and I broke the other half.'],
           ['zhouyu', 'You were born one month before me. I have been clearing up after you ever since.'],
           ['sunce', 'Now that I have you, it is done. The rest is only fighting.'],
@@ -285,7 +285,7 @@ export default {
       actions: [
         { do: 'flag', set: 'zhangs_over' },
         { do: 'dialogue', place: 'liyang', lines: [
-          ['narrator', 'Zhang Zhao has sent back Sun Ce\'s letter, with the grammar corrected.'],
+          ['narrator', 'Sun Ce has written to the scholar Zhang Zhao, asking him to serve. Zhang Zhao sends the letter back, with the grammar corrected.'],
           ['chengpu', 'He is a scholar, my lord. He has refused better houses than ours. He refused Tao Qian, and was locked up for it.'],
         ] },
         { do: 'choice', id: 'zhangs', kind: 'decision', place: 'liyang',
@@ -297,7 +297,7 @@ export default {
                 { do: 'dialogue', place: 'liyang', lines: [
                   ['zhangzhao', 'You are late. You are muddy. And your second paragraph had no verb in it.'],
                   ['sunce', 'Yes, sir. That is why I have come. I can take a city, but I cannot write to one.'],
-                  ['zhangzhao', 'Hm. ...Hong! Get your coat. This one listens.'],
+                  ['zhangzhao', 'Hm. ...Zhang Hong! Get your coat. This one listens.'],
                 ] },
                 { do: 'join', officer: 'zhangzhao', faction: 'wu', city: 'liyang', troops: 0.7 },
                 { do: 'join', officer: 'zhanghong', faction: 'wu', city: 'liyang', troops: 0.7 },
@@ -308,7 +308,7 @@ export default {
                 { do: 'supply', gold: -40 },
                 { do: 'rally', in: 'liyang', faction: 'wu', troops: 0.25 },
                 { do: 'dialogue', place: 'liyang', lines: [
-                  ['zhanghong', 'Zibu sends you back your silk, my lord. He says the colour is loud. I have kept mine. I am the frivolous one.'],
+                  ['zhanghong', 'I am Zhang Hong, my lord. Zhang Zhao sends you back your silk, and says the colour is loud. I have kept mine, and here I am.'],
                 ] },
                 { do: 'join', officer: 'zhanghong', faction: 'wu', city: 'liyang', troops: 0.7 },
                 { do: 'toast', text: 'Zhang Hong joins for 40 gold. The army has not lost a day at its drill.' },
@@ -332,9 +332,9 @@ export default {
         { do: 'move', officers: ['zhangying', 'fanneng'], city: 'shenting' },
         { do: 'effects', list: [{ annal: 'Sun Ce landed at Niuzhu, and the whole of Jiangdong heard the noise.' }] },
         { do: 'dialogue', place: 'niuzhu', lines: [
-          ['narrator', 'By evening the beach is his. He is standing on it, soaked to the waist, laughing, because it is Jiangdong.'],
+          ['narrator', "By evening the beach is Sun Ce's. He is standing on it, soaked to the waist, laughing, because it is Jiangdong."],
           ['chengpu', 'Your father stood just like that at Qiantang, my lord. He had seaweed on him too.'],
-          ['sunce', 'Two pirates and four old men! At this rate I\'ll need a longer bench!', { mood: 'wry' }],
+          ['sunce', 'Four old generals, and now two pirates! At this rate I shall need a longer dinner table!', { mood: 'wry' }],
         ] },
       ],
     },
@@ -372,16 +372,16 @@ export default {
         { do: 'flag', set: 'duel_over' },
         { do: 'camera', city: 'shenting', distance: 34 },
         { do: 'dialogue', place: 'shenting', lines: [
-          ['narrator', 'On Shenting Ridge there is an old shrine to the emperor who mended the Han. Sun Ce wants to light a stick of incense in it.'],
+          ['narrator', 'On Shenting Ridge there is an old shrine to the emperor who restored the Han. Sun Ce wants to light a stick of incense in it.'],
           ['chengpu', 'It is on the enemy\'s side of the hill, my lord.'],
           ['sunce', 'So is everything! Twelve riders. We\'ll be back before they\'ve finished arguing about whether to chase us.'],
-          ['liuyao', 'It is bait. Nobody is to go near him.'],
+          ['liuyao', 'Sun Ce, on that ridge, with twelve riders? It is bait. Nobody is to go near him.'],
           ['taishici', 'He is on that ridge with twelve men, looking at the view! If we do not take him now, when shall we? Whoever has the courage, come with me!', { mood: 'angry' }],
           ['narrator', 'One man goes with him. He is a very junior officer, and everybody else laughs.'],
           ['taishici', 'Which of you is Sun Ce?'],
           ['sunce', 'Who is asking?'],
           ['taishici', 'Taishi Ci of Donglai. I have only come to catch the one.'],
-          ['sunce', 'Here I am. You may both come at once. If I am afraid of two, I am not Sun Bofu!', { pose: 'taunt' }],
+          ['sunce', 'Here I am. You may both come at once. If I am afraid of two, my name is not Sun Ce!', { pose: 'taunt' }],
         ] },
         { do: 'flag', set: 'ridge_fight' },
         DUEL_FIGHT,
@@ -401,11 +401,11 @@ export default {
         { do: 'effects', list: [{ deed: ['sunce', 'Fought Taishi Ci down the side of Shenting Ridge, and came home in his helmet.'] }, { deed: ['taishici', 'Fought Sun Ce down the side of Shenting Ridge, and came home with his halberd.'] },
           { annal: 'Sun Ce and Taishi Ci fought a hundred passes on Shenting Ridge, on horseback, on foot, and finally by hand. Neither of them won.' }] },
         { do: 'dialogue', place: 'shenting', lines: [
-          ['narrator', 'They lose the spears, and then the horses. They go down the hill rolling over one another, tearing coats, and hitting whatever they can.'],
-          ['narrator', 'Sun Ce gets hold of the short halberd on the other man\'s back. No: it is his own. Taishi Ci has it. Sun Ce has the helmet.'],
-          ['narrator', 'Both armies come over the ridge at the same moment, and it begins to rain.'],
+          ['narrator', 'Sun Ce and Taishi Ci lose their spears, and then their horses. They roll down the hill together, hitting each other with whatever they can.'],
+          ['narrator', 'Both armies come running over the ridge to save them, and it begins to rain.'],
+          ['narrator', "When they are pulled apart, Taishi Ci is holding Sun Ce's short halberd, and Sun Ce is holding Taishi Ci's helmet."],
           ['zhouyu', 'You are bleeding, you have no coat, and you are wearing a stranger\'s hat.'],
-          ['sunce', 'Gongjin, that was the best fight of my life! I want him on our side! You\'re clever. Find me a way!'],
+          ['sunce', "Zhou Yu, that was the best fight of my life! I want him on our side! You're clever. Find me a way!"],
         ] },
         { do: 'toast', text: 'Sun Ce has Taishi Ci\'s helmet. Taishi Ci has Sun Ce\'s short halberd. Next morning each camp hangs its prize on a pole.' },
       ],
@@ -419,10 +419,10 @@ export default {
         { do: 'dialogue', place: 'shenting', lines: [
           ['narrator', 'Liu Yao comes up with a relief army, a day late. Sun Ce rides out alone, and comes back with an enemy captain tucked under one arm.'],
           ['narrator', 'The man has stopped struggling. He has stopped altogether.'],
-          ['narrator', 'Fan Neng rides at his back, spear down. Somebody screams a warning. Sun Ce turns round and roars.'],
+          ['narrator', "Fan Neng, another of Liu Yao's captains, rides at his back with his spear down. Somebody screams a warning. Sun Ce turns round and roars."],
           ['narrator', 'Fan Neng falls off his horse. It is only a shout. He does not get up from it.'],
           ['huanggai', 'One squeezed, and one shouted at. What do we call that, in the report?'],
-          ['handang', 'Xiang Yu could do that. They called him the Conqueror. ...This is a little one.'],
+          ['handang', 'Xiang Yu could do that, in the old days. They called him the Conqueror. ...This one is the Little Conqueror.'],
           ['sunce', 'Little?', { mood: 'wry' }],
         ] },
       ],
@@ -451,7 +451,7 @@ export default {
                 { do: 'fort', city: 'jianye', add: -2 },
                 { do: 'dialogue', place: 'jianye', lines: [
                   ['narrator', 'All night there is wailing from the camp. At the third watch the gates of Moling open, and Ze Rong\'s men come out to rob a funeral.'],
-                  ['sunce', 'Sun Lang is here! Who wanted to see the body?'],
+                  ['sunce', 'Sun Ce is here! Who wanted to see the body?'],
                   ['narrator', 'Half of them throw down their spears where they stand. The rest are still running at breakfast.'],
                 ] },
               ] },
@@ -476,7 +476,7 @@ export default {
           ['narrator', 'A young man with a yellow face and red eyes is sitting on the gate-tower steps, wiping an axe. Nobody can remember letting him in.'],
           ['chenwu', 'Chen Wu, of Songzi. You had the front of the wall, my lord. I did not want to be in the way, so I took ten men and did the back.'],
           ['sunce', 'How many were at the back?'],
-          ['chenwu', 'Fifty-odd. Before.'],
+          ['chenwu', 'Fifty-odd. There are none now.'],
         ] },
       ],
     },
@@ -497,9 +497,9 @@ export default {
         ] },
         { do: 'effects', list: [{ rep: { virtue: 3 } }, { annal: 'Sun Ce took Qu\'e and let nobody touch so much as a chicken. By evening the town had come out to look at him.' }] },
         { do: 'dialogue', place: 'qua', lines: [
-          ['narrator', 'Before he has eaten, or had his leg seen to, he walks up by himself to a grave above the river.'],
+          ['narrator', "Before he has eaten or slept, Sun Ce walks up by himself to his father's grave above the river."],
           ['sunce', 'It is me, Father. I said I would bring you Jiangdong. This is only the corner of it that you are lying on.', { mood: 'grave' }],
-          ['sunce', 'I had to sell your stone. Quan said you would not mind.', { mood: 'grief' }],
+          ['sunce', 'I had to sell the Seal to get here. Quan said you would not mind.', { mood: 'grief' }],
         ] },
       ],
     },
@@ -513,11 +513,11 @@ export default {
         { do: 'rally', in: 'xuancheng', faction: 'wu', troops: 0.5 },
         { do: 'camera', city: 'xuancheng', distance: 34 },
         { do: 'dialogue', place: 'xuancheng', lines: [
-          ['narrator', 'Xuancheng. Sun Ce is at Qu\'e, and has given his brother a small town to mind. Sun Quan is fifteen, and has a thousand men.'],
+          ['narrator', 'Sun Ce has given his brother a small town called Xuancheng to look after. Sun Quan is fifteen, and has a thousand men, and Zhou Tai.'],
           ['sunquan_boy', 'The wall is only half built. I knew it was, and I did not ask for the money. I was going to ask tomorrow.', { mood: 'grief' }],
           ['zhoutai', 'My lord. Up.'],
-          ['narrator', 'It is the middle of the night. Zu Lang and the hill people are already inside the wall, because there is only half of it.'],
-          ['zhoutai', 'Horse. There. I have not got a shirt on. Do not look round.'],
+          ['narrator', 'It is the middle of the night. Zu Lang and his raiders from the hills are already inside the town, because it has only half a wall.'],
+          ['zhoutai', 'Your horse is there. Ride, and do not look round. There is no time for my armour.'],
           ['sunquan_boy', 'There are hundreds of them, Zhou Tai!', { mood: 'grief' }],
           ['zhoutai', 'Yes.'],
         ] },
@@ -556,7 +556,7 @@ export default {
         { do: 'status', officer: 'zhoutai', status: 'reserve' },
         { do: 'flag', set: 'tai_hurt' },
         { do: 'dialogue', place: 'niuzhu', lines: [
-          ['narrator', 'Twelve wounds. The army\'s surgeons look at him, and then at one another, and then at the floor.'],
+          ['narrator', "Zhou Tai has twelve wounds. The army's surgeons look at him, and then at one another, and then at the floor."],
           ['sunce', 'Who is the best doctor in the world? I did not ask where he was. I asked who.', { mood: 'grave' }],
           ['sunquan_boy', 'I counted them. There are twelve. I was going to be on every one of those spears.', { mood: 'grief' }],
         ] },
@@ -567,9 +567,9 @@ export default {
       actions: [
         { do: 'flag', set: 'tai_well' },
         { do: 'dialogue', place: 'niuzhu', lines: [
-          ['narrator', 'He has the face of a child and the hair of an old man, and has walked here with a box of knives.'],
+          ['narrator', "The greatest doctor alive has come on foot to see Zhou Tai. Hua Tuo has a child's face, an old man's hair, and a box of knives."],
           ['huatuo', 'Twelve? This one is only a scratch. So, eleven. This is not a difficult case. Thirty days. Who is the boy who will not leave?'],
-          ['sunquan_boy', 'It was my wall.'],
+          ['sunquan_boy', 'It was my wall that was not finished.'],
           ['zhoutai', 'Get it built, then.', { mood: 'wry' }],
           ['sunquan_boy', 'I asked for the money. It came this morning. ...Does it hurt?'],
           ['zhoutai', 'No.'],
@@ -590,9 +590,9 @@ export default {
         { do: 'move', officers: ['sunce', 'chenwu', 'huanggai'], city: 'xuancheng' },
         { do: 'rally', in: 'xuancheng', faction: 'wu', troops: 0.45 },
         { do: 'dialogue', place: 'jingxian', lines: [
-          ['narrator', 'Taishi Ci has not gone up the river. He is in Jing County with two thousand hill men and a low wall, and he is still owed a helmet.'],
+          ['narrator', 'Liu Yao has fled, but Taishi Ci has not. He is holding Jing County with two thousand hill men, and Sun Ce still wants him on his side.'],
           ['sunce', 'They nearly killed my brother! I\'ll burn that valley down to the bare rock!', { mood: 'angry' }],
-          ['zhouyu', 'Three sides of fire, then, and leave him the east gate. Ropes in the grass, ten li down the road. Taishi Ci is not to be hurt.'],
+          ['zhouyu', 'Then we set fire on three sides, and leave him the east gate. We hide ropes in the grass ten li down the road. He is not to be hurt.'],
           ['chenwu', 'What if he hurts us?'],
           ['zhouyu', 'He will. Bleed quietly, and leave that axe in your belt.', { mood: 'wry' }],
         ] },
@@ -610,7 +610,7 @@ export default {
       actions: [
         { do: 'losses', officers: ['sunce', 'chenwu', 'huanggai'], troops: 0.8 },
         { do: 'dialogue', place: 'jingxian', lines: [
-          ['narrator', 'He goes through them like a cart through a hedge. Ten li down the road, in the reeds, his horse finds Zhou Yu\'s rope.'],
+          ['narrator', "Taishi Ci goes through them all like a cart through a hedge. Ten li down the road, in the reeds, his horse finds Zhou Yu's rope."],
         ] },
       ],
     },
@@ -623,10 +623,10 @@ export default {
         { do: 'flag', set: 'hills_open' },
         { do: 'owner', city: 'jingxian', faction: 'wu' },
         { do: 'dialogue', place: 'jingxian', lines: [
-          ['narrator', 'They bring him in tied. Sun Ce sends the guards out of the tent, cuts the ropes himself, and puts his own coat over the man\'s shoulders.'],
+          ['narrator', "Taishi Ci is brought in tied up. Sun Ce sends the guards out, cuts the ropes himself, and puts his own coat over the man's shoulders."],
           ['sunce', 'If you had caught me on the ridge that day, would you have killed me?', { mood: 'grave' }],
           ['taishici', 'I do not know. I had not thought past the catching.'],
-          ['sunce', 'Ha! Nor had I! Ziyi, Liu Yao had a man like you, and did not know what he was for. I know what you are for.'],
+          ['sunce', 'Ha! Nor had I! Taishi Ci, Liu Yao had a man like you, and did not know how to use him. I do. Fight for me!'],
           ['taishici', 'Then hear me. I told Zu Lang not to make war on boys, and he did not listen. The rest of these men will.'],
           ['taishici', 'Liu Yao\'s army is scattered in these hills with nobody to feed it. Let me go and gather them for you.'],
           ['taishici', 'I will be back tomorrow, at noon.'],
@@ -641,7 +641,7 @@ export default {
                 ['sunce', 'Noon, then! I\'ll keep your dinner hot.'],
                 ['narrator', 'He goes out through the camp with no guard, on Sun Ce\'s own horse. The whole army watches the horse.'],
               ] }] },
-            { label: 'Stay. Others can gather them', zh: '留', set: 'promise_stay', counsel: ['chengpu', 'You have him in the tent, my lord. Your father once let a good thing out of his tent.'],
+            { label: 'Stay. Others can gather them', zh: '留', set: 'promise_stay', counsel: ['chengpu', 'You have the best fighter in the south in your tent, my lord. It is easy to let him go. It will not be so easy to get him back.'],
               effects: [{ loyalty: ['taishici', -10] }, { annal: 'Sun Ce kept Taishi Ci by him, and sent others for Liu Yao\'s scattered men. They found some of them.' }],
               actions: [
                 { do: 'join', officer: 'taishici', faction: 'wu', city: 'jingxian', troops: 0.5 },
@@ -659,13 +659,13 @@ export default {
       actions: [
         { do: 'flag', set: 'noon_over' },
         { do: 'dialogue', place: 'jingxian', lines: [
-          ['narrator', 'They have stood a pole in the middle of the camp, and every officer of the House of Sun is watching its shadow get shorter.'],
+          ['narrator', 'A pole stands in the middle of the camp, and every officer of the House of Sun watches its shadow get shorter. At noon Taishi Ci is due.'],
           ['huanggai', 'That was your best horse, my lord. I said so yesterday, and I am going to say so again at noon.'],
-          ['handang', 'A finger\'s width.'],
+          ['handang', "A finger's width to go."],
           ['sunce', 'Is the food hot? Then set another place. He\'s coming.'],
-          ['narrator', 'The shadow goes in under the foot of the pole. A sentry shouts. Over the rise come a thousand men, in step, and one on a borrowed horse.'],
+          ['narrator', 'The shadow goes in under the foot of the pole. A sentry shouts. A thousand men come over the rise, and Taishi Ci is riding in front of them.'],
           ['taishici', 'I am late. There was a bridge.'],
-          ['sunce', 'You are exactly on time. Sit down, Ziyi. What do you eat?'],
+          ['sunce', 'You are exactly on time. Sit down, Taishi Ci. What do you eat?'],
         ] },
         { do: 'join', officer: 'taishici', faction: 'wu', city: 'jingxian', troops: 1 },
         { do: 'effects', list: [{ remember: 'promise_kept' }, { loyalty: ['taishici', 10] }, { bond: ['sunce', 'taishici', 'friend'] },
@@ -688,12 +688,12 @@ export default {
         { do: 'choice', id: 'half', kind: 'decision', place: 'wujun',
           prompt: 'Yan Baihu\'s brother sits in Sun Ce\'s tent and offers to share Jiangdong with him, half and half. How does he answer?',
           options: [
-            { label: 'Test his nerve with a sword', zh: '劍', set: 'half_sword', history: true, counsel: ['handang', 'He says he can jump, my lord. Ten coins that he cannot.'],
+            { label: 'Test his nerve with a sword', zh: '劍', set: 'half_sword', history: true, counsel: ['handang', 'They say he can leap out of a chair before a sword can reach him, my lord. Ten coins that he cannot.'],
               effects: [{ rep: { dread: 4 } }, { annal: 'Offered half of Jiangdong, Sun Ce cut the envoy\'s chair in two to see whether he could jump. He could not jump fast enough.' }],
               actions: [
                 { do: 'dialogue', place: 'wujun', lines: [
                   ['sunce', 'I hear you can leap out of a chair without using your hands. Show me.'],
-                  ['narrator', 'The sword goes through the back of the chair. Yan Yu leaves it very quickly indeed, and in the wrong direction.'],
+                  ['narrator', 'The sword goes through the back of the chair. Yan Yu leaps, but not fast enough, and falls dead on the floor of the tent.'],
                   ['sunce', 'Take what is left back to the White Tiger. That is his half.', { mood: 'angry' }],
                 ] },
                 { do: 'status', officer: 'yanyu', status: 'dead' },
@@ -745,7 +745,7 @@ export default {
         { do: 'dialogue', place: 'kuaiji', lines: [
           ['wanglang', 'I hold this commandery for the Han. I have written to say so. I have had no reply, but the roads are bad.'],
           ['zhouxin', 'He has tried Guling three times, sir. He cannot get over the water.'],
-          ['sunben', 'He can sit there for a year, Bofu. But most of his rice is twenty li south, at Zhadu, and nobody is sitting on that.'],
+          ['sunben', 'He can sit there for a year, Sun Ce. But most of his rice is twenty li south, at Zhadu, and nobody is sitting on that.'],
         ] },
         { do: 'choice', id: 'fires', kind: 'decision', place: 'kuaiji',
           prompt: 'Wang Lang holds the crossing at Guling and will not come out. His grain is at Zhadu, a night\'s march south. What does Sun Ce do?',
@@ -757,10 +757,10 @@ export default {
                 { do: 'fort', city: 'kuaiji', add: -2 },
                 { do: 'dialogue', place: 'kuaiji', lines: [
                   ['zhouxin', 'Their fires are all burning, sir, and I can hear the drums. They have not moved.'],
-                  ['narrator', 'It is a very conscientious goat. By sunrise Sun Ce is behind them, and there is no breakfast.'],
+                  ['narrator', 'All night the goat kicks the drum. By sunrise Sun Ce is behind them at Zhadu, and every sack of their grain is his.'],
                 ] },
               ] },
-            { label: 'Offer the old man good terms', zh: '說', set: 'fires_terms', counsel: ['zhanghong', 'He is a scholar holding the wrong end of a siege. Let me write to him. I can have him in tears by the second page.'],
+            { label: 'Offer the old man good terms', zh: '說', set: 'fires_terms', counsel: ['zhanghong', 'He is a scholar, and war is not his trade. Let me write to him. I can have him in tears by the second page.'],
               effects: [{ rep: { virtue: 3 } }, { annal: 'Zhang Hong wrote to Wang Lang before Guling, one scholar to another. Half the garrison had copies by morning.' }],
               actions: [
                 { do: 'losses', officers: ['wanglang', 'zhouxin'], troops: 0.8 },
@@ -793,7 +793,7 @@ export default {
         { do: 'dialogue', place: 'kuaiji', lines: [
           ['wanglang', 'I have served the Han for thirty years, General. I wrote to it for help. I am still waiting for the answer.'],
           ['sunce', 'You are a good man in the wrong place, sir. Nobody will hurt you. Go where you like.'],
-          ['narrator', 'A man eight feet tall is waiting at the gate with something in a bag. It is the White Tiger, or the part of him that talked.'],
+          ['narrator', 'A man eight feet tall is waiting at the gate with a bag in his hand. In the bag is the head of the White Tiger.'],
           ['dongxi', 'Dong Xi. He came to my village for wine and did not want to pay. Is there work here?'],
         ] },
       ],
@@ -805,13 +805,13 @@ export default {
       actions: [
         { do: 'flag', set: 'pretender' },
         { do: 'camera', city: 'shouchun', distance: 36 },
-        { do: 'narrate', lines: ['Yuan Shu has had the stone on his table for two years. He has read every prophecy with his name in it, and had a few more written.'] },
+        { do: 'narrate', lines: ['Yuan Shu has had the Imperial Seal on his table for two years. He has read every prophecy with his name in it, and had a few more written.'] },
         { do: 'dialogue', place: 'shouchun', lines: [
-          ['yuanshu', 'The Han is finished. My family has had four generations in the three highest seats. There is only the one seat left. I have measured it.'],
+          ['yuanshu', 'The Han is finished. Four generations of my family have held the highest seats at court. Only the throne is left. I have had it measured.'],
           ['jiling', 'My lord, Cao Cao holds the Emperor, Lu Bu holds Xu, and there has been no rice in the south since spring.'],
           ['yuanshu', 'Your Majesty, Ji Ling.'],
           ['jiling', 'My...? ...Your Majesty.', { mood: 'grief' }],
-          ['yuanshu', 'And write to Sun Lang. Tell him to bring his army and kneel. He is practically my son. I shall make him a duke of something.'],
+          ['yuanshu', 'And write to Sun Ce. Tell him to bring his army and kneel. He is practically my son. I shall make him a duke of something.'],
         ] },
         { do: 'choice', id: 'emperor', kind: 'decision', place: 'qua',
           prompt: 'Yuan Shu, wearing the Seal that Sun Ce pawned to him, has called himself emperor and orders Sun Ce to kneel. How does Sun Ce reply?',
@@ -848,15 +848,15 @@ export default {
       actions: [
         { do: 'flag', set: 'honey_over' },
         { do: 'camera', city: 'shouchun', distance: 36 },
-        { do: 'narrate', lines: ['The Son of Heaven of Shouchun lasts two and a half years. By the end his captains have robbed him, and there are thirty bushels of bran.'] },
+        { do: 'narrate', lines: ['Yuan Shu is emperor for two and a half years. By the end his own captains have robbed him, and he is fleeing with thirty bushels of bran.'] },
         { do: 'dialogue', scene: 'nightcamp', where: { zh: '江亭', en: 'Jiangting, on the road' }, lines: [
           ['yuanshu', 'It is so hot. ...Honey water. Somebody bring me honey water.'],
-          ['jiling', 'There is no honey, Your Majesty. There is only blood, if you would like that.', { mood: 'grief' }],
+          ['jiling', 'There is no honey, Your Majesty. There is no water here that has not got blood in it.', { mood: 'grief' }],
           ['yuanshu', 'How did I come to this? I am Yuan Shu.', { mood: 'grief' }],
-          ['narrator', 'He asks where the stone is. Somebody has already taken it to Cao Cao.'],
+          ['narrator', 'He dies there, on a bare bed. The Imperial Seal is not with him. Somebody has already taken it to Cao Cao.'],
         ] },
         { do: 'dialogue', place: 'qua', lines: [
-          ['sunquan_boy', 'Father asked me once if it had done anything yet. I think it has now.', { mood: 'grief' }],
+          ['sunquan_boy', 'I asked Father once whether the Seal had ever done anything. It has now. It killed him, and it has killed Yuan Shu.', { mood: 'grief' }],
         ] },
         { do: 'status', officer: 'yuanshu', status: 'dead' },
         { do: 'losses', officers: ['leibo', 'chenlan'], troops: 0.8 },
@@ -869,7 +869,7 @@ export default {
     {
       id: 'lujiang_words', trigger: 'battle_start', when: { city: 'lujiang', kind: 'siege', player: true },
       actions: [{ do: 'dialogue', place: 'lujiang', lines: [
-        ['narrator', 'Liu Xun, who was given Lujiang, has gone off with his army to rob a neighbour. Sun Ce wrote and told him what a splendid idea it was.'],
+        ['narrator', 'Liu Xun, the prefect of Lujiang, has gone off with his army to rob a neighbour. It was Sun Ce who wrote to him, and told him to.'],
         ['leibo', 'The prefect is out! Come back on market day!'],
         ['sunce', 'I took this city once already, and somebody else was given it. Open up! I\'ve come to collect!', { mood: 'wry' }],
       ] }],
@@ -884,7 +884,7 @@ export default {
           ['sunce', 'We are not robbing anybody, sir. We only came to ask for...'],
           ['narrator', 'Two young women have come out on to the steps, to see what an army looks like. There is a silence. It goes on.'],
           ['zhouyu', 'Water. He came to ask for water.'],
-          ['sunce', 'Gongjin. You have dropped your fan.', { mood: 'wry' }],
+          ['sunce', 'Zhou Yu. You have dropped your fan.', { mood: 'wry' }],
           ['zhouyu', 'I have not. ...So I have.'],
           ['qiaoguolao', 'Oh dear. Come in, both of you. Wipe your feet.'],
         ] },
@@ -905,10 +905,10 @@ export default {
       id: 'night_two', trigger: 'week', when: { weekGte: 4, flag: 'boats', notFlag: 'pretender', serves: { zhouyu: 'wu', sunce: 'wu' } },
       actions: [
         { do: 'nighttalk', city: 'liyang', pair: ['sunce', 'zhouyu'], title: 'Half a House', effects: [{ loyalty: ['zhouyu', 5] }], lines: [
-          ['narrator', 'The boats are knocking together in the dark. Neither of them is asleep.'],
+          ['narrator', 'Night on the river. Sun Ce and Zhou Yu are lying in the same boat, and neither of them is asleep.'],
           ['zhouyu', 'Your mother used to count us at supper. Six, she would say, and then look at me, and say seven.'],
           ['sunce', 'She still does. She asked me in her last letter whether you were eating.'],
-          ['zhouyu', 'What happens after Jiangdong, Bofu?'],
+          ['zhouyu', 'What happens after Jiangdong, Sun Ce?'],
           ['sunce', 'After Jiangdong I shall be very tired, and you will play me something, and I shall fall asleep in the middle of it.'],
           ['zhouyu', 'You always do. It is why I play the slow ones.'],
         ] },
@@ -918,7 +918,7 @@ export default {
       id: 'well', trigger: 'week', when: { weekGte: 9, flag: 'niu_done', serves: { sunce: 'wu' } },
       actions: [
         { do: 'dialogue', place: 'liyang', lines: [
-          ['narrator', 'He has condemned a clerk for speaking against him. That evening he finds his mother sitting on the edge of the well.'],
+          ['narrator', 'Sun Ce has condemned a clerk to death for speaking against him. That evening he finds his mother sitting on the edge of the well.'],
           ['wuguotai', 'You have six commanderies to win. Kill one man for speaking up, and tomorrow they all leave you. I will jump in here sooner than see it!'],
           ['sunce', 'Mother. Get down off the well.', { mood: 'grave' }],
           ['wuguotai', 'Is he to be let go?'],
@@ -940,7 +940,7 @@ export default {
     },
     {
       id: 'deadline_warning', trigger: 'week', when: { week: 26, notFlag: 'jiangdong_won' },
-      actions: [{ do: 'dialogue', lines: [['zhanghong', 'My lord, the great families dine at one another\'s houses every night now, and stop talking when I come in. Finish this in five weeks.']] }],
+      actions: [{ do: 'dialogue', lines: [['zhanghong', 'My lord, the great families meet every night, and stop talking when I come in. They are plotting. We must win this war within five weeks.']] }],
     },
   ],
 };

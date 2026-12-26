@@ -170,8 +170,10 @@ button { font-variant-numeric:tabular-nums }
 .balance b { color:var(--gold2); font:700 1.25em/1.05 var(--disp) }
 .balance em { font-style:normal; font-weight:500; color:var(--good) }
 .balance .minus,.forecast.warning b,.receipt.error { color:#ffac85 }
-.council nav { border-bottom:var(--line); gap:0; background:#0002 }
+/* (over the strip below: the tabs' touch area reaches 4 px into it) */
+.council nav { position:relative; z-index:1; border-bottom:var(--line); gap:0; background:#0002 }
 .council nav button { position:relative; min-height:calc(44px * var(--k)); flex:1; color:#cbc8bf; font:600 1.04em var(--ui); letter-spacing:.04em; border-bottom:2px solid transparent }
+.council nav button::after { bottom:-6px }
 .council nav button[aria-pressed=true] { color:var(--gold2); border-color:var(--gold); background:linear-gradient(transparent,#d1a56321) }
 .agenda { padding:0 var(--pad) 1em; min-height:0; overscroll-behavior:contain }
 @keyframes councilEntry { from { opacity:.8; translate:0 2px } }
@@ -289,11 +291,11 @@ button { font-variant-numeric:tabular-nums }
 .adv-odds > div { flex:1 0 100% }
 .adv-odds b { color:#fff3dc } .adv-odds .good b,.adv-odds span.good { color:#a6e397 } .adv-odds .bad b,.adv-odds span.bad { color:#ff9f8b } .adv-odds .even b { color:#ffd68a }
 .adv-odds > span { flex:none; max-width:100% }
-.adv-odds > span:first-child b { font-size:calc(18px * var(--k)); font-variant-numeric:tabular-nums }
+.adv-odds > span:first-child b { font-size:calc(18px * var(--k)); font-variant-numeric:tabular-nums } .vs .adv-odds > span:first-child b { font-size:1em }
 .adv-odds small { color:#b9b2a2; font-size:calc(12px * var(--k)) }
 .advb .ev-why { margin-top:calc(6px * var(--k)) }
 .adv-lesson { color:#ffe2a8 }
-/* a phone held upright: the forecast first and then what the adviser says, so that with three armies a side the number still stands clear of the Fight button */
+/* a phone held upright: the formation they expect first and then what the adviser says, so that with three armies a side it still stands clear of the Fight button */
 @media (orientation: portrait) and (max-width: 699px) {
   .vs .adv-b { display:flex; flex-direction:column }
   .vs .adv-odds { order:1; margin-top:calc(3px * var(--k)) } .vs .adv-say { order:2 }

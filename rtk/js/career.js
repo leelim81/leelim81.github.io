@@ -385,7 +385,7 @@ export const BADGES = [
   { id: 'spyodds', group: 'envoy', tier: 2, g: '險', zh: '險中求勝', name: 'One chance in five', desc: 'Win over an enemy officer when the chance was 20% or less.', of: count('spyodds') },
   { id: 'spygreat', group: 'envoy', tier: 2, g: '木', zh: '良禽擇木', name: 'The bird picks its tree', desc: 'Win over an enemy officer with WAR or INT of 90 or more.', of: count('spygreat') },
   { id: 'trap1', group: 'envoy', tier: 0, g: '捕', zh: '夜擒細作', name: 'Lamps at midnight', desc: 'Catch an envoy who came by night to win over one of your officers.', of: count('trapped') },
-  { id: 'faces', group: 'envoy', tier: 1, g: '故', zh: '故人相逢', name: 'Old acquaintances', desc: 'Hear an errand between two people who share a past.', of: count('oldfaces') },
+  { id: 'faces', group: 'envoy', tier: 1, g: '故', zh: '故人相逢', name: 'Old acquaintances', desc: 'Send an envoy to somebody from their own past, and hear the two talk.', of: count('oldfaces') },
   { id: 'ally1', group: 'envoy', tier: 0, g: '盟', zh: '歃血為盟', name: 'Sworn allies', desc: 'Make an alliance with another lord.', of: count('pacts') },
   { id: 'allyhome', group: 'envoy', tier: 1, g: '璧', zh: '完璧歸趙', name: 'The jade comes home', desc: 'Bring an officer home from prison by making an alliance.', of: count('homecomings') },
   { id: 'allylong', group: 'envoy', tier: 1, g: '信', zh: '言而有信', name: 'A word kept', desc: 'Stay allied with the same lord for 8 weeks.', n: 8, of: count('pactweeks') },

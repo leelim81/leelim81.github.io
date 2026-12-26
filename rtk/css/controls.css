@@ -555,8 +555,8 @@ html.keys .cord kbd { left: 1px; top: 1px; min-width: calc(12px * var(--k)); pad
 @media (hover: hover) { .cord:not(:disabled):hover { filter: brightness(1.22); } }
 @media (prefers-reduced-motion: reduce) { .cord.queued, .cord.hit { animation: none; } }
 /* the pre-battle panel: the button that hands an army to a second player */
-.vs .obp { font: inherit; font-size: calc(12px * var(--k)); padding: calc(6px * var(--k)) calc(8px * var(--k)); border-radius: calc(4px * var(--k)); border: 1px dashed #5fd3a0; background: none; color: #c4f3dc; cursor: pointer; position: relative; }
-.vs .obp::after { content: ''; position: absolute; inset: calc(-6px * var(--k)) 0; }
+.vs .obp { font: inherit; min-height: calc(38px * var(--k)); font-size: calc(12px * var(--k)); padding: calc(6px * var(--k)) calc(8px * var(--k)); border-radius: calc(4px * var(--k)); border: 1px dashed #5fd3a0; background: none; color: #c4f3dc; cursor: pointer; position: relative; z-index: 1; }
+.vs .obp::after { content: ''; position: absolute; inset: calc(-5px * var(--k)) 0; } /* (30px with three armies on a low phone: the area lies over the rows beside it) */
 .vs .obp.on { border-style: solid; background: rgba(47, 157, 108, .28); color: #fff; }
 .vs .ob.p2 { border-color: #2f9d6c; box-shadow: inset calc(3px * var(--k)) 0 #2f9d6c; }
 .vs .ob .p2t { margin-left: calc(4px * var(--k)); padding: 0 calc(4px * var(--k)); font-size: calc(11px * var(--k)); font-weight: 700; color: #06110c; background: #5fd3a0; border-radius: calc(2px * var(--k)); }
@@ -716,7 +716,7 @@ p.lc-news { padding: 0; }
 .modal.vs.lplan .title2 .nw, .nw { white-space: nowrap; } /* (a formation's name, 鶴翼 Crane Wing, is never broken across two lines) */
 .lp-lead { margin-top: calc(6px * var(--k)); }
 .lp-lead > b { display: block; margin-bottom: calc(4px * var(--k)); font-family: var(--disp); font-size: calc(12px * var(--k)); letter-spacing: .14em; text-transform: uppercase; color: var(--gold2); }
-.lp-lead .pickgrid { display: flex; gap: calc(6px * var(--k)); max-height: none; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; } /* (one row: an officer on a second row was out of sight below the first, with nothing to say so) */
+.lp-lead .pickgrid { display: flex; gap: calc(6px * var(--k)); max-height: none; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; scrollbar-color: var(--gold3) transparent; } /* (one row: an officer on a second row was out of sight below the first, with nothing to say so) */
 .lp-lead .pickgrid .ocard { flex: 0 0 calc(92px * var(--k)); width: calc(92px * var(--k)); }
 
 /* the end of the game */

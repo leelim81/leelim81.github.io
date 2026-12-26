@@ -14,7 +14,7 @@ export const MOMENT_STEPS = [
     text: 'Pick the formation that beats the one your adviser expects. Green chips mean you have the edge.' },
   // (a line under the adviser's words, in the planner of an errand or in the battle panel: js/adviser.js)
   { id: 'm_adviser', on: 'adviser', inline: true,
-    text: 'Your officer with the highest INT advises you. The higher the INT, the nearer the forecast comes.' },
+    text: 'Your officer with the highest INT advises you. The higher the INT, the more often the advice is right.' },
   { id: 'm_corps', on: 'battleCorps', target: '.bh-corps', until: 'order', scene: 'battle', timeout: 9,
     text: 'Tap an army\'s badge to give it its own order. <b>全 All</b> orders them together.' },
   { id: 'm_withdraw', on: 'losing', target: '.bhud .ub.wd', until: 'never', scene: 'battle', timeout: 8,

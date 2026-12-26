@@ -25,11 +25,11 @@ const VAN_FIGHT = { do: 'fight', att: 'xiahoudun', def: 'gaoshun', road: ['pengc
 const BREAKOUT_FIGHT = { do: 'fight', att: 'lubu', def: 'caocao', road: ['sidyke', 'xiapi'],
   sup: { lubu: ['zhangliao', 'gaoshun', 'haomeng', 'songxian'], caocao: ['guanyu', 'zhangfei', 'xuchu', 'xiahoudun', 'liubei'] } };
 // Second winds (battle.js bossWatch). Xiahou Dun's is the player's own: the arrow, and what he did with it.
-const THE_EYE = { at: 0.65, heal: 0.3, atk: 1.5, def: 1.25, secs: 35, zh: '拔矢啖睛', en: 'HE SWALLOWS THE EYE', line: 'My father\'s essence, my mother\'s blood. I will not throw it away!' };
+const THE_EYE = { at: 0.65, heal: 0.3, atk: 1.5, def: 1.25, secs: 35, zh: '拔矢啖睛', en: 'HE SWALLOWS THE EYE', line: 'This eye came from my father and my mother. I will not throw it away!' };
 // Gao Shun heals and hardens, and hits no harder: seven hundred men who close up and come on again.
 const BREAKERS = { at: 0.5, heal: 0.2, atk: 1.1, def: 1.4, secs: 30, zh: '陷陣營', en: 'FORMATION BREAKERS', line: 'Close up. Forward.' };
 // Lu Bu at White Gate Tower: the strongest second wind in the chapter.
-const FLYING_GENERAL = { at: 0.45, heal: 0.15, atk: 1.25, def: 1.1, secs: 20, zh: '飛將', en: 'THE FLYING GENERAL', line: 'Who under heaven stands against Lu Fengxian? Come, all of you!' };
+const FLYING_GENERAL = { at: 0.45, heal: 0.15, atk: 1.25, def: 1.1, secs: 20, zh: '飛將', en: 'THE FLYING GENERAL', line: 'Lu Bu is here! Who under heaven can stand against me? Come, all of you!' };
 // ...and the second wind of whoever leads the assault: when he is nearly down, the other officers reach the wall.
 // Live, Lu Bu's own halberd decides this fight (tools/campaign-battles.cjs): without this rally, and without the
 // hunger and the lost sleep below, no single officer of Cao Cao's brings him down.
@@ -38,12 +38,12 @@ const BOTH_DYKES = { sidyke: 'player', yidyke: 'player' };
 const XIAPI_STANDS = { flag: 'flooded', owner: { xiapi: 'lubu' } };
 // The last choice of the chapter (also offered again each week until it is made, so a reload cannot lose it).
 const BOSHE_CHOICE = { do: 'choice', id: 'boshe', kind: 'reaction', place: 'xiapi',
-  prompt: 'Chen Gong has named Lü Boshe before the whole army. How does Cao Cao answer him?',
+  prompt: 'Chen Gong has told the whole army how Cao Cao killed Lü Boshe, who had given him shelter. How does Cao Cao answer him?',
   options: [
-    { label: 'Own it', zh: '認', history: true, counsel: ['caocao', 'I said it, and I would say it again. The world has tried to wrong me ever since. It has not managed yet.'],
+    { label: 'Own it', zh: '認', history: true, counsel: ['caocao', 'I said it, and I would say it again. All the world has tried to wrong me since that day. Nobody has managed it yet.'],
       effects: [{ flag: 'white_gate_done' }, { rep: { dread: 4 } },
         { annal: 'At White Gate Tower, Cao Cao owned the death of Lü Boshe before his officers.' }] },
-    { label: 'Regret it', zh: '悔', counsel: ['caocao', 'I was afraid, and I killed a kind old man for it. I have not said so aloud in ten years. You are owed that.'],
+    { label: 'Regret it', zh: '悔', counsel: ['caocao', 'I was afraid, and I killed a kind old man for it. In ten years I have never said so aloud. Now I have said it, Chen Gong, to you.'],
       effects: [{ flag: 'white_gate_done' }, { remember: 'boshe_regret' }, { rep: { virtue: 4 } },
         { annal: 'At White Gate Tower, Cao Cao said aloud that he was wrong to kill Lü Boshe.' }] },
   ] };
@@ -107,9 +107,9 @@ export default {
   // What earlier chapters remembered (STORY_ENGINE §4). Effects apply only if the flag was set on the Wei path.
   onMemory: {
     // (Dian Wei also joins the roster for the last assault: event `dianwei_asks`)
-    dianwei_lives: { line: ['dianwei', 'Tent door, my lord. Same as before. And this time I drink with nobody.'] },
-    ang_lives: { line: ['caoang', 'Father, I have a horse again, and I owe this army a river. Let me carry your orders to the van.'] },
-    xiu_door_open: { line: ['guojia', 'Jia Xu has written again from Jing, my lord, to ask after your health. That is a man keeping a door oiled.'] },
+    dianwei_lives: { line: ['dianwei', 'I will guard your tent door again, my lord. And this time I will not drink with anybody.'] },
+    ang_lives: { line: ['caoang', 'Father, this army nearly died with us at the Yu river. Let me carry your orders to the front, and make up for it.'] },
+    xiu_door_open: { line: ['guojia', 'Jia Xu has written again, my lord, and asks after your health. He tried to kill you once. Now I think that he means to join you.'] },
   },
 
   officers: [
@@ -148,7 +148,7 @@ export default {
     { id: 'chenglian', faction: 'lubu', city: 'yidyke', lv: 9, name: 'Cheng Lian', zh: '成廉', war: 76, lead: 62, int: 36, troops: ['cavalry', 'spear'], special: { name: 'Bingzhou Charge', zh: '并州突騎', kind: 'stampede', power: 0.9 }, look: { body: 'male', skin: '#c89068', ...LUBU, helm: 'plume', hair: '#1a1410', beard: 'short', weapon: 'spear', mount: 'horse', horse: '#3a2a1a', cape: false }, quote: 'Bingzhou riders do not wait to be asked.' },
     { id: 'wudun', faction: 'lubu', city: 'yidyke', lv: 8, name: 'Wu Dun', zh: '吳敦', war: 68, lead: 60, int: 38, troops: ['spear', 'archer'], special: { name: 'Hill Ambush', zh: '山伏', kind: 'arrows', power: 0.85 }, look: { body: 'male', skin: '#c89068', ...LUBU, helm: 'bandana', hair: '#2a2018', beard: 'short', weapon: 'spear', mount: 'none', horse: '#6b4a2e', cape: false }, quote: 'Zang Ba says hold the bank. So the bank is held.' },
     { id: 'zangba', faction: 'lubu', city: 'langya', lv: 10 },
-    { id: 'sunguan', faction: 'lubu', city: 'langya', lv: 7, name: 'Sun Guan', zh: '孫觀', war: 70, lead: 62, int: 40, troops: ['sword', 'spear'], special: { name: 'Taishan Raiders', zh: '泰山群寇', kind: 'sweep', power: 0.85 }, look: { body: 'male', skin: '#c89068', ...LUBU, helm: 'bandana', hair: '#2a2018', beard: 'full', weapon: 'axe', mount: 'none', horse: '#6b4a2e', cape: false }, quote: 'The hills are ours. The plain is only where we shop.' },
+    { id: 'sunguan', faction: 'lubu', city: 'langya', lv: 7, name: 'Sun Guan', zh: '孫觀', war: 70, lead: 62, int: 40, troops: ['sword', 'spear'], special: { name: 'Taishan Raiders', zh: '泰山群寇', kind: 'sweep', power: 0.85 }, look: { body: 'male', skin: '#c89068', ...LUBU, helm: 'bandana', hair: '#2a2018', beard: 'full', weapon: 'axe', mount: 'none', horse: '#6b4a2e', cape: false }, quote: 'The hills are ours. We only come down to the plain when we are hungry.' },
     // Yuan Shu's general: he reaches Xiapi only if Lu Bu breaks out with the bride (the breakout_through event)
     { id: 'jiling', faction: null, status: 'reserve', city: 'xiapi', lv: 10 },
   ],
@@ -166,7 +166,7 @@ export default {
     ],
     lose: [
       { type: 'lose_all', cities: ['pengcheng', 'qiao'], text: 'Pengcheng and Qiao have fallen. Cao Cao has no ground left east of Xuchang, and Lu Bu has a second province.' },
-      { type: 'captured', officer: 'caocao', text: 'Cao Cao has been taken. Lu Bu keeps Xu, and the north will be united by someone else, or by no one.' },
+      { type: 'captured', officer: 'caocao', text: 'Cao Cao has been captured. Lu Bu keeps Xu, and somebody else will have to unite the north.' },
       // Two clocks, and neither runs while the story makes the player wait (December 17: with one limit at week 24,
       // a player who took the second dyke after week 19 flooded the city, was told to wait for a way in, and lost).
       // The thaw: Yuan Shu marches when it comes. It is held while both dykes are Cao Cao's with the engineers at
@@ -174,11 +174,11 @@ export default {
       // rivers are turned.
       { type: 'deadline', week: 24, unless: [{ flag: 'flooded' }, { flag: 'flood_begun', owner: BOTH_DYKES }],
         short: 'the thaw comes (week 24 ends) and the rivers are not turned, unless both dykes are yours and the engineers are digging',
-        text: 'The thaw has come, and the rivers still run past Xiapi. Yuan Shu marches north to his new kinsman, and Cao Cao must go home.' },
+        text: 'The ice has melted, and the rivers still run past Xiapi. Yuan Shu marches north to help Lu Bu, and Cao Cao must go home.' },
       // The flood: it stands ten weeks, and no relief can cross it. The way in is found in its second week, so
       // eight weeks are left for the assault, however late the rivers were turned.
       { type: 'deadline', after: 'flooded', weeks: 10, unless: 'xiapi_fallen', short: 'the flood drains away (week {week} ends) and Xiapi still stands',
-        text: 'The rivers fall back into their beds, and Xiapi still stands. Yuan Shu crosses the drying plain to his new kinsman, and Cao Cao must go home.' },
+        text: 'The rivers fall back into their beds, and Xiapi still stands. Yuan Shu crosses the drying plain to help Lu Bu, and Cao Cao must go home.' },
     ],
   },
 
@@ -196,13 +196,13 @@ export default {
   story: {
     // the first entry whose `when` holds is shown (app.js storyText)
     victory: [
-      { when: { choice: { flood: 1, boshe: 1 } }, text: 'Xiapi is taken by water, after three days of warning, and Lu Bu dies at White Gate Tower. Cao Cao says aloud what he did to Lü Boshe, and weeps for Chen Gong at the foot of the stairs. Xu province remembers both.' },
-      { when: { choice: { boshe: 1 } }, text: 'Xiapi is drowned in a night, and Lu Bu dies at White Gate Tower. Before the block, Cao Cao says aloud that Lü Boshe was a wrong. Chen Gong goes down the stairs all the same. It is the only apology Cao Cao ever makes.' },
-      { when: { choice: { flood: 1 } }, text: 'Xiapi is taken by water, after three days of warning, and Lu Bu dies at White Gate Tower. Cao Cao owns every word Chen Gong throws at him, and weeps for him anyway. The people on the high ground watch, and do not know what to call him.' },
-      'Xiapi is drowned in a night and taken in a season. Lu Bu, whom no one could beat on a field, dies bound beside a river. Cao Cao owns every word Chen Gong throws at him, and weeps for him anyway.',
+      { when: { choice: { flood: 1, boshe: 1 } }, text: 'Cao Cao warned the people of Xiapi for three days, and then he drowned their city. Lu Bu dies at White Gate Tower. Cao Cao says aloud that he was wrong to kill Lü Boshe, and he weeps for Chen Gong. The people of Xu will remember the flood, and the warning too.' },
+      { when: { choice: { boshe: 1 } }, text: 'Cao Cao drowns Xiapi in one night, without a word of warning, and Lu Bu dies at White Gate Tower. Before the block, Cao Cao says aloud that he was wrong to kill Lü Boshe. Chen Gong forgives nothing, and goes to his death. It is the only apology that Cao Cao ever makes.' },
+      { when: { choice: { flood: 1 } }, text: 'Cao Cao warned the people of Xiapi for three days, and then he drowned their city. Lu Bu dies at White Gate Tower. Cao Cao will not say that he was wrong to kill Lü Boshe, and yet he weeps for Chen Gong, who died hating him for it. The people do not know what to make of such a man.' },
+      'Cao Cao drowns Xiapi in one night, without a word of warning. Lu Bu, whom nobody could beat in the field, dies in ropes at White Gate Tower. Cao Cao will not say that he was wrong to kill Lü Boshe, and yet he weeps for Chen Gong, who died hating him for it.',
     ],
-    defeat: 'Lu Bu still sits between his two rivers, and Yuan Shu comes north to his new kinsman. History loses the man who would have united the north.',
-    teaser: 'In Xuchang, the Emperor writes a letter in his own blood and sews it into a jade belt. Liu Bei signs it. In the north, Yuan Shao counts seven hundred thousand men. Listen to the next chapter: Battle of Guandu.',
+    defeat: 'Lu Bu still sits safe between his two rivers, and Yuan Shu is coming north to help him. History loses the man who would have united the north.',
+    teaser: 'In Xuchang, the Emperor writes a secret letter in his own blood, and asks for somebody to rid him of Cao Cao. Liu Bei puts his name to it. And in the north, Yuan Shao gathers seven hundred thousand men. Listen to the next chapter: Battle of Guandu.',
   },
 
   events: [
@@ -211,31 +211,31 @@ export default {
       id: 'opening', trigger: 'start',
       actions: [
         { do: 'narrate', lines: [
-          '198, autumn. Lu Bu has stolen Xu province from Liu Bei, the man who gave him shelter, and sits in Xiapi between two rivers.',
-          'His general Gao Shun has stormed Xiaopei. In one night Liu Bei has lost his town, his family and both his brothers.',
-          'He rides into Cao Cao\'s camp at Pengcheng alone, with nothing left to offer but his name.',
+          'It is the autumn of 198. Lu Bu has stolen Xu province from Liu Bei, the man who gave him shelter. He rules it from Xiapi.',
+          "Now his general Gao Shun has stormed Xiaopei, Liu Bei's last town. In one night Liu Bei has lost his family and both his brothers.",
+          'Alone, he rides to Pengcheng, where Cao Cao is camped with his army, and asks him for help.',
         ] },
         { do: 'dialogue', place: 'pengcheng', lines: [
-          ['liubei', 'I have lost a province twice, Lord Cao, and my brothers once. I come to you with empty hands.'],
-          ['xunyou', 'Liu Bei is a hero who has not yet found his ground, my lord. Some here would rather he never found it.'],
-          ['guojia', 'Kill one man who came to you for shelter, and every able man in the realm will look for another door.'],
+          ['liubei', 'I have lost my province, Lord Cao, and my town, and I do not know whether my brothers are alive. I come to you with empty hands.'],
+          ['xunyou', 'Liu Bei is a hero, my lord, and one day he may be your rival. Some of your officers say that you should kill him now.'],
+          ['guojia', 'Kill a man who came to you for shelter, my lord, and no able man in the realm will ever come to you again.'],
         ] },
         { do: 'choice', id: 'xuande', kind: 'decision', place: 'pengcheng',
           prompt: 'Liu Bei has come to Cao Cao with nothing. How is he received?',
           options: [
-            { label: 'Honour him', zh: '禮', history: true, counsel: ['guojia', 'Give him men and grain, and let the realm watch you do it. That is worth more than his head.'],
+            { label: 'Honour him', zh: '禮', history: true, counsel: ['guojia', 'Give him men and grain, my lord, and let the whole realm see you do it. That is worth more to you than his head.'],
               effects: [{ flag: 'xuande_honoured' }, { remember: 'xuande_honoured' }, { rep: { virtue: 3 } }, { loyalty: ['liubei', 5] },
                 { annal: 'Cao Cao received Liu Bei with honour at Pengcheng, and gave him men and grain.' }],
               actions: [{ do: 'supply', food: -30 }, { do: 'toast', text: 'Liu Bei is given a full command, and 30 food from the army\'s stores.' }] },
-            { label: 'Keep him close', zh: '防', counsel: ['xunyou', 'Feed him at your own table, my lord, and give him few men. A guest you can see is a guest you can stop.'],
+            { label: 'Keep him close', zh: '防', counsel: ['xunyou', 'Feed him at your own table, my lord, but give him few men. If he plans anything, we shall see it.'],
               effects: [{ flag: 'xuande_watched' }, { rep: { dread: 2 } }, { loyalty: ['liubei', -5] },
                 { annal: 'Cao Cao kept Liu Bei at his own table at Pengcheng, and gave him few men.' }],
               actions: [{ do: 'losses', officer: 'liubei', troops: 0.55 }, { do: 'toast', text: 'Liu Bei dines at Cao Cao\'s table and commands half a company.' }] },
           ] },
         { do: 'dialogue', place: 'pengcheng', lines: [
-          ['caocao', 'Sit, Xuande. Now: Lu Bu. Xiaopei bars the north road, and two dykes guard the plain before Xiapi.'],
-          ['xiahoudun', 'Gao Shun is camped outside Xiaopei with his Formation Breakers. Give me the van and a day, my lord.'],
-          ['caocao', 'Take it, Yuanrang. Break his camp, and do not chase him under his own archers.'],
+          ['caocao', 'Sit down, Xuande, and let us talk of Lu Bu. First we take Xiaopei, on the north road. Beyond it, two river dykes guard Xiapi.'],
+          ['xiahoudun', "Gao Shun is camped at Xiaopei with Lu Bu's best men, the Formation Breakers. Give me the vanguard and one day, my lord."],
+          ['caocao', 'It is yours, Yuanrang. Break his camp. But do not follow him in under the arrows of his archers.'],
         ] },
         { do: 'flag', set: 'van_fight' },
         VAN_FIGHT,
@@ -251,9 +251,9 @@ export default {
       id: 'van_words', trigger: 'battle_start', when: { att: 'xiahoudun', def: 'gaoshun', flag: 'van_fight' },
       actions: [
         { do: 'dialogue', lines: [
-          ['narrator', 'The road to Xiaopei. Gao Shun\'s men stand in black lacquer, shields locked. Behind them a captain of archers picks his mark.'],
-          ['xiahoudun', 'Gao Shun! You took a town from a man with no army. Come and take a field from one who has.'],
-          ['caoxing', 'The one in front, with the horns on his helmet. Leave him to me.'],
+          ['narrator', "On the road to Xiaopei, Gao Shun's men wait in black armour, shields locked. Behind them an archer, Cao Xing, picks his target."],
+          ['xiahoudun', 'Gao Shun! You took a town from a man who had no army. Now come and fight a man who has one!'],
+          ['caoxing', 'I want that one, in front, with the horns on his helmet. Leave him to me.'],
         ] },
       ],
     },
@@ -269,10 +269,10 @@ export default {
       actions: [
         { do: 'unflag', set: 'van_fight' },
         { do: 'flag', set: 'van_over' },
-        { do: 'look', officer: 'xiahoudun', set: { eyepatch: true }, special: { name: 'One-Eyed Fury', zh: '獨眼怒斬', kind: 'sweep', power: 1.2 }, quote: 'My eye was a gift from my parents, and I took it back!' },
+        { do: 'look', officer: 'xiahoudun', set: { eyepatch: true }, special: { name: 'One-Eyed Fury', zh: '獨眼怒斬', kind: 'sweep', power: 1.2 }, quote: 'This eye came from my father and my mother. I will not throw it away!' },
         { do: 'dialogue', place: 'xiaopei', lines: [
           ['narrator', 'Cao Xing\'s arrow took Xiahou Dun in the left eye. He pulled out the shaft, and the eye came with it.'],
-          ['xiahoudun', 'Essence of my father, blood of my mother. I will not throw it away.'],
+          ['xiahoudun', "My father's flesh and my mother's blood! I will not throw it away!"],
           ['narrator', 'He swallowed it, and rode straight at the archer. For a moment neither army made a sound.'],
         ] },
         { do: 'effects', list: [{ deed: ['xiahoudun', 'Swallowed his own eye before two armies, and rode on'] },
@@ -284,7 +284,7 @@ export default {
       actions: [
         { do: 'losses', officer: 'caoxing', troops: 0.6 },
         { do: 'dialogue', place: 'xiaopei', lines: [
-          ['caoxing', 'He ate it. He ate it and he is still coming. Back! Back behind the wall!'],
+          ['caoxing', 'He has eaten his own eye, and he is still coming at us! Back! Get back behind the wall!'],
           ['narrator', 'Gao Shun gives the ground without hurry, and shuts the gates of Xiaopei behind his last man.'],
         ] },
       ],
@@ -293,7 +293,7 @@ export default {
       id: 'van_lost', trigger: 'battle_end', when: { att: 'xiahoudun', def: 'gaoshun', flag: 'van_fight', loser: 'xiahoudun' },
       actions: [
         { do: 'dialogue', place: 'pengcheng', lines: [
-          ['narrator', 'The van falls back on Pengcheng with its general tied to his saddle. Gao Shun does not follow. He has a wall to keep.'],
+          ['narrator', 'The vanguard falls back to Pengcheng, with Xiahou Dun tied to his saddle so that he will not fall. Gao Shun does not follow.'],
         ] },
       ],
     },
@@ -301,8 +301,8 @@ export default {
       id: 'van_after', trigger: 'battle_end', when: { att: 'xiahoudun', def: 'gaoshun', flag: 'van_fight' },
       actions: [
         { do: 'dialogue', place: 'pengcheng', lines: [
-          ['caocao', 'Yuanrang. Get down off that horse. That is an order. The physicians are waiting.'],
-          ['xiahoudun', 'Let them wait, my lord. One eye is enough to find Lu Bu. Xiaopei, the dykes, and then the city.'],
+          ['caocao', 'Yuanrang, get down off that horse. That is an order. The physicians are waiting for you.'],
+          ['xiahoudun', 'Let them wait, my lord. One eye is enough to find Lu Bu with. First Xiaopei, then the dykes, and then his city.'],
         ] },
         { do: 'objective', text: 'Take Xiaopei. Zhang Liao\'s riders hold the river road to the dykes, and Lu Bu\'s hold the causeways into Xiapi.' },
         { do: 'toast', text: 'Zhang Liao\'s riders hold the river road: no column of yours can reach the dykes yet. Xiaopei is open. Guard Pengcheng.' },
@@ -314,8 +314,8 @@ export default {
       id: 'archer_met', trigger: 'battle_start', when: { flag: 'van_over', any: [{ att: 'xiahoudun', def: 'caoxing' }, { att: 'caoxing', def: 'xiahoudun' }] },
       actions: [
         { do: 'dialogue', lines: [
-          ['caoxing', 'You. I put an arrow through your head. Why are you still on a horse?'],
-          ['xiahoudun', 'You took an eye. I have come for the hand that drew the bow.'],
+          ['caoxing', 'You! I put an arrow in your eye. Why are you still on a horse?'],
+          ['xiahoudun', 'You took my eye. I have come for the hand that drew the bow.'],
         ] },
       ],
     },
@@ -326,7 +326,7 @@ export default {
     {
       id: 'archer_paid', trigger: 'battle_end', when: { flag: 'van_over', loser: 'caoxing', winner: 'xiahoudun' },
       actions: [
-        { do: 'dialogue', lines: [['xiahoudun', 'One for one. We are even now, and I am the one still riding.']] },
+        { do: 'dialogue', lines: [['xiahoudun', 'We are even now, archer. And I am the one who is still riding.']] },
         { do: 'effects', list: [{ deed: ['xiahoudun', 'Rode down Cao Xing, the archer who took his eye'] }] },
       ],
     },
@@ -337,10 +337,10 @@ export default {
       actions: [
         { do: 'join', officer: 'guanyu', faction: 'player', city: 'pengcheng', troops: 0.75 },
         { do: 'dialogue', place: 'pengcheng', lines: [
-          ['narrator', 'A rider on a tall horse comes in from the north with forty men behind him, and a blade no one else in the camp can lift.'],
-          ['guanyu', 'Elder brother. Xiaopei fell around me, and I cut my way out in the dark. Forgive me that I come without Yide.'],
-          ['liubei', 'You came, Yunchang. That is the first good news I have had since the gate broke.'],
-          ['caocao', 'Guan Yunchang. I have wanted that blade on my side of a field since Sishui. Welcome.'],
+          ['narrator', 'A rider comes in from the north with forty men, and a great blade that nobody else in the camp can lift. It is Guan Yu.'],
+          ['guanyu', 'Elder brother, when Xiaopei fell, I cut my way out in the dark. Forgive me. I could not find Zhang Fei.'],
+          ['liubei', 'You are alive, Yunchang! That is the first good news I have had since we lost our home.'],
+          ['caocao', 'Guan Yu! I have wanted that blade on my side ever since you killed Hua Xiong. You are welcome here.'],
         ] },
         { do: 'toast', text: '<b>Guan Yu</b> has joined you at Pengcheng, with the Green Dragon Blade.' },
       ],
@@ -349,8 +349,8 @@ export default {
       id: 'guanyu_wine', trigger: 'week', when: { week: 2, memory: 'wine_warm' },
       actions: [
         { do: 'dialogue', place: 'pengcheng', lines: [
-          ['caocao', 'Bring him wine. Warm, as it was at Sishui. He will remember the cup.'],
-          ['guanyu', 'I remember it, my lord. It had not cooled when I came back for it.'],
+          ['caocao', 'Bring him wine, and warm it. When he went to fight Hua Xiong, he left his cup standing, and said that he would be back for it.'],
+          ['guanyu', 'I remember it, Lord Cao. I came back, and the wine was still warm.'],
         ] },
         { do: 'effects', list: [{ loyalty: ['guanyu', 5] }] },
       ],
@@ -363,9 +363,9 @@ export default {
         { do: 'flag', set: 'yide_back' },
         { do: 'supply', food: 40 },
         { do: 'dialogue', place: 'xiaopei', lines: [
-          ['narrator', 'A black-bearded man comes down from the Mangdang hills at the head of a band of very frightened robbers.'],
-          ['zhangfei', 'Hah! You in the town! Tell my big brother Zhang Yide is back, and he has brought Lu Bu\'s supply carts with him.'],
-          ['zhangfei', 'A month I\'ve been robbing him from the hills! Now where is he? WHERE IS LU BU? He owes me a town!'],
+          ['narrator', 'A black-bearded man comes down from the Mangdang hills, with a band of very frightened robbers behind him. It is Zhang Fei.'],
+          ['zhangfei', "Hah! You in the town! Tell my big brother that Zhang Fei is back, and that I have brought him Lu Bu's supply carts!"],
+          ['zhangfei', 'I have been robbing Lu Bu from the hills for a month! Now, where is he? He owes me a town!'],
         ] },
         { do: 'toast', text: '<b>Zhang Fei</b> has joined you at Xiaopei, with the Serpent Spear and 40 food from Lu Bu\'s carts.' },
       ],
@@ -376,11 +376,11 @@ export default {
       id: 'chendeng_ruse', trigger: 'week', when: { week: 3, owner: { xiapi: 'lubu' } },
       actions: [
         { do: 'dialogue', place: 'xiapi', lines: [
-          ['narrator', 'Chen Deng of Guangling has served Lu Bu for a year, and has written to Cao Cao for most of it.'],
-          ['chendeng', 'General, Cao Cao\'s van is strung out along the river road. Ride tonight and you will catch it asleep.'],
-          ['lubu', 'Asleep? Good. Saddle Red Hare.'],
-          ['narrator', 'To Zhang Liao\'s riders on the river road he sends other word: Cao Cao comes tonight, in the dark. Strike first.'],
-          ['chengong', 'Our own men, General. He had us kill our own men at midnight, and then he rode out of the gate.'],
+          ['narrator', "Chen Deng is one of Lu Bu's advisers. But for most of this year, he has been writing secret letters to Cao Cao."],
+          ['chendeng', "General, Cao Cao's vanguard is strung out along the river road. Ride out tonight, and you will catch it asleep."],
+          ['lubu', 'Asleep? Good. Saddle Red Hare!'],
+          ['narrator', "Then he sends word to Lu Bu's own men by the river: Cao Cao is coming in the dark, strike first. So they fight each other."],
+          ['chengong', 'Those were our own men, General! Chen Deng made us kill each other in the dark, and then he rode away to Cao Cao.'],
           ['lubu', 'He sat at my table! He ate my rice! Find him!'],
         ] },
         { do: 'flag', set: 'river_road' },
@@ -388,7 +388,7 @@ export default {
         { do: 'join', officer: 'chendeng', faction: 'player', city: 'pengcheng', troops: 0.9 },
         { do: 'supply', food: 50 },
         { do: 'dialogue', place: 'pengcheng', lines: [
-          ['chendeng', 'Chen Deng of Guangling, my lord, a year late. I told him once he was a tiger to be fed. I did not say by whom.'],
+          ['chendeng', 'I am Chen Deng, Lord Cao. For a year I told Lu Bu what he liked to hear. Now I have come to serve you openly.'],
         ] },
         { do: 'objective', text: 'The river road is open. Take the Si and Yi dykes and hold both before the thaw: then the rivers can be turned on Xiapi.' },
         { do: 'toast', text: 'Chen Deng\'s trick costs the dyke garrisons a fifth of their men and empties the river road. He joins you with 50 food.' },
@@ -400,8 +400,8 @@ export default {
       id: 'breakers', trigger: 'battle_start', when: { officer: 'gaoshun', player: true, flag: 'van_over' },
       actions: [
         { do: 'dialogue', lines: [
-          ['narrator', 'The Formation Breakers: seven hundred men who drill as one, in black lacquer. They do not shout.'],
-          ['caocao', 'That is Gao Shun. He never drinks and never boasts. Lu Bu has one officer like that, and does not listen to him.'],
+          ['narrator', 'These are the Formation Breakers: seven hundred men in black armour, who move as one. They never shout.'],
+          ['caocao', 'That is Gao Shun. He never drinks, and he never boasts. He is the best officer Lu Bu has, and Lu Bu does not listen to him.'],
           ['gaoshun', 'Close up. Forward.'],
         ] },
       ],
@@ -419,7 +419,7 @@ export default {
       id: 'liao_debt', trigger: 'battle_start', when: { officer: 'zhangliao', player: true, memory: 'zhangliao_spared' },
       actions: [
         { do: 'dialogue', lines: [
-          ['zhangliao', 'Lord Cao let me walk away from Hulao. I pay that kind of debt in clean fighting. Ask me for nothing else while Lu Bu lives.'],
+          ['zhangliao', 'Lord Cao spared me at Hulao, and I am grateful. But while Lu Bu lives I am his man. I can offer you a fair fight, and no more.'],
         ] },
       ],
     },
@@ -427,9 +427,9 @@ export default {
       id: 'yunchang_wenyuan', trigger: 'battle_start', when: { any: [{ att: 'guanyu', def: 'zhangliao' }, { att: 'zhangliao', def: 'guanyu' }] },
       actions: [
         { do: 'dialogue', lines: [
-          ['guanyu', 'Wenyuan. You are too good a man to drown for Lu Bu.'],
-          ['zhangliao', 'And you are too good a man to carry Cao Cao\'s spears, Yunchang. Yet here we both stand.'],
-          ['guanyu', 'Then let us do it properly.'],
+          ['guanyu', 'Zhang Liao, you are too good a man to die for Lu Bu.'],
+          ['zhangliao', 'And you are too good a man to fight for Cao Cao, Guan Yu. And yet here we both are.'],
+          ['guanyu', 'Then let it be a fair fight, and no hatred in it.'],
         ] },
       ],
     },
@@ -441,10 +441,10 @@ export default {
       id: 'liao_let_go', trigger: 'battle_end', when: { winner: 'guanyu', loser: 'zhangliao' },
       actions: [
         { do: 'dialogue', lines: [
-          ['guanyu', 'Go back to your lord, Wenyuan. I will not take a man like you with a rope.'],
-          ['zhangliao', 'I will remember who said that, Yunchang, and where.'],
+          ['guanyu', 'Go back to your lord, Wenyuan. I will not drag a man like you away in ropes.'],
+          ['zhangliao', 'I shall not forget this, Yunchang. One day I will repay you.'],
         ] },
-        { do: 'effects', list: [{ bond: ['guanyu', 'zhangliao', 'friend'] }, { deed: ['guanyu', 'Beat Zhang Liao on the dyke, and let him ride away'] }] },
+        { do: 'effects', list: [{ bond: ['guanyu', 'zhangliao', 'friend'] }, { deed: ['guanyu', 'Beat Zhang Liao in battle, and let him ride away'] }] },
       ],
     },
 
@@ -453,7 +453,7 @@ export default {
       id: 'first_dyke', trigger: 'capture', when: { to: 'player', notFlag: 'flood_begun', any: [{ city: 'sidyke' }, { city: 'yidyke' }] },
       actions: [
         { do: 'dialogue', lines: [
-          ['xunyou', 'One dyke, my lord. From the top of it you can see Xiapi, lower than the river. Whoever holds both banks holds the city\'s throat.'],
+          ['xunyou', 'Look down from here, my lord. Xiapi lies lower than the river. If we hold both dykes, we can drown the city.'],
         ] },
         { do: 'toast', text: 'One dyke taken. Hold both the Si and the Yi dykes at once, and the engineers can turn the rivers on Xiapi.' },
       ],
@@ -462,23 +462,23 @@ export default {
       id: 'flood_plan', trigger: 'capture', when: { to: 'player', owner: BOTH_DYKES, notFlag: 'flood_begun' },
       actions: [
         { do: 'dialogue', place: 'sidyke', lines: [
-          ['narrator', 'From the dykes the whole plain lies open: Xiapi on its low ground, and the Si and the Yi running high on either hand.'],
-          ['guojia', 'Lu Bu is brave and has no plan. Chen Gong has plans and is not heard. Strike before the one learns to listen.'],
-          ['xunyou', 'His horsemen own the dry ground. So take the ground away. Cut both dykes, and let the rivers do the siege.'],
-          ['liubei', 'There are forty thousand households behind that wall, Lord Cao. The water will not ask which of them serve Lu Bu.'],
+          ['narrator', 'From the top of the dykes you can see the whole plain. Xiapi lies low in the middle, with the Si on one side and the Yi on the other.'],
+          ['guojia', 'Lu Bu is brave, but he cannot plan. Chen Gong can plan, but Lu Bu will not listen to him. Strike now, before he learns to.'],
+          ['xunyou', 'On dry ground nobody can beat his cavalry. So take the dry ground away. Cut both dykes, and let the rivers fight for us.'],
+          ['liubei', 'Forty thousand families live behind those walls, Lord Cao. The water will not ask which of them serve Lu Bu.'],
         ] },
         { do: 'choice', id: 'flood', kind: 'decision', place: 'sidyke',
-          prompt: 'Both dykes are held. How are the rivers turned on Xiapi?',
+          prompt: 'Both dykes are held. Should the people of Xiapi be warned, before the rivers are turned on their city?',
           options: [
-            { label: 'Break them unannounced', zh: '決', history: true, counsel: ['guojia', 'By night, my lord, and with no warning. A flood that is expected is only a wet road.'],
+            { label: 'Cut the dykes without warning', zh: '決', history: true, counsel: ['guojia', 'By night, my lord, and without a word. If Lu Bu knows what is coming, he will save his grain and his horses.'],
               effects: [{ flag: 'flood_begun' }, { flag: 'flood_sudden' }, { rep: { dread: 4 } },
                 { annal: 'Cao Cao cut the Si and Yi dykes by night, and gave Xiapi no warning.' }] },
-            { label: 'Warn the city first', zh: '告', counsel: ['liubei', 'Shoot a letter over the wall: three days for the people to reach high ground. It costs you surprise, and nothing else.'],
+            { label: 'Warn the city first', zh: '告', counsel: ['liubei', 'Shoot a letter over the wall, and give the people three days to reach high ground. You lose surprise, and you save thousands.'],
               effects: [{ flag: 'flood_begun' }, { flag: 'flood_warned' }, { remember: 'warned_xiapi' }, { rep: { virtue: 4 } }, { loyalty: ['liubei', 5] },
                 { annal: 'Cao Cao gave the people of Xiapi three days to reach high ground before he cut the dykes.' }] },
           ] },
         { do: 'dialogue', place: 'sidyke', lines: [
-          ['caocao', 'Engineers to both banks. Three weeks of digging, and no one sleeps who holds a spade. Hold these dykes until it is done.'],
+          ['caocao', 'Engineers to both banks! It is three weeks of digging, and nobody who holds a spade may rest. Guard these dykes until it is done.'],
         ] },
         { do: 'ai', faction: 'lubu', aggression: 0.9 },
         { do: 'objective', text: 'Hold both dykes for three weeks while the engineers dig. Then the rivers turn on Xiapi.' },
@@ -491,12 +491,12 @@ export default {
       id: 'gongtai_unheard', trigger: 'capture', when: { to: 'player', owner: BOTH_DYKES, notFlag: 'flood_begun' },
       actions: [
         { do: 'dialogue', place: 'xiapi', lines: [
-          ['chengong', 'General, take the horse and camp outside the walls. I hold the city. He cannot strike one of us without baring his back to the other.'],
-          ['lubu', 'Yes! That is fighting. This is only sitting. I ride out tomorrow.'],
-          ['diaochan', 'And if Chen Gong shuts the gate behind my lord? Whose officer was he, before he was yours?'],
-          ['diaochan', 'Who stands between your household and the river, when you are a hundred li away?'],
-          ['lubu', 'Hm. I stay. Red Hare walks on water as on a road. What is there to fear?'],
-          ['chengong', 'Then we shall all die here, and there will not even be dry ground to bury us in.'],
+          ['chengong', 'Take the cavalry and camp outside, General, while I hold the city. If Cao Cao attacks one of us, the other can strike his back.'],
+          ['lubu', 'Yes! That is fighting. This is only sitting. I ride out tomorrow!'],
+          ['diaochan', 'And what if Chen Gong shuts the gate behind you, my lord? He left Cao Cao once. Why should he not leave you?'],
+          ['diaochan', 'And who will protect me, when you are a hundred li away?'],
+          ['lubu', 'Then I shall stay with you. Let the water come. My Red Hare swims as well as he runs. What is there to be afraid of?'],
+          ['chengong', 'Then we shall all die here, General, and there will not even be dry ground to bury us in.'],
         ] },
       ],
     },
@@ -507,11 +507,11 @@ export default {
         { do: 'flag', set: 'dig_half' },
         { do: 'toast', text: 'The engineers are through the first bank. Two more weeks, if both dykes hold.' },
         { do: 'dialogue', place: 'xiapi', lines: [
-          ['narrator', 'Lu Bu sends to Yuan Shu for help. Yuan Shu answers: first send the daughter you promised my son. Then I send an army.'],
-          ['lubu', 'Then I will carry her to him. Wrap her in silk and armour, and tie her to my back.'],
-          ['lulingqi', 'I can ride, Father! I can fight! I am not a quilt, to be tied on behind a saddle!'],
-          ['lubu', 'Tonight you are not a soldier. Tonight you are a treaty. Hold on.'],
-          ['narrator', 'The second watch. The water gate opens, and Red Hare comes out at a run with a bundle of silk behind the saddle.'],
+          ['narrator', 'Lu Bu begs Yuan Shu in the south for help. Yuan Shu answers: first send me the daughter you promised to my son. Then I send an army.'],
+          ['lubu', 'Then I will carry her to him myself. Wrap her in silk and armour, and tie her to my back.'],
+          ['lulingqi', 'I can ride, Father! I can fight! I am not a blanket, to be tied on behind a saddle!'],
+          ['lubu', 'Tonight you are not a soldier. You are a bride, and you are the price of an army. Hold on tight.'],
+          ['narrator', 'It is near midnight. The water gate of Xiapi opens, and Lu Bu rides out at a gallop, with his daughter tied to his back.'],
         ] },
         { do: 'flag', set: 'breakout_on' },
         BREAKOUT_FIGHT,
@@ -530,9 +530,9 @@ export default {
         { do: 'unflag', set: 'breakout_on' },
         { do: 'flag', set: 'bride_home' },
         { do: 'dialogue', place: 'xiapi', lines: [
-          ['narrator', 'An arrow cuts the silk at his shoulder. Lu Bu looks back once at the girl, and turns Red Hare for the gate.'],
-          ['lubu', 'I fear no man on that field. But I will not carry her through it.'],
-          ['lulingqi', 'You should have let me ride, Father! Then there\'d have been two of us to stop!'],
+          ['narrator', 'An arrow cuts the silk at his shoulder. Lu Bu looks back at the girl, and turns Red Hare round for the city.'],
+          ['lubu', 'I fear no man on this field. But I will not carry my daughter through those arrows.'],
+          ['lulingqi', 'You should have let me ride, Father! Then they would have had two of us to stop!'],
         ] },
         { do: 'effects', list: [{ annal: 'Lu Bu rode out of Xiapi with his daughter on his back, and Cao Cao\'s pickets turned him home.' }] },
         { do: 'toast', text: 'Lu Bu is turned back. No help will come from Yuan Shu.' },
@@ -546,8 +546,8 @@ export default {
         { do: 'status', officer: 'lulingqi', status: 'reserve' },
         { do: 'join', officer: 'jiling', faction: 'lubu', city: 'xiapi', troops: 0.8 },
         { do: 'dialogue', place: 'xiapi', lines: [
-          ['narrator', 'Red Hare goes through the picket line like a thrown spear. Days later Lu Bu rides home alone, and a column from Huainan follows him in.'],
-          ['jiling', 'Ji Ling, with three thousand men from Shouchun. My master keeps a bargain, once the bride has arrived.'],
+          ['narrator', "Red Hare breaks through Cao Cao's guards. Days later Lu Bu comes home without his daughter, but with an army from Yuan Shu."],
+          ['jiling', 'I am Ji Ling, with three thousand men from Yuan Shu. My master keeps his bargains, once the bride has arrived.'],
         ] },
         { do: 'effects', list: [{ annal: 'Lu Bu broke through Cao Cao\'s lines with his daughter on his back, and Yuan Shu sent Ji Ling to Xiapi.' }] },
         { do: 'toast', text: 'Lu Bu broke through. Yuan Shu has his bride, and Ji Ling\'s men are inside Xiapi.' },
@@ -559,8 +559,8 @@ export default {
       actions: [
         { do: 'flag', set: 'dig_last' },
         { do: 'dialogue', place: 'xiapi', lines: [
-          ['chengong', 'They are cutting the dykes, General. In a week this city is a lake. Send every rider you have at those banks, tonight.'],
-          ['lubu', 'For once, Gongtai, you are right. Go. All of them.'],
+          ['chengong', 'They are cutting the dykes, General! In a week this city will be a lake. Send every rider you have against them, tonight!'],
+          ['lubu', 'For once you are right, Chen Gong. Send them. Send them all.'],
         ] },
         { do: 'march', officer: 'zhangliao', dest: 'sidyke' },
         { do: 'march', officer: 'haomeng', dest: 'sidyke' },
@@ -589,7 +589,7 @@ export default {
       actions: [
         { do: 'flag', set: 'flooded' },
         { do: 'narrate', lines: [
-          'The last bank goes at midnight. The Si and the Yi leave their beds together, and walk across the plain toward Xiapi.',
+          'At midnight the last bank is cut. The Si and the Yi leave their beds together, and pour across the plain toward Xiapi.',
           'By dawn only the east gate stands clear of the water. The granaries are under it, and the stables, and every road a horse could use.',
         ] },
         { do: 'ai', faction: 'lubu', aggression: 0 },
@@ -603,7 +603,7 @@ export default {
         { do: 'losses', in: 'xiapi', troops: 0.7 },
         { do: 'dialogue', place: 'xiapi', lines: [
           ['narrator', 'No one in the city was told. The people wake to water on the stairs, and climb to their roofs in the dark.'],
-          ['chengong', 'He did not even send a herald. That is Mengde: the quickest road, and never mind who is standing on it.'],
+          ['chengong', 'He sent us no warning at all. That is Cao Cao: he takes the quickest road, and never mind who is standing on it.'],
         ] },
         { do: 'toast', text: 'Xiapi is flooded: its walls count for nothing, a third of the garrison is swept away, and the rest thin and starve each week.' },
         { do: 'toast', text: 'No one can cross the water yet, Yuan Shu least of all. The flood will stand ten weeks: within two, a way in will be found.' },
@@ -615,8 +615,8 @@ export default {
         { do: 'flood', city: 'xiapi', fort: 1 },
         { do: 'losses', in: 'xiapi', troops: 0.85 },
         { do: 'dialogue', place: 'xiapi', lines: [
-          ['narrator', 'For three days the people of Xiapi have carried their children to the high ground east of the wall. The soldiers used the days too.'],
-          ['chengong', 'He warned them. Mengde warned them. I wonder which of his guests taught him that, and how long the lesson will last.'],
+          ['narrator', 'For three days the people of Xiapi carried their children to the high ground in the east. The soldiers used those three days too.'],
+          ['chengong', 'So Cao Cao warned the people first. Somebody beside him must have a good heart. I wonder how long he will listen to him.'],
         ] },
         { do: 'toast', text: 'Xiapi is flooded, but it was warned: one wall still stands above the water. The garrison thins and starves each week.' },
         { do: 'toast', text: 'No one can cross the water yet, Yuan Shu least of all. The flood will stand ten weeks: within two, a way in will be found.' },
@@ -636,11 +636,11 @@ export default {
       id: 'wine_ban', trigger: 'week', when: { ...XIAPI_STANDS, flag: 'water_week', serves: { houcheng: 'lubu' } },
       actions: [
         { do: 'dialogue', place: 'xiapi', lines: [
-          ['narrator', 'Lu Bu sees his own face in a mirror, grey with wine and bad sleep, and forbids wine in the city on pain of death.'],
-          ['houcheng', 'General, I won back fifteen stolen horses. The men brewed a little to mark it. I bring you the first jars, before any of us drinks.'],
-          ['lubu', 'I forbid wine, and you brew it? You plot against me, all of you! Fifty strokes!'],
-          ['songxian', 'He brought it to you first, General. He asked your leave.'],
-          ['weixu', 'Fifty strokes for a loyal man. And Cao Cao\'s water rises a hand each day.'],
+          ['narrator', 'Lu Bu sees his own face in a mirror, grey with wine and bad sleep. He forbids all wine in the city, on pain of death.'],
+          ['houcheng', 'General, I have won back fifteen stolen horses! The men made a little wine to celebrate. I bring you the first jars.'],
+          ['lubu', 'I forbid wine, and you bring me wine? You are plotting against me, all of you! Give him fifty strokes!'],
+          ['songxian', 'He brought it to you first, General, before any of us had touched it. He meant it as an honour!'],
+          ['weixu', 'Fifty strokes for a loyal man. And the water rises every day. Why should we die for a lord like this?'],
         ] },
       ],
     },
@@ -652,19 +652,19 @@ export default {
         { do: 'flag', set: 'causeway' },
         { do: 'objective', text: 'Hou Cheng has shown the causeway under the flood. Take Xiapi, and Lu Bu with it, before the water drains away.' },
         { do: 'dialogue', place: 'sidyke', lines: [
-          ['narrator', 'Night. A man with a flogged back swims a red horse across the flood to Cao Cao\'s lines.'],
-          ['houcheng', 'Hou Cheng, my lord. This is Red Hare. He knows the causeway: I only held on. Follow him, and the water is no higher than your knee.'],
-          ['houcheng', 'Song Xian and Wei Xu keep the White Gate. When it is open, they will raise a white flag.'],
-          ['xiahoudun', 'A white flag on a gate! My lord, that is how they fished for you at Puyang! Same hook, same bait!'],
+          ['narrator', "That night a man rides a red horse across the flood to Cao Cao's camp. It is Hou Cheng, whom Lu Bu had flogged over a jar of wine."],
+          ['houcheng', "I bring you Lu Bu's own horse, Red Hare. He knows the road under the flood. Follow him, and the water is only knee-deep."],
+          ['houcheng', 'My friends Song Xian and Wei Xu guard the White Gate. They will open it for you, and raise a white flag.'],
+          ['xiahoudun', "A white flag on a gate? My lord, that was Chen Gong's trap at Puyang! It is the same trick again!"],
         ] },
         { do: 'toast', text: 'Treasure: <b>Red Hare</b> is in your treasury, and Hou Cheng has come over. Lu Bu fights on a lesser horse.' },
         { do: 'toast', text: 'The causeway is found: the roads from both dykes into Xiapi are open.' },
         { do: 'choice', id: 'white_flag', kind: 'decision', place: 'xiapi',
-          prompt: 'Song Xian and Wei Xu offer to open the White Gate. Does Cao Cao trust the flag?',
+          prompt: 'Song Xian and Wei Xu offer to open the White Gate. Does Cao Cao believe them?',
           options: [
-            { label: 'Go in by the flag', zh: '信', history: true, counsel: ['xunyou', 'At Puyang the letter came from strangers. This one comes with his horse. No one sends Red Hare as bait.'],
+            { label: 'Trust the white flag', zh: '信', history: true, counsel: ['xunyou', 'At Puyang we had only a letter. This man has brought us Red Hare. Nobody gives away the best horse in the land as bait, my lord.'],
               effects: [{ flag: 'flag_trusted' }, { annal: 'Cao Cao trusted the white flag on the gate of Xiapi.' }] },
-            { label: 'Trust no gate', zh: '疑', counsel: ['xiahoudun', 'Keep the horse and thank the man. But we go in over the wall we choose, my lord, not through the door they choose.'],
+            { label: 'Trust no gate', zh: '疑', counsel: ['xiahoudun', 'Keep the horse, and thank the man. But let us climb the wall where we choose, my lord, and not go in by their gate.'],
               effects: [{ flag: 'flag_refused' }, { loyalty: ['xiahoudun', 5] }, { rep: { dread: 2 } },
                 { annal: 'Cao Cao kept Red Hare, and trusted no gate at Xiapi.' }] },
           ] },
@@ -677,13 +677,13 @@ export default {
       actions: [
         { do: 'join', officer: 'dianwei', faction: 'player', city: 'sidyke' },
         { do: 'dialogue', place: 'sidyke', lines: [
-          ['dianwei', 'My lord, I\'ve stood at your door all autumn, and nobody comes! Lu Bu is over that water. Let me at him!'],
-          ['caocao', 'You want to leave my door, to knock on his.'],
-          ['dianwei', 'Xu Chu can hold a door. At Puyang Lu Bu had the bigger horse. Now he has none. Let me go up the wall.'],
+          ['dianwei', 'My lord, I have stood at your tent door all autumn, and nobody comes! Lu Bu is just across that water. Let me go and fight him!'],
+          ['caocao', 'So you want to leave my door, to go and knock on his?'],
+          ['dianwei', 'Xu Chu can guard the door. At Puyang Lu Bu had the better horse. Now he has none. Let me climb that wall!'],
           ['xuchu', 'Mmh.'],
           ['caocao', 'Go, then. And this time, keep your halberds where you can see them.'],
         ] },
-        { do: 'effects', list: [{ deed: ['dianwei', 'Left the tent door for the White Gate'] }] },
+        { do: 'effects', list: [{ deed: ['dianwei', "Left Cao Cao's tent door to storm the White Gate"] }] },
         { do: 'toast', text: '<b>Dian Wei</b> lived through Wancheng. He has left the tent door to join the assault on Xiapi.' },
       ],
     },
@@ -703,7 +703,7 @@ export default {
       id: 'white_gate_words', trigger: 'battle_start', when: { city: 'xiapi', kind: 'siege', player: true, ...XIAPI_STANDS },
       actions: [
         { do: 'dialogue', place: 'xiapi', lines: [
-          ['narrator', 'Rain on the flood. Rafts and ladders go in across the drowned fields, toward a wall that stands in its own reflection.'],
+          ['narrator', "Rain falls on the flood. On rafts, with their ladders beside them, Cao Cao's men cross the drowned fields to the walls of Xiapi."],
           ['lubu', 'Cao Cao! Liu Bei! Come up, all of you. Wet or dry, Lu Bu is still Lu Bu!'],
         ] },
       ],
@@ -716,10 +716,10 @@ export default {
         { do: 'join', officer: 'weixu', faction: 'player', city: 'sidyke', troops: 0.5 },
         { do: 'losses', officer: 'lubu', hp: 0.8 },
         { do: 'dialogue', place: 'xiapi', lines: [
-          ['narrator', 'A white flag stands on the White Gate. Inside, Lu Bu sleeps sitting up in a chair, and his halberd leans against the wall.'],
-          ['songxian', 'The halberd first. Quietly. Then the ropes.'],
-          ['narrator', 'The ropes are not tight enough. Lu Bu wakes with a man on each arm, throws them both, and finds the gate already open.'],
-          ['lubu', 'My halberd. Who has my halberd? No matter. Lu Bu needs no halberd for the likes of you!'],
+          ['narrator', 'A white flag flies on the White Gate. Inside, Lu Bu has fallen asleep in his chair, with his halberd leaning on the wall.'],
+          ['songxian', 'Take his halberd first. Quietly. Then tie him up.'],
+          ['narrator', 'But the ropes are not tight enough. Lu Bu wakes, throws off the men who hold him, and finds the gate already open.'],
+          ['lubu', 'My halberd! Who has taken my halberd? No matter. I need no halberd to beat you!'],
         ] },
         { do: 'toast', text: 'Treasure: <b>Sky Piercer</b> is in your treasury. Song Xian and Wei Xu have turned. Lu Bu fights without his halberd.' },
       ],
@@ -759,7 +759,7 @@ export default {
         { do: 'status', officer: 'lulingqi', status: 'reserve' },
         { do: 'effects', list: [{ annal: 'Xiapi fell to the flood. Lu Bu and Chen Gong were put to death at White Gate Tower.' }] },
         { do: 'dialogue', place: 'xiapi', lines: [
-          ['narrator', 'White Gate Tower, above the flood. Cao Cao sits with Liu Bei beside him. The prisoners are brought up one at a time.'],
+          ['narrator', 'White Gate Tower stands above the flood. Cao Cao sits there, with Liu Bei beside him, to judge the prisoners. Lu Bu comes first.'],
           ['lubu', 'The ropes are too tight. Loosen them a little.'],
           ['caocao', 'A tiger must be tied tightly.'],
         ] },
@@ -769,11 +769,11 @@ export default {
       id: 'gongtai_speaks', trigger: 'capture', when: { city: 'xiapi', to: 'player', flag: 'xiapi_fallen' },
       actions: [
         { do: 'dialogue', place: 'xiapi', lines: [
-          ['caocao', 'Gongtai. You have kept well, since we parted?'],
-          ['chengong', 'Your heart was crooked, Mengde, so I left you. I have seen nothing since to make me sorry.'],
-          ['caocao', 'You left me for Lu Bu. Look where his straight heart has brought you.'],
-          ['chengong', 'He would not listen. But he never killed a household that gave him supper. Do you remember Lü Boshe?'],
-          ['narrator', 'Ten years ago, fleeing Dong Zhuo, Cao Cao killed his father\'s sworn brother Lü Boshe and all his house, on a suspicion. Chen Gong saw it.'],
+          ['caocao', 'Chen Gong. Have you been well, since you left me at that inn?'],
+          ['chengong', 'You have a crooked heart, Mengde, and so I left you. I have seen nothing since to make me sorry.'],
+          ['caocao', 'You left me, and you went to Lu Bu. Look where your honest Lu Bu has brought you.'],
+          ['chengong', 'He never listened to me. But he never killed a family that was cooking him supper. Do you remember Lü Boshe?'],
+          ['narrator', "Ten years ago, when he was a hunted man, Cao Cao killed his father's old friend Lü Boshe and all his family. Chen Gong saw it."],
           ['chengong', 'You said: "Better that I wrong the world than let the world wrong me." Say it again now, before your officers.'],
         ] },
         BOSHE_CHOICE,
@@ -784,7 +784,7 @@ export default {
       id: 'gongtai_dug', trigger: 'capture', when: { city: 'xiapi', to: 'player', flag: 'xiapi_fallen', memory: 'boshe_buried' },
       actions: [
         { do: 'dialogue', place: 'xiapi', lines: [
-          ['chengong', 'You went back and buried them. I held the lantern. In ten years I have not known what to do with that, Mengde.', { mood: 'grave' }],
+          ['chengong', 'You went back and buried them, and I held the lantern for you. For ten years I have not known what to think of you, Mengde.', { mood: 'grave' }],
           ['caocao', 'Nor have I.', { mood: 'grave' }],
         ] },
       ],
@@ -794,7 +794,7 @@ export default {
       id: 'gongtai_river_stopped', trigger: 'capture', when: { city: 'xiapi', to: 'player', flag: 'xiapi_fallen', memory: 'xu_answered' },
       actions: [
         { do: 'dialogue', place: 'xiapi', lines: [
-          ['chengong', 'In Xu you stopped at the river, when Xiahou Dun stood in your road. I remember that. It is why I am still speaking to you.'],
+          ['chengong', 'In Xu, you stopped the killing when Xiahou Dun begged you to. I heard of it. That is why I am still speaking to you.'],
         ] },
       ],
     },
@@ -802,7 +802,7 @@ export default {
       id: 'gongtai_river_ran', trigger: 'capture', when: { city: 'xiapi', to: 'player', flag: 'xiapi_fallen', memory: 'xu_unanswered' },
       actions: [
         { do: 'dialogue', place: 'xiapi', lines: [
-          ['chengong', 'The Si river ran slow with the dead of Xu, Mengde. It runs under this tower. Look down at it before you look at me.'],
+          ['chengong', 'The Si river was choked with the people you killed in Xu, Mengde. It runs below this tower. Look down at it, before you judge me.'],
         ] },
       ],
     },
@@ -810,10 +810,10 @@ export default {
       id: 'gongtai_last_word', trigger: 'capture', when: { city: 'xiapi', to: 'player', flag: 'xiapi_fallen' },
       actions: [
         { do: 'dialogue', place: 'xiapi', lines: [
-          ['caocao', 'Enough of the past. Live, Gongtai, and serve me again. If you will not, what becomes of your mother?'],
-          ['chengong', 'I have an old mother. A ruler who claims to govern by filial piety will not need me to ask twice.'],
-          ['narrator', 'He walks down the stairs to the block without being led. Cao Cao rises, and follows him to the foot of the tower, weeping.'],
-          ['caocao', 'Take his mother and his household to Xuchang. Keep them in comfort all their lives. The man who neglects it answers to me.'],
+          ['caocao', 'That is enough of the past. Live, Chen Gong, and serve me again. If you die here, what will become of your old mother?'],
+          ['chengong', "They say that a ruler who honours his own parents will not harm another man's mother. I leave her to your conscience, Mengde."],
+          ['narrator', 'He walks down the stairs to the block, and nobody has to lead him. Cao Cao follows him to the foot of the tower, weeping.'],
+          ['caocao', 'Take his mother and his family to Xuchang, and care for them as long as they live. Whoever neglects them will answer to me.'],
         ] },
       ],
     },
@@ -821,12 +821,12 @@ export default {
       id: 'fengxian_last_word', trigger: 'capture', when: { city: 'xiapi', to: 'player', flag: 'xiapi_fallen' },
       actions: [
         { do: 'dialogue', place: 'xiapi', lines: [
-          ['lubu', 'Lord Cao. The man you feared was Lu Bu, and Lu Bu is yours. Let me lead your horsemen, and the realm is as good as won.'],
-          ['caocao', 'Xuande. What do you say?'],
-          ['liubei', 'Does my lord not remember Ding Yuan, and Dong Zhuo?'],
-          ['lubu', 'Xuande! Of all men living, you are the one who cannot be trusted!'],
-          ['narrator', 'They take him down from the tower. He is still shouting about a halberd he once shot at a camp gate, and what Liu Bei owes him for it.'],
-          ['narrator', 'Lu Bu, whom no one beat on any field, dies at White Gate Tower with the flood still standing in the streets.'],
+          ['lubu', 'Lord Cao, I was the only man you feared, and now I am yours. Let me lead your cavalry, and the realm is as good as won.'],
+          ['caocao', 'What do you say, Xuande?'],
+          ['liubei', 'Lu Bu called Ding Yuan father, and killed him. He called Dong Zhuo father, and killed him too. Has Lord Cao forgotten?'],
+          ['lubu', 'Liu Bei! Of all men living, you are the one who cannot be trusted!'],
+          ['narrator', "They drag him down from the tower. He is still shouting that he once saved Liu Bei's life, and that Liu Bei has forgotten it."],
+          ['narrator', 'So dies Lu Bu, whom nobody could beat in the field, at White Gate Tower, while the flood still stands in the streets.'],
         ] },
       ],
     },
@@ -836,9 +836,9 @@ export default {
       actions: [
         { do: 'status', officer: 'gaoshun', status: 'dead' },
         { do: 'dialogue', place: 'xiapi', lines: [
-          ['caocao', 'Gao Shun. Have you anything to say?'],
-          ['narrator', 'Gao Shun says nothing. He looks once at the banner of the Formation Breakers, lying in the mud below, and then at the stairs.'],
-          ['caocao', 'Nothing. He never did waste a word. He was the best of them, and Lu Bu never once took his advice.'],
+          ['caocao', 'Gao Shun, have you anything to say?'],
+          ['narrator', 'Gao Shun looks down at the banner of the Formation Breakers, lying in the mud. Then he turns to the stairs, and says nothing.'],
+          ['caocao', 'He never did waste a word. He was the best of them all, and Lu Bu never once took his advice.'],
         ] },
       ],
     },
@@ -848,15 +848,15 @@ export default {
       actions: [
         { do: 'join', officer: 'zhangliao', faction: 'player', city: 'xiapi', troops: 0.6 },
         { do: 'dialogue', place: 'xiapi', lines: [
-          ['caocao', 'This one I know.'],
+          ['caocao', 'I know this face. Did we not meet once before, at Puyang?'],
           ['zhangliao', 'Puyang! How should I forget it? A pity that we never burned you there!'],
-          ['narrator', 'Cao Cao draws his sword. Liu Bei catches his arm, and Guan Yu goes down on both knees on the wet boards.'],
-          ['guanyu', 'I know Wenyuan for a man of loyalty and honour. I will answer for him with my own life.'],
+          ['narrator', 'Cao Cao draws his sword. Liu Bei catches his arm, and Guan Yu goes down on both knees before him.'],
+          ['guanyu', 'I know Zhang Liao. He is a loyal and honourable man, Lord Cao. I will answer for him with my own life.'],
           ['caocao', 'I know it too. I was only testing him.'],
           ['narrator', 'He cuts the ropes himself, and puts his own coat round Zhang Liao\'s shoulders.'],
-          ['zhangliao', 'Lu Bu is dead, and I owe him nothing more. Lord Cao: you will not need to tie me twice.'],
+          ['zhangliao', 'Lu Bu is dead, and I owe him nothing more. I will serve you, Lord Cao, and you will never need to tie me up again.'],
         ] },
-        { do: 'effects', list: [{ bond: ['guanyu', 'zhangliao', 'friend'] }, { deed: ['guanyu', 'Knelt for Zhang Liao at White Gate Tower'] },
+        { do: 'effects', list: [{ bond: ['guanyu', 'zhangliao', 'friend'] }, { deed: ['guanyu', "Knelt to beg for Zhang Liao's life at White Gate Tower"] },
           { annal: 'Zhang Liao was spared at White Gate Tower on Guan Yu\'s plea, and swore to Cao Cao.' }] },
       ],
     },
@@ -865,9 +865,10 @@ export default {
       actions: [
         { do: 'join', officer: 'zhangliao', faction: 'player', city: 'xiapi', troops: 0.6 },
         { do: 'dialogue', place: 'xiapi', lines: [
+          ['caocao', 'I know this face. Did we not meet once before, at Puyang?'],
           ['zhangliao', 'Puyang! How should I forget it? A pity that we never burned you there!'],
-          ['caocao', 'A man who says that with a rope on his neck is worth more than the lord who owned him. Cut him loose.'],
-          ['zhangliao', 'Lu Bu is dead, and I owe him nothing more. Lord Cao: you will not need to tie me twice.'],
+          ['caocao', 'A man who can say that with a rope round his neck is worth more than the lord he served. Cut him loose.'],
+          ['zhangliao', 'Lu Bu is dead, and I owe him nothing more. I will serve you, Lord Cao, and you will never need to tie me up again.'],
         ] },
         { do: 'effects', list: [{ annal: 'Zhang Liao was spared at White Gate Tower, and swore to Cao Cao.' }] },
       ],
@@ -876,7 +877,7 @@ export default {
       id: 'wenyuan_debt_paid', trigger: 'capture', when: { city: 'xiapi', to: 'player', flag: 'xiapi_fallen', status: { zhangliao: 'captive' }, memory: 'zhangliao_spared' },
       actions: [
         { do: 'dialogue', place: 'xiapi', lines: [
-          ['zhangliao', 'At Hulao you let me go, and I called it a debt. Today the debt is paid, and I have not moved. That is my answer, Lord Cao.'],
+          ['zhangliao', 'You spared me once before, at Hulao, and today you have spared me again. I can only repay you with my life, Lord Cao. It is yours.'],
         ] },
       ],
     },
@@ -885,8 +886,8 @@ export default {
       actions: [
         { do: 'join', officer: 'zangba', faction: 'player', city: 'langya', troops: 0.7 },
         { do: 'dialogue', place: 'langya', lines: [
-          ['zangba', 'Zang Ba of Taishan. Lu Bu left us alone, so we followed him. You leave no man alone. But they say that you pay.'],
-          ['caocao', 'Keep Langya, and keep the coast road quiet. That is all I ask of you this year.'],
+          ['zangba', 'I am Zang Ba, from the Taishan hills. Lu Bu left us alone, so we followed him. They say that you do the same, and pay better.'],
+          ['caocao', 'Guard Langya for me, and keep the coast road quiet. That is all I ask of you this year.'],
         ] },
       ],
     },
@@ -896,7 +897,7 @@ export default {
       actions: [
         { do: 'join', officer: 'zhangfei', faction: 'player', city: 'xiaopei', troops: 0.75 },
         { do: 'dialogue', place: 'xiaopei', lines: [
-          ['zhangfei', 'Hah! Big brother! I come all the way down from the hills to hit Lu Bu, and he is DEAD? What did I sharpen this for?'],
+          ['zhangfei', 'Hah! Big brother! I come all the way down from the hills to hit Lu Bu, and he is dead already? Then what did I sharpen my spear for?'],
         ] },
       ],
     },
@@ -904,13 +905,13 @@ export default {
       id: 'household', trigger: 'capture', when: { city: 'xiapi', to: 'player', flag: 'xiapi_fallen' },
       actions: [
         { do: 'dialogue', place: 'xiapi', lines: [
-          ['diaochan', 'They say Cao Mengde collects swords, and horses, and other men\'s households. Which am I to be?'],
-          ['narrator', 'No one on the tower answers her. Lu Bu\'s household is sent to Xuchang under guard, and the histories lose sight of her there.'],
+          ['diaochan', "They say that Lord Cao collects good swords, good horses, and other men's wives. Which am I to be?"],
+          ['narrator', "Nobody on the tower answers Diaochan. She is sent to Xuchang with the rest of Lu Bu's household, and history does not name her again."],
         ] },
         { do: 'dialogue', place: 'xiapi', lines: [
-          ['guojia', 'Xu province is yours, my lord. Between the Yellow River and the Huai, no one is left who dares to face you.'],
+          ['guojia', 'Xu province is yours, my lord. Between the Yellow River and the Huai, nobody is left who dares to face you.'],
           ['caocao', 'Then it is time to go home, and ask the Emperor what he thinks of his loyal minister.'],
-          ['narrator', 'In Xuchang, the Emperor has been thinking of little else. He has a letter to write, and a jade belt to hide it in.'],
+          ['narrator', 'In Xuchang the Emperor is thinking of Cao Cao too. He is writing a secret letter, and he will hide it in a belt of jade.'],
         ] },
       ],
     },
@@ -951,13 +952,13 @@ export default {
     {
       id: 'night_one_eye', trigger: 'week', when: { flag: 'van_over', weekGte: 2 },
       actions: [
-        { do: 'nighttalk', pair: ['caocao', 'xiahoudun'], effects: [{ loyalty: ['xiahoudun', 5] }, { deed: ['xiahoudun', 'Kept the mirror'] }], lines: [
-          ['narrator', 'Night. Xiahou Dun sits with his back to the lamp, so that the bandage is in shadow.'],
-          ['caocao', 'The physicians say you will not let them near you.'],
-          ['xiahoudun', 'A month on my back, they said! I have lost an eye, Mengde, not a leg!'],
+        { do: 'nighttalk', pair: ['caocao', 'xiahoudun'], effects: [{ loyalty: ['xiahoudun', 5] }, { deed: ['xiahoudun', 'Lost an eye, and did not send away the mirror'] }], lines: [
+          ['narrator', 'It is night. Xiahou Dun has lost his left eye. He sits with his back to the lamp, so that nobody can see the bandage.'],
+          ['caocao', 'The physicians say that you will not let them near you.'],
+          ['xiahoudun', 'They told me to lie on my back for a month! I have lost an eye, Mengde, not a leg!'],
           ['caocao', 'There is a mirror in my tent, Yuanrang. Shall I have it taken away?'],
-          ['xiahoudun', 'Leave it. I threw my own on the ground this morning. ...No, leave it. A man should know his own face.'],
-          ['caocao', 'It is the face of the man I trust at my back. It has not changed.'],
+          ['xiahoudun', 'This morning I threw my own on the ground. ...No, leave yours where it is. A man should know his own face.'],
+          ['caocao', 'It is the face of the man I trust more than any other. It has not changed.'],
         ] },
       ],
     },
@@ -965,24 +966,24 @@ export default {
       id: 'night_guest', trigger: 'week', when: { flag: 'van_over', weekGte: 4 },
       actions: [
         { do: 'nighttalk', pair: ['caocao', 'liubei'], effects: [{ loyalty: ['liubei', 5] }], lines: [
-          ['narrator', 'Night. Cao Cao has sent the servants away, and pours for his guest with his own hand.'],
-          ['caocao', 'You lost Xu to Lu Bu, Xuande. Do you hate him?'],
-          ['liubei', 'He was hungry, and I had a province. I should have known what a hungry man does. I blame my own judgment.'],
-          ['caocao', 'I ask every man that question. Most say yes at once. You are the first to make me wonder what you would say of me.'],
-          ['liubei', 'That my lord sets a generous table.'],
-          ['caocao', 'A careful answer. I shall have to keep feeding you until I get a careless one.'],
+          ['narrator', 'It is night. Cao Cao has sent the servants away, and pours wine for Liu Bei with his own hand.'],
+          ['caocao', 'You took Lu Bu in, Xuande, and he stole your province. Do you hate him?'],
+          ['liubei', 'He was hungry, and I had a province. I should have known what a hungry man would do. I blame only myself.'],
+          ['caocao', 'Any other man would have said yes at once. It makes me wonder what you say of me, when I am not there.'],
+          ['liubei', 'I say that Lord Cao keeps a generous table.'],
+          ['caocao', 'A careful answer. Then I shall go on feeding you, until you give me a careless one.'],
         ] },
       ],
     },
     {
       id: 'night_brothers', trigger: 'week', when: { flag: 'yide_back', weekGte: 4 },
       actions: [
-        { do: 'nighttalk', pair: ['guanyu', 'zhangfei'], effects: [{ loyalty: ['zhangfei', 5] }, { deed: ['zhangfei', 'Did not like the house, and said so'] }], lines: [
-          ['narrator', 'Night. Zhang Fei is cooking something he will not name, over a fire he should not have lit.'],
-          ['zhangfei', 'Second brother. When Lu Bu is dead, do we go home?'],
-          ['guanyu', 'We have no home, Yide. We have elder brother. Where he sits, that is the house.'],
-          ['zhangfei', 'At Cao Cao\'s table! I don\'t like the house. I don\'t like the host. I don\'t even like the wine!'],
-          ['guanyu', 'Nor do I. But the roof is sound, and it is raining. Eat. We will speak of doors when the weather turns.'],
+        { do: 'nighttalk', pair: ['guanyu', 'zhangfei'], effects: [{ loyalty: ['zhangfei', 5] }, { deed: ['zhangfei', "Told Guan Yu that he did not like living under Cao Cao's roof"] }], lines: [
+          ['narrator', "It is night. The brothers are Cao Cao's guests now. Zhang Fei has lit a fire where none is allowed, and is cooking supper for Guan Yu."],
+          ['zhangfei', 'Second brother, when Lu Bu is dead, do we go home?'],
+          ['guanyu', 'We have no home now, Yide. We have our elder brother. Wherever he is, that is our home.'],
+          ['zhangfei', "But he is at Cao Cao's table! I don't like this house. I don't like the host. I don't even like the wine!"],
+          ['guanyu', 'Nor do I. But for now we need his roof over our heads. Eat. When the time comes, the three of us will leave together.'],
         ] },
       ],
     },
@@ -990,13 +991,13 @@ export default {
       id: 'night_water', trigger: 'week', when: { flag: 'flood_begun' },
       actions: [
         { do: 'nighttalk', pair: ['guojia', 'xunyou'], effects: [{ bond: ['guojia', 'xunyou', 'friend'] }, { loyalty: ['guojia', 5] }], lines: [
-          ['narrator', 'Night on the dyke. Below, the engineers sing to keep time. The two men who planned it are not singing.'],
-          ['xunyou', 'You once gave him ten reasons he would beat Yuan Shao. How many did you give him for this?'],
-          ['guojia', 'One. It works. I could not think of a second that I liked.'],
-          ['xunyou', 'My uncle Wenruo says a plan that needs no second reason is the most dangerous kind.'],
-          ['guojia', 'Your uncle is in Xuchang, with dry feet. Drink. Tomorrow we are the men who ended a war in two weeks.'],
-          ['xunyou', 'And the day after?'],
-          ['guojia', 'The day after, we are the men who did this. I find the wine helps with both.'],
+          ['narrator', 'It is night. The engineers sing as they dig at the dyke. Guo Jia and Xun You, who planned the flood, sit above them, and do not sing.'],
+          ['xunyou', 'You once gave our lord ten reasons why he would beat Yuan Shao. How many did you give him for this flood?'],
+          ['guojia', 'Only one: it will work. I looked for a second, and I found none that I liked.'],
+          ['xunyou', 'My uncle Xun Yu says that a plan with only one reason is the most dangerous kind.'],
+          ['guojia', 'Your uncle is in Xuchang, with dry feet. Drink. Soon we shall be the men who won this war with two rivers.'],
+          ['xunyou', 'And after that?'],
+          ['guojia', 'After that, we shall be the men who drowned a city. I find that wine helps with both.'],
         ] },
       ],
     },
@@ -1004,11 +1005,11 @@ export default {
       id: 'night_tent_door', trigger: 'week', when: { flag: 'van_over', weekGte: 6, memory: 'dianwei_lives' },
       actions: [
         { do: 'nighttalk', pair: ['caocao', 'xuchu'], effects: [{ loyalty: ['xuchu', 5] }], lines: [
-          ['narrator', 'Night. There are two shapes at the door of Cao Cao\'s tent now. They have divided it without a word: left post, right post.'],
-          ['dianwei', 'Lu Bu is the one man I never finished with. At Puyang he was on a bigger horse.'],
-          ['xuchu', 'Mmh. This time he has no dry ground to run it on.'],
-          ['caocao', 'Neither of you goes looking for him. I lost one of you for a single night, once, and it aged me ten years.'],
-          ['dianwei', 'Then we stay at the door, my lord. But if he comes to the door?'],
+          ['narrator', "It is night. Two giants guard the door of Cao Cao's tent now: Dian Wei on the left, and Xu Chu on the right."],
+          ['dianwei', 'I never finished my fight with Lu Bu. At Puyang he had a bigger horse than mine.'],
+          ['xuchu', 'Mmh. This time there is no dry ground for his horse to run on.'],
+          ['caocao', 'Neither of you is to go looking for him. I thought once that I had lost Dian Wei, for a single night, and it aged me ten years.'],
+          ['dianwei', 'Then we stay at the door, my lord. But what if he comes to us?'],
           ['xuchu', 'Mmh. Then he is ours.'],
         ] },
       ],
@@ -1024,32 +1025,32 @@ export default {
       duelStart: ['Lu Fengxian. You have heard the name, {foe}. Now hear the halberd.'],
       duelWin: ['Go and tell Cao Cao how that felt.'],
       vs: {
-        caocao: { duelStart: ['Cao Cao! At Puyang I tapped your helmet and let you pass. Not today.'] },
+        caocao: { duelStart: ['Cao Cao! You took Yanzhou away from me. You will not take Xu!'] },
         liubei: { duelStart: ['Liu Bei! I lent you Xiaopei, and you lend your sword to Cao Cao?'] },
-        zhangfei: { duelStart: ['You! A hundred and fifty horses! I want every one of them back!'] },
+        zhangfei: { duelStart: ['You! You stole a hundred and fifty of my horses! I want them all back!'] },
         xiahoudun: { duelStart: ['You again? Did Puyang teach you nothing?'] },
-        xuchu: { duelStart: ['The farmer again. Did Cao Cao feed you well?'] },
-        houcheng: { duelStart: ['The horse thief. You should have swum further.'] },
+        xuchu: { duelStart: ['So you are the farmer who guards Cao Cao. Go home and plough!'] },
+        houcheng: { duelStart: ['You stole my horse! You should have run further away.'] },
       },
     },
     chengong: {
       style: 'wise',
-      start: ['This is not my plan. It is only the one he let me keep.'],
-      idle: ['I gave him three plans this month. We are using none of them.'],
-      duelWin: ['Go back and tell him I am still here.'],
-      musou: ['The plan no one would hear!'],
+      start: ['This was not my plan. He would not listen to my plan.'],
+      idle: ['I gave Lu Bu three good plans this month. He has used none of them.'],
+      duelWin: ['Go back and tell Cao Cao that I am still here.'],
+      musou: ['This is the plan that nobody would listen to!'],
       vs: {
-        caocao: { duelStart: ['Mengde. Nine graves at that farm. I have counted them every night.'] },
+        caocao: { duelStart: ['Mengde! Nine people died at that farm. I think of them every night.'] },
       },
     },
     gaoshun: {
       style: 'steady',
       start: ['Close up. Forward.', 'Formation Breakers. Shields.'],
       idle: ['Nobody drinks until this is done.'],
-      duelHit: ['Noted.'],
+      duelHit: ['A good blow. You will not land another.'],
       vs: {
-        xiahoudun: { duelStart: ['Cao Cao\'s vanguard. You talk more than I was told.'] },
-        zhangfei: { duelStart: ['I took Xiaopei from you. I will keep it from you.'] },
+        xiahoudun: { duelStart: ["So you lead Cao Cao's vanguard. You talk too much. Fight."] },
+        zhangfei: { duelStart: ['I took Xiaopei from you once. You will not get it back.'] },
       },
     },
     zhangliao: {
@@ -1070,13 +1071,13 @@ export default {
       duelStart: ['Do you know how many great men have underestimated me, {foe}?'],
       duelWin: ['Was that all you wished to say?'],
       vs: {
-        caocao: { duelStart: ['Lord Cao. They say you once held out a blade to Dong Zhuo with both hands.'] },
+        caocao: { duelStart: ['You went to kill Dong Zhuo once, and gave him a present instead, Lord Cao!'] },
       },
     },
     lulingqi: {
       style: 'fierce',
       start: ['I am Lu Bu\'s daughter. I ride my own horse!'],
-      idle: ['I was not born to be a treaty.'],
+      idle: ['I was not born to be the price of an army!'],
       duelStart: ['Lu Lingqi. My father taught me this, {foe}. Tell me if he taught me well.'],
       duelWin: ['Tell them the bride sends her regards.'],
     },
@@ -1099,7 +1100,7 @@ export default {
     zangba: {
       style: 'steady',
       start: ['Taishan men! We never asked them to come. See them off!'],
-      idle: ['I serve no one\'s province. I keep my own.'],
+      idle: ["I do not fight for other men's land. I only guard my own."],
     },
     sunguan: {
       start: ['At them, lads! They have brought their baggage!'],
@@ -1108,7 +1109,7 @@ export default {
     houcheng: {
       duelStart: ['Hou Cheng. I bred the best horses in Bing, {foe}. Yours is lame.'],
       vs: {
-        lubu: { start: ['Fifty strokes I took for you. Let us see who is flogged today!'], duelStart: ['General. I brought you wine, and you gave me the rod. Now I bring you Cao Cao.'] },
+        lubu: { start: ['You gave me fifty strokes, Lu Bu! Today you will feel mine!'], duelStart: ['I brought you wine, General, and you had me flogged. Now I bring you Cao Cao!'] },
       },
     },
     jiling: {
@@ -1117,7 +1118,7 @@ export default {
     },
     xiahoudun: {
       style: 'fierce',
-      start: ['Forward. I have seen all I need to see.'],
+      start: ['Forward! I can see all that I need to see.'],
       idle: ['Keep your heads down and your feet moving.'],
       duelWin: ['Get up, or stay down. Be quick about it.'],
       vs: {
@@ -1131,8 +1132,8 @@ export default {
       duelStart: ['Guan Yu of Hedong. Guard yourself, {foe}.'],
       duelWin: ['You fought with honour. Go.'],
       vs: {
-        lubu: { duelStart: ['Lu Bu. Xu province was lent to you. I have come for the debt.'] },
-        zhangliao: { duelStart: ['Wenyuan. Let us do it properly.'], duelWin: ['Go back to your lord, Wenyuan.'] },
+        lubu: { duelStart: ['Lu Bu! My brother gave you shelter, and you took his province. I have come to take it back.'] },
+        zhangliao: { duelStart: ['Wenyuan. Let it be a fair fight between us.'], duelWin: ['Go back to your lord, Wenyuan.'] },
       },
     },
     zhangfei: {
@@ -1158,23 +1159,23 @@ export default {
     },
     chendeng: {
       style: 'wise',
-      start: ['I fed the tiger for a year. I know when it is hungry.'],
+      start: ['I flattered Lu Bu for a year. Nobody knows better what he is afraid of.'],
       vs: {
-        lubu: { duelStart: ['General. I said feed the tiger. Lord Cao said starve the hawk. He was right.'] },
+        lubu: { duelStart: ['General, for a year I told you what you liked to hear. None of it was true!'] },
       },
     },
     guojia: {
       style: 'wise',
       vs: {
-        lubu: { start: ['He is brave and has no plan. Let him be brave at us.'] },
-        chengong: { duelStart: ['The man with the plans. A pity no one listened. I am listened to.'] },
+        lubu: { start: ['Lu Bu is brave, and he has no plan. Let him come to us.'] },
+        chengong: { duelStart: ['Your plans are as good as mine, Chen Gong. But my lord listens.'] },
       },
     },
     xuchu: {
       style: 'fierce',
-      idle: ['Mmh. Is that Lu Bu? ...No. Is THAT Lu Bu?'],
+      idle: ['Mmh. Is that Lu Bu? ...No. Is that one Lu Bu?'],
       vs: {
-        lubu: { duelStart: ['Mmh. You called me a farmer. Farmers know how to dig a ditch for a man.'] },
+        lubu: { duelStart: ['Mmh. You called me a farmer. Farmers are good at digging holes for people.'] },
       },
     },
   },

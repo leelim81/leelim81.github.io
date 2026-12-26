@@ -39,9 +39,9 @@ export default {
       "I'm not one for speeches. Give me the men and tell me where to put them.|我不會說話。兵交給我，要守哪裡，吩咐一聲便是。",
     ],
     kind: [
-      "Let the cooks and the grooms hear the drums too. They were up before any of us.|也讓伙夫和馬夫聽聽這鼓聲吧。他們起得比誰都早。",
+      "Thank the cooks and the grooms as well. They were up before any of us, and nobody gives them a medal.|也謝謝伙夫和馬夫吧。他們起得比誰都早，卻從來沒人賞他們。",
       "More men means more mothers waiting at doors. I will try to send them all home.|多一營兵，就多一群倚門的母親。我盡力讓他們都回得去。",
-      "It is heavier than it looks. I suppose it ought to be.|看着不大，拿着倒沉。想來也該是沉的。",
+      "This medal is heavier than it looks. When I think who paid for it, I suppose that it ought to be.|這勳章看着不大，拿着倒沉。想想是多少人拿命換來的，也該這麼沉。",
     ],
   },
   // the lord has honoured {who}, and not them
@@ -79,7 +79,7 @@ export default {
     steady: [
       "{who} did well. ...If anyone wants me, I'll be in the stables.|{who}幹得好。……有人找我，我在馬廄。",
       "I never ask for anything. Maybe that's the trouble. Good luck to {who}.|我從來不開口討賞，也許毛病就在這裡。替{who}高興吧。",
-      "While {who} hears the drums, somebody has to watch the rear. It's me. It's usually me.|{who}聽鼓領賞，後頭總得有人看着。是我。多半都是我。",
+      "While you all cheer for {who}, somebody has to watch the rear. It's me. It's usually me.|大家都在給{who}喝采，後頭總得有人看着。是我。多半都是我。",
     ],
     kind: [
       "I'm glad for {who}, truly. It's only that my young ones were so sure it would be them.|我真心替{who}高興。只是我手下那些孩子，滿以為會輪到他們。",
@@ -142,7 +142,7 @@ export default {
   levelup: {
     righteous: [
       "A little better than yesterday. That is as much as I ever promised anyone.|比昨日強了一點。我答應過旁人的，也只是這麼多。",
-      "The weapon feels lighter. The reason for it does not.|兵器拿着輕了。拿它的緣由，一點沒輕。",
+      "My weapon feels lighter than it did. The reason that I carry it weighs as much as ever.|兵器拿着輕了。我為什麼要拿它，這份分量一點沒輕。",
       "Strength is a loan. I mean to repay it to those who have none.|力氣是借來的。我打算還給那些沒有力氣的人。",
     ],
     fierce: [
@@ -171,7 +171,7 @@ export default {
       "I'm less afraid than I was. Now I'm afraid of what they'll ask me to do.|我沒先前那麼怕了。如今怕的是，他們要派我去做什麼。",
     ],
     steady: [
-      "Took a while. It's in now, and it won't come out.|費了些日子。如今學進去了，就忘不掉了。",
+      "It took me a while to learn that stroke. Now I have it, and I won't lose it.|這一招，我練了好些日子才會。如今會了，就忘不掉了。",
       "Same drill, day after day. This morning my hands did it without me.|同一套，天天練。今早不用想，手自己就動了。",
       "@!ruler Good. That's one thing less for my lord to worry about.|好。主公又少一樁事要操心了。",
     ],
@@ -200,7 +200,7 @@ export default {
     ],
     cunning: [
       "Fill every cup but mine. ...No reason. I enjoy other people's stories.|給諸位都滿上，我就免了。……沒什麼緣故，我愛聽別人說話。",
-      "To friends! Do look round the table while you say it.|敬朋友！說這話的時候，不妨看看四座。",
+      "To friends! Watch who drinks to that, and who only lifts the cup.|敬朋友！諸位不妨看看，誰真喝了，誰只是舉了舉杯。",
       "@!ruler Good wine, and better meat. Somebody will be asking us for something tomorrow.|酒好，肉更好。看來明日有事要派給我們。",
     ],
     fickle: [
@@ -243,7 +243,7 @@ export default {
     ],
     cunning: [
       "Now everyone will talk about {item}, and nobody will ask what else I am doing.|往後人人都議論{item}，就沒人打聽我在做什麼了。",
-      "A gift like this has a question inside it. The answer is yes.|這樣的厚禮，裡頭藏着一句話要問。我的回答是：願意。",
+      "Nobody gives away {item} without wanting something in return. Whatever it is, my answer is yes.|{item}不會白白送人，想必是有事要我去辦。不論什麼事，我都答應。",
       "I shall not say thank you yet. Wait until you see what I do with it.|現在先不道謝。等看過我怎麼用它，再說。",
     ],
     fickle: [
@@ -288,7 +288,7 @@ export default {
       "@summer Green as far as one can see from the tower. I went up twice.|從城樓望去，滿眼青綠。我上去看了兩回。",
     ],
     cunning: [
-      "I asked who left this land empty, and why. The answer was worth more than the grain.|我問了一句：這地是誰荒的，為何荒的。答案比糧食還值錢。",
+      "Somebody had left this land empty on purpose. Now I know who, and I shall make use of it.|這地是有人故意讓它荒着的。是誰，我查出來了，往後用得着。",
       "Half the garrison is out there with hoes. Let the spies try to count it now.|守軍有一半拿着鋤頭下了地。叫探子現在去數數看。",
       "Feed a town for a year, and you need not ask what it thinks of you.|讓一座城吃飽一年，就不必再問他們怎麼看你了。",
       "@winter Everyone remembers seed in spring. I bought ours now, while it is cheap.|人人到春天才想起種子。趁現在便宜，我先買下了。",
@@ -574,7 +574,7 @@ export default {
     cunning: [
       "Nobody. But three people told me so in the very same words. We should look again.|沒有人。可有三個人，用同一句話告訴我沒有人。該再來看看。",
       "The old tracks are still there. The new ones have been swept away. Interesting.|舊腳印都在，新的給人掃過了。有意思。",
-      "Nothing. So I bought everyone a drink and told them what we pay. That will do the walking for us.|一無所獲。我便請眾人喝酒，說了我們給多少俸祿。這話自己會走路。",
+      "Nothing. So I bought everyone a drink and told them what we pay. That news will travel further than I can.|一無所獲。我便請眾人喝酒，說了我們給多少俸祿。這消息傳得比我走得遠。",
     ],
     fickle: [
       "Found nobody, and spent the travelling money. The two have nothing to do with each other.|人沒找着，盤纏花光了。這兩件事沒有關係。",
@@ -610,7 +610,7 @@ export default {
       "You want to fight? You really want to? Then what are you standing so far away for?!|想打仗？真想打？那站那麼遠幹什麼！",
     ],
     proud: [
-      "They came because of the name. People generally do.|他們是慕名而來。向來如此。",
+      "They came because they had heard my name. People generally do.|他們是慕我的名來的。向來如此。",
       "A pressed man looks at the ground. These are looking at the banner. I prefer these.|徵來的兵看着地，自己來的看着旗。我要後一種。",
       "You have chosen well. Now we shall see whether I have.|你們選得不錯。現在看看我選得如何。",
     ],

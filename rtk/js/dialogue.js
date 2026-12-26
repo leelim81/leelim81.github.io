@@ -4,6 +4,7 @@ import { Audio } from './audio.js';
 import { game, CITY } from './game.js';
 import { C } from './content.js';
 import { speakerOf } from './storyui.js';
+import { partOf } from './persona.js';
 import { Engine, REDUCED_MOTION } from './engine.js';
 import { el, esc } from './util.js';
 import { rigBust, duskBust } from './portraits.js';
@@ -146,8 +147,8 @@ export function conversation(app, lines, place, opts = {}) {
   Engine.covered = true; // the opaque scene covers the whole WebGL surface
   d.focus({preventScroll:true});
   load(vistaSheet(setting));
-  for (const [id,,line] of lines) {
-    const part = cast.get(expression(id,line,opts));
+  for (const [id,,line] of lines) for (const x of [id, ...(line?.show || []).map(([at]) => at)]) {
+    const part = cast.get(expression(x,line,opts));
     if (part) load('cast-' + part.no);
   }
 
@@ -193,9 +194,19 @@ export function conversation(app, lines, place, opts = {}) {
         other.classList.remove('speaking');
         d.classList.toggle('duo',!!other.dataset.id);
         showBust(actor,expression(id,line,opts),left,g,true,!opts.replay && genAwake(g));
-        who.innerHTML = `<span class="zh">${esc(g.zh || '')}</span><b>${esc(g.name)}</b>`;
+        const part = partOf(game, C, g, !!opts.replay, opts.was);
+        who.innerHTML = `<span class="zh">${esc(g.zh || '')}</span><b>${esc(g.name)}</b>${part ? `<small>${esc(part)}</small>` : ''}`;
       } else {
         who.replaceChildren();
+        // (`show`: the two it is about stand there in half light while the storyteller says who they are)
+        d.classList.toggle('shown', !!line.show);
+        for (const [at, side] of line.show || []) {
+          const sp = speakerOf(at), actor = side === 'left' ? leftActor : rightActor;
+          if (!sp) continue;
+          actor.dataset.id = at;
+          showBust(actor, expression(at, null, opts), side === 'left', sp, true, !opts.replay && genAwake(sp));
+        }
+        if (line.show) { leftActor.classList.remove('speaking'); rightActor.classList.remove('speaking'); d.classList.toggle('duo', !!leftActor.dataset.id && !!rightActor.dataset.id); }
       }
       full = tr(text);
       measure.textContent = full;

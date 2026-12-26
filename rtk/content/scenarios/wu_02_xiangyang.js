@@ -17,15 +17,15 @@ const ARROW_WHEN = { flag: 'road_over', notFlag: 'arrows_over', serves: { huangz
 const ARROWS = [
   { do: 'flag', set: 'arrows_over' },
   { do: 'dialogue', place: 'jiangxia', lines: [
-    ['narrator', 'The mouth of the Han. Huang Zu has put every archer in Jiangxia along the bank, three deep, behind a fence of mud and doors.'],
-    ['huangzu', 'Let them come in close. When you can see the paint on the bows, shoot. We have a hundred thousand arrows, and he has to stand up to land!'],
+    ['narrator', "Sun Jian's fleet comes to the mouth of the Han river. Liu Biao's general Huang Zu has lined the bank with archers, three deep."],
+    ['huangzu', 'Let them come in close. When you can see the paint on their bows, shoot! We have a hundred thousand arrows, and he has to stand up to land!'],
     ['huanggai', 'We lose a boatload for every boat-length, my lord. They cannot miss.'],
-    ['sunjian', 'How many arrows can a man carry, Gongfu? And what does he do on the day he has shot them all?'],
+    ['sunjian', 'How many arrows can an archer carry, Huang Gai? And what does he do on the day he has shot them all?'],
   ] },
   { do: 'choice', id: 'arrows', kind: 'decision', place: 'jiangxia',
     prompt: 'Huang Zu\'s archers line the river bank. The fleet has to land in front of them. How does Sun Jian do it?',
     options: [
-      { label: 'Let them shoot for three days', zh: '誘', set: 'arrows_drawn', history: true, counsel: ['huanggai', 'Row in, row out, and keep your heads below the rail. I like it. They are his arrows, after all.'],
+      { label: 'Let them shoot for three days', zh: '誘', set: 'arrows_drawn', history: true, counsel: ['huanggai', 'Row in, row out, and keep our heads below the rail until he has nothing left to shoot. I like it. They are his arrows, after all.'],
         effects: [{ annal: 'For three days Sun Jian rowed at Huang Zu\'s bank and away again, and on the fourth he shot the archers\' own arrows back at them.' }],
         actions: [
           { do: 'dialogue', place: 'jiangxia', lines: [
@@ -56,8 +56,8 @@ const XIAN_FIGHT = { do: 'fight', att: 'lugong', def: 'sunjian', road: ['xiangya
 const BOATS_FIGHT = { do: 'fight', att: 'huangzu', def: 'huanggai', road: ['xiangyang', 'xianshan'], sup: { huangzu: ['caimao'], huanggai: ['handang', 'zhuzhi'] } };
 const HILL_FIGHT = { do: 'fight', att: 'sunce', def: 'lugong', road: ['xianshan', 'xiangyang'], sup: { sunce: ['chengpu'], lugong: ['zhanghu'] } };
 
-const TIGER = { at: 0.5, heal: 0.2, atk: 1.3, def: 1.2, secs: 25, zh: '江東猛虎', en: 'THE TIGER OF JIANGDONG', line: 'I am still on my feet, Jing! Come and see to it!' };
-const CUB = { at: 0.5, heal: 0.2, atk: 1.35, def: 1.15, secs: 25, zh: '小霸王', en: 'THE LITTLE CONQUEROR', line: 'You were on that hill! I will have every one of you who was on that hill!' };
+const TIGER = { at: 0.5, heal: 0.2, atk: 1.3, def: 1.2, secs: 25, zh: '江東猛虎', en: 'THE TIGER OF JIANGDONG', line: 'I am still on my feet, men of Jing! Come up here and finish it!' };
+const CUB = { at: 0.5, heal: 0.2, atk: 1.35, def: 1.15, secs: 25, zh: '小霸王', en: 'THE LITTLE CONQUEROR', line: 'You killed my father on that hill! I will have every one of you who was there!' };
 
 export default {
   id: 'wu_02_xiangyang',
@@ -70,7 +70,7 @@ export default {
   act: { n: 1, zh: '猛虎出山', en: 'The Tiger Comes Down' },
   // the novel's own couplet, chapter 7
   couplet: { zh: '袁紹磐河戰公孫　孫堅跨江擊劉表', en: 'Yuan Shao fights Gongsun Zan at the Pan. Sun Jian crosses the river to strike Liu Biao.' },
-  blurb: 'A letter has gone ahead of Sun Jian on the road home, and Liu Biao of Jing has read it. The Tiger will not forget who stood across his road.',
+  blurb: 'Sun Jian is riding home with the Imperial Seal hidden in his baggage. Liu Biao, who governs Jing, has barred his road, and the Tiger does not forgive.',
   region: { lon: [110.4, 115.4], lat: [27.4, 34.0] },
   camera: { city: 'changsha', distance: 58 },
   resources: { gold: 100, food: 240 },
@@ -142,7 +142,7 @@ export default {
     ],
     lose: [
       { type: 'lose_city', city: 'changsha', text: 'Changsha has fallen. The House of Sun has no bank of any river to stand on.' },
-      { type: 'deadline', week: 26, unless: 'tiger_dead', text: 'The Han freezes at its edges, the boats are called home, and Liu Biao has had time to wall up every ford. There will be no second fleet.' },
+      { type: 'deadline', week: 26, unless: 'tiger_dead', text: 'Ice is forming along the Han. The boats must go home, and Liu Biao has had time to wall up every ford. There will be no second fleet.' },
     ],
   },
 
@@ -150,8 +150,8 @@ export default {
   difficulty: { easy: { enemyPower: 1.05 }, normal: { enemyPower: 1.25, enemyRecruit: 1.15 }, hard: { enemyPower: 1.6, enemyRecruit: 1.6 } },
 
   story: {
-    victory: 'A white cart goes down to the river, with a boy walking beside its wheel. On both banks the soldiers take off their helmets, his own and the enemy\'s. Sun Ce is sixteen, and has four old men, a thousand soldiers, and a stone in a box.',
-    teaser: 'What can a boy buy with a stone? A lord in Shouchun has wanted that stone all his life. Listen to the next chapter: The Little Conqueror.',
+    victory: "A white cart carries Sun Jian's body down to the river, and Sun Quan walks beside its wheel. On both banks the soldiers take off their helmets, his own and the enemy's. Sun Ce is sixteen. His father has left him a few old generals, a thousand soldiers, and the Imperial Seal in a box.",
+    teaser: 'What can a boy buy with the Imperial Seal? Yuan Shu has dreamed all his life of being emperor, and he has soldiers to spare. Listen to the next chapter: The Little Conqueror.',
     defeat: 'The Tiger came down to the river, and the river did not let him cross.',
   },
 
@@ -160,9 +160,9 @@ export default {
   ],
 
   onMemory: {
-    seal_sun: { line: ['narrator', 'There is a red box in Sun Jian\'s baggage. Nobody mentions it, and everybody rides near it.'] },
+    seal_sun: { line: ['narrator', "There is a red box in Sun Jian's baggage, with the Imperial Seal in it. Nobody speaks of it, and everybody rides near it."] },
     false_oath: { line: ['narrator', 'He swore before the lords that if he had hidden the Seal, he should die under arrows and stones.'] },
-    zumao_lives: { line: ['narrator', 'Four veterans left Changsha with him. Because of a long night in the grass, there are still four.'] },
+    zumao_lives: { line: ['narrator', "Four veterans left Changsha with him. Zu Mao once put on his lord's red scarf to draw off the enemy, and lived. So there are still four."] },
   },
 
   events: [
@@ -171,15 +171,15 @@ export default {
       id: 'opening', trigger: 'start',
       actions: [
         { do: 'narrate', lines: [
-          '191 AD. The alliance is a field of cold campfires. Sun Jian rides south for his river with what is left of his army.',
-          'Yuan Shao\'s letter to Liu Biao of Jing has ridden faster. It says: a thief is coming home by your road.',
+          '191 AD. The eighteen lords who swore to destroy Dong Zhuo have gone home. Sun Jian rides south with what is left of his army.',
+          'But Yuan Shao has written to Liu Biao, governor of Jing: Sun Jian has stolen the Imperial Seal, and he is coming home by your road.',
         ] },
         { do: 'camera', city: 'xianshan', distance: 40 },
         { do: 'dialogue', place: 'xianshan', lines: [
           ['kuaiyue', 'General Sun! The road is closed. My lord has had a letter about your baggage.'],
-          ['sunjian', 'Jingsheng! We both cut our fingers over the same bowl. Since when does Liu Biao read Yuan Shao\'s post for him?'],
-          ['liubiao', 'You have the Seal of the Han, Wentai. Leave it here, and the road is yours, and there is no quarrel between us.'],
-          ['sunjian', 'If I have it, let me die under arrows and stones. I have said that once already this year. I am tired of saying it.'],
+          ['sunjian', 'Liu Biao! You and I bled into one bowl, and swore one oath. Since when do you run errands for Yuan Shao?'],
+          ['liubiao', 'You have the Seal of the Han, Sun Jian. Leave it here, and the road is yours, and there is no quarrel between us.'],
+          ['sunjian', 'If I have it, let me die under arrows and stones! There, I have sworn it. Now get out of my road.'],
           ['liubiao', 'Then you will not mind if we look.'],
           ['chengpu', 'He has ten thousand men across the pass, my lord, and we have had no sleep since Suanzao.'],
           ['sunjian', 'Then they will be fresher than we are, and we will be angrier. Straight through! Do not stop for the carts!', { mood: 'angry' }],
@@ -200,7 +200,7 @@ export default {
       actions: [
         { do: 'losses', officers: ['sunjian', 'chengpu', 'handang'], troops: 0.7 },
         { do: 'dialogue', place: 'xianshan', lines: [
-          ['narrator', 'They get him out on a borrowed horse, by a goat track, in the dark. A third of the army does not come down the other side.'],
+          ['narrator', "Sun Jian's men put him on a borrowed horse, and lead him out by a goat track in the dark. A third of the army does not come out with him."],
         ] },
       ],
     },
@@ -210,9 +210,9 @@ export default {
         { do: 'unflag', set: 'road_fight' },
         { do: 'flag', set: 'road_over' },
         { do: 'camera', city: 'changsha', distance: 42 },
-        { do: 'narrate', lines: ['Changsha. He is home, with his wife, his sons, and a grudge. For one winter he does nothing at all but build boats.'] },
+        { do: 'narrate', lines: ['Sun Jian is home in Changsha, with his wife, his sons, and a grudge against Liu Biao. All winter he does nothing but build boats.'] },
         { do: 'dialogue', place: 'changsha', lines: [
-          ['zhuzhi', 'A letter from Yuan Shu, my lord. He says Liu Biao and his brother mean to divide the south between them, and that you should strike first.'],
+          ['zhuzhi', 'A letter from Yuan Shu, my lord. He says Yuan Shao and Liu Biao mean to divide the south between them, and that you should strike first.'],
           ['sunjian', 'Yuan Shu would sell me the wind if he could find a sack for it. But he is right about Liu Biao.'],
           ['wuguotai', 'You have four sons, and you have been home for eleven weeks. Is there no one in the south who can be angry in your place?'],
           ['sunjian', 'He stood across my road, my lady. I mean to ride from one end of the world to the other. How can I leave a grudge unpaid?'],
@@ -225,7 +225,7 @@ export default {
         { do: 'choice', id: 'sail', kind: 'decision', place: 'changsha',
           prompt: 'The fleet is ready at Baqiu. Huang Zu, Liu Biao\'s general, holds the river mouth at Xiakou. When does Sun Jian sail?',
           options: [
-            { label: 'Now, while they are laughing', zh: '急', set: 'sail_now', history: true, counsel: ['sunce', 'They think we\'re still licking our cuts, Father! Let\'s go now, and show them the teeth!'],
+            { label: 'Now, before they are ready', zh: '急', set: 'sail_now', history: true, counsel: ['sunce', 'They think we\'re still licking our cuts, Father! Let\'s go now, and show them the teeth!'],
               effects: [{ loyalty: ['sunce', 4] }, { annal: 'Sun Jian sailed against Liu Biao with the first thaw, before the news of his boats had reached Xiakou.' }],
               actions: [
                 { do: 'losses', officers: ['huangzu', 'chensheng'], troops: 0.75 },
@@ -250,8 +250,8 @@ export default {
         { do: 'join', officer: 'zumao', faction: 'wu', city: 'changsha', troops: 0.5 },
         { do: 'dialogue', place: 'changsha', lines: [
           ['zumao', 'I took the long way, my lord. I wanted to buy you something.'],
-          ['narrator', 'He puts a new headscarf on the table. It is red. It is a very bright red.'],
-          ['sunjian', 'You could see that from Xiangyang, Darong.', { mood: 'wry' }],
+          ['narrator', 'Zu Mao puts a new headscarf on the table, in place of the one he lost. It is red. It is a very bright red.'],
+          ['sunjian', 'They will see that from Xiangyang, Zu Mao.', { mood: 'wry' }],
         ] },
       ],
     },
@@ -273,7 +273,7 @@ export default {
         { do: 'move', officers: ['huangzu', 'chensheng'], city: 'fancheng' },
         { do: 'effects', list: [{ loyalty: ['huanggai', 3] }, { annal: 'Sun Jian broke Huang Zu\'s fleet at the mouth of the Han, and Xiakou opened its water gate.' }] },
         { do: 'dialogue', place: 'jiangxia', lines: [
-          ['narrator', 'Huang Zu\'s ships are burning at their own moorings. He was last seen going north in a wagon, under a great many turnips.'],
+          ['narrator', "Huang Zu's ships are burning at their moorings. He himself was last seen going north in a wagon, hiding under a load of turnips."],
           ['sunjian', 'Xiakou is ours. Up the Han, now! I want to see Liu Biao\'s roof before the leaves turn.'],
         ] },
       ],
@@ -295,8 +295,8 @@ export default {
       id: 'fan_words', trigger: 'battle_start', when: { city: 'fancheng', kind: 'siege', player: true },
       actions: [{ do: 'dialogue', place: 'fancheng', lines: [
         ['narrator', 'The plain before Fancheng. Zhang Hu and Chen Sheng used to rob this river. Now they ride out from the gate in good armour, calling names.'],
-        ['handang', 'That one is mine, my lord. I have been cold all week.'],
-        ['narrator', 'Han Dang and Zhang Hu close. Chen Sheng comes in from the side. From the second rank, a boy of sixteen puts one arrow through his helmet.'],
+        ['handang', 'The big one is mine, my lord. I have been cold all week, and I could do with the exercise.'],
+        ['narrator', 'Han Dang and Zhang Hu close. Chen Sheng rides in from the side, and a boy in the second rank puts an arrow through his helmet.'],
         ['handang', 'Who shot that?'],
         ['sunce', 'I am supposed to be holding the horses.', { mood: 'wry' }],
       ] }],
@@ -305,15 +305,15 @@ export default {
       id: 'fan_taken', trigger: 'capture', when: { city: 'fancheng', to: 'player' },
       actions: [{ do: 'dialogue', place: 'fancheng', lines: [
         ['chengpu', 'Fancheng is open. Huang Zu threw away his helmet and his horse, and walked out in the middle of the spearmen.'],
-        ['sunjian', 'Twice he has got away from me! Once under the turnips, and once on his own feet! Next time, nail his boots to the floor!'],
+        ['sunjian', 'That man has slipped through my fingers again! Next time I catch him, nail his boots to the floor!'],
       ] }],
     },
     {
       id: 'xianshan_taken', trigger: 'capture', when: { city: 'xianshan', to: 'player' },
       actions: [{ do: 'dialogue', place: 'xianshan', lines: [
         ['narrator', 'From Mount Xian one can see right into Xiangyang: the lake, the south gate, and the lamps being lit along Liu Biao\'s wall.'],
-        ['kuaiyue', 'My lord, he has never lost a battle. So do not give him one. Shut the gates, and let him sit in the wet.'],
-        ['liubiao', 'I was sent to govern this province with a brush. I came in through that gate on a single horse. I will not go out of it.'],
+        ['kuaiyue', 'Sun Jian has never lost a battle, my lord. So do not give him one. Shut the gates, and let him sit out there in the wet.'],
+        ['liubiao', 'I was sent to govern this province with a writing brush, not a sword. I came in by that gate alone, on one horse. I will not go out by it.'],
       ] }],
     },
     { id: 'siege', trigger: 'week', when: { notFlag: 'siege_on', owner: { xianshan: 'player', fancheng: 'player' }, serves: { sunjian: 'wu' } }, actions: [{ do: 'flag', set: 'siege_on' }] },
@@ -325,11 +325,11 @@ export default {
         { do: 'narrate', lines: ['The army sits down round Xiangyang on three sides, and grain boats come up the Han.', 'On the first of them, sitting on the sacks and counting them, is Sun Quan.'] },
         { do: 'dialogue', place: 'xianshan', lines: [
           ['sunjian', 'Quan! Does your mother know where you are?'],
-          ['sunquan_boy', 'She sent me, Father. She said a coat. I said if I was carrying a coat I might as well see to the rice.'],
+          ['sunquan_boy', 'She sent me, Father, with a coat for you. I said that if I was bringing a coat, I might as well see to the rice.'],
           ['sunquan_boy', 'She says it goes under the armour, and you are to wear it, and not give it to Han Dang.'],
-          ['narrator', 'As he is putting it on, a wind comes down off the mountain out of a clear sky.'],
+          ['narrator', 'As Sun Jian is putting it on, a wind comes down off the mountain out of a clear sky.'],
           ['narrator', 'It takes hold of the great banner, and the pole breaks in the middle.'],
-          ['handang', 'That is the commander\'s banner, my lord. I have never liked a wind that picks. Take the army home for a while.'],
+          ['handang', 'Of all the banners it has broken yours, my lord. That is a bad omen. Take the army home for a while.'],
           ['chengpu', 'The men saw it. They have gone very quiet.'],
         ] },
         { do: 'choice', id: 'banner', kind: 'decision', place: 'xianshan',
@@ -339,9 +339,9 @@ export default {
               effects: [{ annal: 'The wind broke Sun Jian\'s banner before Xiangyang. Han Dang asked him to go home. He sent for a longer pole.' }],
               actions: [{ do: 'dialogue', place: 'xianshan', lines: [
                 ['sunjian', 'I have won every fight since the thaw, and that city is as good as in my hand. Shall I hand it back over a stick?'],
-                ['sunjian', 'Cut a longer one, Yigong. Heaven may lean on it as hard as it likes.'],
+                ['sunjian', 'Cut a longer one, Han Dang. Heaven may blow on it as hard as it likes.'],
               ] }] },
-            { label: 'Stay, but move the camp', zh: '移', set: 'camp_moved', counsel: ['chengpu', 'Down off the shoulder of the hill, then, and nearer the boats. If the wind wants a word, let it walk.'],
+            { label: 'Stay, but move the camp', zh: '移', set: 'camp_moved', counsel: ['chengpu', 'Then let us come down off the hill and camp beside the boats, my lord. If Heaven is angry, I should like the way home to be a short one.'],
               effects: [{ loyalty: ['handang', 4] }, { annal: 'The wind broke Sun Jian\'s banner before Xiangyang. He would not go home, but he moved his camp down beside the boats.' }],
               actions: [
                 { do: 'rally', in: 'xianshan', faction: 'wu', troops: 0.25 },
@@ -352,11 +352,11 @@ export default {
               ] },
           ] },
         { do: 'dialogue', place: 'xianshan', lines: [
-          ['narrator', 'That evening he walks the boy round the lines, with a hand on the back of his neck.'],
-          ['sunquan_boy', 'Father, have you still got the stone?'],
-          ['sunjian', 'I have still got the stone.'],
+          ['narrator', 'That evening Sun Jian walks his son round the camp, with a hand on the back of his neck.'],
+          ['sunquan_boy', 'Father, have you still got the Seal?'],
+          ['sunjian', 'I have still got it.'],
           ['sunquan_boy', 'Has it done anything yet?'],
-          ['sunjian', 'No. It is very quiet, for a mandate.', { mood: 'wry' }],
+          ['sunjian', 'No. It is very quiet, for the mandate of Heaven.', { mood: 'wry' }],
           ['sunjian', 'Listen, Quan. Ce runs at things. That is what I did, and it has mostly worked. You are to be the one who asks who wants him to.'],
           ['sunquan_boy', 'Yes, Father. Put the coat on properly. It is showing at the neck.'],
         ] },
@@ -369,7 +369,8 @@ export default {
       actions: [
         { do: 'flag', set: 'xian_over' },
         { do: 'dialogue', place: 'xiangyang', lines: [
-          ['kuailiang', 'Last night a great star fell into the fields to the south-west, my lord. I have measured it on the chart. It stands for Sun Jian.'],
+          ['narrator', 'Inside the besieged city, Liu Biao\'s adviser Kuai Liang has been watching the sky. He has found a way to kill Sun Jian.'],
+          ['kuailiang', 'Last night a great star fell in the south-west, my lord. It foretells the death of a general, and by my charts that general is Sun Jian.'],
           ['kuailiang', 'A man like that will always follow a man who runs. Lü Gong! Five hundred riders, out by the east gate, and make a noise about it.'],
           ['kuailiang', 'Go round by Mount Xian. A hundred men above the path, with every stone they can roll. A hundred with bows, in the trees.'],
           ['lugong', 'And if he stops to think?'],
@@ -378,11 +379,12 @@ export default {
         { do: 'move', officer: 'sunjian', city: 'xianshan' },
         { do: 'losses', officer: 'sunjian', troops: 0.4 }, // he does not wait for the rest
         { do: 'dialogue', place: 'xianshan', lines: [
+          ['narrator', 'That night Sun Jian is drinking in his camp below the wall.'],
           ['handang', 'Riders out of the east gate, my lord! A few hundred, going hard for the hill. A messenger to Yuan Shao, by the look of it.'],
-          ['sunjian', 'He shall not get a letter past me a second time. My horse! Who is dressed?'],
+          ['sunjian', 'He shall not get a letter past me a second time. My horse! Who has his armour on?'],
           ['chengpu', 'Thirty men, my lord. Give me until the kettle boils, and you shall have three thousand!'],
           ['sunjian', 'In that time he will be in Ji province! Catch me up!'],
-          ['narrator', 'He is out of the gate before the cup he was drinking from has stopped rolling.'],
+          ['narrator', 'Sun Jian is out of the gate before the cup he was drinking from has stopped rolling.'],
         ] },
         { do: 'flag', set: 'xian_fight' },
         XIAN_FIGHT,
@@ -401,7 +403,7 @@ export default {
         { do: 'flag', set: 'tiger_stood' },
         { do: 'effects', list: [{ remember: 'tiger_stood' }, { annal: 'Sun Jian rode after Lü Gong with thirty men and was caught on Mount Xian. He was still standing when Cheng Pu\'s torches came round the hill.' }] },
         { do: 'dialogue', place: 'xianshan', lines: [
-          ['narrator', 'The stones have stopped. For a moment it is quite silent. He can see torches coming, and hear men calling his name.'],
+          ['narrator', 'The stones have stopped. For a moment it is quite silent. Sun Jian can see torches coming, and hear men calling his name.'],
           ['sunjian', 'There. You see? I said they would catch me up.', { mood: 'wry' }],
           ['narrator', 'Then the archers in the trees, who have waited all this time for him to stand still, let go their strings.'],
         ] },
@@ -413,8 +415,8 @@ export default {
         { do: 'losses', officers: ['sunce', 'chengpu', 'huanggai', 'handang', 'zhuzhi'], troops: 0.85 }, // the camp is surprised
         { do: 'effects', list: [{ annal: 'Sun Jian rode after Lü Gong with thirty men and was caught on Mount Xian, between the stones above and the arrows in the trees.' }] },
         { do: 'dialogue', place: 'xianshan', lines: [
-          ['narrator', 'A gong sounds above the path. The whole hill seems to lean over, and come down.'],
-          ['narrator', 'Cheng Pu finds the horse first.'],
+          ['narrator', "A gong sounds above the path, and Lü Gong's men let go their stones. The whole hill seems to come down on Sun Jian."],
+          ['narrator', 'Cheng Pu comes with the riders, and comes too late. He finds the horse first.'],
         ] },
       ],
     },
@@ -424,12 +426,12 @@ export default {
         { do: 'unflag', set: 'xian_fight' },
         { do: 'flag', set: 'tiger_dead' },
         { do: 'dialogue', place: 'xianshan', lines: [
-          ['chengpu', 'My lord. My lord, it is Demou. We are here. All of us are here.', { mood: 'grief' }],
-          ['sunjian', 'Late, Demou. ...Tell Ce, the river is his. Tell him...', { mood: 'grief' }],
-          ['sunjian', 'Tell Quan it is showing at the neck.', { mood: 'grief', pose: 'loss' }],
+          ['chengpu', 'My lord. My lord, it is Cheng Pu. We are here. All of us are here.', { mood: 'grief' }],
+          ['sunjian', 'You are late, Cheng Pu. ...Tell Ce, the river is his. Tell him...', { mood: 'grief' }],
+          ['sunjian', 'Tell Quan... my coat is showing at the neck.', { mood: 'grief', pose: 'loss' }],
           ['narrator', 'Sun Jian, called Wentai, the Tiger of Jiangdong. He was thirty-seven years old. He died under arrows and stones.'],
-          ['handang', 'They are coming down the hill, hundreds of them! We cannot lift him, Demou! We cannot even reach him!'],
-          ['chengpu', 'Then remember this place. Remember which tree.', { mood: 'grief' }],
+          ['handang', 'They are coming down the hill, hundreds of them! We cannot carry him, Cheng Pu! We cannot even hold this ground!'],
+          ['chengpu', 'Then remember this place, so that we can come back for him. Remember which tree.', { mood: 'grief' }],
         ] },
         { do: 'status', officer: 'sunjian', status: 'dead' },
         { do: 'succeed', faction: 'wu', ruler: 'sunce', name: 'Sun Ce' },
@@ -440,7 +442,7 @@ export default {
         { do: 'camera', city: 'xianshan', distance: 36 },
         { do: 'dialogue', place: 'xianshan', lines: [
           ['narrator', 'Three rockets go up over Xiangyang, and every gate opens at once.'],
-          ['narrator', 'Huang Zu comes for the boats by torchlight. Lü Gong comes down from the hill, singing.'],
+          ['narrator', 'Huang Zu comes by torchlight to burn the boats. Lü Gong, whose men killed Sun Jian, comes down from the hill, singing.'],
           ['huanggai', 'Young lord. They are on us from both sides, and the men are asking who gives the orders.'],
           ['sunce', 'Where is my father?', { mood: 'grave' }],
           ['huanggai', 'You give the orders, my lord.', { mood: 'grief' }],
@@ -448,7 +450,7 @@ export default {
         { do: 'choice', id: 'night', kind: 'decision', place: 'xianshan',
           prompt: 'Sun Jian is dead, and Liu Biao\'s army is coming out of every gate. Sun Ce is sixteen, and everyone is looking at him. Where does he go?',
           options: [
-            { label: 'To the boats, with Huang Gai', zh: '舟', set: 'night_boats', history: true, counsel: ['huanggai', 'Without boats there is no going home. Let me have Huang Zu, my lord. I know what he is worth.'],
+            { label: 'To the boats, with Huang Gai', zh: '舟', set: 'night_boats', history: true, counsel: ['huanggai', 'Without boats there is no going home. Give me Huang Zu, my lord. I shall take him alive, for they would pay a great deal to have him back.'],
               actions: [
                 { do: 'dialogue', place: 'xianshan', lines: [
                   ['sunce', 'The boats. Every man to the boats. If they burn those, we shall all be on that hill with him.', { mood: 'angry' }],
@@ -459,7 +461,7 @@ export default {
             { label: 'To the hill, for Lü Gong', zh: '讎', set: 'night_hill', counsel: ['chengpu', 'He is coming down by the lower path, my lord, and he has not seen us. I will be on your left.'],
               actions: [
                 { do: 'dialogue', place: 'xianshan', lines: [
-                  ['sunce', 'Gongfu, hold the boats. Demou, show me the man who is singing.', { mood: 'angry' }],
+                  ['sunce', 'Huang Gai, hold the boats. Cheng Pu, show me the man who is singing.', { mood: 'angry' }],
                 ] },
                 { do: 'flag', set: 'hill_fight' },
                 HILL_FIGHT,
@@ -497,7 +499,7 @@ export default {
         { do: 'losses', officers: ['sunce', 'chengpu', 'huanggai', 'handang', 'zhuzhi'], troops: 0.7 },
         { do: 'status', officer: 'lugong', status: 'dead' },
         { do: 'dialogue', place: 'xianshan', lines: [
-          ['narrator', 'Half the boats burn. Huang Zu stands up in his own to watch them, and Huang Gai, who has swum forty yards in armour, takes him by the belt.'],
+          ['narrator', 'Half the boats burn. Huang Zu stands up in his own to watch. Huang Gai, who has swum out to him in full armour, takes him by the belt.'],
           ['huanggai', 'Got you! Stand still, sir! If you go in the water, I am not swimming for you twice!', { mood: 'angry' }],
         ] },
       ],
@@ -507,7 +509,7 @@ export default {
       actions: [
         { do: 'effects', list: [{ deed: ['sunce', 'Met Lü Gong on the lower path of Mount Xian, an hour after his father died there.'] }] },
         { do: 'dialogue', place: 'xianshan', lines: [
-          ['narrator', 'It takes Cheng Pu some time to make him stop.'],
+          ['narrator', 'Sun Ce kills Lü Gong, and goes on striking him. It takes Cheng Pu some time to make him stop.'],
           ['chengpu', 'He is dead, my lord. He has been dead for a while. Come away. Huang Gai has Huang Zu, alive, and the boats are safe.', { mood: 'grief' }],
         ] },
       ],
@@ -517,7 +519,7 @@ export default {
       actions: [
         { do: 'losses', officers: ['sunce', 'chengpu', 'huanggai', 'handang', 'zhuzhi'], troops: 0.75 },
         { do: 'dialogue', place: 'xianshan', lines: [
-          ['narrator', 'Cheng Pu drags him out of it by the collar, as one drags a boy out of a river, and goes back in alone for Lü Gong.'],
+          ['narrator', 'Cheng Pu drags Sun Ce out of it by the collar, as one drags a boy out of a river, and goes back in alone for Lü Gong.'],
           ['chengpu', 'It is done, my lord. Huang Gai has Huang Zu, alive. You have lost enough for one night. Sit down.', { mood: 'grief' }],
         ] },
         { do: 'status', officer: 'lugong', status: 'dead' },
@@ -540,21 +542,21 @@ export default {
       id: 'envoy', trigger: 'week', when: { flag: 'night_over', notFlag: 'envoy_gone', serves: { sunce: 'wu' } },
       actions: [
         { do: 'flag', set: 'envoy_gone' },
-        { do: 'narrate', lines: ['Liu Biao\'s men have carried the body into Xiangyang. In the camp by the river they have put up white cloth, and there is nothing under it.'] },
+        { do: 'narrate', lines: ["Liu Biao's men have carried Sun Jian's body into Xiangyang. In the camp by the river, his sons hang white cloth over an empty bier."] },
         { do: 'dialogue', place: 'xianshan', lines: [
-          ['sunce', 'Saddle my horse. I am going to that gate, and I am going to ask for my father, and I shall ask once.', { mood: 'angry' }],
+          ['sunce', "Saddle my horse. I am going to that gate to ask for my father's body, and I shall ask once.", { mood: 'angry' }],
           ['chengpu', 'And they will open it, my lord, very politely. Then they will have two of you.'],
           ['sunce', 'I cannot go home and tell my mother I left him there!', { mood: 'grief' }],
           ['huanggai', 'You are all this army has. If you ride in there, Liu Biao need not fight us. He need only shut the door.'],
-          ['huanjie', 'I knew Liu Biao when we were both poor, my lord. Let me go. He will hear me, if Cai Mao does not kill me first.'],
-          ['chengpu', 'They have waited a year for something to refuse us, Master Huan. They will refuse a clever man with pleasure.'],
-          ['narrator', 'It is the boy who gets up. He has his father\'s coat on. It comes down to his feet.'],
+          ['huanjie', 'I knew Liu Biao when we were both poor, my lord. Let me go. He will hear me, if his general Cai Mao does not kill me first.'],
+          ['chengpu', 'They have waited a year to refuse us something, Master Huan. They will enjoy refusing a clever man.'],
+          ['narrator', "It is Sun Quan who gets up. He is nine years old. He has put on one of his father's coats, and it comes down to his feet."],
           ['sunquan_boy', 'I will go.'],
           ['sunce', 'Sit down, Quan.', { mood: 'grave' }],
           ['sunquan_boy', 'If they kill you, they have won the war. If they kill Master Huan, they have killed an envoy, and it happens every week.'],
           ['sunquan_boy', 'If they kill me, they have killed a boy of nine who came to ask for his father. Nobody would ever eat at Liu Biao\'s table again.'],
-          ['sunquan_boy', 'He is a man who minds about his table. So I am the only one of us who is safe.'],
-          ['narrator', 'The old men look at one another. It is a while before anybody can find what is wrong with it.'],
+          ['sunquan_boy', 'He cares very much what people say of him. So I am the only one of us who is safe.'],
+          ['narrator', 'The old men look at one another. Nobody can find anything wrong with it.'],
           ['sunce', 'You are not afraid?', { mood: 'grave' }],
           ['sunquan_boy', 'I am very afraid. But I have thought about it, and that does not change the sum.', { mood: 'grief' }],
         ] },
@@ -566,13 +568,13 @@ export default {
               actions: [{ do: 'dialogue', place: 'xianshan', lines: [
                 ['sunce', 'One of theirs for one of ours. Tell him that. And Quan... come back. That is an order, from your lord.', { mood: 'grief' }],
                 ['sunquan_boy', 'Yes, my lord.'],
-                ['narrator', 'It is the first time any of them has called him that without stopping first.'],
+                ['narrator', 'The old generals have been calling Sun Ce that for days, and stumbling over it. His brother says it as if it had always been so.'],
               ] }] },
             { label: 'Send Huang Zu home first, free', zh: '義', set: 'envoy_free', counsel: ['sunquan_boy', 'If we ask a price, he can say no to the price. If we give him his friend, he can only say no to me.'],
               effects: [{ rep: { virtue: 3 } }, { remember: 'huangzu_freed' }, { annal: 'On his brother\'s advice Sun Ce sent Huang Zu home free, and then let the boy walk into Xiangyang with nothing in his hands.' }],
               actions: [{ do: 'dialogue', place: 'xianshan', lines: [
                 ['huanggai', 'Let him go? My lord, I carried that man here on my own back!'],
-                ['sunce', 'I would sooner cut him in half. ...Untie him, Gongfu. Give him his boots.', { mood: 'grief' }],
+                ['sunce', 'I would sooner cut him in half. ...Untie him, Huang Gai. Give him back his boots.', { mood: 'grief' }],
                 ['sunce', 'I hope you are right, Quan. I hope you are always this right.', { mood: 'grave' }],
               ] }] },
           ] },
@@ -584,11 +586,11 @@ export default {
       id: 'audience', trigger: 'week', when: { since: { envoy_gone: 1 }, notFlag: 'tiger_home' },
       actions: [
         { do: 'camera', city: 'xiangyang', distance: 34 },
-        { do: 'narrate', lines: ['The south gate of Xiangyang opens a hand\'s width. An old scholar and a small boy in a long coat walk in between two lines of spears.'] },
+        { do: 'narrate', lines: ["The south gate of Xiangyang opens a hand's width. Huan Jie, and small Sun Quan in his long coat, walk in between two lines of spears."] },
         { do: 'dialogue', place: 'xiangyang', lines: [
           ['caimao', 'Is this what Jiangdong sends us? Has it run out of men?', { pose: 'taunt' }],
           ['sunquan_boy', 'No, sir. They are at the river. My brother thought that if they came, you might not hear me over them.'],
-          ['narrator', 'He kneels in front of Liu Biao, knocks his head three times on the floor, exactly as one should, and does not get up.'],
+          ['narrator', 'Sun Quan kneels in front of Liu Biao, knocks his head three times on the floor, exactly as one should, and does not get up.'],
           ['liubiao', 'How old are you?'],
           ['sunquan_boy', 'Nine, my lord. I am Sun Quan. I have come to take my father home.'],
           ['caimao', 'Your father sailed up our river, burned our boats, and sat down at our gate. For a grudge!', { mood: 'angry' }],
@@ -607,7 +609,7 @@ export default {
               effects: [{ annal: 'Asked why Jing should give up Sun Jian\'s body, Sun Quan reminded Liu Biao that the two of them had bled into one bowl.' }],
               actions: [{ do: 'dialogue', place: 'xiangyang', lines: [
                 ['sunquan_boy', 'Lord Liu and my father cut their fingers over the same bowl, sir, to save the Han. My father went to Luoyang. He closed the emperors\' tombs.'],
-                ['sunquan_boy', 'I thought that a man who had closed the tombs of the Lius might be let into one of his own. I am sorry if I was mistaken.', { mood: 'grief' }],
+                ['sunquan_boy', 'Those emperors were of your family, my lord. I thought that the man who closed their graves might be given one of his own. Was I mistaken?', { mood: 'grief' }],
               ] }] },
           ] },
         { do: 'dialogue', place: 'xiangyang', lines: [
@@ -618,7 +620,7 @@ export default {
           ['sunquan_boy', 'He is right, my lord. If you mean to attack us, tonight is the night. In your place I would do it.'],
           ['sunquan_boy', 'Only, you would have to do it past me, and I should still be sitting here, asking.'],
           ['liubiao', 'I have two sons older than you. They have never in their lives asked me for anything but horses.', { mood: 'grief' }],
-          ['liubiao', 'Wentai had better luck than he knew. ...No, Zirou. I will not have it said that I made war on a coat.'],
+          ['liubiao', "He never knew how lucky he was in his sons. ...No, Kuai Liang. I will not have it said that I made war on a child in his father's coat."],
         ] },
       ],
     },
@@ -633,7 +635,7 @@ export default {
       id: 'audience_free', trigger: 'week', when: { since: { envoy_gone: 1 }, notFlag: 'tiger_home', flag: 'envoy_free' },
       actions: [{ do: 'dialogue', place: 'xiangyang', lines: [
         ['narrator', 'At the back of the hall Huang Zu, home since yesterday in his own boots, is looking very hard at the floor.'],
-        ['liubiao', 'They sent you back before they asked, Zu. Do you know what that cost me? I have nothing left to bargain with but my manners.'],
+        ['liubiao', 'They sent you back before they asked me for anything, Huang Zu. How can I refuse that child now, and look my own men in the face?'],
         ['liubiao', 'Take your father home, child. The best timber in the city, and my own white horses to draw it.'],
       ] }],
     },
@@ -645,14 +647,14 @@ export default {
         { do: 'effects', list: [{ remember: 'quan_xiangyang' }, { deed: ['sunce', 'Took his father\'s banner at sixteen, and brought every man he could home across the river.'] }] },
         { do: 'camera', city: 'xianshan', distance: 36 },
         { do: 'dialogue', place: 'xianshan', lines: [
-          ['narrator', 'The cart comes down to the river in the last of the light. The boy is walking beside the wheel, with one hand on it.'],
+          ['narrator', 'The cart comes down to the river in the last of the light. Sun Quan is walking beside the wheel, with one hand on it.'],
           ['sunquan_boy', 'I have brought him, brother. Lord Liu asked me to stay to dinner. I said I had to see somebody home.'],
           ['sunquan_boy', 'I did not cry there. I thought it would lower the price.'],
           ['sunce', 'You can stop thinking now, Quan. Come here. You can stop.', { mood: 'grief' }],
-          ['narrator', 'He is nine years old again quite suddenly, and it is some time before anybody can take the coat off him.'],
+          ['narrator', 'Quite suddenly Sun Quan is nine years old again. It is a long time before anybody can take the coat off him.'],
           ['chengpu', 'Your orders, my lord?'],
           ['sunce', 'Home. We bury him at Qu\'e, where the river can see him.', { mood: 'grave' }],
-          ['sunce', 'Then I am going to ask Yuan Shu for his soldiers back, and I am going to be very polite.', { mood: 'grave' }],
+          ['sunce', "Then I shall take Father's soldiers and go and serve Yuan Shu. I shall be very polite, until he lends me more of them.", { mood: 'grave' }],
           ['sunce', 'And then I am going to take the whole of Jiangdong, and put it on his grave.', { mood: 'angry' }],
         ] },
         { do: 'flag', set: 'tiger_home' },
@@ -670,7 +672,7 @@ export default {
       id: 'yuanshu_grain', trigger: 'week', when: { week: 5, notFlag: 'tiger_dead' },
       actions: [
         { do: 'dialogue', place: 'nanyang', lines: [
-          ['jiling', 'Sun Jian writes that he has begun, my lord, as you advised. He asks when our army will march.'],
+          ['jiling', 'Sun Jian writes that he has gone to war with Liu Biao, my lord, as you advised. He asks when our army will march.'],
           ['yuanshu', 'Our army? I advised him to begin. I did not say anything about us. Send him some rice, Ji Ling. A little. I am fond of him.', { mood: 'wry' }],
         ] },
         { do: 'supply', food: 60 },
@@ -703,7 +705,7 @@ export default {
       id: 'night_boats', trigger: 'week', when: { weekGte: 6, flag: 'road_over', notFlag: 'banner_over' },
       actions: [
         { do: 'nighttalk', city: 'jiangxia', pair: ['huanggai', 'handang'], title: 'What the River Keeps', effects: [{ bond: ['huanggai', 'handang', 'friend'] }], lines: [
-          ['narrator', 'The mouth of the Han at night. Two old men are fishing for arrows with a boathook.'],
+          ['narrator', 'The mouth of the Han at night. Han Dang and Huang Gai are leaning over the side of a boat, fishing for arrows with a hook.'],
           ['handang', 'I am from Liaoxi. I had never seen a boat until I was thirty.'],
           ['huanggai', 'I saw you see one. You asked where its legs were.'],
           ['handang', 'Our lord laughed so hard that he fell in, in full armour. He came up still laughing.'],

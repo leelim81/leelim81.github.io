@@ -8,7 +8,7 @@ export default {
       "Let nobody say we struck before the drums.|鼓未響，不許先動手，莫落人話柄。",
       "{foe}, I'll fight you fairly. I ask the same of you.|{foe}，我以正道相待，也請你如此。",
       "Whoever stands in the front rank stands next to me.|站在最前頭的，便站在我身旁。",
-      "We took an oath. This is the part where it costs something.|立誓容易。今日，才是踐誓的時候。",
+      "Swearing an oath is easy. Today is the day we have to keep it.|立誓容易。今日，才是踐誓的時候。",
       "Touch nothing that isn't ours. Going or coming back.|不是我們的，一物莫取。去時如此，回時也如此。",
       "@!ruler My lord trusted me with today. I mean to deserve it.|主公以今日相託，不敢有負。",
       "@few They are many. An oath says nothing about numbers.|敵眾我寡。可誓詞裡，沒提過人數。",
@@ -97,7 +97,7 @@ export default {
       "Fight the ones who can still fight. That's the whole of the rule.|只打還能打的。規矩就這一條。",
       "I don't ask you to die for me. I ask you not to turn.|我不求你們送命，只求你們不轉身。",
       "{foe}, whatever comes of this, I'll say you fought well.|{foe}，不論勝敗，我都會說你是好對手。",
-      "A promise is heaviest about halfway. Keep going.|守諾，走到半途最重。撐下去。",
+      "A promise is hardest to keep halfway through. Don't stop now.|守諾，走到半途最難。撐下去。",
       "@night Call out before you strike. I want no mistakes in the dark.|動手前先出聲。黑夜裡，不可錯傷一人。",
       "@wall We told this town it could sleep tonight. Let's keep our word.|我們叫城中百姓安心睡，可別失信。",
     ],
@@ -125,7 +125,7 @@ export default {
       "Even? Good. Even makes people careless.|不分上下？好。這時候人最大意。",
       "They've shown me three tricks. I've shown them none.|他們使了三招，我一招未露。",
       "Hush. {foe} is about to make a decision.|噓，{foe}正要拿主意呢。",
-      "Let them have that corner. I'd like them to lean on it.|那一角讓給他們，好教他們往上靠。",
+      "Let them have that corner. It's just where I want them.|那一角讓給他們。我正要他們站到那裡去。",
       "Not yet. ...Not yet. Patience is cheaper than soldiers.|還不到時候。……等，比折兵便宜。",
       "Something's wrong. They're being as clever as I am.|不對勁。他們竟也學聰明了。",
       "@night They're counting our fires. I lit twice as many as we need.|他們在數我們的火把。我多點了一倍。",
@@ -138,7 +138,7 @@ export default {
       "We could stop. They could stop. It only wants a price.|我們停手也行，他們停手也行。就差個價錢。",
       "@!ruler Write down that I was here. Somebody has to be promoted.|記下我在場。論功總要有人升。",
       "I'd fight harder if someone told me how this ends.|要有人告訴我結局，我就肯使勁了。",
-      "Which way is it leaning? ...Give it a while longer.|往哪邊倒？……再看一會兒。",
+      "Who is winning? ...Wait a little longer before we choose.|哪邊要贏了？……再看一會兒，別急着站邊。",
       "@siege Tell them what we pay. Shout it. Right up to the battlements.|把我們的軍餉喊給他們聽。朝城頭上喊。",
       "@many We outnumber them and it's even? Who's drawing pay for nothing?|人多還打成平手？是誰光領餉不出力？",
     ],
@@ -154,7 +154,7 @@ export default {
     ],
     steady: [
       "Front rank, step back and breathe. Next rank, up.|前排退下喘口氣，後排頂上。",
-      "It's going as it goes. Keep your places.|該怎樣就怎樣。守住位置。",
+      "Nothing is wrong. Keep your places, and keep going.|沒出什麼事。守住位置，接着打。",
       "Close that gap. Good. Now the next one.|補上那個缺口。好，再補下一個。",
       "Somebody tires first. I've seen you drill. It won't be us.|總有一邊先累。看你們平日操練，不會是我們。",
       "Pass the water along. Small sips.|水傳下去，一人一小口。",
@@ -196,7 +196,7 @@ export default {
       "@water Rock their boats! Tip them all in!|搖他們的船！統統翻下去！",
     ],
     proud: [
-      "Naturally.|理所當然。",
+      "Of course we're winning. Look who came.|佔了上風？當然。也不看看是誰上了陣。",
       "Don't cheer. It only suggests you had doubts.|別歡呼，倒像你們先前不信似的。",
       "{foe} looks surprised. Did nobody explain who I am?|{foe}好像很吃驚。沒人說過我是誰麼？",
       "I've been holding back. You may as well know.|我還留着幾分力。不妨告訴你們。",
@@ -207,10 +207,10 @@ export default {
     ],
     cunning: [
       "Careful. This is exactly how I'd lure someone.|當心。換作我誘敵，也是這副樣子。",
-      "They've just found out what the left side was for.|他們剛弄明白，左翼是做什麼用的。",
-      "Leave them a way out. People with a way out don't fight.|圍師必闕。有路可走，誰還拚命？",
+      "They've only just learnt that our left wing was bait.|他們這才明白，左翼原來是個餌。",
+      "Leave them a way out. People with a way out don't fight.|給他們留條路。有路可走，誰還拚命？",
       "{foe} did just what I'd have advised.|{foe}這步棋，倒像是我出的主意。",
-      "Pull that one thread. Now watch the whole sleeve come off.|抽那一根線。看，整隻袖子都散了。",
+      "Their centre is loose. Pull hard there, and the whole army comes apart.|他們中軍鬆了。從那裡使勁一扯，全軍便散。",
       "It was won two days ago. They're only now hearing of it.|兩日前便勝了，他們如今才知道。",
       "@many Numbers win. Cleverness only makes it look easy.|人多自然勝。用計，不過勝得好看些。",
       "@rain,!water The ground went soft just where I said it would.|雨把地泡軟了，正是我說的那一處。",
@@ -285,7 +285,7 @@ export default {
       "Beaten by {foe}? I won't have it said.|敗給{foe}？這話不許傳出去。",
       "I am not giving way. I am choosing where to stand.|這不叫退。站在哪裡，由我來定。",
       "Keep the banner up! I will not be seen without it!|旗不許倒！沒有旗，成何體統！",
-      "They're ahead of me? So is the crier who clears my road.|他們在我前頭？替我開道的，也都在前頭。",
+      "They're ahead of me? My servants walk ahead of me, too.|他們在我前頭？替我開道的下人，也走在我前頭。",
       "@many All these people, and this is what you show me?|這麼多人馬，就打成這樣給我看？",
       "@rain It's the rain. On a dry day they'd have run already.|是這場雨。換個晴天，他們早跑了。",
     ],
@@ -294,9 +294,9 @@ export default {
       "So that's what {foe} was doing. That's rather good.|原來{foe}打的是這個主意。倒是不錯。",
       "I still have one idea. Nobody is going to like it.|我還有一計。只是你們不會喜歡。",
       "Lose a little faster on the right. They'll rush in.|右邊敗得再快些，他們會一頭撞進來。",
-      "Burn the letters first. Then we'll think.|先把書信燒了，再想辦法。",
+      "If we lose, they'll read our letters. Burn those first.|萬一輸了，書信不能落到他們手裡。先燒了它。",
       "One bad move, and it was mine. Now let me find theirs.|走錯一步，是我的錯。來找找他們錯在哪。",
-      "@few Wave every flag we have. Be an army.|有旗的都搖起來。裝也要裝成大軍。",
+      "@few Wave every flag we have. Make us look like a great army.|有旗的都搖起來。裝也要裝成大軍。",
       "@night They can't see who's winning either. Let's tell them.|天這麼黑，他們也看不清勝負。我們來告訴他們。",
     ],
     fickle: [
@@ -389,11 +389,11 @@ export default {
       "One good hand left. Carry on.|還有一隻手能用。接着打。",
       "I'll sit down afterwards.|打完再坐。",
       "It's bad. It'll be just as bad later. See to it then.|傷得不輕。過會兒也一樣不輕，到時再說。",
-      "One foot. Then the other. There.|先邁一步，再邁一步。好了。",
+      "I can still walk. One foot, then the other. There.|還走得動。先邁一步，再邁一步。好了。",
     ],
     kind: [
       "See to the others first. I can wait.|先看別人的傷。我等得。",
-      "So this is what it's like for them. Every time.|原來他們每回受的，就是這個。",
+      "So this is what my soldiers go through, every time.|原來我的兵每回受的，就是這種痛。",
       "Don't be angry on my account. Don't hurt anyone for this.|別為我動怒，別拿這個去傷人。",
       "Don't look so worried. I can still stand here with you.|別這樣看我。還有力氣陪你們站着。",
       "If I don't get up, somebody water my garden.|我若起不來，園子記得替我澆。",
@@ -415,14 +415,14 @@ export default {
     ],
     proud: [
       "Now there's no doubt whose victory it will be.|這下贏了算誰的，總沒得爭了。",
-      "'Only one', they say. Count again.|說我只剩一人？再數數。",
+      "'Only one left', they say. One of me is enough.|說我只剩一人？我一人便夠了。",
       "An audience this size will do.|有這麼多人看着，也夠了。",
       "Alone? It has always been lonely at this height.|一個人？站得高，向來只有我一個。",
     ],
     cunning: [
       "They think I'm finished. People come too close when they think that.|他們以為我完了。這時候，人總會走得太近。",
-      "No army. Then I'll have to be whatever they imagine.|沒有兵了。那就讓他們自己嚇自己。",
-      "One stone left on the board. It can still be played.|盤上只剩一子，也還能走。",
+      "I have no army left. Then let them frighten themselves with guessing.|沒有兵了。那就讓他們疑神疑鬼，自己嚇自己。",
+      "I'm the last piece on the board. The game isn't over yet.|盤上只剩我這一子。棋，還沒下完。",
       "Would I be standing here alone if there were no trap?|若無埋伏，我會一個人站在這裡？",
     ],
     fickle: [
@@ -447,7 +447,7 @@ export default {
       "I hope they got away. I do hope some of them got away.|但願他們逃掉了。但願有幾個逃掉了。",
       "It's only me you want now. Let that be enough.|如今只剩我了。到我為止吧。",
       "I can't hear any of them. I can't hear any of them now.|聽不見了。他們的聲音，一個都聽不見了。",
-      "Don't be sorry for me. I knew all their names.|別可憐我。他們的名字，我都記得。",
+      "Don't be sorry for me. Be sorry for them. I knew all their names.|別可憐我，可憐他們吧。每一個人的名字，我都記得。",
     ],
   },
   // he has cut down an enemy soldier with his own hand
@@ -477,7 +477,7 @@ export default {
       "You were watching my hand. Everyone does.|你只顧盯着我的手。人人都是如此。",
       "I dislike doing this part myself.|這種事，我不愛親自動手。",
       "That gap was for you. I'd left it open some time.|那個破綻是留給你的，開了好一陣了。",
-      "One. And the two behind him are having thoughts.|倒一個，後面兩個就要多想想了。",
+      "One down. The two behind him don't want to be next.|倒了一個。後面那兩個，都不想當下一個了。",
       "Bold of you. Bold is easy to plan for.|膽子不小。膽大的最好對付。",
     ],
     fickle: [
@@ -502,7 +502,7 @@ export default {
       "Done. Back in line.|了結了。歸隊。",
     ],
     kind: [
-      "Forgive me. There was no time to ask you not to.|對不住。我來不及勸你。",
+      "Forgive me. There was no time to ask you to stop.|對不住。我來不及勸你住手。",
       "He can't have been twenty.|看樣子，還不到二十。",
       "I'm sorry. I'm so sorry.|對不起……對不起。",
       "Close his eyes for him, somebody.|誰去替他闔上眼。",
@@ -532,7 +532,7 @@ export default {
     cunning: [
       "Everyone in position? So are they. Perfect.|人都就位了？他們也是。正好。",
       "I've been waiting for them to stand exactly there.|我等的，就是他們站到那裡。",
-      "You were so busy watching me be careful.|你們只顧看我小心翼翼。",
+      "You thought me too careful to try this! That was the trap!|你們當我只會小心翼翼？這就是計！",
       "That was the bait. This is the hook.|方才是餌。這才是鉤。",
     ],
     fickle: [
@@ -577,7 +577,7 @@ export default {
       "You and me! Till one of us can't get up!|就你跟我！打到有一個爬不起來為止！",
     ],
     proud: [
-      "I accept. You'll be able to say that I accepted.|我應了。光這一句，就夠你說一輩子。",
+      "I accept. You may boast of that for the rest of your life.|我應了。光這一句，就夠你誇口一輩子。",
       "Come closer, {foe}. I don't shout for duels.|近前來，{foe}。單挑這等事，我不愛喊。",
       "Let everyone stop and watch. They may learn something.|叫大家都停手看着，長長見識。",
       "You may strike first. I'll offer it only once.|讓你先出手。機會只給這一回。",
@@ -696,14 +696,14 @@ export default {
     ],
     proud: [
       "I did tell you to watch.|我叫過你看仔細的。",
-      "That was a lesson. There's no fee.|這是教你的，不收束脩。",
+      "That was a lesson. There's no fee.|這是教你一課，不收錢。",
       "Don't feel bad. Nobody else would have done better.|不必難過。換了誰，都是一樣。",
       "Again? If you insist on being seen like this.|還要再來？你不怕人看，我便奉陪。",
       "Now you know why they lower their voices when I come in.|現在知道，為何我一進門他們就不敢高聲了吧。",
     ],
     cunning: [
       "You guarded the place I was looking at. Thank you.|我看哪裡，你就防哪裡。多謝。",
-      "I told you the truth that time. You should have believed it.|這回我說的是真話，誰叫你不信。",
+      "I told you where I would strike. You should have believed me.|我早說過要打哪裡，誰叫你不信。",
       "Ah. So it does work on you.|哦，原來這招對你管用。",
       "It always comes from where you feel safest.|吃虧的，總是自以為最穩的地方。",
       "That was the small one. I'm rather worried about you.|這只是小的。我倒替你擔心起來了。",
@@ -762,7 +762,7 @@ export default {
     ],
     cunning: [
       "Ow. Well, now I know how you do it.|唔……好，這下知道你怎麼打的了。",
-      "That cost me something. It told me more.|吃了點虧，看清的更多。",
+      "You hit me, and you left your own side open to do it.|你打中了我，可你自己的破綻也露出來了。",
       "I was so sure you'd go for the other side.|我還以為你一定攻另一邊。",
       "Good. Get confident. Please.|好，得意吧。儘管得意。",
       "This is why I usually send someone.|所以平日我都派別人來。",
@@ -818,7 +818,7 @@ export default {
     ],
     cunning: [
       "We had the same idea. How annoying.|想到一處去了。真掃興。",
-      "You've read that book too, I see.|看來那部兵書，你也讀過。",
+      "You've studied the same book of war, I see.|看來那部兵書，你也讀過。",
       "Stuck. Now, who planned for that? I did.|僵住了。誰料到會僵住？我料到了。",
       "Interesting. You don't believe a word I say.|有意思，你一個字都不信我的。",
     ],
@@ -869,7 +869,7 @@ export default {
     ],
     cunning: [
       "Tidy everything away. They mustn't learn how it was done.|收拾乾淨。別讓人看出是怎麼贏的。",
-      "Good. Now, the next one starts tonight.|好。下一仗，今晚就開始。",
+      "Good. Tonight we start to plan the next battle.|好。今晚就着手謀劃下一仗。",
       "They'll blame bad luck. Let them. Please let them.|他們會怪運氣不好。就讓他們這麼想。",
       "Won, with two plans left over. Such waste.|勝了。還剩兩條計沒用上，可惜。",
     ],
@@ -947,7 +947,7 @@ export default {
       "No more. Let them have it. It's only a place.|夠了，讓給他們吧。不過是個地方。",
       "Is everyone here? ...Where's the tall one? The one who sang?|人都齊了麼？……那個愛唱歌的高個子呢？",
       "{foe}, be good to the ones we're leaving behind.|{foe}，我們留下的人，請好好相待。",
-      "I'll go to their families myself.|他們家裡，我親自去說。",
+      "I'll go to the families of the dead myself.|陣亡的人家裡，我親自去說。",
     ],
   },
   // his men strike the enemy's rear
@@ -1070,7 +1070,7 @@ export default {
       "People often look like that when they meet me.|見了我，多半都是這副神色。",
     ],
     cunning: [
-      "There goes the first brick. Now the wall.|掉了頭一塊磚。接下來便是整面牆。",
+      "One company has run. Take out one brick, and the wall comes down.|跑了頭一隊。好比牆上抽了一塊磚，整面都要塌。",
       "Let them run back to {foe}. Fear is catching.|讓他們逃回{foe}那裡。怕這東西，會過人的。",
     ],
     fickle: [
@@ -1177,7 +1177,7 @@ export default {
     ],
     cunning: [
       "They're stuck in us. So they can't leave either.|他們卡在我們船上了。那他們也走不掉。",
-      "I was hoping they'd hit the other one.|我還盼着他們撞另一條。",
+      "I was hoping they'd ram some other ship.|我還盼着他們撞另一條。",
     ],
     fickle: [
       "Whose idea was it to be on this ship?|是誰說要坐這條船的？",
@@ -1246,7 +1246,7 @@ export default {
       "There. Now they can all see who has come.|好了。這下水面通亮，都看得見是誰來了。",
     ],
     cunning: [
-      "Three things: wind, oil, and ships tied too close together.|三樣東西：風，油，還有擠在一處的船。",
+      "Wind, oil, and ships tied close together. They've done half our work.|有風，有油，船還擠在一處。他們替我們省了一半工夫。",
       "Send them something warm. They must be so cold over there.|送點暖的過去。看他們那邊怪冷的。",
     ],
     fickle: [
@@ -1570,7 +1570,7 @@ export default {
     ],
     steady: [
       "Here, then. Look round and I'll still be here.|那就這裡。你回頭看，我還在。",
-      "Feet down. That's most of it.|腳站穩。這就成了大半。",
+      "Feet down, and stand firm. That's most of a soldier's work.|腳站穩。當兵的本事，大半就在這個。",
     ],
     kind: [
       "I'll be right here. Come to me if you're hurt.|我就在這裡。受了傷的，到我這邊來。",
@@ -1629,7 +1629,7 @@ export default {
     ],
     cunning: [
       "They spare nobody? Excellent. My soldiers will fight like ten.|那邊不留活口？好極了，我的兵會以一當十。",
-      "With your reputation, I needn't make a speech.|憑你們的名聲，我連訓話都省了。",
+      "You kill your prisoners, so my soldiers know they must win. Thank you.|你們不留活口，我的兵便知道非贏不可。多謝了。",
     ],
     fickle: [
       "No mercy over there? Then I'm loyal. Completely loyal.|那邊不留情面？那我忠心，絕對忠心。",
@@ -1699,7 +1699,7 @@ export default {
     ],
     cunning: [
       "You let me go. It's been very awkward for my plans.|當初你們放了我，害得我如今處處為難。",
-      "Your kindness is still on my books. It spoils every sum.|你們的恩情還記在帳上，攪得我什麼都算不清。",
+      "You were kind to me. It makes it very hard to plot against you.|你們待我有恩。如今要算計你們，真是難下手。",
     ],
     fickle: [
       "You again! No hard feelings? There weren't any on my side!|又是你們！不記仇吧？我這邊可沒有！",
@@ -1774,7 +1774,7 @@ export default {
     ],
     fickle: [
       "Is it true you pay people before they've done anything?|聽說你們事還沒辦，就先給賞？",
-      "Cheated, and they still take oaths? Keep a place for me!|上了當還肯收人？給我留個位子！",
+      "Tricked so often, and they still take people in? Keep a place for me!|上了當還肯收人？給我留個位子！",
     ],
     craven: [
       "If I say I'm sorry, you'll believe me? I've heard you do.|我若說知錯了，你們會信吧？聽說會的。",
@@ -1792,36 +1792,36 @@ export default {
   // they put someone dear to this officer to death
   avenge: {
     righteous: [
-      "You sent someone I loved to the axe. I swore to meet you here.|你們斬了我至親至信之人。我立過誓，要來相見。",
-      "I poured wine on a grave and made a promise. This is it.|我在墳前灑過酒，許過一句話。就為今日。",
+      "You put {dead} to death. I swore on that grave to meet you here.|你們斬了{dead}。我在墳前立過誓，要來此與你們相見。",
+      "{dead} was my friend, and you killed a prisoner. I have come to answer for it.|{dead}是我至交，你們卻殺了一個俘虜。這筆帳，今日來算。",
     ],
     fierce: [
-      "You KILLED one of MINE! Nobody else touch them!|你們殺了我的人！誰也別跟我搶！",
-      "No drums! No talking! You know what you did!|不用擂鼓！不用廢話！你們心裡有數！",
+      "You KILLED {dead}! Nobody else touch them! They're MINE!|你們殺了{dead}！誰也別插手！他們是我的！",
+      "No drums! No talking! This is for {dead}!|不用擂鼓！不用廢話！這一仗，是替{dead}打的！",
     ],
     proud: [
-      "You killed someone dear to ME. Did nobody think to ask?|你們殺的那位，與我是什麼交情，動手前就沒打聽過？",
-      "You thought nobody would come to collect. I came in person.|你們以為沒人會來討這筆債。我親自來了。",
+      "You killed {dead}. Did nobody warn you whose friend that was?|你們殺了{dead}。動手之前，沒打聽過那是誰的朋友？",
+      "You thought nobody would come to avenge {dead}. I came in person.|你們以為，沒人會替{dead}報仇。我親自來了。",
     ],
     cunning: [
-      "I've had a long time to plan this one. All those nights.|這一仗我想了很久。一夜又一夜。",
-      "I don't raise my voice. You'll wish I did.|我不大聲說話。你們會寧可我大聲些。",
+      "You killed {dead}. I have done nothing since but plan this battle.|你們殺了{dead}。從那天起，我日夜只想着怎麼打這一仗。",
+      "I am quite calm. I was fond of {dead}, and I have a plan for you.|我很冷靜。我敬重{dead}，所以替你們備好了一計。",
     ],
     fickle: [
-      "I'll forget anything for a price. Not that. Odd, isn't it?|給夠好處，什麼我都能忘。唯獨這件不行。怪吧？",
-      "There's one debt I never sold. It's yours.|有一筆帳，我從沒轉手。是你們的。",
+      "I'd forget most things for money. But not {dead}. Odd, isn't it?|給夠了錢，什麼我都能忘。唯獨忘不了{dead}。怪吧？",
+      "You killed {dead}, my friend. This time I'm not here for the pay.|你們殺了我的朋友{dead}。這一回，我不是為賞錢來的。",
     ],
     craven: [
-      "I'm scared of you. But you shouldn't have done it. You shouldn't have!|我怕你們。可你們不該殺那個人……不該啊！",
-      "I ought to be running. I can't. Not from you. Not after that.|我早該跑的。可是跑不了。對着你們，不行。",
+      "I'm scared of you. But you shouldn't have killed {dead}! You shouldn't!|我怕你們。可你們不該殺{dead}……不該啊！",
+      "I always run. Not today. You killed {dead}, and I can't.|我向來是跑的。今天不跑。你們殺了{dead}，我跑不了。",
     ],
     steady: [
-      "Some of you knew the one they killed. Do your work well today.|他們殺的那位，有人認得。今日好好打。",
-      "There's an empty place at our fire. They made it.|我們火堆旁空了一個位子。是他們弄空的。",
+      "Some of you men knew {dead}, whom they put to death. Do your work well.|他們殺了{dead}，你們有人認得。今日好好打。",
+      "{dead}'s place at our fire is empty. They did that. Forward.|我們火堆旁，{dead}的位子空着。是他們幹的。上。",
     ],
     kind: [
-      "I've tried to forgive you. I've truly tried.|我試過原諒你們。真的試過。",
-      "Why did you do it? You'd already won. Why?|為什麼要殺？你們都已經贏了。為什麼？",
+      "I've tried to forgive you for {dead}. I've truly tried.|{dead}的事，我試過原諒你們。真的試過。",
+      "You'd already won. Why did you have to kill {dead}?|你們都已經贏了。為什麼還非殺{dead}不可？",
     ],
   },
   // they have met before, and that time this officer was taken
