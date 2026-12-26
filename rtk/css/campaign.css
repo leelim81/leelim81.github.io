@@ -218,7 +218,7 @@ button { font-variant-numeric:tabular-nums }
 @media(max-width:665px){
  .council.modal{font-size:calc(15px * var(--k));--pad:.85em}.council h2{font-size:1.1em}.council h2 .zh{display:none}
  .council header{padding-block:.56em}.council .done{font-size:.8em;padding:0 .64em}
- .balance{gap:.2em}.balance span{font-size:.91em;gap:.24em}.balance b{font-size:1.09em}.balance em{font-size:.88em}
+ .balance{gap:.2em}.balance span{font-size:.91em;gap:.24em}.balance b{font-size:1.09em}.balance em{font-size:.88em;flex-basis:100%}
  .council nav {padding:0}.council nav button{letter-spacing:0;font-size:1em}
  .decrees{grid-template-columns:1fr;gap:.5em}
  .decree{display:grid;grid-template-columns:1fr auto;align-items:center;column-gap:.4em;padding:.55em .75em}
