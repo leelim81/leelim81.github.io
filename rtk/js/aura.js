@@ -30,7 +30,7 @@ function shellMaterial(u, freq, speed, twist) {
         float x = vUv.x * ${freq.toFixed(1)} + vUv.y * ${twist.toFixed(2)};
         float n = fbm(vec2(x, vUv.y * 2.2 - uTime * ${speed.toFixed(2)}));
         float tongues = smoothstep(.32,.85,n+.12-vUv.y*.48);
-        float fadeY = smoothstep(0.0, 0.12, vUv.y) * pow(1.0 - vUv.y, 1.4);
+        float fadeY = smoothstep(0.0, 0.12, vUv.y) * pow(max(0.0, 1.0 - vUv.y), 1.4);
         float edge = 1.0 - smoothstep(0.8, 1.0, vFres) * 0.75; // hide the cylinder's silhouette walls
         float a = tongues * fadeY * (.24 + vFres * .42) * edge * min(1.4,uI);
         vec3 c = mix(uColor, vec3(1.0, 1.0, 0.92), tongues * tongues * 0.22);
@@ -88,7 +88,7 @@ export class HeroAura {
       vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
       fragmentShader: `uniform vec3 uColor; uniform float uTime, uI; varying vec2 vUv;
         void main() {
-          vec2 p = vUv - 0.5; float r = length(p) * 2.0; float a = atan(p.y, p.x);
+          vec2 p = vUv - 0.5; float r = length(p) * 2.0; float a = r > 0.0 ? atan(p.y, p.x) : 0.0;
           float glow = smoothstep(1.0, 0.0, r) * 0.5;
           float ring1 = smoothstep(0.03, 0.0, abs(r - 0.78)) * (0.6 + 0.4 * step(0.5, fract(a * 6.0 / 6.2832 * 4.0 + uTime * 0.25)));
           float ring2 = smoothstep(0.02, 0.0, abs(r - 0.62)) * step(0.35, fract(a * 12.0 / 6.2832 - uTime * 0.4));

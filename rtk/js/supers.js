@@ -291,7 +291,7 @@ export function shockDome(b, x, z, R, color, life = 0.7) {
     uniforms: { uColor: { value: new THREE.Color(color) }, uO: { value: 1 } },
     vertexShader: `varying float vF; void main(){ vec4 mv = modelViewMatrix * vec4(position,1.0); vec3 n = normalize(normalMatrix * normal); vF = 1.0 - abs(dot(n, normalize(-mv.xyz))); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `uniform vec3 uColor; uniform float uO; varying float vF;
-      void main(){ float a = (pow(vF, 3.8) * .94 + .04) * uO; gl_FragColor = vec4(mix(uColor * 1.5, vec3(1.0), pow(vF, 6.0) * 0.6) * a, a); }`,
+      void main(){ float f = max(vF, 0.0), a = (pow(f, 3.8) * .94 + .04) * uO; gl_FragColor = vec4(mix(uColor * 1.5, vec3(1.0), pow(f, 6.0) * 0.6) * a, a); }`,
     ...additive(),
   }));
   m.position.set(x, 0, z);

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { Engine, REDUCED_MOTION, closeUpMode } from './engine.js';
 import { ArmyMesh, buildGeneral, animateGeneral, makeFlag, flagMaterial, WIND, buildCastle, treeGeos, mat, merge, cone, bakeModel } from './models.js';
 import { Lib, VatArmy, VAT_TYPES } from './chars.js';
-import { Env, groundMaterial, paintedSky, triplanar } from './materials.js';
+import { Env, capGlint, groundMaterial, paintedSky, triplanar } from './materials.js';
 import { BladeTrail, FX, Projectiles, Weather } from './fx.js';
 import { battleBust } from './dialogue.js';
 import { Battlefield } from './field.js';
@@ -893,7 +893,8 @@ export class BattleScene {
   setFlood(on) {
     if (!on) { if (this.floodMesh) this.floodMesh.visible = false; return; }
     if (!this.floodMesh) {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshStandardMaterial({ color: 0x53707a, roughness: 0.08, metalness: 0.45, envMapIntensity: 1.8, transparent: true, opacity: 0.62, depthWrite: false }));
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshStandardMaterial({ color: 0x53707a, roughness: 0.3, metalness: 0.45, envMapIntensity: 1.8, transparent: true, opacity: 0.62, depthWrite: false }));
+      m.material.onBeforeCompile = (sh) => capGlint(sh, 0.32);
       m.rotation.x = -Math.PI / 2;
       m.position.y = 0.11;
       m.renderOrder = 1;

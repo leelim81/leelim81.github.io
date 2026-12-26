@@ -85,7 +85,7 @@ function skyBrush(bs, G, zh, col, { size = 9, life = 1.25, side = 1, up = 5.2, r
         // in the close-up it burns: a bright stroke on a splash of black ink. In daylight (dark < 1) it is wet black ink
         // with a bright lip
         vec2 c0 = q - 0.5;
-        float a0 = atan(c0.y, c0.x), rag = 0.40 + 0.05 * sin(a0 * 3.0 + 1.0) + 0.035 * sin(a0 * 7.0) + 0.03 * n(vec2(a0 * 9.0, 2.0)) + 0.02 * n(q * 60.0);
+        float a0 = dot(c0, c0) > 0.0 ? atan(c0.y, c0.x) : 0.0, rag = 0.40 + 0.05 * sin(a0 * 3.0 + 1.0) + 0.035 * sin(a0 * 7.0) + 0.03 * n(vec2(a0 * 9.0, 2.0)) + 0.02 * n(q * 60.0);
         float blot = (1.0 - smoothstep(rag - 0.05, rag + 0.02, length(c0))) * smoothstep(0.0, 0.25, p);
         vec3 paper = mix(tint, vec3(1.0), 0.6);
         paper *= 0.88 / max(0.88, dot(paper, vec3(0.299, 0.587, 0.114)) * 1.06); // (no brighter than the bloom lets pass: the strokes stay sharp)
