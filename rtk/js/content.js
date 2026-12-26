@@ -46,8 +46,8 @@ export function useConquest() {
 /**
  * Warlords on part of the Conquest map (js/lords.js lordsMap): `m` is { cities, region, lords }. Only those towns,
  * the roads between them, and the officers stationed in them are in play. A ruler not at the table keeps the towns
- * of his that are on the map as a minor warlord does, defending more than he attacks; if his seat is off the map
- * he moves into the first of his towns that is on it.
+ * of his that are on the map and plays for them as boldly as he is (js/strategy.js), though he cannot win the game; if
+ * his seat is off the map he moves into the first of his towns that is on it.
  */
 export function useWarlordsMap(m) {
   useConquest();
@@ -58,7 +58,7 @@ export function useWarlordsMap(m) {
   const facs = {};
   for (const [id, F] of Object.entries(FULL.FACTIONS)) {
     if (!owners.has(id)) continue;
-    facs[id] = m.lords.includes(id) || !F.major ? F : { ...F, major: false, aggression: Math.min(F.aggression ?? 0.4, 0.2) };
+    facs[id] = m.lords.includes(id) || !F.major ? F : { ...F, major: false };
   }
   replace(C.FACTIONS, facs);
   const home = (f) => C.CITIES.find((c) => c.owner === f)?.id;

@@ -165,7 +165,7 @@ export async function planEnvoy(app, k) {
         const back = gift(d) ? 'If it is declined, the gift comes home.' : 'A gift helps, and comes home if it is declined.';
         if (o) {
           const a = step(o.yes);
-          html = box(o.yes, { vs: T?.id, other: d.to, who: lordName(d.to) }, bar([['yes', a, 'accepts', K.put(o.yes)], ['no', 100 - a, 'refuses']]) + chips(o.why)) + (asked(d.to)?.gain ? `<p class="ev-gain">${esc(asked(d.to).gain)}</p>` : C.scenario || seated(game, d.to) ? '' : `<p class="ev-gain">${esc(lordName(d.to))} only defends. As your ally, they march on the others too.</p>`);
+          html = box(o.yes, { vs: T?.id, other: d.to, who: lordName(d.to) }, bar([['yes', a, 'accepts', K.put(o.yes)], ['no', 100 - a, 'refuses']]) + chips(o.why)) + (asked(d.to)?.gain ? `<p class="ev-gain">${esc(asked(d.to).gain)}</p>` : C.scenario || seated(game, d.to) ? '' : `<p class="ev-gain">${esc(lordName(d.to))} cannot win the game. As your ally, they march on the others and not on you.</p>`);
           note = back;
         } else html = `<p class="ev-note big">${esc(lordName(d.to))} is a player, and answers in the next council. ${back}</p>`;
       }

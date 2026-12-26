@@ -6,7 +6,7 @@ import { C } from './content.js';
 import { game, CITY, ITEM } from './game.js';
 import { voice, exchange, hasOwn } from './voices.js';
 import { speakerOf } from './storyui.js';
-import { asked, lordOf, REASONS } from './envoys.js';
+import { asked, lordOf, gains, REASONS } from './envoys.js';
 import { adviserOf, reads } from './adviser.js';
 import { clamp } from './util.js';
 
@@ -158,6 +158,8 @@ export function counsel(r) {
   const f = r.to, A = adviserOf(f), is = new Set(r.m?.is);
   if (!A || game.isRuler(A.id)) return null;
   const good = (is.has('foe') ? 2 : 0) + (is.has('near') ? 1 : 0) + (is.has('strong') ? 1 : 0) + (r.item || r.gold ? 0.5 : 0) - (is.has('lead') ? 2 : 0) - (is.has('broke') ? 2 : 0) - (is.has('bad') ? 0.5 : 0);
-  const yes = reads(A, clamp(0.5 + (good - 0.9) * 0.12, 0.05, 0.95), `offer|${r.by}`) >= 0.5;
+  // (Warlords: the same judgment a computer's lord would make in this seat, js/envoys.js gains)
+  const worth = game.s.lords && !C.scenario ? 0.5 + (0.3 + gains(game, f, r.by).reduce((n, x) => n + x.v, 0) - (is.has('broke') ? 0.2 : 0) - 0.33) : 0.5 + (good - 0.9) * 0.12;
+  const yes = reads(A, clamp(worth, 0.05, 0.95), `offer|${r.by}`) >= 0.5;
   return { A, yes, text: say(A.id, yes ? 'allyFor' : 'allyAgainst', moment(r, A.id, f, lordOf(r.by), r.by))?.[1] || '' };
 }

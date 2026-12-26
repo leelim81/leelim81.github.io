@@ -73,7 +73,7 @@ export function patch(o, ops) {
 export const LEDGER = ['gold', 'food', 'orders', 'hungry', 'rep', 'treasury', 'stats', 'domesticWeek', 'odds', 'lantern', 'talkWeek'];
 // what no council changes: the clock, who is at the table, and how the game was agreed
 const FIXED = new Set(['v', 'day', 'wk', 'week', 'year', 'over', 'overText', 'lt', 'lordsCfg', 'rivals', 'seat', 'player', 'facs', 'savedAt', 'difficulty', 'scenario',
-  'rel', 'pacts', 'hold', 'broke', 'wary', 'cold', 'offers', 'deeds']); // (alliances and errands: settled as the week begins, js/envoys.js)
+  'rel', 'pacts', 'hold', 'broke', 'wary', 'cold', 'offers', 'deeds', 'wars']); // (alliances and errands: settled as the week begins, js/envoys.js; who is at war with whom, js/warview.js)
 
 /**
  * The game as it stands, as plain data with seat 0's ledger in it (so two devices with different lords seated write
