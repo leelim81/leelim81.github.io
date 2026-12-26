@@ -8,6 +8,7 @@ import { BRUSH } from './textures.js';
 import { metalOf } from './awakelook.js';
 import { shade, rgba, mulberry32 } from './util.js';
 import { cleanUploads } from './upload.js';
+import { Engine } from './engine.js';
 
 export const NEUTRAL = { id: 'none', name: 'Free', zh: '野', color: '#7d6b52', color2: '#e0cfa8' };
 const W = 360, H = 450, K = W / 240; // K: sizes below were drawn for a 240-wide card
@@ -89,10 +90,13 @@ function paintedPortrait(cell, awake, gen, fac, id) {
 
 function init() {
   const canvas = document.createElement('canvas');
-  R = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, preserveDrawingBuffer: true });
+  // (an ARM Surface's chip may lose tiles of a picture with several samples a pixel: there it is drawn at twice the size
+  // and scaled down, js/frame.js)
+  const shy = Engine.tileShy;
+  R = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: !shy, preserveDrawingBuffer: true });
   cleanUploads(R.getContext());
+  R.setPixelRatio(shy ? 2 : 1);
   R.setSize(W, H, false);
-  R.setPixelRatio(1);
   R.toneMapping = THREE.ACESFilmicToneMapping;
   R.toneMappingExposure = 1.1;
   R.outputColorSpace = THREE.SRGBColorSpace;
@@ -253,14 +257,14 @@ export function portrait(gen, facOverride, awakeOverride) {
   scene.updateMatrixWorld(true);
   R.render(scene, cam);
   for (const [m, [e, i]] of lent) { m.envMap = e; m.envMapIntensity = i; }
-  g.drawImage(R.domElement, 0, 0);
+  g.drawImage(R.domElement, 0, 0, g.canvas.width, g.canvas.height);
   if (awake) {
     // and his polished metal and his stones give off light: the bright parts of the picture, blurred, laid over it
     g.save();
     g.globalCompositeOperation = 'lighter';
     g.globalAlpha = 0.5;
     g.filter = `blur(${Math.round(6 * K)}px) brightness(0.55) contrast(3.2)`;
-    g.drawImage(R.domElement, 0, 0);
+    g.drawImage(R.domElement, 0, 0, g.canvas.width, g.canvas.height);
     g.restore();
   }
   scene.remove(gm.root);
@@ -341,14 +345,14 @@ export function rigBust(gen, facOverride, awakeOverride) {
   out.width = out.height = BUST;
   out.face = [(face.x + 1) / 2, (1 - face.y) / 2]; // (where his face is, for duskBust)
   const g = out.getContext('2d');
-  g.drawImage(R.domElement, 0, 0);
+  g.drawImage(R.domElement, 0, 0, g.canvas.width, g.canvas.height);
   if (awake) {
     // his polished metal and stones give off light, as on his card
     g.save();
     g.globalCompositeOperation = 'lighter';
     g.globalAlpha = 0.4;
     g.filter = 'blur(7px) brightness(0.55) contrast(3.2)';
-    g.drawImage(R.domElement, 0, 0);
+    g.drawImage(R.domElement, 0, 0, g.canvas.width, g.canvas.height);
     g.restore();
   }
   // the chest falls into shadow at the foot of the picture, where the paintings fade into the speech panel

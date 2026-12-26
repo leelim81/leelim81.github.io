@@ -114,7 +114,10 @@ export function groundMaterial(wear = null) {
         float lush = smoothstep(0.35, 0.65, ef(vWP.xz * 0.018 + 3.0));
         gC.rgb *= mix(vec3(0.78, 0.83, 0.67), vec3(0.46, 0.71, 0.57), lush);
         vec3 dC = texture2D(tDirt, vWP.xz / 2.07).rgb * vec3(0.92, 0.86, 0.76);
-        vec3 mC = texture2D(tMud, vWP.xz / 1.3).rgb;
+        // (wet earth: as it comes the mud is a seventh as bright as the bare earth and read as a hole, or a shadow of nothing)
+        // (two sizes of it laid over each other, or the tile shows as a grid from the battle camera's height)
+        vec3 mT = mix(texture2D(tMud, vWP.xz / 2.3).rgb, texture2D(tMud, vWP.zx / 6.1 + 0.37).rgb, 0.5);
+        vec3 mC = mix(mT * vec3(1.9, 1.95, 1.9), dC * vec3(0.5, 0.52, 0.52), 0.6);
         vec3 col = mix(gC.rgb, dC, dirtK);
         col = mix(col, mC, mudK * 0.85);
         // Larger areas of shadow break up the repeated ground material beyond the melee.
@@ -124,7 +127,7 @@ export function groundMaterial(wear = null) {
       .replace('#include <normal_fragment_maps>', `
         vec3 nG = texture2D(tGrassN, guv).xyz;
         vec3 nD = texture2D(tDirtN, vWP.xz / 2.07).xyz;
-        vec3 nM = texture2D(tMudN, vWP.xz / 1.3).xyz;
+        vec3 nM = texture2D(tMudN, vWP.xz / 2.3).xyz;
         vec3 mapN = mix(mix(nG, nD, dirtK), nM, mudK * 0.85) * 2.0 - 1.0;
         mapN.xy *= normalScale;
         mat3 tbnW = getTangentFrame(-vViewPosition, normal, guv);
@@ -171,4 +174,16 @@ export function paintedSky(tex, sunDir) {
   const lightAz = Math.atan2(sunDir[2], sunDir[0]);
   mesh.rotation.y = skyAz - lightAz;
   return mesh;
+}
+
+// Water is a near-mirror, and a mirror's image of the sun is hundreds of times brighter than white: the glow made a
+// white block of it as wide as an army, in the rain too. The glint keeps its colour and place, and levels off below `cap`.
+export function capGlint(sh, cap) {
+  sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+    {
+      vec3 dS = reflectedLight.directSpecular, iS = reflectedLight.indirectSpecular;
+      const float cap = ${cap.toFixed(2)};
+      reflectedLight.directSpecular = dS * (cap / (cap + max(dS.r, max(dS.g, dS.b))));
+      reflectedLight.indirectSpecular = iS * (cap / max(cap, max(iS.r, max(iS.g, iS.b))));
+    }`);
 }

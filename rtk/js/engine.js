@@ -1,33 +1,10 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { cleanUploads } from './upload.js';
+import { SanitizeShader, ScenePass, PicturePass, EdgePass, GlowPass, chipName, tileShy } from './frame.js';
 
-// Cleans the 3D picture before the bloom: a value that is not a finite number becomes one (NaN and -Inf to 0, +Inf to
-// the cap) and the rest is clamped to 0..48. Stacked additive effects and mirror-bright glints can overflow the
-// half-float buffer to Inf, and Inf turns to NaN the moment it is blended or filtered. The bloom blurs through five
-// shrinking copies of the picture, so ONE NaN pixel comes out as a black rectangle most of the screen wide.
-// The test reads the bit pattern, not isnan() or a comparison: Direct3D shader compilers (Chrome and Edge on Windows)
-// build shaders as if no value were ever NaN and may drop both, which let the NaN through there (the owner's
-// Surface Pro, 20 December 2026: the battlefield black behind the HUD, a strip of it still showing at one edge).
-export const SanitizeShader = {
-  uniforms: { tDiffuse: { value: null } },
-  vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
-    // (nan: what NaN and -Inf become; top: the cap, and what +Inf becomes)
-    float fix(highp float x, float nan, float top) {
-      highp uint b = floatBitsToUint(x);
-      if ((b & 0x7f800000u) == 0x7f800000u) return (b & 0x807fffffu) == 0u ? top : nan;
-      return clamp(x, 0.0, top);
-    }
-    void main() {
-      vec4 c = texture2D(tDiffuse, vUv);
-      gl_FragColor = vec4(fix(c.r, 0.0, 48.0), fix(c.g, 0.0, 48.0), fix(c.b, 0.0, 48.0), fix(c.a, 1.0, 1.0));
-    }`,
-};
+export { SanitizeShader };
 
 const GradeShader = {
   uniforms: {
@@ -59,6 +36,7 @@ const GradeShader = {
     uniform vec2 uCenter; uniform float uInk, uRush, uLines, uShock, uShockA, uChroma, uCut; uniform vec3 uInkTint;
     varying vec2 vUv;
     float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
+    float turn(vec2 d){ return (dot(d, d) > 0.0 ? atan(d.y, d.x) : 0.0) / 6.28318 + 0.5; } // (nor an angle at the very middle)
     void main(){
       vec2 uv = vUv;
       vec2 dc = (vUv - uCenter) * vec2(uAspect, 1.0);
@@ -67,7 +45,7 @@ const GradeShader = {
       if (uShockA + uRush + uChroma > 0.0) {
         // the shockwave: a ring that pushes the picture outward as it passes
         if (uShockA > 0.0) {
-          float ring = exp(-pow((dl - uShock) / 0.07, 2.0));
+          float rk = (dl - uShock) / 0.07, ring = exp(-rk * rk); // (not pow(): Direct3D has no power of a number under 0)
           uv += (dc / max(dl, 1e-4)) / vec2(uAspect, 1.0) * ring * uShockA;
         }
         vec2 tc = uv - uCenter;
@@ -100,7 +78,7 @@ const GradeShader = {
       }
       if (uLines > 0.0) {
         // speed lines: thin streaks drawn in toward the caster, redrawn twenty-four times a second
-        float ang = (atan(dc.y, dc.x) / 6.28318 + 0.5) * 360.0;
+        float ang = turn(dc) * 360.0;
         float seg = floor(ang), f = abs(fract(ang) - 0.5) * 2.0;
         float r = hash(vec2(seg, floor(uTime * 24.0)));
         float w = 0.12 + 0.3 * hash(vec2(seg, 7.0));
@@ -110,7 +88,7 @@ const GradeShader = {
       if (uCut != 0.0) {
         // an impact frame: everything in two tones, with a rough edge and rays out from where he stands
         float li = dot(c, vec3(0.299,0.587,0.114)) + (hash(floor(vUv * vec2(210.0 * uAspect, 210.0))) - 0.5) * 0.07;
-        float ang2 = (atan(dc.y, dc.x) / 6.28318 + 0.5) * 140.0;
+        float ang2 = turn(dc) * 140.0;
         float ray = step(0.62, hash(vec2(floor(ang2), 3.0))) * smoothstep(0.3, 0.9, dl);
         float two = smoothstep(0.3, 0.36, li * (1.0 - 0.55 * ray));
         if (uCut < 0.0) two = 1.0 - two;
@@ -170,6 +148,8 @@ export const Engine = {
   clock: new THREE.Clock(),
   time: 0,
   timeScale: 1,
+  chip: '', // the graphics chip's name, and whether it is one that loses tiles (js/frame.js)
+  tileShy: false,
   qualityName: 'high',
   q: QUALITY.high,
   envMap: null,
@@ -183,7 +163,10 @@ export const Engine = {
     this.qualityName = detectQuality();
     this.q = QUALITY[this.qualityName];
     this.noBloom = stored('rtk.bloom') === 'off';
-    const r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
+    const r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false }); // (the screen only ever gets the finished picture)
+    this.chip = chipName(r.getContext());
+    this.tileShy = tileShy(this.chip);
+    document.documentElement?.classList?.toggle('tile-shy', this.tileShy);
     cleanUploads(r.getContext()); // (no rainbow specks in soft pictures on an iPad)
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.0;
@@ -210,22 +193,32 @@ export const Engine = {
     const pr = Math.min(window.devicePixelRatio || 1, this.q.pr);
     r.setPixelRatio(pr);
     r.setSize(w, h, false);
-    const rt = new THREE.WebGLRenderTarget(w * pr, h * pr, { type: THREE.HalfFloatType, samples: this.q.samples });
+    // (js/frame.js: only the scene has several samples a pixel, and an ARM Surface's chip takes none)
+    const samples = this.tileShy ? 0 : this.q.samples;
+    const rt = new THREE.WebGLRenderTarget(w * pr, h * pr, { type: THREE.HalfFloatType, depthBuffer: false });
     const comp = new EffectComposer(r, rt);
     comp.setPixelRatio(pr);
     comp.setSize(w, h);
-    this.renderPass = new RenderPass(this.current?.scene || new THREE.Scene(), this.current?.camera || new THREE.PerspectiveCamera());
+    this.renderPass = new ScenePass(this.current?.scene || new THREE.Scene(), this.current?.camera || new THREE.PerspectiveCamera(), w * pr, h * pr, samples);
     comp.addPass(this.renderPass);
-    comp.addPass(new ShaderPass(SanitizeShader));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(w / 2, h / 2), 0.55, 0.55, 0.92);
+    comp.addPass(new PicturePass(SanitizeShader, this.renderPass.target));
+    this.bloom = new GlowPass(new THREE.Vector2(w / 2, h / 2), 0.55, 0.55, 0.92);
     this.bloom.enabled = this.q.bloom && !this.noBloom;
     this.bloomTrial = false;
     comp.addPass(this.bloom);
-    comp.addPass(new OutputPass());
-    this.grade = new ShaderPass(GradeShader);
+    const out = new OutputPass();
+    out.material.depthTest = out.material.depthWrite = false;
+    comp.addPass(out);
+    if (this.q.samples && !samples) comp.addPass(new EdgePass());
+    this.grade = new PicturePass(GradeShader);
     comp.addPass(this.grade);
     this.composer = comp;
     this.scaledBattle = false;
+  },
+
+  dropComposer() {
+    for (const p of this.composer.passes || []) p.dispose?.();
+    this.composer.dispose?.();
   },
 
   // (auto: the engine stepping down by itself. A choice made by hand in Settings also gives the bloom another try.)
@@ -236,7 +229,7 @@ export const Engine = {
     try { localStorage.setItem('rtk.quality', name); } catch (e) { /* ignore */ }
     if (!auto && this.noBloom) { this.noBloom = false; keep('rtk.bloom', 'on'); }
     this.renderer.shadowMap.enabled = this.q.shadows;
-    this.composer.dispose?.();
+    this.dropComposer();
     this.buildComposer();
     this.resize();
   },
@@ -417,7 +410,7 @@ export const Engine = {
     if (swap.has(this.envMap)) this.envMap = swap.get(this.envMap);
     for (const s of this.scenes) if (s.scene && swap.has(s.scene.environment)) s.scene.environment = swap.get(s.scene.environment);
     if (this.losses.length >= 2 && this.stepDown('the graphics card dropped the picture')) return;
-    this.composer.dispose?.();
+    this.dropComposer();
     this.buildComposer();
     this.setScene(this.current);
     this.resize();

@@ -20,6 +20,7 @@
 //  - the dyke (cfg.naval.dyke = side): that side stands on a long earth bank instead of ships, and cannot leave it.
 import * as THREE from 'three';
 import { Engine } from './engine.js';
+import { capGlint } from './materials.js';
 import { Audio } from './audio.js';
 import { Mass, tint } from './backdrop.js';
 import { TROOPS } from './troops.js';
@@ -225,6 +226,7 @@ export class Naval {
         }`)
         .replace('#include <map_fragment>', `#include <map_fragment>
         diffuseColor.rgb *= 0.88 + 0.24 * wn(vWW.xz * 0.04 + 3.0);`);
+      capGlint(sh, 1.5);
     };
     const w = this.water = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400, 1, 1), m);
     w.rotation.x = -Math.PI / 2;

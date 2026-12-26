@@ -895,6 +895,7 @@ export default {
   "Effects volume": "音效音量",
   "Sound{0}": "聲音{0}",
   "Field guide{0}": "戰場指南{0}",
+  "Graphics chip:": "顯示卡：",
   "Some graphics changes need a reload. Less camera shake also softens the flashes of light.": "部分畫質變更須重新載入。減弱鏡頭震動，閃光也會變得柔和。",
   "Done": "完畢",
   "Normal": "普通",

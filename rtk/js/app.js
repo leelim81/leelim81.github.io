@@ -1,4 +1,5 @@
 import { Engine, shakeMode, setShakeMode, hapticsOn, setHaptics, closeUpMode, setCloseUp } from './engine.js';
+import { chipShort } from './frame.js';
 import { langRow, isChinese, currentLang } from './lang.js';
 import { textSize, setTextSize, uiScale } from './uiscale.js';
 import { classBadge, classInfo, CLASSES } from './classes.js';
@@ -2450,7 +2451,7 @@ export class App {
       <div class="set-row">Sound${seg('m', Audio.muted ? '1' : '0', [['0', 'On'], ['1', 'Off']])}</div>
       <div class="set-row">Field guide${guideLink()}</div>
       </div></div>
-      <div class="set-foot"><p class="set-note">Some graphics changes need a reload. Less camera shake also softens the flashes of light.</p><button class="btn primary">Done</button></div>`, 'settings', { dismiss: true });
+      <div class="set-foot"><p class="set-note">Some graphics changes need a reload. Less camera shake also softens the flashes of light.${Engine.chip ? `<span class="set-chip"><span>Graphics chip:</span> <span>${esc(chipShort(Engine.chip))}</span></span>` : ''}</p><button class="btn primary">Done</button></div>`, 'settings', { dismiss: true });
     // the language changes at once: what is showing is built again in it, and Settings opened over it
     m.querySelector('.lang-set').appendChild(langRow(() => {
       if (this.mode === 'map' && this.hud) { this.map.relabel(); this.enterMap(); if (game.s.lords) resumeLords(this); } else this.title();
