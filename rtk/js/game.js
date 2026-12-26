@@ -108,6 +108,27 @@ export function gearBonus(st) {
   return b;
 }
 
+// An officer's treasures change: their health and their men keep the same share of the new limits, so that a treasure
+// handed on and handed back leaves both officers as they were.
+function refit(id, st, items) {
+  const g = GEN[id], hp = genStats(g, st).maxhp, men = maxTroops(g, st);
+  st.items = items;
+  st.bonus = gearBonus(st);
+  st.hp = Math.max(1, Math.round((st.hp * genStats(g, st).maxhp) / hp));
+  st.troops = Math.round(((st.troops * maxTroops(g, st)) / men) * 10) / 10;
+}
+// The treasures that are an officer's own in this chapter: they begin it with them, or the story gives them.
+let ownFor = null, ownOf = {};
+function ownGear(id) {
+  if (ownFor !== C.scenario) {
+    ownFor = C.scenario; ownOf = {};
+    for (const o of C.scenario.officers || []) for (const i of o.items || []) (ownOf[o.id] ||= new Set()).add(i);
+    const walk = (x) => { if (Array.isArray(x)) x.forEach(walk); else if (x && typeof x === 'object') { if (x.do === 'item' && x.to) (ownOf[x.to] ||= new Set()).add(x.item); Object.values(x).forEach(walk); } };
+    walk(C.scenario.events);
+  }
+  return ownOf[id] || new Set();
+}
+
 // Warlords (js/lords.js, one to four players): what of the game belongs to the lord whose turn it is, and waits in
 // their seat while the others plan (Game.sit).
 const SEAT_KEYS = ['gold', 'food', 'orders', 'hungry', 'rep', 'treasury', 'stats', 'domesticWeek', 'odds', 'lantern', 'talkWeek'];
@@ -1934,13 +1955,39 @@ class Game {
     const tail = c.blood ? 'The blood between you is not forgotten.' : debt ? 'A debt is owed.' : c.nature === 'fickle' ? 'It will be forgotten by morning.' : 'It is not counted a debt… yet.';
     return { ok: true, debt, rep: r, msg: `${GEN[id].name} is released. 仁 Virtue +${r.virtue}. ${tail}` };
   }
-  equip(itemId, genId) {
-    const s = this.s;
-    s.treasury = s.treasury.filter((x) => x !== itemId);
-    const st = s.gens[genId];
-    st.items.push(itemId);
-    st.bonus = gearBonus(st);
-    return { ok: true, id: genId, item: itemId, msg: `${GEN[genId].name} now bears the ${ITEM[itemId].name}.` };
+  // ---- treasures (寶): given out, moved from one officer to another, or put back in the treasury. It costs nothing ----
+  /** Every treasure of the player's side: [{ item, id: who carries it, or null for the treasury }], in the order of ITEMS. */
+  treasures() {
+    const s = this.s, by = {};
+    for (const i of s.treasury) by[i] = null;
+    for (const [id, st] of Object.entries(s.gens)) if (st.faction === s.player && (st.status === 'active' || st.status === 'envoy')) for (const i of st.items || []) by[i] = id;
+    return Object.keys(ITEM).filter((i) => i in by).map((item) => ({ item, id: by[item] }));
+  }
+  /** Why an officer cannot hand over what they carry now ('' if they can): one blade does not ride from battle to battle. */
+  gearStays(id) { const st = this.s.gens[id]; return st.status === 'envoy' ? 'errand' : st.army ? 'march' : ''; }
+  /** Give `itemId` to the officer `genId`, or to the treasury (null), from wherever it is. */
+  equip(itemId, genId = null) {
+    const s = this.s, own = this.treasures().find((x) => x.item === itemId), to = genId && s.gens[genId];
+    if (!own || own.id === genId || (genId && !(to?.status === 'active' && to.faction === s.player))) return { ok: false, msg: 'That cannot be done.' };
+    const from = own.id, it = ITEM[itemId].name;
+    if (from && this.gearStays(from)) return { ok: false, msg: `${GEN[from].name} is away, and has the ${it} along.` };
+    if (from) refit(from, s.gens[from], s.gens[from].items.filter((x) => x !== itemId));
+    else s.treasury = s.treasury.filter((x) => x !== itemId);
+    if (genId) refit(genId, to, [...to.items, itemId]); else s.treasury.push(itemId);
+    this.emit('roster');
+    return { ok: true, id: genId, from, item: itemId, msg: !genId ? `The ${it} is back in the treasury.` : from ? `${GEN[from].name} hands the ${it} to ${GEN[genId].name}.` : `${GEN[genId].name} now bears the ${it}.` };
+  }
+  // An officer of the player's leaves by the story (js/events.js): what is their own goes with them, whoever had the
+  // loan of it, and what was lent to them comes home. The dead keep their own, and nothing is taken back for them.
+  gearLeaves(id, dead = false) {
+    const s = this.s, st = s.gens[id], own = C.scenario ? ownGear(id) : new Set();
+    if (!st || st.faction !== s.player || st.status !== 'active') return;
+    for (const i of (st.items || []).filter((x) => !own.has(x))) { refit(id, st, st.items.filter((x) => x !== i)); s.treasury.push(i); }
+    if (dead) return;
+    for (const { item, id: by } of this.treasures()) if (own.has(item) && by !== id) {
+      if (by) refit(by, s.gens[by], s.gens[by].items.filter((x) => x !== item)); else s.treasury = s.treasury.filter((x) => x !== item);
+      refit(id, st, [...st.items, item]);
+    }
   }
   setType(genId, type) {
     const st = this.s.gens[genId];

@@ -3,7 +3,8 @@ import { chipShort } from './frame.js';
 import { langRow, isChinese, currentLang } from './lang.js';
 import { textSize, setTextSize, uiScale } from './uiscale.js';
 import { classBadge, classInfo, CLASSES } from './classes.js';
-import { gearSeals, gearDots, gearLines, gearMark, gearBonusText, gearGain, gearOf, gearEffects, gearGoodFor, warText } from './gear.js';
+import { gearSeals, gearDots, gearLines, gearMark, gearBonusText, gearOf, gearEffects, gearGoodFor, warText } from './gear.js';
+import { treasury, giveTo, takeFor } from './gearui.js';
 import { Audio } from './audio.js';
 import { game, Game, CITY, GEN, ITEM, fac, DAY_SEC, ADJ, difficultyFor, WALL_DEF, DRILL, LORDS_SLOT, ORDERS_MAX } from './game.js';
 import { FACTIONS } from './data.js';
@@ -1387,6 +1388,9 @@ export class App {
     const ties = closeTo(id).filter((x) => game.s.gens[x] && game.s.gens[x].status !== 'dead').slice(0, 3).map((x) => `${esc(GEN[x].name)} (${bondWord(id, x)})`);
     const deeds = deedsOf(id).slice(0, 4);
     const mem = [st.blood && GEN[st.blood] ? `Swore to avenge ${esc(GEN[st.blood].name)} on you` : '', st.owes === pl && !mine ? 'Owes you a debt' : '', st.betrayed === pl ? 'Broke an oath to you' : '', !mine && st.spared ? `Released by you ${st.spared}×` : ''].filter(Boolean);
+    // what they carry can be handed to somebody else here, and another treasure given to them (js/gearui.js)
+    const deal = mine && lordsCanPick() && !game.s.over, stays = deal && gearOf(st).length ? game.gearStays(id) : '';
+    const more = deal && game.treasures().some((x) => x.id !== id);
     const html = `
       <h2><span class="zh">${esc(g.zh)}</span>${esc(g.name)}${gs.awake ? `<span class="aw-tag" title="Awakened"><b class="zh">${awakeTitle(g).zh}</b> ${esc(awakeTitle(g).name)}</span>` : ''}</h2>
       <div class="odetail${gs.awake ? ' awake' : ''}">
@@ -1396,7 +1400,9 @@ export class App {
             ${bar('WAR', gs.war, 100, gs.war > g.war)}${bar('LEAD', gs.lead, 100, gs.lead > g.lead)}${bar('INT', gs.int, 100, gs.int > g.int)}
             ${bar('HP', st.hp, gs.maxhp)}${bar('TROOPS', st.troops, game.maxTroops(id))}${bar('EXP', st.xp, need)}
           </div>
-          ${gearLines(g, st)}
+          ${gearLines(g, st, deal && !stays ? (it) => `<button class="gl-go" data-give="${it.id}">Give to…</button>` : null)}
+          ${stays ? '<p class="gr-note">On the march. What they carry can change hands once they are in a town.</p>' : ''}
+          ${more ? '<button class="gl-add" data-a="gear"><b class="gdot zh">寶</b> Add a treasure</button>' : ''}
           <p style="margin:calc(8px * var(--k)) 0 0;font-size:calc(15px * var(--k))">Lv <b>${st.lv}</b> · ${esc(fac(st.faction || st.captor).name)} · Medals ${st.medals || 0}${st.status === 'active' && st.faction === game.s.player ? ` · Loyalty ${Math.round(st.loyalty)}` : ''}${st.drilled ? ' · <b style="color:var(--gold2)">練 Drilled</b>' : ''}</p>
           <p style="margin:calc(4px * var(--k)) 0;font-size:calc(15px * var(--k))">Musou: <b class="zh" style="font-size:calc(20px * var(--k))">${esc(artName(g, gs.awake).zh)}</b> ${esc(artName(g, gs.awake).name)}${gs.awake ? '' : mine && game.awakeReady(id) ? ` <small class="aw-soon">ready: awakens after his next battle</small>` : st.lv >= AWAKE_LV - 3 && mine ? ` <small class="aw-soon">awakens at Lv ${AWAKE_LV}</small>` : ''}</p>
           <p class="court-nature" title="${esc(N.note)}"><b class="zh">${N.zh}</b> ${esc(N.name)}<small>${esc(N.note)}${ties.length ? ` Ties: ${ties.join(', ')}.` : ''}${mem.length ? ` <em class="omem">${mem.join(' · ')}.</em>` : ''}</small></p>
@@ -1411,6 +1417,17 @@ export class App {
     const m = into || this.modal(html, '', { dismiss: true });
     if (into) into.innerHTML = html;
     m.querySelector('[data-a=ok]').addEventListener('click', () => { Audio.sfx('close'); m.close(); });
+    m.querySelectorAll('[data-give], [data-a=gear]').forEach((b) => b.addEventListener('click', async () => {
+      if (m.inert) return;
+      m.inert = true; // (one at a time: the page is written again when the choice is made)
+      Audio.sfx('click');
+      const r = b.dataset.give ? await giveTo(this, b.dataset.give) : await takeFor(this, id);
+      m.inert = false;
+      if (!r) return;
+      if (b.dataset.give) Audio.sfx(r.ok ? 'edict' : 'cancel');
+      this.officer(id, m);
+      this.toast(esc(r.msg));
+    }));
     m.querySelectorAll('.tsel button').forEach((b) => b.addEventListener('click', () => {
       if (!mine) return;
       game.setType(id, b.dataset.t);
@@ -1486,7 +1503,7 @@ export class App {
           lead = y ? `<div class="target">${selector(cities,city,CITY,'City')}<span>${esc(y.role.name)} · ${y.cut ? 'Supply cut' : `+${y.gold} gold · +${y.food} food per week`}</span></div>${this.stewardHtml(city)}` : '';
         }
         if (tab === 'officers') {
-          active = military.filter(a=>a.target===officer);
+          active = [...military.filter(a=>a.target===officer), ...court.filter(a=>a.key==='treasure')];
           const u = officer && game.st(officer);
           lead = u ? `<div class="target"><img src="${portrait(GEN[officer])}" alt="">${selector(officers,officer,GEN,'Officer')}
             <span>Level ${u.lv} · ${Math.floor(u.xp)}/${80+u.lv*30} XP · Loyalty ${Math.round(u.loyalty)} · ${Math.round(u.troops)}/${game.maxTroops(officer)} troops</span></div>` : '';
@@ -1588,10 +1605,7 @@ export class App {
             const g = await this.pickGen('Which captive?', game.captivesOf(p));
             if (g) await this.court(g, say);
           }
-          if (a === 'treasure') {
-            const it = await this.pickItem();
-            if (it) { const g = await this.pickGen(`Bestow ${ITEM[it].name} on…`, game.gensOf(p), null, (id) => gearGain(GEN[id], game.st(id), ITEM[it])); if (g) await fx(game.equip(it, g)); }
-          }
+          if (a === 'treasure') { const r = await treasury(this, (x) => (scenes.checked ? this.affairFx('treasure', x) : null)); if (r) say(r); }
           await rankNews(this); // (a name that has reached a new rank is told at once, while its reason is fresh)
         } finally {
           busy = false;
@@ -1987,14 +2001,16 @@ export class App {
     this.refreshSheet();
   }
 
-  // info(c) may return { off, text } to grey a city out or replace its second line
-  pickGen(title, list, vsType, tag) {
+  // Choose an officer: resolves to their id, or null. `on`: the one it is now (their card is lit); `also`: { label, v } one
+  // more answer than the officers themselves.
+  pickGen(title, list, vsType, tag, { on = null, also = null } = {}) {
     return new Promise((res) => {
-      const m = this.modal(`<h2>${title}</h2><div class="pickgrid scroll"></div><div class="row"><button class="btn ghost">Cancel</button></div>`, 'picker');
+      const m = this.modal(`<h2>${title}</h2><div class="pickgrid scroll"></div><div class="row">${also ? `<button class="btn also">${also.label}</button>` : ''}<button class="btn ghost">Cancel</button></div>`, `picker${also ? ' two' : ''}`);
+      if (also) m.querySelector('.also').addEventListener('click', () => { m.close(); res(also.v); });
       m.style.setProperty('--n', list.length);
       const grid = m.querySelector('.pickgrid');
       for (const id of list) {
-        const card = this.ocard(id, () => { m.close(); res(id); });
+        const card = this.ocard(id, () => { m.close(); res(id); }, id === on);
         if (vsType) {
           const adv = advantageText(game.st(id).type, vsType);
           const arm = TROOPS[vsType].zh[0], say = { good: `Strong vs ${arm}`, bad: `Weak vs ${arm}`, even: `Even vs ${arm}` }[adv.c]; // (short: the card is narrow)
@@ -2004,9 +2020,10 @@ export class App {
         if (t) card.insertAdjacentHTML('beforeend', t);
         grid.appendChild(card);
       }
-      m.querySelector('.row .btn').addEventListener('click', () => { m.close(); res(null); });
+      m.querySelector('.row .ghost').addEventListener('click', () => { m.close(); res(null); });
     });
   }
+  // (what an envoy may take along as a gift: only what lies in the treasury)
   pickItem() {
     return new Promise((res) => {
       const m = this.modal(`<h2><span class="zh">寶</span>Treasury</h2><div class="citypick scroll">${game.s.treasury.map((i) => `<button data-i="${i}"><b><i class="gdot zh">${gearMark(ITEM[i])}</i> ${esc(ITEM[i].name)} <span class="up">${gearBonusText(ITEM[i])}</span></b><small>${gearGoodFor(ITEM[i])} <i>${esc(ITEM[i].desc)}</i></small></button>`).join('')}</div><div class="row"><button class="btn ghost">Cancel</button></div>`);

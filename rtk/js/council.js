@@ -70,10 +70,10 @@ export function proposals(game) {
   add(court,'relief','賑','Feed the people','','Open the granaries to the hungry. Once a week.',0,0,game.nameWhy('relief'),false,[did('virtue','+' + RELIEF.virtue), s.rep.dread > 0 && did('dread','−' + -RELIEF.dread,true)]);
   court.at(-1).cost = '1 order · ' + RELIEF.food + ' food';
   add(court,'law','法','Enforce the law','','One rule for all, and no excuses. Once a week.',0,0,game.nameWhy('law'),false,[did('dread','+' + LAW.dread), did('virtue','−' + -LAW.virtue,true)]);
-  const held = game.captivesOf(p).length, items = s.treasury.length;
+  const held = game.captivesOf(p).length, all = game.treasures(), items = s.treasury.length;
   add(court,'prison','俘','Captives','',held+' held. Hear their cases and decide their fate.',0,49,!held ? 'No captives' : '',true);
   court.at(-1).cost='Review';
-  add(court,'treasure','寶','Treasury','',items+' '+(items===1?'item':'items')+' available. Equip an officer.',0,56,!items ? 'No items' : '',true);
+  add(court,'treasure','寶','Treasury','',`In store: ${items} · Carried: ${all.length - items}. Give a treasure to an officer, or move it to another.`,0,items ? 56 : 0,!all.length ? 'No treasures' : '',true);
   add(trade,'buy','糧','Buy grain','', '+'+TRADE.buy.food+' food now.', -TRADE.buy.gold,ec.weeks===0 ? 110 : ec.weeks===1 ? 98 : 0,'',true);
   add(trade,'sell','金','Sell grain','', '+'+TRADE.sell.gold+' gold now.',0,0,s.food < -TRADE.sell.food ? 'Not enough food' : '',true);
   trade[1].cost = -TRADE.sell.food + ' food';

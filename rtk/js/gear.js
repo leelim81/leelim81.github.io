@@ -80,8 +80,8 @@ export function gearPlate(st) {
   const l = gearOf(st);
   return l.length ? `<span class="mgears">${l.map((it) => `<small><b class="gdot zh">${gearMark(it)}</b><i>${esc(it.name)}</i> <span>${gearBonusText(it)}</span></small>`).join('')}</span>` : '';
 }
-/** The treasures of one side of the pre-battle panel: name, bonus, and what it does. */
-export function gearLines(g, st) {
+/** The treasures of one side of the pre-battle panel: name, bonus, and what it does. `act(it)`: a button at the end of its line. */
+export function gearLines(g, st, act = null) {
   const l = gearOf(st);
-  return l.length ? `<div class="gears">${l.map((it) => `<div class="gline"><b class="gdot zh">${gearMark(it)}</b><span><em>${esc(it.name)}</em> <strong>${gearBonusText(it)}</strong><small>${gearEffects(g, st, it).map((x) => `<span>${x}</span>`).join(' ')}</small></span></div>`).join('')}</div>` : '';
+  return l.length ? `<div class="gears">${l.map((it) => `<div class="gline"><b class="gdot zh">${gearMark(it)}</b><span><em>${esc(it.name)}</em> <strong>${gearBonusText(it)}</strong><small>${gearEffects(g, st, it).map((x) => `<span>${x}</span>`).join(' ')}</small></span>${act ? act(it) : ''}</div>`).join('')}</div>` : '';
 }
