@@ -121,7 +121,9 @@ export function whyNotSpy(g, f, id) {
 }
 // Of one house: the Cao and the Xiahou, the Sima, the Sun ... (js/persona.js names the bonds the lines speak of; this is wider)
 const HOUSES = ['曹|夏侯', '司馬', '孫', '袁', '馬', '諸葛', '公孫'].map((h) => new RegExp(`^(${h})`));
-const house = (a, b) => HOUSES.some((h) => h.test(GEN[a]?.zh) && h.test(GEN[b]?.zh));
+// (others who only share the name, and families the name does not show)
+const NAMESAKES = new Set(['caoxing', 'caobao', 'sunqian', 'sunguan', 'maliang', 'masu', 'mazhong']), FAMILIES = [['zhanglu', 'zhangwei'], ['menghuo', 'mengyou', 'zhurong', 'dailai'], ['zhangjiao', 'zhangbao', 'zhangliang']];
+const house = (a, b) => (!NAMESAKES.has(a) && !NAMESAKES.has(b) && HOUSES.some((h) => h.test(GEN[a]?.zh) && h.test(GEN[b]?.zh))) || FAMILIES.some((l) => l.includes(a) && l.includes(b));
 export const spyTargets = (g, f) => Object.keys(g.s.gens).filter((id) => !whyNotSpy(g, f, id));
 
 // (a chapter may name a house whose towns lie beyond its map: `off` in the chapter's `envoys.ally`)
@@ -253,6 +255,60 @@ export function allyOdds(g, d) {
 }
 
 // ---------------------------------------------------------------------------------------------------------------
+// what lies between the two, for the words of the scene (js/envoytalk.js, docs/VOICES.md)
+/** The conditions that are arguments: one of them is given in a scene, the one that weighs. */
+export const REASONS = new Set(['gold', 'treasure', 'unhappy', 'friend', 'mate', 'grudge', 'debt', 'fall', 'great', 'virtue', 'foe', 'near', 'old', 'strong', 'plain']);
+/** { is: the facts, as words of docs/VOICES.md, why: the argument that weighs most, fr: the friend in the other house, fear: whom both fear }. */
+export function between(g, d) {
+  const s = g.s, spy = d.k === 'spy', is = new Set(), r = {}, on = (k, x) => { if (x) is.add(k); return !!x; };
+  const st = spy ? s.gens[d.to] : null, o = spy ? st.faction : d.to, mine = lordOf(d.by), his = lordOf(o), feud = (a, b) => !!a && !!b && (bond(a, b) === 'grudge' || bond(b, a) === 'grudge');
+  on('gold', d.gold); on('treasure', d.item); on('bare', !d.gold && !d.item);
+  const v = []; // [reason, weight]
+  const at = (x, f) => s.gens[x]?.faction === f && ['active', 'envoy'].includes(s.gens[x].status);
+  if (spy) {
+    const O = spyOdds(g, d), T = d.to, w = (key) => O.why.find((x) => x.key === key && x.v > 0)?.v || 0, loyal = st.loyalty ?? 70;
+    on('again', s.wary?.[`${d.by}|${T}`] !== undefined);
+    on('bad', feud(T, d.gen));
+    if (on('friend', close(T, d.gen))) v.push(['friend', 0.18]);
+    r.fr = closeTo(T).find((x) => x !== d.gen && x !== mine && at(x, d.by)) || (mine && close(T, mine) ? mine : null);
+    if (on('mate', r.fr)) v.push(['mate', r.fr === mine ? 0.18 : 0.1]);
+    on('devoted', his && bond(T, his) === 'liege');
+    if (on('grudge', his && bond(T, his) === 'grudge')) v.push(['grudge', 0.14]);
+    on('hates', mine && bond(T, mine) === 'grudge');
+    if (on('debt', st.owes === d.by)) v.push(['debt', 0.15]);
+    if (on('fall', g.citiesOf(o).length === 1 && g.citiesOf(d.by).length > 1)) v.push(['fall', 0.1]);
+    if (on('unhappy', loyal <= 62)) v.push(['unhappy', w('loyalty')]);
+    on('loyal', loyal >= 82);
+    if (w('gift')) v.push([d.item ? 'treasure' : 'gold', w('gift')]);
+    const c = his && mine ? charisma(GEN[mine]) - charisma(GEN[his]) : 0;
+    if (on('great', c >= 15)) v.push(['great', w('charisma')]);
+    on('small', c <= -15);
+  } else {
+    on('again', s.cold?.[`${d.by}|${o}`] !== undefined);
+    on('bad', feud(mine, his));
+    if (on('old', mine && his && close(mine, his))) v.push(['old', 0.18]);
+    on('friend', d.gen && his && close(d.gen, his));
+    if (d.gold || d.item) v.push([d.item ? 'treasure' : 'gold', d.item ? 0.18 : goldPart(d.gold)]);
+    on('broke', s.broke?.[d.by]);
+    const S = asked(o);
+    if (S) { r.fear = S.fear || null; if (on('foe', r.fear)) v.push(['foe', 0.3]); } else {
+      const T = threat(g, o, d.by), a = might(g, d.by), b = Math.max(1, might(g, o)), m = share(g, d.by), all = lords(g);
+      if (T && T.r >= 0.8 && lordOf(T.f)) { r.fear = lordOf(T.f); is.add('foe'); v.push(['foe', 0.12 + clamp((T.r - 0.8) * 0.3, 0, 0.3)]); }
+      if (on('near', neighbours(g, d.by, o))) v.push(['near', 0.12]);
+      if (on('strong', a / b >= 1.6)) v.push(['strong', 0.1]);
+      on('weak', a / b <= 0.6);
+      on('lead', all.length > 2 && m > 0.3 && all.every((x) => x === d.by || share(g, x) < m));
+    }
+  }
+  const rep = g.ledgerOf(d.by)?.rep;
+  on('virtue', rep && rep.virtue >= 40 && rep.virtue > rep.dread + 10); on('dread', rep && rep.dread >= 40 && rep.dread > rep.virtue);
+  if (spy && is.has('virtue')) v.push(['virtue', 0.08]);
+  // (two that weigh about the same: now the one, now the other)
+  const top = Math.max(0, ...v.map((x) => x[1])), near = v.filter((x) => x[1] >= top * 0.6 && x[1] > 0.02);
+  return { ...r, is: [...is], why: near.length ? pick(near)[0] : 'plain' };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
 // sending
 /** What side `f` has sent and not yet heard of: [{ k, by, gen, to, gold, item }], `k` 'spy', 'envoy', 'break', or 'answer'. */
 export const sent = (g, f, k) => (g.s.deeds || []).filter((d) => d.by === f && (!k || d.k === k));
@@ -329,6 +385,7 @@ export function settle(g) {
   for (const d of deeds) if (d.item && !ITEM[d.item]) d.item = null;
   s.deeds = [];
   for (const d of deeds) if (d.gen && s.gens[d.gen]?.status === 'active') s.gens[d.gen].status = 'envoy';
+  for (const d of deeds) if (d.k === 'envoy' && standing(g, d.to)) d.m = between(g, d); // (what is said depends on how things stood)
   for (const d of deeds) if (d.k === 'break') dissolve(g, d.by, d.to, 7); // (the other hears of it at the next council)
   // last week's offers to players: a yes makes the alliance, anything else sends the gift home
   const old = s.offers || [];
@@ -343,7 +400,7 @@ export function settle(g) {
     // (two lords who sent to each other in the same week have both said yes)
     const both = asks.some((x) => x.by === d.to && x.to === d.by);
     if (both) { give(g, d.by, d); ally(g, d.by, d.to, d); continue; }
-    if (g.isHuman(d.to)) { s.offers.push({ by: d.by, to: d.to, gen: d.gen, gold: d.gold, item: d.item, wk: s.week }); tell({ ...d, k: 'offer' }); continue; }
+    if (g.isHuman(d.to)) { s.offers.push({ by: d.by, to: d.to, gen: d.gen, gold: d.gold, item: d.item, wk: s.week, m: d.m }); tell({ ...d, k: 'offer' }); continue; }
     if (chance(allyOdds(g, d).yes)) ally(g, d.by, d.to, d);
     else { give(g, d.by, d); chill(g, d.by, d.to); tell({ ...d, k: 'answer', yes: false }); }
   }
@@ -358,6 +415,7 @@ export function spy(g, d) {
   // (he has fallen, changed sides, or taken the road since: nobody was there to hear the offer)
   if (!st || st.status !== 'active' || !from || from === d.by || !g.hostile(d.by, from) || g.isRuler(d.to) || me?.status !== 'envoy') { refund(g, d.by, d); return { ...r, end: 'gone' }; }
   const o = spyOdds(g, d), x = Math.random();
+  r.m = between(g, d);
   if (x < o.join) {
     const T = GEN[d.to];
     g.removeArmy(d.to);
@@ -370,13 +428,13 @@ export function spy(g, d) {
     if (d.item) { st.items = [...(st.items || []), d.item]; st.bonus = gearBonus(st); }
     st.troops = Math.round(Math.min(st.troops, maxTroops(T, st)) * 0.5); // (half his men follow him over the wall)
     g.emit('roster');
-    return { ...r, end: 'join', men: st.troops };
+    return { ...r, end: 'join', men: st.troops, p: o.join };
   }
   (s.wary ||= {})[`${d.by}|${d.to}`] = s.week + WARY;
   st.loyalty = Math.min(100, st.loyalty + 4); // (his lord has heard how he answered)
   if (x < o.join + o.caught) {
     give(g, from, d); // (what he carried is his captor's)
-    if (o.slips) { me.hp = Math.max(1, Math.round(g.stats(d.gen).maxhp * 0.35)); me.troops = Math.round(me.troops * 0.3); } else g.captureGen(d.gen, from, o.guard || d.to);
+    if (o.slips) { me.hp = Math.max(1, Math.round(g.stats(d.gen).maxhp * 0.35)); me.troops = Math.round(me.troops * 0.3); } else { g.captureGen(d.gen, from, o.guard || d.to); me.spy = 1; } // (`spy`: he speaks at court as one, js/court.js)
     g.emit('roster');
     return { ...r, end: 'caught', guard: o.guard, slips: o.slips };
   }
@@ -500,6 +558,7 @@ function seek(g, f) {
   if (!o) return;
   const d = { by: f, gen, to: o, gold: TEMPER.gold, item: null };
   s.gens[gen].status = 'envoy';
+  d.m = between(g, d);
   if (g.isHuman(o)) { (s.offers ||= []).push({ ...d, wk: s.week, foe: T.f }); g.emit('envoy', { ...d, k: 'offer', foe: T.f }); return; }
   if (chance(allyOdds(g, d).yes)) ally(g, f, o, d); else chill(g, f, o);
 }

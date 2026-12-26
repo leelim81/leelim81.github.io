@@ -2,7 +2,7 @@
 // natures says when an officer has nothing of his own for the moment, and what two with a history say to each other.
 //   voice(gen, moment, x)          one line, or null: the English (its Chinese goes to js/lang.js with it)
 //   exchange(a, b, moment, xa, xb) two or three lines between two officers, or null
-// `x` is the moment: { lord, ruler, vs, vslord, with(id), year, is: Set, alone, local, holes: { foe, lord, … } }.
+// `x` is the moment: { lord, ruler, vs, vslord, with(id), there(id), fear, year, is: Set, alone, local, holes: { foe, lord, … } }.
 // A line that fits this very moment comes first, then his own, then his nature's; and nothing is said again until the
 // rest has been. What was said is remembered between visits.
 import { parseLine, holds, weight, COURT } from './voicecore.js';
@@ -12,6 +12,8 @@ import { spoke } from './lang.js';
 let V = null, loading = null;
 export const loadVoices = () => (loading ||= import('../content/voices/index.js').then((m) => (V = m)).catch((e) => { loading = null; console.warn('voices', e); }));
 export const voicesReady = () => !!V;
+/** Before a panel or a scene that wants the words: at once when they are here, else when they come, or after `ms` without them. */
+export const voicesSoon = (ms = 3000) => (V ? Promise.resolve() : Promise.race([loadVoices(), new Promise((r) => setTimeout(r, ms))]));
 /** For the tests: the words from elsewhere. */
 export const useVoices = (m) => { V = m; last.clear(); clock = 0; };
 
@@ -86,13 +88,13 @@ export function voice(g, ctx, x = {}, { only = null } = {}) {
 export const hasOwn = (g, ctx, x, least = 1) => { const f = find(g, ctx, x, 'own'); return !!f.raw && f.fresh && f.w >= least; };
 
 /** Two officers speak to each other: [{ by: 0 | 1, text }], 0 being `a`; or null. */
-export function exchange(a, b, moment, xa = {}, xb = {}, { natures = false } = {}) {
-  if (!V || !a || !b) return null;
+export function exchange(a, b, moment, xa = {}, xb = {}, { natures = false, directed = false } = {}) {
+  if (!V || !a || !b) return null; // (directed: only words written for `a` speaking first: the envoy at the other's door)
   const G = [a, b], X = [xa, xb];
   let got = null;
   for (const e of V.PAIRS) {
     if (e[1] !== moment) continue;
-    const s = e[0] === `${a.id}>${b.id}` ? 0 : e[0] === `${b.id}>${a.id}` ? 1 : -1;
+    const s = e[0] === `${a.id}>${b.id}` ? 0 : !directed && e[0] === `${b.id}>${a.id}` ? 1 : -1;
     if (s < 0) continue;
     const ls = e.slice(2), p = parseLine(ls[0]), n = age(ls[0]);
     if (n < 60 || !holds(p.cond, X[s]) || !ls.every((l, i) => { const q = X[i % 2 ? 1 - s : s]; return filled(parseLine(l), q) && !(q.ruler && TO_LORD.test(parseLine(l).en)); })) continue;

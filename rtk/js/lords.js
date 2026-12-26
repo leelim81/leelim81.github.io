@@ -43,6 +43,7 @@ import { loadVoices } from './voices.js';
 import { portrait } from './portraits.js';
 import { TROOPS } from './troops.js';
 import { FORMATIONS, FORM_IDS, FORM_FX, historyDepth } from './formations.js';
+import { Counsel, tone } from './adviser.js';
 import { isChinese, currentLang } from './lang.js';
 import { VS_SIDES } from './versus.js';
 import { keysOn, keyName, screenKeys } from './keys.js';
@@ -147,6 +148,8 @@ export function lordsMap(facs) {
   const r1 = (x) => Math.round(x * 10) / 10;
   return { cities, region: { lon: [r1(Math.min(...lon) - M), r1(Math.max(...lon) + M)], lat: [r1(Math.min(...lat) - M), r1(Math.max(...lat) + M)] }, lords: [...facs] };
 }
+/** The sides that are played on this device: the player's in a chapter, every player's lord in Warlords, online only one's own. */
+export const lordsHere = () => (game.s?.lords ? (LD.net ? [game.s.lords[LD.net.seat]] : game.s.lords.filter((L) => !L.cpu)).map((L) => L?.fac) : [game.s?.player]);
 /** May the map be picked now? Only by the lord whose council is open. */
 export const lordsCanPick = () => !game.s?.lords || (LD.council && game.s.lt?.phase === 'plan');
 
@@ -489,6 +492,7 @@ export async function openCouncil(app, seat, left) {
   LD.council = true;
   dress(app);
   for (const d of (L.inbox || []).splice(0)) await app.drama(d);
+  app.councilNews();
   lordsHud(app);
 }
 
@@ -518,6 +522,7 @@ async function council(app) {
   LD.council = true;
   dress(app);
   for (const d of (L.inbox || []).splice(0)) await app.drama(d);
+  app.councilNews();
   // (the council's clock runs from here: the news read out to the lord does not count against it)
   if (s.lordsCfg?.clock && LD.council && s.lt === lt && lt.left == null) lt.left = s.lordsCfg.clock;
   lordsHud(app);
@@ -858,17 +863,25 @@ export async function planCard(app, e, k, secs = 0) {
         <div class="info">Lv${st.lv} · ${list.length > 1 ? `${menIn(list)} men in ${list.length} armies` : `${menIn(list)} ${TROOPS[list[0]?.type || st.type].name}`}</div>
         <div class="info">HP ${Math.ceil(Math.max(0, st.hp))} · ${warText(g, st)}</div>${gearLines(g, st)}</div>`;
     };
+    // (the adviser knows the armies, and what formations this enemy has used; what the other player plans stays theirs)
+    const K = new Counsel('fight', f), wit = K.A?.int ?? GEN[mine].int;
     const scouts = () => {
-      const depth = historyDepth(GEN[mine].int), hist = game.formHistory(foeId(), depth);
-      return !depth ? `${esc(GEN[mine].name)} (INT ${GEN[mine].int}) recalls nothing of ${esc(GEN[foeId()].name)}'s formations.`
-        : hist.length ? `${esc(GEN[mine].name)} recalls ${esc(GEN[foeId()].name)}'s last ${hist.length > 1 ? `${hist.length} formations` : 'formation'}: <b>${hist.map((x) => `<span class="nw">${FORMATIONS[x].zh} ${FORMATIONS[x].name}</span>`).join(' → ')}</b>.`
+      const depth = historyDepth(wit), hist = game.formHistory(foeId(), depth);
+      return !depth ? `Recalls nothing of ${esc(GEN[foeId()].name)}'s formations.`
+        : hist.length ? `Their last ${hist.length > 1 ? `${hist.length} formations` : 'formation'}: <b>${hist.map((x) => `<span class="nw">${FORMATIONS[x].zh} ${FORMATIONS[x].name}</span>`).join(' → ')}</b>.`
           : `${esc(GEN[foeId()].name)} has not been seen in battle yet.`;
+    };
+    const advice = () => {
+      const a = k === 0 ? mine : e.att, d = k === 0 ? e.def : mine, p = game.fightOdds({ ...e, att: a, def: d, formA: k === 0 ? form : undefined, formD: k === 0 ? undefined : form });
+      const q = K.reads(k === 0 ? p : 1 - p, `${foeId()}|${e.kind}|${e.city || (e.road || []).join('-')}`), own = menIn(manned(game.battleCorps(mine, e))), theirs = menIn(manned(game.battleCorps(foeId(), e)));
+      const is = [e.kind !== 'siege' ? 'field' : k === 0 ? 'siege' : 'wall', own * 1.5 < theirs && 'few', own > theirs * 1.5 && 'many', game.starving(mine, e) && 'hungry'].filter(Boolean);
+      return K.html(q, foeId(), { vs: foeId(), other: k === 0 ? e.defFac : e.attFac, city: e.city || e.road?.[0], is }, `<span class="${tone(q)}"><b>${K.put(q)}</b> to win</span><span class="lp-scout">${scouts()}</span>`);
     };
     const m = app.modal(`<div class="vs-l"><div class="title2"><span class="zh">${e.kind === 'siege' ? `${esc(where?.zh || '')}之戰` : '遭遇戰'}</span><span class="nw">${title}:</span> <span class="nw">${who(seat)}'s plan</span></div>
         <div class="sides"></div>
         <div class="lp-lead"></div>
       </div>
-      <div class="vs-r"><div class="fmwrap"></div><p class="fmnote lp-scout"></p>
+      <div class="vs-r"><div class="fmwrap"></div><div class="lp-adv"></div>
         <div class="row" style="justify-content:center">
           ${can ? '<button class="btn ghost" data-v="retreat">Retreat</button>' : ''}
           <button class="btn primary" data-v="ready"><span class="zh">定</span>Ready</button>
@@ -887,7 +900,7 @@ export async function planCard(app, e, k, secs = 0) {
         draw();
       }, id === mine));
       m.querySelector('.fmwrap').innerHTML = `<div class="forms">${FORM_IDS.map((id) => { const F = FORMATIONS[id]; return `<button class="fm ${id === form ? 'on' : ''}" data-f="${id}" title="${esc(F.desc)}"><span class="zh">${F.zh}</span><span class="fn">${F.name}<small>${FORM_FX[id] || ''}</small></span></button>`; }).join('')}</div>`;
-      m.querySelector('.lp-scout').innerHTML = `Scouts: ${scouts()}`;
+      m.querySelector('.lp-adv').innerHTML = advice();
     };
     m.querySelector('.fmwrap').addEventListener('click', (ev) => {
       const b = ev.target.closest('[data-f]');

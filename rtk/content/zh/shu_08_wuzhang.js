@@ -639,4 +639,11 @@ export default {
   "Sun Quan is before Hefei, as he promised. Sima Yi has to send men to look at him.": "孫權如約兵臨合肥。司馬懿不得不分兵去看着他。",
   "Sun Quan would march on Hefei, and Wei would have to send men east.": "孫權將進軍合肥，魏國便須分兵東援。",
   "Wei is his enemy too": "魏國也是他的敵人",
+  "There is a cauldron boiling in your courtyard, and a thousand men along the steps. Is all of that for one guest with a letter?": "庭中沸鼎，階下甲士千人。就為了迎一個送信的？",
+  "It was put out for Deng Zhi, years ago. He laughed, and walked in past it. Nobody has had the heart to take it away.": "那是當年為鄧芝擺的。他大笑一聲，從旁邊走了進來。從那以後，就沒人好意思把它撤掉了。",
+  "When Wei is gone there will be two of us. Shall we halve the realm, and each of us sit quietly in his own half?": "魏國一平，天下便只剩你我兩家。各分一半，各自安坐，豈不是好？",
+  "There is one sun in the sky. When Wei is gone, each lord will look to his virtue, and each officer to his drums. That is when it begins.": "天無二日。魏國一平，君各修其德，臣各盡其忠，戰鼓那時才真正敲起來。",
+  "Ha! An envoy who tells the truth. Sit down, sit down. They mostly send me the other sort.": "哈哈！來使竟肯說真話。坐，快坐。往日派來的，多半是另一種。",
+  "Seven hundred li of tents burned at Yiling. I have this coat from that year, and it still smells of it.": "夷陵一把火，七百里連營。這件袍子是那一年的，到今日還有煙味。",
+  "The late Emperor died at Baidi with that smoke in his. The Chancellor has buried the quarrel with him. Have you, my lord?": "先帝就是帶着那煙味，在白帝去的。丞相已把這口氣同先帝一併葬了。貴處葬了沒有？",
 };

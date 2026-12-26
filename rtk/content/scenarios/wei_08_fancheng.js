@@ -217,6 +217,12 @@ export default {
   difficulty: { hard: { enemyPower: 1.3 } },
   // Alliances (js/envoys.js) are new in this chapter: Sun Quan can be asked from the letter (`the_capital`) to the white robes.
   envoys: { ally: { wu: { from: 'wu_asked', until: 'white_robes', base: 0.4, gain: 'Lü Meng would cross the river two weeks sooner.',
+    where: { en: 'Jianye', zh: '建業' },
+    talk: [ // (how the hall opens; the plea, the adviser, and the answer follow: js/envoytalk.js)
+      [['sunquan', 'At Hefei, Zhang Liao chased me over half a bridge with eight hundred men. And now his King would like a favour of me?'], ['envoy', 'He tells that story himself, my lord. He always ends it with how well you jumped.']],
+      [['envoy', 'These are Guan Yu\'s letters to Fan, my lord, telling it to open its gates. You are in none of them. He does not think that you will move.'], ['sunquan', 'No. He would not. ...Leave them with me. I should like Lü Meng to read them, as soon as he has finished being ill.']],
+      [['sunquan', 'Say that I do it. Say that Guan Yu is gone. Whose is Jing then, Cao Cao\'s or mine?'], ['envoy', 'Yours, my lord, under the Emperor\'s own seal. The King would sooner read your name on that map than have Guan Yu\'s one day longer.']],
+    ],
     why: [{ v: 0.15, text: 'Guan Yu insulted his son' }, { v: 0.05, text: 'Wants Jing for himself' }] } } },
 
   objectives: {

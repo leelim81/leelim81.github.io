@@ -159,7 +159,14 @@ export default {
 
   // The Envoys page (js/envoys.js): officers of Shu can be won over, and Cao Pi can be asked for an alliance from
   // Zhao Zi's embassy (`king`) to the fire. Wei ends it itself when it comes by three roads.
-  envoys: { spy: { not: ['guanxing', 'zhangbao2', 'maliang', 'chengji', 'zhanghe', 'caozhen'] }, ally: { wei: { from: 'king_over', until: 'fire_done', base: 0.4, gain: 'Cao Pi would mass his men on Liu Bei\'s northern side.',
+  envoys: { spy: { not: ['guanxing', 'zhangbao2', 'maliang', 'chengji', 'zhanghe', 'caozhen'] }, ally: { wei: { from: 'king_over', until: 'fire_done', base: 0.4,
+    where: { en: 'Luoyang', zh: '洛陽' },
+    talk: [ // (how the hall opens; the plea, the adviser, and the answer follow: js/envoytalk.js)
+      [['caopi', 'And how many men has the King of Wu who can answer me like this?'], ['envoy', 'Of the really clever ones, eighty or ninety, Your Majesty. My sort come by the cartload. We measure them with a bushel.']],
+      [['caopi', 'Does your King read at all, out there on his river?'], ['envoy', 'Ten thousand ships, Your Majesty, and a book open in whichever one he is on. He reads for the use of it. He leaves the commas to others.']],
+      [['caopi', 'I could march on the south tomorrow morning. Tell me why I should not.'], ['envoy', 'A great country has armies to send, and a small one has walls. Liu Bei is looking at ours now, Your Majesty, from seven hundred li of tents.']],
+    ],
+    gain: 'Cao Pi would mass his men on Liu Bei\'s northern side.',
     why: [{ flag: 'king_knelt', v: 0.2, text: 'You knelt for his title' }, { flag: 'king_standing', v: -0.2, text: 'You read his letter standing up' }] } } },
 
   objectives: {

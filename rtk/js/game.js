@@ -1184,7 +1184,7 @@ class Game {
     st.status = 'captive';
     st.captor = captor;
     st.city = null;
-    delete st.vouched;
+    delete st.vouched; delete st.spy;
     if (this.isHuman(captor)) { st.caught = (st.caught || 0) + 1; st.beatBy = by || null; }
   }
 
@@ -1878,9 +1878,10 @@ class Game {
 
   // ---------- the court: captives, reputation, loyalty ----------
   lord(f = this.s.player) { return GEN[C.FACTIONS[f]?.ruler]; }
-  advisorFor(exclude) {
-    const p = this.s.player;
-    return this.gensOf(p).filter((id) => id !== exclude && !this.isRuler(id)).sort((a, b) => GEN[b].int - GEN[a].int)[0] || null;
+  // the adviser of a side: the best head among its living officers, the lord aside (js/adviser.js)
+  advisorFor(exclude, f = this.s.player) {
+    const int = (id) => this.stats(id).int;
+    return this.gensOf(f).filter((id) => id !== exclude && !this.isRuler(id)).sort((a, b) => int(b) - int(a))[0] || null;
   }
   // Everything the court needs to know about a captive: their nature, the player's face, and what lies between
   // them. Read by the line pickers and the odds in js/court.js.
@@ -1899,14 +1900,14 @@ class Game {
       && (s.gens[x].status === 'active' || (s.gens[x].status === 'captive' && s.gens[x].captor === p));
     const bound = lordOfOld ? null : dear.find(follows) || null;
     const blood = st.blood && GEN[st.blood] ? st.blood : null;
-    const by = st.beatBy && serves(st.beatBy) ? st.beatBy : null;
+    const by = !st.spy && st.beatBy && serves(st.beatBy) ? st.beatBy : null; // (nobody beat a spy in the field)
     const vouch = st.vouched && serves(st.vouched) ? st.vouched : null;
     const c = {
       id, g, st, lord, rep: s.rep, face: face(s.rep), nature: nature(g), lordNature: nature(lord),
       oldAlive, oldLord, lordOfOld, tyrant: isTyrant(id), oldTyrant: !!(oldAlive && oldLord && isTyrant(oldLord)),
       owes: st.owes === p, storyOdds: s.odds?.[id] || 0, traitor: st.betrayed === p, caught: st.caught || 1, spared: st.spared || 0,
       friend, friendBond: friend ? bond(id, friend) : null, bound, boundHere: !!bound && s.gens[bound].status === 'captive',
-      talk: { year: s.year, with: (x) => s.gens[x]?.status === 'active' && s.gens[x].faction === p },
+      talk: { year: s.year, with: (x) => s.gens[x]?.status === 'active' && s.gens[x].faction === p }, spy: !!st.spy,
       blood, by, vouched: vouch, grudge: bond(id, lord.id) === 'grudge', admired: bond(lord.id, id) === 'admire',
       n: {
         name: g.name, old: F?.name || 'my old master', lord: lord.name,

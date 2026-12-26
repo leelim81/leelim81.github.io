@@ -37,6 +37,8 @@
 /* ---- the Record ---- */
 .record, .prep, .merits { position: absolute; inset: 0; display: flex; flex-direction: column; gap: calc(8px * var(--k)); pointer-events: auto; animation: fadein .35s;
   padding: calc(10px * var(--k) + var(--sat)) calc(16px * var(--k) + var(--sar)) calc(8px * var(--k) + var(--sab)) calc(16px * var(--k) + var(--sal)); background: linear-gradient(180deg, #0a121af2, #101a24ec 45%, #0a1119f7); }
+/* over a game under way (the in-game menu): above the map's own buttons, and nothing shines through */
+.record.over { z-index: 21; background: linear-gradient(180deg, #0a121a, #101a24 45%, #0a1119); }
 .record h1, .prep h1 { margin: 0; text-align: center; font-family: var(--disp); letter-spacing: .2em; color: var(--gold2); font-size: clamp(16px * var(--k), 2.6vw, 24px * var(--k)); white-space: nowrap; }
 .record h1 .zh, .prep h1 .zh, .merits h1 .zh { font-size: 1.5em; letter-spacing: 0; color: var(--paper); margin-right: calc(10px * var(--k)); }
 .rec-rank, .mr-rank { display: flex; align-items: center; gap: calc(12px * var(--k)); width: min(980px * var(--k), 100%); margin: 0 auto; flex: none; box-sizing: border-box; padding: calc(8px * var(--k)) calc(12px * var(--k)); background: linear-gradient(90deg, #17222dcc, #17222d55); border-left: calc(3px * var(--k)) solid var(--gold); }
@@ -63,6 +65,8 @@
 .bt small { color: #a99c84; font-size: calc(13px * var(--k)); line-height: 1.28; }
 .got .bt small { color: #cdbf9f; }
 .bt .tier { font-style: normal; font-size: calc(12px * var(--k)); color: var(--bronze2); }
+.bt .when { font-style: normal; font-size: calc(12px * var(--k)); color: var(--muted); }
+.bt .tier.off { color: var(--muted); }
 .bt .tier.t1 { color: var(--silver2); }
 .bt .tier.t2 { color: var(--gilt2); }
 .bp { position: relative; display: block; height: calc(14px * var(--k)); margin-top: calc(3px * var(--k)); background: #0009; border: 1px solid rgba(214, 196, 150, .22); overflow: hidden; }

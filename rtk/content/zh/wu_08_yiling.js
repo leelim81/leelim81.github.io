@@ -349,4 +349,10 @@ export default {
   "Then we shall see who is tired.": "到那時，便看看是誰累了。",
   "Sun Quan swore an alliance with Cao Pi. Liu Bei had to send men north to watch the Han.": "孫權與曹丕立誓結盟。劉備不得不分兵北上，看守漢水。",
   "<0>Cao Pi is your ally, for now.</0> Liu Bei sends men north: his camps are thinner.": "<0>曹丕暫且是你的盟友。</0>劉備分兵北上，各營兵力變薄。",
+  "And how many men has the King of Wu who can answer me like this?": "吳王手下，像你這樣能應對的，有幾人？",
+  "Of the really clever ones, eighty or ninety, Your Majesty. My sort come by the cartload. We measure them with a bushel.": "聰明特達者，八九十人。如臣這等，車載斗量，不可勝數。",
+  "Does your King read at all, out there on his river?": "你家吳王浮於江上，可也讀書麼？",
+  "Ten thousand ships, Your Majesty, and a book open in whichever one he is on. He reads for the use of it. He leaves the commas to others.": "吳王浮江萬艘，無論在哪條船上，手邊總有一卷。只是他讀書為用，不效書生尋章摘句。",
+  "I could march on the south tomorrow morning. Tell me why I should not.": "朕若明日揮師南下，有何不可？",
+  "A great country has armies to send, and a small one has walls. Liu Bei is looking at ours now, Your Majesty, from seven hundred li of tents.": "大國有征伐之兵，小國有備禦之固。劉備正在看我們的「備禦」，為此連營紮了七百里。",
 };

@@ -6,7 +6,8 @@
 //                  one level higher for every star, up to five. Treasures found on the way travel with the army too.
 //   Rank 官階      seals and badges are worth renown, and renown is a rank, Volunteer to Hegemon.
 //   Bags 錦囊      each rank opens another brocade bag (Zhuge Liang's), and one is taken into a chapter.
-//   Badges 勳章    fifty-one, for deeds in battle, at court, in the story, and with a friend.
+//   Badges 勳章    sixty-five, for deeds in battle, at court, abroad, in the story, and with a friend (the player reads
+//                  "achievements").
 //   Met            an officer who fought on your field, spoke in a scene you heard, or served you is in the Hall of
 //                  Heroes (js/hall.js). Versus asks for none of this: every officer can be picked there from the start.
 //
@@ -275,13 +276,41 @@ export function noteBattle(r, { mine = 0, foe = 0, defended = false, water = fal
   if (edge) bump('match');
   if (coop) bump('coop');
 }
+/**
+ * An errand to another house has ended, as told to side `f` of this player (js/envoyui.js): what is worth remembering of
+ * it. `great`: the officer who came over is one of the best of the age. `met`: the two had a history, and spoke of it.
+ * `path`: the path whose chapter this is (none in Warlords).
+ */
+export function noteEnvoy(r, f, { met = false, great = false, home = 0, path = null } = {}) {
+  if (met) bump('oldfaces');
+  if (r.k === 'spy') {
+    if (r.end === 'join' && r.by === f) {
+      bump('spied');
+      if (r.p <= 0.2) bump('spyodds');
+      if (!r.gold && !r.item) bump('spyfree');
+      if (great) bump('spygreat');
+    }
+    if (r.end === 'caught' && !r.slips && r.from === f) bump('trapped');
+  }
+  if (r.k === 'pact') { bump('pacts'); if (path) bump(`pact_${path}`); if (home) bump('homecomings'); }
+}
+/** The week begins for side `f`: how long its alliance has stood. */
+export function noteWeek(s, f) {
+  for (const [k, v] of Object.entries(s.pacts || {})) if (k.split('|').includes(f)) best('pactweeks', s.week - (v.wk ?? s.week));
+}
+/** Side `f` has taken a town from `old`: from a lord who broke with it, before he may strike himself? */
+export function noteTown(s, old, f) {
+  const h = s.hold || {}, his = h[`${old}|${f}`] || 0;
+  if (his > s.week && his > (h[`${f}|${old}`] || 0)) bump('repaid');
+}
+const paths = (k) => () => ['wei', 'shu', 'wu'].filter((p) => tally(`${k}_${p}`)).length;
 const flag = (f) => () => (profile().memory[f] ? 1 : 0);
 const count = (k) => () => tally(k);
 const cleared = (path) => () => (Object.values(SCENARIOS).some((s) => s.path === path && s.finale && sealsOf(s.id).win) ? 1 : 0);
 const keys = (k) => () => Object.keys(profile()[k]).length;
 export const GROUPS = [
   { id: 'story', zh: '史', name: 'Story' }, { id: 'campaign', zh: '征', name: 'Campaign' }, { id: 'battle', zh: '戰', name: 'Battle' },
-  { id: 'court', zh: '朝', name: 'Court' }, { id: 'friends', zh: '友', name: 'Friends' },
+  { id: 'court', zh: '朝', name: 'Court' }, { id: 'envoy', zh: '使', name: 'Envoys' }, { id: 'friends', zh: '友', name: 'Friends' },
 ];
 // g: the character on the medal. tier: 0 bronze, 1 silver, 2 gold. n: how many (1 if not said). of: how many so far.
 export const BADGES = [
@@ -337,12 +366,30 @@ export const BADGES = [
   { id: 'met150', group: 'court', tier: 1, g: '英', zh: '閱盡群英', name: 'A hall of heroes', desc: 'Meet 150 officers.', n: 150, of: keys('met') },
   { id: 'met250', group: 'court', tier: 2, g: '史', zh: '天下誰人不識', name: 'Known to all the realm', desc: 'Meet 250 officers.', n: 250, of: keys('met') },
 
+  { id: 'counsel', group: 'court', tier: 1, g: '謀', zh: '帷幄運籌', name: 'A wise head', desc: 'Be served by an adviser with INT 95 or more.', of: count('sage') },
+  { id: 'defied', group: 'battle', tier: 1, g: '奇', zh: '出奇制勝', name: 'Against advice', desc: 'Win a battle your adviser gave you little hope of.', of: count('defied') },
+
+  { id: 'spy1', group: 'envoy', tier: 0, g: '諜', zh: '暗夜說客', name: 'A word by night', desc: 'Win over an enemy officer by sending an envoy.', of: count('spied') },
+  { id: 'spy5', group: 'envoy', tier: 1, g: '材', zh: '楚材晉用', name: 'Borrowed timber', desc: 'Win over 5 enemy officers by sending envoys.', n: 5, of: count('spied') },
+  { id: 'spyfree', group: 'envoy', tier: 1, g: '言', zh: '不費一金', name: 'Words alone', desc: 'Win over an enemy officer without a gift.', of: count('spyfree') },
+  { id: 'spyodds', group: 'envoy', tier: 2, g: '險', zh: '險中求勝', name: 'One chance in five', desc: 'Win over an enemy officer when the chance was 20% or less.', of: count('spyodds') },
+  { id: 'spygreat', group: 'envoy', tier: 2, g: '木', zh: '良禽擇木', name: 'The bird picks its tree', desc: 'Win over an enemy officer with WAR or INT of 90 or more.', of: count('spygreat') },
+  { id: 'trap1', group: 'envoy', tier: 0, g: '捕', zh: '夜擒細作', name: 'Lamps at midnight', desc: 'Catch an envoy who came by night to win over one of your officers.', of: count('trapped') },
+  { id: 'faces', group: 'envoy', tier: 1, g: '故', zh: '故人相逢', name: 'Old acquaintances', desc: 'Hear an errand between two people who share a past.', of: count('oldfaces') },
+  { id: 'ally1', group: 'envoy', tier: 0, g: '盟', zh: '歃血為盟', name: 'Sworn allies', desc: 'Make an alliance with another lord.', of: count('pacts') },
+  { id: 'allyhome', group: 'envoy', tier: 1, g: '璧', zh: '完璧歸趙', name: 'The jade comes home', desc: 'Bring an officer home from prison by making an alliance.', of: count('homecomings') },
+  { id: 'allylong', group: 'envoy', tier: 1, g: '信', zh: '言而有信', name: 'A word kept', desc: 'Stay allied with the same lord for 8 weeks.', n: 8, of: count('pactweeks') },
+  { id: 'repaid', group: 'envoy', tier: 1, g: '直', zh: '以直報怨', name: 'Paid in full', desc: 'Take a town from a lord who broke your alliance, before they can march on you.', of: count('repaid') },
+  { id: 'ally3', group: 'envoy', tier: 2, g: '縱', zh: '合縱連橫', name: 'Three paths, three oaths', desc: 'Make an alliance in the last chapter of each path.', n: 3, of: paths('pact') },
+
   { id: 'versus1', group: 'friends', tier: 0, g: '敵', zh: '棋逢敵手', name: 'A worthy rival', desc: 'Finish a Versus battle against a friend.', of: count('versus') },
   { id: 'coop1', group: 'friends', tier: 0, g: '友', zh: '並肩作戰', name: 'Side by side', desc: 'Win a campaign battle with a second player.', of: count('coop') },
   { id: 'lords1', group: 'friends', tier: 1, g: '鹿', zh: '逐鹿中原', name: 'Lord of the realm', desc: 'Play a game of Warlords to its end.', of: count('lords') },
 ];
 export const badgeValue = (b) => Math.min(b.n || 1, b.of() || 0);
 export const hasBadge = (id) => !!profile().badges[id];
+/** When it was earned (milliseconds), or 0. */
+export const badgeDate = (id) => +profile().badges[id] || 0;
 /** Badges now earned and not yet given: they are given, and returned. */
 export function checkBadges() {
   const got = profile().badges, fresh = BADGES.filter((b) => !got[b.id] && (b.of() || 0) >= (b.n || 1));

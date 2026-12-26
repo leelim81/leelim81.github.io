@@ -1202,6 +1202,12 @@ export default {
   // The Envoys page (js/envoys.js): officers of Wei can be won over, and once Chencang is taken Sun Quan can be asked for
   // an alliance. His towns lie beyond this map (`off`): he marches on Hefei, and Wei sends men east (events `wu_*`).
   envoys: { spy: { not: ['guohuai', 'caozhen', 'zhanghe', 'haozhao'] }, ally: { wu: { from: 'chencang_over', until: 'lamps_over', base: 0.45, gain: 'Sun Quan would march on Hefei, and Wei would have to send men east.',
+    where: { en: 'Jianye', zh: '建業' },
+    talk: [ // (how the hall opens; the plea, the adviser, and the answer follow: js/envoytalk.js)
+      [['envoy', 'There is a cauldron boiling in your courtyard, and a thousand men along the steps. Is all of that for one guest with a letter?'], ['sunquan', 'It was put out for Deng Zhi, years ago. He laughed, and walked in past it. Nobody has had the heart to take it away.']],
+      [['sunquan', 'When Wei is gone there will be two of us. Shall we halve the realm, and each of us sit quietly in his own half?'], ['envoy', 'There is one sun in the sky. When Wei is gone, each lord will look to his virtue, and each officer to his drums. That is when it begins.'], ['sunquan', 'Ha! An envoy who tells the truth. Sit down, sit down. They mostly send me the other sort.']],
+      [['sunquan', 'Seven hundred li of tents burned at Yiling. I have this coat from that year, and it still smells of it.'], ['envoy', 'The late Emperor died at Baidi with that smoke in his. The Chancellor has buried the quarrel with him. Have you, my lord?']],
+    ],
     why: [{ v: 0.15, text: 'Wei is his enemy too' }], off: { name: 'Sun Quan', zh: '吳', color: '#d33a2c', color2: '#ff9a8a', lord: 'sunquan' } } } },
 
   objectives: {

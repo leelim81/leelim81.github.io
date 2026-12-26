@@ -22,8 +22,10 @@ import { startOffline } from './offline.js';
 import { offlineChip, offlineRow } from './offlineui.js';
 import { recordScreen, rankPlaque, sealsHTML, goalsHTML, goalsNow, goalSeals, hasPrep, prepScreen, meritsScreen, noteBadges, showBadges, dropBadges } from './record.js';
 import { versusModes } from './versusmode.js';
-import { lordsEncounter, lordsHud, lordsDrama, lordsCanPick, resumeLords, lordTag, lordsMap, lordsSaveMenu, lordsSession } from './lords.js';
+import { lordsHere, lordsEncounter, lordsHud, lordsDrama, lordsCanPick, resumeLords, lordTag, lordsMap, lordsSaveMenu, lordsSession } from './lords.js';
 import { coopChoices } from './coop.js';
+import { Counsel, tone, sees, adviserOf, mark, steady } from './adviser.js';
+import { siegeChance } from './strategy.js';
 import { envoysOpen, envoysWaiting, lessonsDue, envoysPage, envoysPress, planEnvoy, askBreak, sendScene, envoyScene, tells, rumour } from './envoyui.js';
 import { awayNote } from './envoys.js';
 import { mapKeyCamera } from './appkeys.js';
@@ -76,7 +78,7 @@ import { setAwakeResolver } from './models.js';
 import { awakeTitle, awakeLine } from './awaken.js';
 import { artName } from './arts.js';
 import { affairLine, inviteLine, affairMoment, steward, cups } from './affairs.js';
-import { loadVoices } from './voices.js';
+import { loadVoices, voicesSoon } from './voices.js';
 import { repTitle, captiveLine, warnLine, oddsWord, lordLine, desertLine, betrayLine, battleMood, intercedeLine, afterPleaLine, counselLine } from './court.js';
 import { natureOf, closeTo, bondWord } from './persona.js';
 import { el, esc, sleep, pick, clamp, countTo, countDown, leave, SVG, sealHTML, setSeal, CREDIT } from './util.js';
@@ -225,6 +227,7 @@ export class App {
     game.on('city', (c, old, nw) => {
       map.refreshOwners();
       map.captureFx(c);
+      if (lordsHere().includes(nw)) Career.noteTown(game.s, old, nw);
       // (Warlords, js/lords.js: nobody is "you" while the week plays out, so the lord is named)
       if (game.s.lords) { if (game.isHuman(nw) || game.isHuman(old)) { Audio.sfx('capture'); this.toast(`<b>${esc(CITY[c].name)}</b> falls to ${esc(fac(nw).name)}${lordTag(nw) ? ` (${lordTag(nw)})` : ''}.`); } }
       else if (nw === game.s.player) { Career.bump('towns'); Audio.sfx('capture'); this.toast(`<b>${esc(CITY[c].name)}</b> is now yours!`); }
@@ -261,6 +264,7 @@ export class App {
       const d = game.date();
       Audio.sfx(d.week === 1 ? 'week' : 'weekTap');
       if (game.s.lords) { this.updateHud(true); if (this.mode === 'map') this.applySeason(); return; } // (each lord reads the week's news as their council opens)
+      this.councilNews();
       this.toast(`<span class="zh" style="font-size:calc(20px * var(--k))">${d.season === 'Spring' ? '春' : d.season === 'Summer' ? '夏' : d.season === 'Autumn' ? '秋' : '冬'}</span> Week ${game.s.week} · <b>${game.s.orders}</b> ${game.s.orders === 1 ? 'order' : 'orders'} available`);
       this.updateHud(true);
       if (this.mode === 'map') this.applySeason();
@@ -361,6 +365,17 @@ export class App {
     this.modalDepth = 0;
     if (this.hud) this.closeSheet();
     this.fade(false);
+  }
+  // A council opens: how long its alliance has stood is written down, and whoever advises it now is named, if that is
+  // somebody new (one sharper has come, or the last one is gone).
+  councilNews() {
+    const f = game.s.player, A = adviserOf(f), was = this.advisers?.[f];
+    Career.noteWeek(game.s, f);
+    if (A?.int >= 95) Career.best('sage', 1);
+    noteBadges();
+    if (!A || A.id === was) return;
+    (this.advisers ||= {})[f] = A.id;
+    if (was && !game.isRuler(A.id)) this.toast(`<b>${esc(GEN[A.id].name)}</b> is your adviser now. ${mark(A.int)}`, 3600);
   }
   // Officers who are the player's now: they have been met, and the veterans of earlier chapters among them take up
   // the levels their stars are worth (Zhang Liao, who came over at Xiapi).
@@ -535,6 +550,7 @@ export class App {
   title() {
     Engine.covered = true;
     this.mode = 'title';
+    this.advisers = {};
     this.hold = false;
     this.toastQ = [];
     this.clearLayer();
@@ -545,19 +561,21 @@ export class App {
     Audio.ambience('map');
     const has = Game.hasSave();
     // (six buttons with Continue, a seventh on a PC app: Quit)
-    const rows = 5 + (has ? 1 : 0) + (DESKTOP ? 1 : 0);
     const t = el('div', 'title front', `
       <div class="front-art"></div><div class="glints" aria-hidden="true">${Array.from({length: 22}, (_,i) => `<i style="--x:${(43 + i * 23 % 57)}%;--t:${6 + i%5}s;--d:-${(i*1.71)%9}s"></i>`).join('')}</div>
       <div class="front-copy">
         <div class="wordmark"><div class="zh">三國天下</div><h1><span class="w1">Three Kingdoms</span> Force</h1><div class="strap">Chronicle of Wei, Shu and Wu</div>${DEMO ? '<div class="demo-tag">Demo</div>' : ''}</div>
-        <nav aria-label="Main menu" class="front-menu${rows >= 6 ? ' six' : ''}${rows >= 7 ? ' seven' : ''}">
+        <nav aria-label="Main menu" class="front-menu${has ? ' six' : ''}">
           ${has ? '<button class="start" data-a="cont"><span class="zh">續</span>Continue</button>' : ''}
           <button class="${has ? '' : 'start'}" data-a="new"><span class="zh">戰</span>Chronicle</button>
           <button data-a="versus"><span class="zh">對</span>Versus</button>
           <button data-a="hall"><span class="zh">將</span>Heroes</button>
-          <button data-a="set"><span class="zh">設</span>Settings</button>
-          <button data-a="credits"><span class="zh">謝</span>Credits</button>
-          ${DESKTOP ? '<button data-a="quit"><span class="zh">退</span>Quit</button>' : ''}
+          <button data-a="record"><span class="zh">功</span>Achievements</button>
+          <div class="front-sub">
+            <button data-a="set"><span class="zh">設</span>Settings</button>
+            <button data-a="credits"><span class="zh">謝</span>Credits</button>
+            ${DESKTOP ? '<button data-a="quit"><span class="zh">退</span>Quit</button>' : ''}
+          </div>
         </nav>
       </div>`);
     t.querySelectorAll('button[data-a]').forEach((b) => b.addEventListener('click', () => {
@@ -567,6 +585,7 @@ export class App {
       if (a === 'cont') this.loadMenu();
       if (a === 'versus') versusModes(this, () => this.title());
       if (a === 'hall') hallScreen(this, () => this.title());
+      if (a === 'record') recordScreen(this, () => this.title());
       if (a === 'set') this.settings();
       if (a === 'credits') this.credits();
       if (a === 'quit') globalThis.desktop?.quit();
@@ -611,7 +630,7 @@ export class App {
     const last = path.chapters[path.chapters.length - 1]?.scenario;
     const complete = !!(last?.finale && done[last.id]);
     const m = el('div', 'chronicle', `
-      <header><button class="back btn ghost">Back</button><h1>Chronicle</h1><span class="ch-end"><button class="btn record-btn">Record</button><button class="btn annals-btn">Annals</button></span></header>
+      <header><button class="back btn ghost">Back</button><h1>Chronicle</h1><span class="ch-end"><button class="btn record-btn">Achievements</button><button class="btn annals-btn">Annals</button></span></header>
       ${paths.length > 1 ? `<nav class="paths" role="tablist" aria-label="Story paths">${paths.map((p) => {
         const list = p.chapters.filter((c) => c.scenario), n = list.filter((c) => done[c.scenario.id]).length;
         const end = p.chapters[p.chapters.length - 1]?.scenario, whole = !!(end?.finale && done[end.id]);
@@ -984,6 +1003,7 @@ export class App {
         ${game.s.lantern && lordsCanPick() ? '<button class="btn" data-a="night">Night Talk · Ready</button>' : ''}
         ${game.s.lords ? (game.s.over || game.s.lordsCfg?.online ? '' : '<button class="btn" data-a="save">Save Game</button>') : '<button class="btn" data-a="save">Save Game</button><button class="btn" data-a="obj">Objectives</button>'}
         ${back.length ? '<button class="btn" data-a="back">Back to an Earlier Week</button>' : ''}
+        <button class="btn" data-a="record">Achievements</button>
         <button class="btn" data-a="set">Settings</button>
         <button class="btn" data-a="full">Toggle Fullscreen</button>
         <button class="btn ghost" data-a="quit">${game.s.lordsCfg?.online ? 'Leave the room' : 'Quit to Title'}</button>
@@ -998,6 +1018,7 @@ export class App {
       if (a === 'save') { if (game.s.lords) lordsSaveMenu(this); else this.saveMenu(); }
       if (a === 'set') this.settings();
       if (a === 'obj') this.objectives();
+      if (a === 'record') { noteBadges(); recordScreen(this); }
       if (a === 'back') this.earlierWeeks(back);
       if (a === 'full') toggleFullscreen();
       if (a === 'quit' && game.s.lordsCfg?.online) { lordsSession.net?.leaving(); return; }
@@ -1213,6 +1234,8 @@ export class App {
     if (owner && owner !== game.s.player && game.friendly(owner, game.s.player)) { this.toast(`${esc(CITY[dest].name)} is an allied camp.`); return; }
     const path = game.path(M.from, dest);
     if (!path) { this.toast('No road leads there.'); return; }
+    await voicesSoon();
+    if (this.marching !== M) return; // (put off meanwhile)
     this.map.showPath(path);
     const firstHostile = path.slice(1).find((c) => game.s.cities[c].owner !== game.s.player);
     const tgt = CITY[dest], cs = game.s.cities[dest];
@@ -1227,7 +1250,15 @@ export class App {
       ${bare.length ? `<p style="color:var(--bad)">No men left to lead: <b>${bare.map((g) => esc(GEN[g].name)).join(', ')}</b>. A week or two at home brings new ones.</p>` : ''}
       ${firstHostile && firstHostile !== dest ? `<p style="color:var(--bad)">The route passes ${esc(CITY[firstHostile].name)} (${esc(fac(game.s.cities[firstHostile].owner).name)}); the army will besiege it first.</p>` : ''}
       ${hostile ? `<p>${cs.owner ? `Held by <b style="color:${fac(cs.owner).color2}">${esc(fac(cs.owner).name)}</b>` : 'Unclaimed'} · ${defs.length} defender${defs.length === 1 ? '' : 's'} · walls ${'★'.repeat(cs.fort)}</p>` : ''}`;
-    const ok = await this.ask(`<span class="zh">${esc(tgt.zh)}</span>${hostile ? 'Attack' : 'March to'} ${esc(tgt.name)}?`, body, [{ label: 'Cancel', v: false, cls: 'ghost' }, { label: hostile ? '<span class="zh">攻</span>Attack' : 'March', v: true, cls: 'primary' }]);
+    // what the adviser thinks of it: the first town in the way, with the garrison it has today (js/strategy.js plays the siege out)
+    const gate = firstHostile || (hostile ? dest : null), column = M.gens.filter((g) => game.st(g).troops >= 5).sort((a, b) => game.power(b) - game.power(a));
+    const K = gate && column.length && game.s.cities[gate].owner && game.gensIn(gate).length ? new Counsel('march') : null;
+    let counsel = '';
+    if (K?.A) {
+      const q = K.reads(steady(`${gate}|${column.join()}`, () => siegeChance(game, column, gate, 40).take), gate), first = game.bestDefender(gate, column[0]);
+      counsel = K.html(q, gate, { vs: first, other: game.s.cities[gate].owner, city: gate }, `<span class="${tone(q)}"><b>${K.put(q)}</b> to take ${esc(CITY[gate].name)}</span>`);
+    }
+    const ok = await this.ask(`<span class="zh">${esc(tgt.zh)}</span>${hostile ? `Attack ${esc(tgt.name)}?` : `March to ${esc(tgt.name)}?`}`, body + counsel, [{ label: 'Cancel', v: false, cls: 'ghost' }, { label: hostile ? '<span class="zh">攻</span>Attack' : 'March', v: true, cls: 'primary' }]);
     this.map.clearPath();
     if (!ok) return;
     let n = 0;
@@ -1697,13 +1728,16 @@ export class App {
       <span class="rt" title="${esc(t.note)}"><span class="zh">${t.zh}</span> ${esc(t.en)}<small>${esc(t.note)}</small></span>`;
   }
   async court(id, say) {
+    await voicesSoon();
     const p = game.s.player, rep = game.s.rep, g = GEN[id], st = game.st(id);
     const lordId = C.FACTIONS[p]?.ruler;
     const info = game.persuadeInfo(id), c = info.c, N = natureOf(g);
-    const odds = info.lordOfOld ? 'A lord who will never kneel' : oddsWord(info.p);
-    const oc = info.lordOfOld || info.p < 0.25 ? 'bad' : info.p >= 0.7 ? 'good' : '';
-    // what stands for and against, strongest first
-    const notes = info.lordOfOld ? [] : info.why.filter((w) => w.text).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, 3);
+    // (how likely he is to agree, as the adviser reads it; that he never will is known to everybody)
+    const K = new Counsel('court', p), never = info.lordOfOld || info.p <= 0, q = never ? 0 : K.reads(info.p, id);
+    const odds = info.lordOfOld ? 'A lord who will never kneel' : never || !K.A ? oddsWord(info.p) : '';
+    // what stands for and against, strongest first: as much of it as the adviser can tell
+    const notes = info.lordOfOld ? [] : info.why.filter((w) => w.text).sort((a, b) => Math.abs(b.d) - Math.abs(a.d)).slice(0, never || !K.A ? 3 : Math.min(3, sees(K.grade)));
+    const seen = `Your charisma ${info.cha} · loyalty to ${esc(c.n.old)} ${Math.round(st.loyalty)}`;
     if (c.caught >= 2) notes.push({ d: 0, text: `Taken ${c.caught} times, released ${c.spared}.` });
     if (rep.dread >= 40 && !info.lordOfOld) notes.push({ d: 0, text: 'Your dread makes captives quick to swear… and quick to lie.' });
     // what the captive says on being brought in: fixed while this card is open, new each visit
@@ -1713,8 +1747,8 @@ export class App {
       `<div class="odetail"><div class="por" style="background-image:url(${portrait(g, fac(st.faction || g.faction))})"></div><div>
         <p class="court-mood">“${esc(mood)}”</p>
         <p class="court-nature" title="${esc(N.note)}"><b class="zh">${N.zh}</b> ${esc(N.name)}<small>${esc(N.note)}</small></p>
-        <p>Lv ${st.lv} · WAR ${g.war} · LEAD ${g.lead} · INT ${g.int}</p>
-        <p class="court-odds ${oc}"><b>${odds}</b><small>Your charisma ${info.cha} · loyalty to ${esc(c.n.old)} ${Math.round(st.loyalty)}</small></p>
+        <p>Lv ${st.lv} · WAR ${g.war} · LEAD ${g.lead} · INT ${g.int}</p></div><div class="court-adv">
+        ${odds ? `<p class="court-odds bad"><b>${odds}</b><small>${seen}</small></p>` : `<div class="court-odds">${K.html(q, id, { vs: id, other: st.faction }, `<span class="${tone(q)}"><b>${K.put(q)}</b> to join you</span><small>${seen}</small>`)}</div>`}
         ${notes.map((n) => `<p class="court-note ${n.d > 0 ? 'for' : n.d < 0 ? 'against' : ''}">${esc(n.text)}</p>`).join('')}
       </div></div>
       <p class="court-hint"><b>Persuade</b> uses an order · <b>Release</b>: 仁 Virtue up · <b>Execute</b>: 威 Dread up, 仁 Virtue down. How each is taken depends on who they are.</p>`,
@@ -1980,7 +2014,7 @@ export class App {
     let myForm = game.formOf(L.gen.id);
     R.form = game.aiFormFor(R.gen.id, L.gen.id);
     // scouting: a report that is right with a probability set by both officers' INT, plus their recorded habits
-    const wit = genStats(L.gen, L.state).int; // (with a book or a mirror he carries)
+    const K = new Counsel('fight', L.state?.faction || p), wit = K.A?.int ?? genStats(L.gen, L.state).int; // (the adviser reads the scouts' reports: js/adviser.js)
     const acc = scoutAccuracy(wit, genStats(R.gen, R.state).int);
     const seen = scoutReport(R.form, acc);
     const depth = historyDepth(wit);
@@ -1988,9 +2022,23 @@ export class App {
     // the panel keeps to what a player decides with; the reasons and the rules sit behind the ? button (tips())
     const word = (c) => ({ good: 'Strong', bad: 'Weak', even: 'Even' }[c] || 'Even');
     const chip = (zh, label, c) => `<span class="edge"><b class="zh">${zh}</b>${label} <span class="tag ${c}">${word(c)}</span></span>`;
-    const lesson = ov.duel ? null : this.tutorial.moment('m_formation'); // the formation lesson, the second panel a player sees
+    const lesson = ov.duel || rest ? null : this.tutorial.moment('m_formation'); // the formation lesson, the second panel a player sees
+    const lesson2 = ov.duel || rest || lesson || !this.tutorial.done('m_formation') ? null : this.tutorial.moment('m_adviser'); // and what an adviser is worth, on a later one
+    // How the fight would likely go if it is left to the officers, as the adviser reads it: the odds the automatic
+    // result is rolled at, with the enemy's formation as they expect it. (A player who only pressed Auto lost the same
+    // fight for 30 weeks and nothing told him why.)
+    const chance = () => {
+      const q = game.fightOdds({ ...e, formA: playerAtt ? myForm : seen, formD: playerAtt ? seen : myForm });
+      return K.reads(playerAtt ? q : 1 - q, `${foeId}|${e.kind}|${e.city || (e.road || []).join('-')}`);
+    };
+    const advice = () => {
+      const q = chance(), mine = men(myCorps, true), theirs = men(foeCorps, false);
+      const is = [e.kind !== 'siege' ? 'field' : playerAtt ? 'siege' : 'wall', ov.naval && 'water', mine * 1.5 < theirs && 'few', mine > theirs * 1.5 && 'many', game.starving(myId, e) && 'hungry'].filter(Boolean);
+      return K.html(q, foeId, { vs: R.gen.id, other: R.state?.faction, who: R.gen.name, city: e.city || e.road?.[0], is },
+        `<span class="${tone(q)}"><b>${K.put(q)}</b> to win</span><span>Expects <b class="nw"><span class="zh">${FORMATIONS[seen].zh}</span> ${FORMATIONS[seen].name}</b></span>${hist.length ? `<small class="fmhist">Before: ${hist.map((f) => FORMATIONS[f].zh).join(' → ')}</small>` : ''}`);
+    };
     const formRow = () => `<div class="forms">${FORM_IDS.map((id) => { const F = FORMATIONS[id]; return `<button class="fm ${id === myForm ? 'on' : ''}" data-f="${id}" title="${esc(F.desc)}"><span class="zh">${F.zh}</span><span class="fn">${F.name}<small>${FORM_FX[id] || ''}</small></span></button>`; }).join('')}</div>
-      <p class="fmnote">Scouts see <b>${FORMATIONS[seen].zh} ${FORMATIONS[seen].name}</b> <span class="tag ${acc >= 0.7 ? 'good' : acc <= 0.45 ? 'bad' : 'even'}">${Math.round(acc * 100)}% sure</span>${hist.length ? `<small class="fmhist">Before: ${hist.map((f) => FORMATIONS[f].zh).join(' → ')}</small>` : ''}</p>${lesson ? `<p class="fmlesson"><b class="zh">教</b>${lesson}</p>` : ''}`;
+      ${advice()}${lesson ? `<p class="fmlesson"><b class="zh">教</b>${lesson}</p>` : lesson2 ? `<p class="fmlesson"><b class="zh">教</b>${lesson2}</p>` : ''}`;
     const edges = () => {
       if (ov.duel) return '';
       const a = classInfo(L.gen), b = classInfo(R.gen);
@@ -2008,7 +2056,8 @@ export class App {
     // everything the panel leaves out, one tap away: both classes and their auras, the counters, formations, lines, scouting
     const tips = () => {
       const a = classInfo(L.gen), b = classInfo(R.gen);
-      const recall = depth === 0 ? `${esc(L.gen.name)} (INT ${wit}) cannot recall their past formations.` : `${esc(L.gen.name)} (INT ${wit}) recalls their last ${depth} formation${depth > 1 ? 's' : ''}.`;
+      const an = esc(K.A ? GEN[K.A.id].name : L.gen.name);
+      const recall = depth === 0 ? `${an} (INT ${wit}) cannot recall their past formations.` : `${an} (INT ${wit}) recalls their last ${depth} formation${depth > 1 ? 's' : ''}.`;
       return `<div class="vstips">
         <p><b>${a.zh} ${a.name}</b> (yours): ${esc(a.tip)} <i>${a.aura.zh} ${a.aura.name}</i>: ${esc(a.aura.desc)}.</p>
         <p><b>${b.zh} ${b.name}</b> (theirs): ${esc(b.tip)} <i>${b.aura.zh} ${b.aura.name}</i>: ${esc(b.aura.desc)}.</p>
@@ -2016,7 +2065,7 @@ export class App {
         <p><b>Officers</b> · Riders beat archers and mages. Armour stops riders. Mages beat armour, and archers beat mages.</p>
         <p><b>Formations</b>: Arrowhead beats Square, Square beats Crane Wing, Crane Wing beats Arrowhead. Fish Scale is neutral.</p>
         <p><b>Lines</b>: tap 前 Front, 中 Middle or 後 Rear to place each army. A line never passes the one ahead, so shields in front screen bowmen behind.</p>
-        <p><b>Scouts</b>: right ${Math.round(acc * 100)}% of the time. ${recall}</p>
+        <p><b>Adviser</b>: the officer of yours with the highest INT reads the scouts' reports. The higher their INT, the closer the forecast, and the surer the formation. ${recall}</p>
         <p><b>Two players</b>: with two armies or more, ${addP2} hands one to a friend, who commands it from a pad of their own. Tap again for the next army, or to take it back.</p>
         <p class="guide-row"><span><b>Field guide</b>: every counter on one page.</span> ${guideLink()}</p></div>`;
     };
@@ -2030,14 +2079,8 @@ export class App {
     // and has no road to a town of his own. The panel says so, or it reads as three men attacking a hundred.
     const foeFac = playerAtt ? e.defFac : e.attFac;
     const foeCut = !ov.duel && !e.forced && !(e.kind === 'siege' && playerAtt) && !!game.armyOf(foeId) && game.tooFew(foeId, e) && !game.canWithdraw(e, foeFac);
-    // How the fight would likely go if it is left to the officers: the odds the automatic result is rolled at, with
-    // the enemy's formation as the scouts report it. (A player who only pressed Auto lost the same fight for 30 weeks
-    // and nothing told him why.)
-    const odds = () => {
-      const p = game.fightOdds({ ...e, formA: playerAtt ? myForm : seen, formD: playerAtt ? seen : myForm });
-      const mine = playerAtt ? p : 1 - p;
-      return mine >= 0.65 ? '<small class="od good">Likely win</small>' : mine <= 0.35 ? '<small class="od bad">Likely loss</small>' : '<small class="od">Even odds</small>';
-    };
+    // (on the Auto button in a word: the adviser's reading, not the truth)
+    const odds = () => { const q = chance(); return q >= 0.65 ? '<small class="od good">Likely win</small>' : q <= 0.35 ? '<small class="od bad">Likely loss</small>' : '<small class="od">Even odds</small>'; };
     // (an army with a handful of men left falls back rather than be spent on the wall, where it has a road home)
     const choice = rest ? (mayRetreat && game.tooFew(myId, e) ? 'retreat' : 'auto') : await new Promise((res) => {
       const m = this.modal(`<div class="vs-l"><div class="title2"${ov.title ? ' data-story' : ''}><span class="zh">${esc(title)}</span>${esc(sub)}${ov.duel ? '' : '<button class="vs-help" aria-label="Battle tips" title="Battle tips">?</button>'}</div>
@@ -2051,8 +2094,8 @@ export class App {
           ${again && !ov.title && !ov.duel && !e.forced ? '<button class="btn" data-v="rest" title="Settle the rest of the fighting here automatically">Auto all</button>' : ''}
           <button class="btn primary" data-v="fight"><span class="zh">戰</span>${ov.duel ? 'Duel' : 'Fight'}</button>
         </div></div>`, 'vs');
-      m.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => { Audio.sfx('confirm'); m.close(); if (lesson) this.tutorial.learnt('m_formation'); res(b.dataset.v); }));
-      const ob = m.querySelector('.oob');
+      m.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => { Audio.sfx('confirm'); m.close(); if (lesson) this.tutorial.learnt('m_formation'); if (lesson2) this.tutorial.learnt('m_adviser'); res(b.dataset.v); }));
+      const ob = m.querySelector('.oob'), fw = m.querySelector('.fmwrap');
       ob?.addEventListener('click', (ev) => {
         const st = game.st(myId);
         const b = ev.target.closest('[data-line]');
@@ -2073,9 +2116,11 @@ export class App {
         ob.innerHTML = oob();
         const info = m.querySelector('[data-men]');
         if (info) info.innerHTML = force(L);
+        fw.innerHTML = formRow();
+        const od = m.querySelector('.b-auto .od');
+        if (od) od.outerHTML = odds();
       });
       m.querySelector('.vs-help')?.addEventListener('click', () => { Audio.sfx('open'); this.ask('<span class="zh">兵法</span>Battle tips', tips(), [{ label: 'Close', v: 1, cls: 'primary' }]); });
-      const fw = m.querySelector('.fmwrap');
       fw?.addEventListener('click', (ev) => {
         const b = ev.target.closest('[data-f]');
         if (!b) return;
@@ -2101,6 +2146,7 @@ export class App {
       return;
     }
     if (choice === 'rest') { F.rest = here; rest = true; }
+    const hope = ov.duel || !K.A ? 1 : chance(); // (what the adviser gave it, before anybody has fallen)
     let result;
     if (choice === 'fight') result = await this.runBattle(e, playerAtt, L, R, ov, myCorps, foeCorps, p2);
     else result = game.autoResolve(e);
@@ -2112,6 +2158,7 @@ export class App {
     // an escape won is not a city won: the column gets out with what it has left, and the gate stays theirs
     if (ov.endure && playerWon) result = { ...result, winner: playerAtt ? 1 : 0, fate: 'fled', withdraw: true, escaped: true, heldLine: ov.held?.line, heldLog: ov.held?.log };
     if (choice === 'fight') {
+      if (playerWon && hope < 0.35) Career.bump('defied');
       const lone = ov.duel ? 0 : 1, sum = (l) => l.reduce((n, c) => n + c.troops, 0);
       Career.noteBattle({ ...result.raw, winner: playerWon ? 0 : 1 }, { mine: lone * (myCorps?.length ? sum(myCorps) : L.troops), foe: lone * (foeCorps?.length ? sum(foeCorps) : R.troops), duelOnly: !!ov.duel, defended: e.kind === 'siege' && !playerAtt, water: !!ov.naval, edge: adv.t === 'Advantage', coop: p2 !== null });
     }

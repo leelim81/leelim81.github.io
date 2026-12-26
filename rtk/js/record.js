@@ -1,5 +1,5 @@
-// What the player sees of the career (js/career.js): the rank plaque on the opening screen, the Record 戰功 (badges,
-// chapter seals, ranks), the goals named before a chapter and kept on its objective sheet, the Preparations screen
+// What the player sees of the career (js/career.js): the rank plaque on the opening screen, the Achievements page 成就
+// (awards, chapter seals, ranks; from the title menu, the Chronicle, and the menu of a game under way), the goals named before a chapter and kept on its objective sheet, the Preparations screen
 // that shows who and what comes along, the Merits screen after a victory, and the medal that slides in when a badge
 // is earned. The rules are in js/career.js; nothing here decides anything.
 import { achieve } from './edition.js';
@@ -7,6 +7,7 @@ import { el, esc, clamp, sealHTML } from './util.js';
 import { portrait, NEUTRAL } from './portraits.js';
 import { allOfficers } from './hall.js';
 import { SCENARIOS } from '../content/index.js';
+import { isChinese } from './lang.js';
 import { Audio } from './audio.js';
 import * as Career from './career.js';
 import { SEALS, RANKS, TIERS, BADGES, GROUPS, BAGS, FEATS, sealsOf, sealCount, sealTotal, rankOf, badgeValue, hasBadge, bagSlots, bagsOpen, lastBags, setBags, carryOf, sealAsks, parOf, featDone } from './career.js';
@@ -29,26 +30,29 @@ function renownBar(R) {
   return `<span class="rbar" role="img" aria-label="Renown ${R.value}${R.next ? ` of ${R.next}` : ''}"><i style="width:${R.next ? clamp((R.value - from) / (to - from), 0.02, 1) * 100 : 100}%"></i></span>`;
 }
 
-/** The plaque on the opening screen: the commander's rank, and the way into the Record. */
+/** The plaque on the opening screen: the commander's rank, and a way to the Achievements page. */
 export function rankPlaque(open) {
   const R = rankOf(), n = BADGES.filter((b) => hasBadge(b.id)).length;
-  const b = el('button', 'rankplaque', `<span class="rk zh">${R.zh}</span><span class="rt"><b>${esc(R.name)}</b>${renownBar(R)}<small>Renown ${R.value}<span class="pb-n"> · Badges ${n} / ${BADGES.length}</span></small></span>`);
+  const b = el('button', 'rankplaque', `<span class="rk zh">${R.zh}</span><span class="rt"><b>${esc(R.name)}</b>${renownBar(R)}<small>Renown ${R.value}<span class="pb-n"> · Awards ${n} / ${BADGES.length}</span></small></span>`);
   b.dataset.a = 'record';
-  b.setAttribute('aria-label', `Record. Rank: ${R.name}`);
+  b.setAttribute('aria-label', `Achievements. Rank: ${R.name}`);
   b.addEventListener('click', () => { Audio.sfx('open'); open(); });
   return b;
 }
 
-// ───────── the Record ─────────
-/** Full-screen. `back` rebuilds the screen it came from. `tab`: badges, seals, ranks. */
-export function recordScreen(app, back, tab = 'badges') {
-  app.clearLayer();
+// ───────── the Achievements page ─────────
+/**
+ * Full-screen. `back` rebuilds the screen it came from; without it the page lies over the game under way, which waits,
+ * and closing it uncovers that. `tab`: badges, seals, ranks.
+ */
+export function recordScreen(app, back = null, tab = 'badges') {
+  if (back) app.clearLayer(); else app.modalDepth++;
   const R = rankOf(), got = BADGES.filter((b) => hasBadge(b.id)).length;
-  const m = el('div', 'record', `
-    <div class="hall-top"><button class="btn ghost back">Back</button><h1><span class="zh">戰功</span>Record</h1>
-      <div class="hall-count"><b>${got}</b> of ${BADGES.length} badges<br><i> · </i><b>${sealTotal()}</b> of ${Object.keys(SCENARIOS).length * 4} seals</div></div>
+  const m = el('div', back ? 'record' : 'record over', `
+    <div class="hall-top"><button class="btn ghost back">Back</button><h1><span class="zh">成就</span>Achievements</h1>
+      <div class="hall-count"><b>${got}</b> of ${BADGES.length} awards<br><i> · </i><b>${sealTotal()}</b> of ${Object.keys(SCENARIOS).length * 4} seals</div></div>
     <div class="rec-rank"><span class="rk zh">${R.zh}</span><span class="rt"><b>${esc(R.name)}</b>${renownBar(R)}<small>${R.next ? `Renown ${R.value} of ${R.next}` : `Renown ${R.value} · The highest rank`}</small></span>${R.next ? `<span class="nx"><small>Next: ${esc(RANKS[R.i + 1].name)}</small>${gives(R.n + 1)}</span>` : ''}</div>
-    <div class="seg rec-tabs" role="tablist">${[['badges', 'Badges'], ['seals', 'Seals'], ['ranks', 'Ranks']].map(([k, n]) => `<button role="tab" data-t="${k}" aria-selected="${k === tab}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('')}</div>
+    <div class="seg rec-tabs" role="tablist">${[['badges', 'Awards'], ['seals', 'Seals'], ['ranks', 'Ranks']].map(([k, n]) => `<button role="tab" data-t="${k}" aria-selected="${k === tab}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('')}</div>
     <div class="rec-body scroll"></div>`);
   const body = m.querySelector('.rec-body');
   const fill = () => {
@@ -57,7 +61,7 @@ export function recordScreen(app, back, tab = 'badges') {
     m.querySelectorAll('[data-t]').forEach((b) => { const on = b.dataset.t === tab; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
   };
   m.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => { if (tab === b.dataset.t) return; tab = b.dataset.t; Audio.sfx('page'); fill(); }));
-  m.querySelector('.back').addEventListener('click', () => { Audio.sfx('cancel'); back(); });
+  m.querySelector('.back').addEventListener('click', () => { Audio.sfx('cancel'); if (back) back(); else if (m.isConnected) { m.remove(); app.modalDepth--; } });
   fill();
   app.layer.appendChild(m);
   return m;
@@ -69,14 +73,20 @@ function gives(n) {
   if (slots > 0 && n > 2) list.push(`<span class="giv"><i class="zh">囊</i>${bagSlots(n) === 2 ? 'Carry a second bag' : 'Carry a third bag'}</span>`);
   return list.join('');
 }
+const day = (t) => new Date(t).toLocaleDateString(isChinese() ? 'zh-CN' : 'en-GB', { year: 'numeric', month: 'long', day: 'numeric' });
+function badgeHTML(b) {
+  const at = Career.badgeDate(b.id), n = b.n || 1, v = badgeValue(b);
+  return `<div class="badge${at ? ' got' : ''}">${medalHTML(b, !!at)}<span class="bt"><b>${esc(b.name)}</b><small>${esc(b.desc)}</small>${at
+    ? `<em class="tier t${b.tier}">${TIER_NAME[b.tier]} · Renown +${TIERS[b.tier].renown}</em>${at > 1 ? `<em class="when">${day(at)}</em>` : ''}`
+    : `${n > 1 ? `<span class="bp"><i style="width:${(v / n) * 100}%"></i><em>${v} / ${n}</em></span>` : ''}<em class="tier off">${TIER_NAME[b.tier]}</em>`}</span></div>`;
+}
 function badgesHTML() {
-  return GROUPS.map((G) => {
+  // (what is nearest to being earned comes first: up to three that are half done or more)
+  const near = BADGES.filter((b) => !hasBadge(b.id) && (b.n || 1) > 1 && badgeValue(b) / b.n >= 0.5).sort((a, b) => badgeValue(b) / b.n - badgeValue(a) / a.n).slice(0, 3);
+  return (near.length ? `<h3><span class="zh">將</span>Nearly there</h3><div class="badges">${near.map(badgeHTML).join('')}</div>` : '') + GROUPS.map((G) => {
     const list = BADGES.filter((b) => b.group === G.id);
     return `<h3><span class="zh">${G.zh}</span>${G.name}<small>${list.filter((b) => hasBadge(b.id)).length} / ${list.length}</small></h3>
-      <div class="badges">${list.map((b) => {
-        const got = hasBadge(b.id), n = b.n || 1, v = badgeValue(b);
-        return `<div class="badge${got ? ' got' : ''}">${medalHTML(b, got)}<span class="bt"><b>${esc(b.name)}</b><small>${esc(b.desc)}</small>${!got && n > 1 ? `<span class="bp"><i style="width:${(v / n) * 100}%"></i><em>${v} / ${n}</em></span>` : got ? `<em class="tier t${b.tier}">${TIER_NAME[b.tier]} · Renown +${TIERS[b.tier].renown}</em>` : ''}</span></div>`;
-      }).join('')}</div>`;
+      <div class="badges">${list.map(badgeHTML).join('')}</div>`;
   }).join('');
 }
 function sealsTab() {
@@ -92,7 +102,7 @@ function sealsTab() {
 }
 function ranksTab() {
   const at = rankOf();
-  return `<p class="rec-note">Seals and badges bring renown. Renown is rank, and each rank opens another brocade bag to take into a chapter.</p>
+  return `<p class="rec-note">Seals and awards bring renown. Renown is rank, and each rank opens another brocade bag to take into a chapter.</p>
     <div class="ladder">${RANKS.map((r, i) => `<div class="rung${i < at.i ? ' past' : i === at.i ? ' on' : ''}"><span class="rk zh">${r.zh}</span><span class="rt"><b>${esc(r.name)}</b><small>Renown ${r.at}</small></span><span class="nx">${gives(i + 1) || '<span class="giv dim">The road begins</span>'}</span></div>`).join('')}</div>`;
 }
 
@@ -172,7 +182,7 @@ export function meritsScreen(app, sc, M) {
         <h1><span class="zh">論功行賞</span>Merits</h1>
         <div class="mr-seals">${SEALS.map((x, i) => { const now = M.now[x.id], had = M.had[x.id], on = now || had; return `<div class="mr-seal${on ? ' on' : ''}${now && !had ? ' new' : ''}" style="--i:${i}"><i class="zh sl">${x.zh}</i><b>${esc(x.name)}</b><small>${esc(said[x.id])}</small>${now && !had ? `<em>+${x.renown}</em>` : had && !now ? '<em class="had">Won before</em>' : ''}</div>`; }).join('')}</div>
         <div class="mr-rank${up ? ' up' : ''}"><span class="rk zh">${R1.zh}</span><span class="rt"><b>${esc(R1.name)}</b><span class="rbar"><i style="--from:${R1.next && !up ? clamp((M.before - R1.at) / (R1.next - R1.at), 0, 1) * 100 : 0}%;--to:${R1.next ? clamp((M.after - R1.at) / (R1.next - R1.at), 0.02, 1) * 100 : 100}%"></i></span><small>Renown ${M.after}${M.after > M.before ? ` <u>+${M.after - M.before}</u>` : ''}</small></span>${up ? `<span class="nx"><small class="pro">Promoted</small>${gives(R1.n)}</span>` : ''}</div>
-        ${M.badges.length ? `<section><h2><span class="zh">勳章</span>Badges earned</h2><div class="badges">${M.badges.map((b) => `<div class="badge got" style="--i:${k++}">${medalHTML(b, true)}<span class="bt"><b>${esc(b.name)}</b><small>${esc(b.desc)}</small></span></div>`).join('')}</div></section>` : ''}
+        ${M.badges.length ? `<section><h2><span class="zh">勳章</span>Achievements earned</h2><div class="badges">${M.badges.map((b) => `<div class="badge got" style="--i:${k++}">${medalHTML(b, true)}<span class="bt"><b>${esc(b.name)}</b><small>${esc(b.desc)}</small></span></div>`).join('')}</div></section>` : ''}
         ${vets.length ? `<section><h2><span class="zh">宿將</span>New stars</h2><p>One more level at the start of every chapter to come on this path.</p><div class="vets">${vets.map((v, i) => { const g = gen(v.id); return g ? `<div class="vet" style="--i:${i}"><span class="por" style="${face(g)}"></span><b>${esc(g.name)}</b>${starsHTML(v.stars, v.stars - v.from)}</div>` : ''; }).join('')}</div></section>` : ''}
         ${M.items.length ? `<section><h2><span class="zh">珍寶</span>Treasures kept</h2><div class="treas">${M.items.map((t) => `<span class="trs"><b class="zh">${t.zh}</b><span><b>${esc(t.name)}</b><small>${esc(t.desc || '')}</small></span></span>`).join('')}</div></section>` : ''}
         ${met.length ? `<section><h2><span class="zh">結識</span>New in the Hall of Heroes</h2><p>${met.length === 1 ? 'One officer met for the first time.' : `${met.length} officers met for the first time.`}</p><div class="metrow">${met.slice(0, 14).map((g) => `<span class="por" title="${esc(g.name)}" style="${face(g)}"></span>`).join('')}${met.length > 14 ? `<span class="more">+${met.length - 14}</span>` : ''}</div></section>` : ''}
@@ -204,7 +214,7 @@ export function showBadges(app) {
   if ((app.toasts.children.length || app.toastQ?.length) && performance.now() - since < 10000) return;
   since = 0;
   const b = waiting.shift(), t0 = performance.now();
-  const n = up = el('div', 'badgepop', `${medalHTML(b, true)}<span class="bt"><small>Badge earned</small><b>${esc(b.name)}</b><em>${esc(b.desc)}</em></span>`);
+  const n = up = el('div', 'badgepop', `${medalHTML(b, true)}<span class="bt"><small>Achievement earned</small><b>${esc(b.name)}</b><em>${esc(b.desc)}</em></span>`);
   n.setAttribute('role', 'status');
   app.ui.appendChild(n);
   Audio.sfx('levelUp');
