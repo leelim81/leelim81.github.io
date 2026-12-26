@@ -9,7 +9,8 @@ import { keysOn, keyName, screenKeys } from './keys.js';
 import { netConfig, connect } from './net.js';
 import { NAME_MAX, CHAT_MAX, CODE_LEN, cleanName, nameTrouble, readCode } from './netstate.js';
 import { ROOM_MAX, myName, claimName, createRoom, joinRoom, lastRoom } from './room.js';
-import { LORD_SEATS, LORD_WEEKS, LORD_CLOCKS, LORD_TOWNS, lordsMap, lordsRules } from './lords.js';
+import { LORD_SEATS, LORD_WEEKS, LORD_CLOCKS, lordsRules } from './lords.js';
+import { MAP_SIZES, sized, chooseMap } from './warmap.js';
 import { Online } from './online.js';
 import * as FULL from './data.js';
 import { DEMO } from './edition.js';
@@ -19,7 +20,7 @@ const majors = () => Object.values(FULL.FACTIONS).filter((F) => F.major);
 const rulerOf = (f) => FULL.GENERALS.find((g) => g.id === FULL.FACTIONS[f]?.ruler);
 const seatStyle = (i) => `--fc:${LORD_SEATS[i].color};--fc2:${LORD_SEATS[i].color2}`;
 const QUICK = ['Hello', 'One moment', 'Your move', 'Truce?', 'Well fought', 'Good game'];
-const CFG = { weeks: 12, clock: 240, ai: 0 };
+const CFG = { weeks: 12, clock: 240, ai: 0, size: 'auto' };
 const CFG_STORE = 'rtk.online.cfg';
 const saved = () => { try { return { ...CFG, ...JSON.parse(localStorage.getItem(CFG_STORE) || '{}') }; } catch (e) { return { ...CFG }; } };
 
@@ -224,10 +225,11 @@ const UI = {
           <div class="vsu-grid"></div>
           <div class="vlo-len">
             <span class="vlo-opt"><b>Computer lords</b><div class="seg" role="group" aria-label="Computer lords">${[0, 1, 2, 3].map((k) => `<button data-n="${k}">${k}</button>`).join('')}</div></span>
+            <span class="vlo-opt"><b>Map</b><div class="seg"><button class="vlo-map" data-map></button></div></span>
             <span class="vlo-opt"><b>Weeks</b><div class="seg" role="group" aria-label="Length">${LORD_WEEKS.map((w) => `<button data-w="${w}" aria-label="${w ? `${w} weeks` : 'No limit'}">${w || 'No limit'}</button>`).join('')}</div></span>
             <span class="vlo-opt"><b>Council timer</b><div class="seg" role="group" aria-label="Council timer">${LORD_CLOCKS.map((c) => `<button data-c="${c}" aria-label="${c ? `${c / 60} minutes for each council` : 'No timer'}">${c ? `${c / 60} min` : 'Off'}</button>`).join('')}</div></span>
           </div>
-          <div class="olb-steps">${[['n', 'Computer lords'], ['w', 'Weeks'], ['c', 'Council timer']].map(([k, t]) => `<button type="button" data-step="${k}"><small>${t}</small><b></b></button>`).join('')}</div>
+          <div class="olb-steps">${[['n', 'Computer lords'], ['w', 'Weeks'], ['c', 'Council timer']].map(([k, t]) => `<button type="button" data-step="${k}"><small>${t}</small><b></b></button>`).join('')}<button type="button" class="vlo-map" data-map><small>Map</small><b></b></button></div>
           <div class="vsu-foot"><span class="vsu-rules"></span><button class="btn primary vsu-go"><span class="zh">戰</span> Begin${kbd('Enter')}</button></div>
         </div>
         <div class="olb-chat"></div>
@@ -246,7 +248,7 @@ const UI = {
     const cfg = () => {
       const c = room.meta?.cfg || {}, n = table().length;
       const ai = Math.max(n < 2 ? 1 : 0, Math.min(ROOM_MAX - n, c.ai | 0));
-      return { weeks: LORD_WEEKS.includes(c.weeks) ? c.weeks : CFG.weeks, clock: LORD_CLOCKS.includes(c.clock) ? c.clock : CFG.clock, ai };
+      return { weeks: LORD_WEEKS.includes(c.weeks) ? c.weeks : CFG.weeks, clock: LORD_CLOCKS.includes(c.clock) ? c.clock : CFG.clock, ai, size: MAP_SIZES.includes(c.size) ? c.size : CFG.size };
     };
     let told = '';
     const draw = () => {
@@ -282,18 +284,27 @@ const UI = {
         b.disabled = !host;
         if (b._t !== t) { b._t = t; b.querySelector('b').textContent = t; }
       }
-      const wait = T.filter((p) => !p.fac), facs = T.map((p) => p.fac).filter(Boolean);
+      const wait = T.filter((p) => !p.fac), facs = T.map((p) => p.fac).filter(Boolean), { towns } = sized({ lords: facs, n, size: c.size });
+      m.querySelectorAll('.vlo-map').forEach((b) => {
+        b.disabled = !host;
+        const x = b.querySelector('b') || b, t = `${towns} towns`;
+        if (b._t !== t) { b._t = t; x.textContent = t; b.setAttribute('aria-label', `The map: ${towns} towns. Press to choose its size.`); }
+      });
       go.hidden = !host;
       go.disabled = !open || !!wait.length || n < 2 || !room.linked;
       m.querySelector('.vlo-how').textContent = !mine?.fac ? 'Choose your lord.' : T.length < 2 ? 'Send the link or the room code to your friends. They join from any phone or computer.' : 'All give their orders at the same time each week. When two players\' armies meet, both fight it out live.';
       const line = !room.linked ? 'The connection was lost. Trying to get it back.' : !open ? 'Waiting for the host to open the next game.' : wait.length ? `Waiting for ${wait.length === 1 ? wait[0].name : `${wait.length} players`} to choose a lord.` : !host ? `Waiting for ${room.who[room.host]?.name || 'the host'} to begin.`
-        : `${lordsRules(n, c.weeks, T.length)} The map holds ${c.ai ? LORD_TOWNS[n] : facs.length > 1 ? lordsMap(facs).cities.length : LORD_TOWNS[n]} towns.`;
+        : `${lordsRules(n, c.weeks, T.length)} The map holds ${towns} towns.`;
       if (line !== told) { told = line; m.querySelector('.vsu-rules').textContent = line; }
       m.classList.toggle('host', host);
     };
     const set = (o) => { if (!room.iHost) return; const c = { ...cfg(), ...o }; try { localStorage.setItem(CFG_STORE, JSON.stringify(c)); } catch (e) { /* private mode */ } Audio.sfx('click'); room.up({ 'meta/cfg': c }).catch(() => {}); };
     grid.querySelectorAll('.vsu-card').forEach((b) => b.addEventListener('click', () => { Audio.sfx('confirm'); room.up({ [`who/${room.me}/fac`]: b.getAttribute('aria-pressed') === 'true' ? null : b.dataset.f }).catch(() => {}); }));
     m.querySelectorAll('[data-n]').forEach((b) => b.addEventListener('click', () => set({ ai: +b.dataset.n })));
+    m.querySelectorAll('.vlo-map').forEach((b) => b.addEventListener('click', () => {
+      const T = table(), c = cfg();
+      chooseMap(app, { lords: T.map((p) => p.fac).filter(Boolean), n: T.length + c.ai, size: c.size, lot: c.ai > 0, pick: (size) => set({ size }) });
+    }));
     m.querySelectorAll('[data-w]').forEach((b) => b.addEventListener('click', () => set({ weeks: +b.dataset.w })));
     m.querySelectorAll('[data-c]').forEach((b) => b.addEventListener('click', () => set({ clock: +b.dataset.c })));
     m.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => {
@@ -328,7 +339,7 @@ const UI = {
         screenKeys(null);
         this.talk.mount(null);
         this.game = new Online(app, room, this);
-        this.game.start({ facs, weeks: c.weeks, clock: c.clock, rivals });
+        this.game.start({ facs, weeks: c.weeks, clock: c.clock, rivals, size: c.size });
       }).catch((e) => app.toast(words(e)));
     };
     m.querySelector('.back').addEventListener('click', leave);

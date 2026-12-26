@@ -816,17 +816,18 @@ export class App {
   }
 
   // Warlords (js/lords.js): a new game, each of one to four players a lord, and `rivals` the lords the computer plays at
-  // the table; the map is the part of the realm sized for them all (lordsMap). Normal difficulty, no tutorial.
+  // the table; the map is the part of the realm sized for them all, or of the `size` they chose (js/warmap.js). Normal
+  // difficulty, no tutorial.
   // `online`: the game is one of a room's (js/online.js), and is not kept on this device.
-  startLords(facs, weeks, clock = 0, rivals = [], online = false) {
+  startLords(facs, weeks, clock = 0, rivals = [], online = false, size = 'auto') {
     warmDialogue();
-    const map = lordsMap([...facs, ...rivals]);
+    const map = lordsMap([...facs, ...rivals], size);
     useWarlordsMap(map);
     indexContent();
     game.newGame(facs[0]);
     game.seatLords(facs);
     game.s.rivals = rivals.map((fac) => ({ fac }));
-    game.s.lordsCfg = { weeks, clock, map, ...(online ? { online: true } : {}) };
+    game.s.lordsCfg = { weeks, clock, size, map, ...(online ? { online: true } : {}) };
     game.s.difficulty = 'normal';
     applyDifficulty('normal');
     this.snap = null; this.snapT = 0;

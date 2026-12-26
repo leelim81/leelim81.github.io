@@ -1,5 +1,5 @@
 // Warlords 群雄: two to four lords at the table, one to four of them players on one device and the rest the
-// computer's, on a part of the map of 49 towns sized for them (lordsMap). (With two players it is the game that was
+// computer's, on a part of the map of 49 towns sized for them, or as large as they like (js/warmap.js). (With two players it is the game that was
 // called Two lords; the save slot and the storage keys keep that name.)
 //
 // A week is played in two halves.
@@ -52,6 +52,7 @@ import { see, bump } from './career.js';
 import { noteBadges } from './record.js';
 import { settle, sealDeeds, sent, allyOf } from './envoys.js';
 import { realmView, beside } from './warview.js';
+import { MAP_SIZES, lordsMap, sizeTowns, realmPicture, chooseMap } from './warmap.js';
 import { aweLine, fadeLine, nameTag, did } from './reputeui.js';
 import { tells, rumour } from './envoyui.js';
 
@@ -60,8 +61,7 @@ export const LORD_WEEKS = [8, 12, 24, 0];
 /** How many lords may be at the table, players and the computer's together, and so how many may play. */
 export const LORD_MAX = 4;
 export const LORD_MIN = 2;
-/** How many towns the map holds for two, three, and four lords (more when lords far apart need the road between). */
-export const LORD_TOWNS = { 2: 14, 3: 21, 4: 28 };
+export { LORD_TOWNS, MAP_SIZES, lordsMap } from './warmap.js'; // (the map: its sizes, its towns, its picture)
 /** The grey of a seat the computer plays. */
 export const CPU_SEAT = { color: '#5d6670', color2: '#c9d1d8' };
 /** How long each council may last, in seconds: 0 for no timer. */
@@ -73,7 +73,7 @@ export const LORD_SEATS = [VS_SIDES[0], VS_SIDES[1], { color: '#b07a16', color2:
 const STORE = 'rtk.lords';
 // what the session holds: the app, who has the device, whether a council is open, and the setup screen's picks
 // (`n` lords at the table, the first `p` of them players and the rest the computer's)
-const LD = { app: null, wired: false, holder: -1, council: false, ending: false, n: 2, p: 2, picks: [null, null, null, null], weeks: 12, clock: 0, home: null, tickT: null, net: null, echo: false };
+const LD = { app: null, wired: false, holder: -1, council: false, ending: false, n: 2, p: 2, picks: [null, null, null, null], weeks: 12, clock: 0, size: 'auto', home: null, tickT: null, net: null, echo: false };
 /** For tests. */
 export const lordsSession = LD;
 
@@ -101,55 +101,6 @@ const lookAway = (i, foe = 1 - i) => { const n = game.s.lords.length; return n <
 export function lordTag(f) {
   const i = game.s?.lords ? game.seatOf(f) : -1;
   return i >= 0 ? who(i) : '';
-}
-/**
- * The part of the realm a game of Warlords is played on, sized for the lords at the table (`facs`, players' and the
- * computer's): every town of theirs, the towns on the shortest roads that join them, then the nearest towns to any of
- * them until there are LORD_TOWNS. Returns { cities, region, lords }, region being the box round the towns
- * (js/content.js useWarlordsMap). The same lords always get the same map.
- */
-export function lordsMap(facs) {
-  const CT = Object.fromEntries(FULL.CITIES.map((c) => [c.id, c])), adj = {};
-  for (const c of FULL.CITIES) adj[c.id] = [];
-  for (const [a, b] of FULL.ROADS) { adj[a].push(b); adj[b].push(a); }
-  const far = (a, b) => Math.hypot(CT[a].lon - CT[b].lon, CT[a].lat - CT[b].lat);
-  const theirs = FULL.CITIES.filter((c) => facs.includes(c.owner)).map((c) => c.id);
-  const S = new Set(theirs);
-  const joined = () => { const seen = new Set(), go = [theirs[0]]; while (go.length) { const c = go.pop(); if (seen.has(c)) continue; seen.add(c); for (const x of adj[c]) if (S.has(x)) go.push(x); } return seen; };
-  // join the lords: the shortest road from the towns already joined to the nearest town not yet joined, until all are
-  for (let guard = 0; guard < 20; guard++) {
-    const done = joined(), rest = theirs.filter((c) => !done.has(c));
-    if (!rest.length) break;
-    const d = {}, prev = {}, open = new Set(Object.keys(CT));
-    for (const c of open) d[c] = done.has(c) ? 0 : Infinity;
-    let hit = null;
-    while (open.size && !hit) {
-      let u = null;
-      for (const c of open) if (u === null || d[c] < d[u]) u = c;
-      open.delete(u);
-      if (d[u] === Infinity) break;
-      if (rest.includes(u)) { hit = u; break; }
-      for (const x of adj[u]) if (open.has(x) && d[u] + far(u, x) < d[x]) { d[x] = d[u] + far(u, x); prev[x] = u; }
-    }
-    if (!hit) break;
-    for (let c = hit; !done.has(c); c = prev[c]) S.add(c);
-  }
-  // then the nearest towns to any lord's, by the road, until the map is its size
-  const want = LORD_TOWNS[facs.length] || LORD_TOWNS[LORD_MAX];
-  while (S.size < want) {
-    let best = null, bd = Infinity;
-    for (const c of S) for (const x of adj[c]) {
-      if (S.has(x)) continue;
-      const dd = Math.min(...theirs.map((t) => far(t, x)));
-      if (dd < bd) { bd = dd; best = x; }
-    }
-    if (!best) break;
-    S.add(best);
-  }
-  const cities = FULL.CITIES.filter((c) => S.has(c.id)).map((c) => c.id), M = 0.9;
-  const lon = cities.map((c) => CT[c].lon), lat = cities.map((c) => CT[c].lat);
-  const r1 = (x) => Math.round(x * 10) / 10;
-  return { cities, region: { lon: [r1(Math.min(...lon) - M), r1(Math.max(...lon) + M)], lat: [r1(Math.min(...lat) - M), r1(Math.max(...lat) + M)] }, lords: [...facs] };
 }
 /** The sides that are played on this device: the player's in a chapter, every player's lord in Warlords, online only one's own. */
 export const lordsHere = () => (game.s?.lords ? (LD.net ? [game.s.lords[LD.net.seat]] : game.s.lords.filter((L) => !L.cpu)).map((L) => L?.fac) : [game.s?.player]);
@@ -368,6 +319,7 @@ export function lordsScreen(app, back) {
     if (o) {
       if (LORD_WEEKS.includes(o.weeks)) LD.weeks = o.weeks;
       if (LORD_CLOCKS.includes(o.clock)) LD.clock = o.clock;
+      if (MAP_SIZES.includes(o.size)) LD.size = o.size;
       // (a device that remembers a game of two lords from before there were four seats: two picks, no count)
       const got = Array.isArray(o.picks) ? o.picks.slice(0, LORD_MAX).map((f) => (FULL.FACTIONS[f]?.major ? f : null)) : [];
       if (got.every((f, i) => f === null || got.indexOf(f) === i)) LD.picks = [...got, null, null, null, null].slice(0, LORD_MAX);
@@ -392,6 +344,7 @@ export function lordsScreen(app, back) {
         <div class="vsu-grid scroll"></div>
         <div class="vlo-len">
           <span class="vlo-opt"><b>Lords</b><div class="seg" role="group" aria-label="Lords">${[2, 3, 4].map((k) => `<button data-n="${k}" aria-label="${plural(k, 'lord')}">${k}</button>`).join('')}</div></span>
+          <span class="vlo-opt"><b>Map${kbd('KeyM')}</b><div class="seg"><button class="vlo-map" data-map></button></div></span>
           <span class="vlo-opt"><b>Players</b><div class="seg" role="group" aria-label="Players">${[1, 2, 3, 4].map((k) => `<button data-p="${k}" aria-label="${plural(k, 'player')}">${k}</button>`).join('')}</div></span>
           <span class="vlo-opt"><b>Weeks</b><div class="seg" role="group" aria-label="Length">${LORD_WEEKS.map((w) => `<button data-w="${w}" aria-label="${w ? `${w} weeks` : 'No limit'}">${w || 'No limit'}</button>`).join('')}</div></span>
           <span class="vlo-opt"><b>Council timer</b><div class="seg" role="group" aria-label="Council timer">${LORD_CLOCKS.map((c) => `<button data-c="${c}" aria-label="${c ? `${c / 60} minutes for each council` : 'No timer'}">${c ? `${c / 60} min` : 'Off'}</button>`).join('')}</div></span>
@@ -403,7 +356,7 @@ export function lordsScreen(app, back) {
   const grid = m.querySelector('.vsu-grid'), go = m.querySelector('.vsu-go');
   const picks = () => LD.picks.slice(0, LD.n);
   const turn = () => picks().indexOf(null); // whose pick it is, or -1 when every seat has a lord
-  const keep = () => { try { localStorage.setItem(STORE, JSON.stringify({ n: LD.n, p: LD.p, picks: LD.picks, weeks: LD.weeks, clock: LD.clock })); } catch (e) { /* private mode */ } };
+  const keep = () => { try { localStorage.setItem(STORE, JSON.stringify({ n: LD.n, p: LD.p, picks: LD.picks, weeks: LD.weeks, clock: LD.clock, size: LD.size })); } catch (e) { /* private mode */ } };
   const slot = (i) => {
     const box = m.querySelector(`.vsu-slot[data-s="${i}"]`), f = LD.picks[i], t = turn();
     box.hidden = i >= LD.n;
@@ -430,16 +383,20 @@ export function lordsScreen(app, back) {
     // a lord taken by a seat that is no longer at the table is free again
     for (let i = 0; i < LORD_MAX; i++) slot(i);
     // the map: its towns, once every lord is chosen (the odd seat's place shows it with three at the table)
-    const towns = t < 0 ? lordsMap(held).cities.length : LORD_TOWNS[n];
+    const map = t < 0 ? lordsMap(held, LD.size) : null, towns = map ? map.cities.length : sizeTowns(LD.size, n);
     const cpu = m.querySelector('[data-cpu]');
     cpu.hidden = n % 2 === 0;
-    cpu.innerHTML = `<div class="vsu-pick"><b>The map</b><span class="q zh">地</span><em>${towns} towns round the lords</em></div>`;
+    cpu.innerHTML = `<button class="vsu-pick" data-map aria-label="The map: ${towns} towns. Press to choose its size."><b>The map</b>${map ? realmPicture({ lords: held, map, close: true }) : '<span class="q zh">地</span>'}<span class="ln">${towns} towns</span><em>Press to change</em></button>`;
+    cpu.firstChild.addEventListener('click', mapTo);
+    const mb = m.querySelector('.vlo-map');
+    mb.textContent = `${towns} towns`;
+    mb.setAttribute('aria-label', `The map: ${towns} towns. Press to choose its size.`);
     m.querySelector('.vlo-col.p1').classList.toggle('duo', n >= 3);
     m.querySelector('.vlo-col.p2').classList.toggle('duo', n >= 3);
     const ai = n - p;
     m.querySelector('.vlo-how').textContent = !ai
       ? 'Each player takes a lord. Every week each gives orders in secret, one after the other, then the week plays out. When two players\' armies meet, they fight it out.'
-      : p === 1 ? `One player against ${ai === 1 ? 'a computer lord' : `${ai} computer lords`}. Every week the player gives orders, then the week plays out. The map is sized for the lords.`
+      : p === 1 ? `One player against ${ai === 1 ? 'a computer lord' : `${ai} computer lords`}. Every week the player gives orders, then the week plays out.`
         : `${p} players and ${ai === 1 ? 'a computer lord' : `${ai} computer lords`}. Every week each player gives orders in secret, then the week plays out. When two players' armies meet, they fight it out.`;
     grid.querySelectorAll('.vsu-card').forEach((c) => {
       const seat = held.indexOf(c.dataset.f);
@@ -472,6 +429,8 @@ export function lordsScreen(app, back) {
   // (fewer lords than players: the players come down with them)
   const lordsTo = (k) => { LD.n = k; LD.p = Math.min(LD.p, k); keep(); Audio.sfx('click'); refresh(); };
   const playersTo = (k) => { if (k > LD.n) return; LD.p = k; keep(); Audio.sfx('click'); refresh(); };
+  const mapTo = () => chooseMap(app, { lords: picks().filter(Boolean), n: LD.n, size: LD.size, pick: (k) => { LD.size = k; keep(); refresh(); } });
+  m.querySelector('.vlo-map').addEventListener('click', mapTo);
   m.querySelectorAll('[data-n]').forEach((b) => b.addEventListener('click', () => lordsTo(+b.dataset.n)));
   m.querySelectorAll('[data-p]').forEach((b) => b.addEventListener('click', () => playersTo(+b.dataset.p)));
   m.querySelectorAll('[data-w]').forEach((b) => b.addEventListener('click', () => { LD.weeks = +b.dataset.w; keep(); Audio.sfx('click'); refresh(); }));
@@ -483,16 +442,16 @@ export function lordsScreen(app, back) {
     if (saved && !(await app.ask('Start a new game?', `<p>The game of Warlords already saved (week ${saved.week}, ${plural(saved.facs.length, 'player')}) will be replaced.</p>`, [{ label: 'Back', v: false, cls: 'ghost' }, { label: 'New game', v: true, cls: 'primary' }]))) return;
     Audio.sfx('confirm');
     screenKeys(null);
-    app.startLords(picks().slice(0, LD.p), LD.weeks, LD.clock, picks().slice(LD.p));
+    app.startLords(picks().slice(0, LD.p), LD.weeks, LD.clock, picks().slice(LD.p), false, LD.size);
   };
   m.querySelector('.back').addEventListener('click', leave);
   m.querySelector('[data-a=cont]')?.addEventListener('click', () => { Audio.sfx('confirm'); screenKeys(null); app.loadSlot(LORDS_SLOT); });
   const load = () => { if (slots) lordsLoadMenu(app, () => screenKeys(null)); };
   m.querySelector('[data-a=load]')?.addEventListener('click', load);
   go.addEventListener('click', start);
-  // (keys: 2 to 4 for the lords, P for one player more, round again to one)
+  // (keys: 2 to 4 for the lords, P for one player more, round again to one, M for the map)
   const count = (k) => () => { if (k !== LD.n) lordsTo(k); };
-  show(app, m, { Enter: start, NumpadEnter: start, Escape: leave, KeyL: load, Digit2: count(2), Digit3: count(3), Digit4: count(4), KeyP: () => playersTo(LD.p >= LD.n ? 1 : LD.p + 1) });
+  show(app, m, { Enter: start, NumpadEnter: start, Escape: leave, KeyL: load, KeyM: mapTo, Digit2: count(2), Digit3: count(3), Digit4: count(4), KeyP: () => playersTo(LD.p >= LD.n ? 1 : LD.p + 1) });
   refresh();
 }
 
