@@ -121,6 +121,11 @@ async function main() {
     drag: (dx, dy, x, y, n) => { Engine.current?.onDrag?.(dx, dy, x, y, n); if (Engine.current === map) app.tutorial.signal('pan'); },
     pinch: (s) => { Engine.current?.onPinch?.(s); if (Engine.current === map) app.tutorial.signal('pan'); },
   });
+  let seen = 0;
+  canvas.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse' || e.buttons || performance.now() - seen < 60) return;
+    seen = performance.now(); canvas.style.cursor = Engine.current === map && app.overAt(e.clientX, e.clientY) ? 'pointer' : '';
+  });
   // a PC also takes shortcut keys in battle (js/keys.js); the battle says what each one does
   // a battle on the screen has the keys; otherwise the screen showing may have claimed some (js/keys.js: screenKeys)
   // (and outside the battle the map, the story, and the panels take what is left: js/appkeys.js)
