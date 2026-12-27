@@ -6,6 +6,8 @@
 import { game, GEN, CITY } from './game.js';
 import { esc } from './util.js';
 
+/** The road home is cut, and the army may still slip away (Game.cutOff; the share is CUT_LOSS there). */
+export const CUT = 'The road home is cut. A retreat goes through enemy land and costs a quarter of the men.';
 /** What the choice comes to. */
 export const SURE = 'An auto battle is sure to be lost. A fight might not be.';
 /** How many are left, and how many come. `D` from Game.overrun. */

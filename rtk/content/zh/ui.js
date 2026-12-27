@@ -4683,4 +4683,5 @@ export default {
   "Agreed. {0} has no other lord to ask, and turns back at the gate.": "一言為定。{0}不必再求別家，出城前便折返了。",
   "One ally at a time: if you accept, you decline <0>{0}</0>. You can change your answer on the Envoys page until your turn ends.": "一次只能有一個盟友：若答應，便等於回絕<0>{0}</0>。回合結束之前，可在「外交」頁更改答覆。",
   "One ally at a time: if you accept, you decline <0>{0}</0>.": "一次只能有一個盟友：若答應，便等於回絕<0>{0}</0>。",
+  "The road home is cut. A retreat goes through enemy land and costs a quarter of the men.": "歸路已斷。若要撤退，須穿過敵境，並折損四分之一的兵力。",
 };
