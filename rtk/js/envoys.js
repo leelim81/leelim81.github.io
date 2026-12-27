@@ -375,6 +375,7 @@ export const sent = (g, f, k) => (g.s.deeds || []).filter((d) => d.by === f && (
 export function send(g, d) {
   const s = g.s, f = s.player, spy = d.k === 'spy', no = (msg) => ({ ok: false, msg });
   if (!g.canAct()) return no('No orders left this week.');
+  if (!spy && agreed(g, f)) return no(`You accepted the alliance with ${lordName(agreed(g, f))}. One ally at a time.`);
   if (sent(g, f, d.k).length) return no(spy ? 'One spy a week, and yours is already on the road.' : 'An envoy is already on the road.');
   if (!mayGo(g, d.gen) || s.gens[d.gen].faction !== f) return no('That officer cannot be sent.');
   if (spy ? whyNotSpy(g, f, d.to) : whyNotAlly(g, f, d.to)) return no('There is nobody to send them to.');
@@ -395,12 +396,20 @@ export function breakOff(g, o) {
   (s.deeds ||= []).push({ k: 'break', by: f, to: o });
   return { ok: true, msg: `The alliance with ${C.FACTIONS[o].name} ends as the week begins.` };
 }
-/** A player's answer to the offer of side `from`: yes or no. It can be changed until the week begins. */
+/** The side whose offer the lord of `f` has said yes to this week, or null: they are allies once the week begins. */
+export const agreed = (g, f) => sent(g, f, 'answer').find((d) => d.yes)?.to || null;
+/** A player's answer to the offer of side `from`: yes, no, or null for none yet. It can be changed until the week begins. */
 export function answer(g, from, yes) {
-  const s = g.s, f = s.player, was = sent(g, f, 'answer').find((d) => d.to === from);
-  if (was) was.yes = yes; else (s.deeds ||= []).push({ k: 'answer', by: f, to: from, yes });
-  // (one ally at a time: saying yes to one is saying no to the rest)
-  if (yes) for (const d of sent(g, f, 'answer')) if (d.to !== from) d.yes = false;
+  const s = g.s, f = s.player, say = (to, y) => {
+    const was = sent(g, f, 'answer').find((d) => d.to === to);
+    if (was) was.yes = y; else (s.deeds ||= []).push({ k: 'answer', by: f, to, yes: y });
+  };
+  if (yes === null) { s.deeds = (s.deeds || []).filter((d) => !(d.k === 'answer' && d.by === f && d.to === from)); return; }
+  say(from, yes);
+  if (!yes) return;
+  // (one ally at a time: saying yes to one is saying no to the rest, and an envoy sent to find one has no more to ask for)
+  for (const o of s.offers || []) if (o.to === f && o.by !== from) say(o.by, false);
+  for (const d of sent(g, f, 'envoy')) callBack(g, d);
 }
 /** The story needs officer `id` now (a battle it starts): if he is on an errand he turns back, and what he took comes home. */
 export function recallEnvoy(g, id) {
