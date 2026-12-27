@@ -55,6 +55,7 @@ import { realmView, beside } from './warview.js';
 import { MAP_SIZES, lordsMap, sizeTowns, realmPicture, chooseMap } from './warmap.js';
 import { aweLine, fadeLine, nameTag, did } from './reputeui.js';
 import { tells, rumour } from './envoyui.js';
+import { battleStrip, keep, keepToll, recap } from './aftermath.js';
 
 /** How long a game may be: a number of weeks, or 0 for no limit (until one lord is left). */
 export const LORD_WEEKS = [8, 12, 24, 0];
@@ -109,7 +110,7 @@ export const lordsCanPick = () => !game.s?.lords || (LD.council && game.s.lt?.ph
 
 // ---------------------------------------------------------------------------------------------------------------
 // what the engine tells us (wired once; every handler is idle in a game with one player)
-function wire(app) {
+export function wire(app) {
   LD.app = app;
   if (LD.wired) return;
   LD.wired = true;
@@ -122,14 +123,16 @@ function wire(app) {
     note(L, `Taxes +${ec.gold}${ec.name?.gold ? ` (威 +${ec.name.gold})` : ''} gold. Harvest ${ec.food}${ec.name?.food ? ` (仁 +${ec.name.food})` : ''}, the soldiers ate ${ec.upkeep}: food ${ec.net >= 0 ? '+' : '−'}${Math.abs(ec.net)}.`);
     if (ec.hungry) note(L, 'The granaries are empty: no replacements arrive, and soldiers are deserting.');
   });
-  game.on('city', (c, old, nw) => {
+  // the towns that changed hands and what became of the officers, kept apart from the rest of the news (js/aftermath.js)
+  game.on('city', (c, old, nw, by, info) => {
     const s = game.s;
     if (!s?.lords || LD.echo) return;
-    for (const L of s.lords) {
-      if (nw === L.fac) note(L, `${CITY[c].name} is taken${old ? ` from ${fac(old).name}` : ''}.`);
-      else if (old === L.fac) note(L, `${CITY[c].name} is lost to ${fac(nw).name}.`);
-    }
+    for (const L of s.lords) if (!L.fell) keep(L, nw === L.fac ? { k: 'taken', c, f: old || null } : old === L.fac ? { k: 'lost', c, f: nw } : { k: 'else', c, f: nw });
+    if (info?.how !== 'battle') keepToll(s, info?.toll);
   });
+  game.on('battle', (res) => { const s = game.s; if (s?.lords && !LD.echo) keepToll(s, res.toll); });
+  // a captive of the computer's who has gone over to it
+  game.on('turned', (id, from, to) => { const L = game.s?.lords?.find((l) => l.fac === from); if (L && !LD.echo) keep(L, { k: 'turned', g: id, from, f: to }); });
   // what a lord's name did while the week played out (js/repute.js): a rank lost, a neighbour who thought better of it, a gate
   game.on('name', (x) => { const s = game.s; if (s?.lords && !LD.echo && x.to < x.from) note(s.lords[s.seat], fadeLine(x)); });
   game.on('awe', (x) => { const s = game.s, L = s?.lords?.find((l) => l.fac === x.to); if (L && !LD.echo && L.aweWk !== s.week) { L.aweWk = s.week; note(L, `威 ${aweLine(x)}`); } });
@@ -536,11 +539,12 @@ async function council(app) {
 }
 
 const coverClock = (left) => `${clockText(left)} left of this council.`;
-function coverCard(app, seat) {
+export function coverCard(app, seat) {
   const s = game.s, L = s.lords[seat], F = C.FACTIONS[L.fac], g = GEN[F.ruler], d = game.date(), cfg = s.lordsCfg || {};
   const news = (L.news || []).slice(-6), n = s.lords.length, away = lookAway(seat);
   const realm = (L.realm || []).map((t) => `<li class="war"><span class="zh">戰</span>${esc(t)}</li>`).join('');
-  const body = news.length || realm ? `<ul class="lc-news">${news.map((t) => `<li>${esc(t)}</li>`).join('')}${realm}</ul>`
+  const week = recap(L); // (towns lost and taken, officers captured and killed)
+  const body = week || news.length || realm ? `${week}<ul class="lc-news">${news.map((t) => `<li>${esc(t)}</li>`).join('')}${realm}</ul>`
     : `<p class="lc-news">March, build, recruit, and hold court as you see fit. When ${n === 1 ? 'the turn is ended' : n === 2 ? 'both lords have ended their turn' : 'every lord has ended their turn'}, the week plays out.</p>`;
   return new Promise((res) => {
     const m = app.modal(`<div class="lc" style="${seatStyle(seat)}">
@@ -555,7 +559,7 @@ function coverCard(app, seat) {
           <div class="row"><button class="btn primary"><span class="zh">議</span>Open my council</button></div>
         </div>
       </div>`, 'lcover');
-    m.querySelector('.btn').addEventListener('click', () => { Audio.sfx('open'); m.close(); L.news = []; res(); });
+    m.querySelector('.btn').addEventListener('click', () => { Audio.sfx('open'); m.close(); L.news = []; L.recap = []; res(); });
   });
 }
 
@@ -1001,12 +1005,13 @@ export function resultCard(app, res, secs = 0) {
       <b>${esc(g.name)}</b><small>${esc(who(game.seatOf(f)))} · ${sd.troops ?? Math.round(st?.troops || 0)} troops left${sd.kos ? ` · ${sd.kos} KO` : ''}</small>${fate ? `<em>${fate}</em>` : ''}</div>`;
   };
   const mark = { virtue: 'Virtue', dread: 'Dread' }; // (online the card is written from what the host sent)
-  const lines = res.lines.map((l, i) => { const N = Object.hasOwn(mark, l.name) ? mark[l.name] : ''; return `<div class="${l.c === 'lvup' ? 'lvup' : N ? 'nm-line' : ''}" style="--i:${i}">${N ? nameTag(did(l.name, N)) + ' ' : ''}${esc(l.t)}</div>`; }).join('');
+  const toll = battleStrip(res, LD.net ? game.s.lords[LD.net.seat]?.fac ?? null : null); // (on one device both read the same card)
+  const lines = res.lines.filter((l) => !l.told).map((l, i) => { const N = Object.hasOwn(mark, l.name) ? mark[l.name] : ''; return `<div class="${l.c === 'lvup' ? 'lvup' : N ? 'nm-line' : ''}" style="--i:${i}">${N ? nameTag(did(l.name, N)) + ' ' : ''}${esc(l.t)}</div>`; }).join('');
   return new Promise((done) => {
     const m = app.modal(`<div class="big win">勝</div>
       <h2 style="justify-content:center">${seals(wf)}${esc(who(game.seatOf(wf)))} wins the field</h2>
       <div class="rs-vs">${card(e.att, 0)}<i>VS</i>${card(e.def, 1)}</div>
-      <div class="lines">${res.r?.timeout ? '<div style="--i:0">Time ran out.</div>' : ''}${lines}</div>
+      <div class="lines">${toll}${res.r?.timeout ? '<div style="--i:0">Time ran out.</div>' : ''}${lines}</div>
       <div class="row" style="justify-content:center"><button class="btn primary">Continue</button></div>`, 'results');
     Audio.sfx('victory');
     setTimeout(() => m.isConnected && Audio.sfx('stamp'), 250);

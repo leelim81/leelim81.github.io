@@ -15,6 +15,9 @@ export const MOMENT_STEPS = [
   // (a line under the adviser's words, in the planner of an errand or in the battle panel: js/adviser.js)
   { id: 'm_adviser', on: 'adviser', inline: true,
     text: 'Your officer with the highest INT advises you. The higher the INT, the more often the advice is right.' },
+  // (lines of the card that tells what a fight left behind: js/aftermath.js)
+  { id: 'm_guard', on: 'townLost', inline: true, text: 'A town with an officer inside has to be fought for. One without is anybody\'s.' },
+  { id: 'm_captives', on: 'captives', inline: true, text: 'You decide what becomes of a captive: open Domestic Affairs, then Court.' },
   { id: 'm_corps', on: 'battleCorps', target: '.bh-corps', until: 'order', scene: 'battle', timeout: 9,
     text: 'Tap an army\'s badge to give it its own order. <b>全 All</b> orders them together.' },
   { id: 'm_withdraw', on: 'losing', target: '.bhud .ub.wd', until: 'never', scene: 'battle', timeout: 8,

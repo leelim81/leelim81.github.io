@@ -26,6 +26,7 @@ import { recordScreen, rankPlaque, sealsHTML, goalsHTML, goalsNow, goalSeals, ha
 import { versusModes } from './versusmode.js';
 import { lordsHere, lordsEncounter, lordsHud, lordsDrama, lordsCanPick, resumeLords, lordTag, lordsMap, lordsSaveMenu, lordsSession } from './lords.js';
 import { coopChoices } from './coop.js';
+import { afterCard, battleStrip, captiveTip } from './aftermath.js';
 import { Counsel, tone, sees, adviserOf, mark, steady } from './adviser.js';
 import { siegeChance } from './strategy.js';
 import { envoysOpen, envoysWaiting, lessonsDue, envoysPage, envoysPress, planEnvoy, askBreak, sendScene, envoyScene, tells, rumour } from './envoyui.js';
@@ -158,6 +159,10 @@ function navalOf(n) {
   };
 }
 
+// Whose card it is, where players share a device ('' alone, and online), and how long a card waits when others wait for it
+const lordName = (f) => (game.s?.lords && !lordsSession.net && lordsHere().length > 1 ? lordTag(f) : '');
+const cardSecs = () => (lordsSession.net ? 12 : 0);
+
 export class App {
   constructor({ ui, map, battle }) {
     this.ui = ui;
@@ -228,17 +233,27 @@ export class App {
     game.on('goal', () => this.newGoal()); // the towns it asked for are taken, or one it holds is lost
     game.on('log', (m, cls, f) => this.feed(m, f));
     wireName(this);
-    game.on('city', (c, old, nw) => {
+    game.on('city', (c, old, nw, by, info = {}) => {
       map.refreshOwners();
       map.captureFx(c);
-      if (lordsHere().includes(nw)) Career.noteTown(game.s, old, nw);
+      const here = lordsHere(), mine = here.includes(old) || here.includes(nw);
+      if (here.includes(nw)) Career.noteTown(game.s, old, nw);
+      // A town gone with nobody there to see it has a card of its own, and so has a gate that opened. One that fell in a
+      // battle is told on that battle's card, by whoever settles it (js/aftermath.js). For the rest a note is enough.
+      const t = this.events.trigger('capture', { city: c, from: old, to: nw });
+      const card = !t.matched && info.how === 'empty' && here.includes(old) ? old : info.how === 'gate' && here.includes(nw) ? nw : null;
+      const told = card || (info.how === 'battle' && mine);
+      if (info.how === 'battle') this.fell = { c, gold: info.gold, food: info.food };
+      if (card) this.tell({ me: card, town: { c, to: nw, from: old, how: info.how, g: by, gold: info.gold, food: info.food }, toll: info.toll || [] });
+      if (!game.s.lords && nw === game.s.player) Career.bump('towns');
+      if (told) Audio.sfx('capture');
       // (Warlords, js/lords.js: nobody is "you" while the week plays out, so the lord is named)
-      if (game.s.lords) { if (game.isHuman(nw) || game.isHuman(old)) { Audio.sfx('capture'); this.toast(`<b>${esc(CITY[c].name)}</b> falls to ${esc(fac(nw).name)}${lordTag(nw) ? ` (${lordTag(nw)})` : ''}.`); } }
-      else if (nw === game.s.player) { Career.bump('towns'); Audio.sfx('capture'); this.toast(`<b>${esc(CITY[c].name)}</b> is now yours!`); }
+      else if (game.s.lords) { if (!game.isHuman(nw) && !game.isHuman(old)) this.aside(old ? `<b>${esc(fac(nw).name)}</b> takes ${esc(CITY[c].name)} from ${esc(fac(old).name)}.` : `<b>${esc(fac(nw).name)}</b> takes ${esc(CITY[c].name)}.`); else { Audio.sfx('capture'); this.toast(`<b>${esc(CITY[c].name)}</b> falls to ${esc(fac(nw).name)}${lordTag(nw) ? ` (${lordTag(nw)})` : ''}.`); } }
+      else if (nw === game.s.player) { Audio.sfx('capture'); this.toast(`<b>${esc(CITY[c].name)}</b> is now yours!`); }
       else if (old === game.s.player) { Audio.sfx('defeat'); this.toast(`<b>${esc(CITY[c].name)}</b> has fallen to ${esc(fac(nw).name)}!`); }
+      else if (old && info.how === 'empty') this.feed(`${fac(nw).name} takes ${CITY[c].name} from ${fac(old).name}.`, nw); // (nobody fought for it, so no battle tells it)
       if (game.s.burning?.[c] && nw === game.s.player) { delete game.s.burning[c]; this.map.setBurning(c, false); }
       this.refreshSheet();
-      const t = this.events.trigger('capture', { city: c, from: old, to: nw });
       if (t.matched) this.queue(t.present);
     });
     // a player officer ends a march in a city: { city, att: officer, player: true } (Cao Cao halts at Gourd Gorge)
@@ -247,6 +262,7 @@ export class App {
       const t = this.events.trigger('stand', { city: c, att: g, player: true });
       if (t.matched) this.queue(t.present);
     });
+    game.on('homecoming', (id, f) => { if (!game.s.lords) this.toast(`<b>${esc(GEN[id].name)}</b> escapes from ${esc(fac(f).name)} and is back with you.`, 4200); });
     game.on('fall', (f) => {
       if (f !== game.s.player) this.toast(`The house of <b>${esc(fac(f).name)}</b> has fallen!`);
       Audio.sfx('gong');
@@ -356,7 +372,7 @@ export class App {
   // Nothing told or asked before this counts any more: another game is about to stand here. (A scene whose panel had been
   // swept off the screen never came to an end, and held the next game still.)
   callOff() {
-    this._reports = this.weekName = null; this.goalNew = false; // (what an officer said of a town, and the week's news, were the last game's)
+    this._reports = this.weekName = this.untold = this.after = null; this.goalNew = false; // (what an officer said of a town, and the week's news, were the last game's)
     if (!this.running && !this.tasks.length) return;
     this.era = (this.era || 0) + 1;
     this.tasks = [];
@@ -366,6 +382,7 @@ export class App {
   // Whatever is being told, asked, or fought is called off where it stands, and the map has the screen again. (Online:
   // the others have gone on without this player, js/online.js.)
   abandon() {
+    this.untold = this.after = null;
     this.era = (this.era || 0) + 1;
     this.tasks = [];
     this.running = false;
@@ -435,6 +452,8 @@ export class App {
       const res = game.applyResult(e, game.autoResolve(e));
       this.map.refreshOwners();
       this.toast('The battle was settled on the field.');
+      this.keepAfter(res, game.isHuman(e.defFac) ? e.defFac : e.attFac);
+      this.queue(() => (game.pending ? null : this.tellAfter()));
       if (res.nextDefender && !game.s.over && game.s.cities[e.city]?.owner === e.defFac && e.attFac !== game.s.player) game.continueSiege(res);
       this.updateHud(true);
     } catch (err) { console.error(err); game.pending = null; }
@@ -518,6 +537,12 @@ export class App {
     setTimeout(() => t.remove(), ms + 600);
     while (this.toasts.children.length > 3) this.toasts.firstChild.remove();
     this.seatToasts();
+  }
+  /** A note that is only worth reading now, and is told again at the next council: it waits for no panel, and takes no other note's place. */
+  aside(html) {
+    if (this.modalDepth > 0 || this.toastQ?.length || this.toasts.children.length > 2) return;
+    this.toast(html);
+    if (this.toasts.lastChild) this.toasts.lastChild._note = null; // (and is not brought back when a panel closes)
   }
   /** Every note on the screen or waiting its turn goes: the game they spoke of is over. */
   dropNotes() { this.toastQ = []; for (const t of [...this.toasts.children]) { t._note = null; t.remove(); } }
@@ -2034,6 +2059,10 @@ export class App {
 
   // ---------- encounters & battles ----------
   async handleEncounter(e) {
+    await this.fieldBattle(e);
+    if (!game.pending) await this.tellAfter(); // (or the siege goes on, and it waits)
+  }
+  async fieldBattle(e) {
     if (!game.s || game.s.over) { game.pending = null; return; } // (the chapter ended while this one waited its turn)
     const p = game.s.player;
     this.closeSheet();
@@ -2306,8 +2335,8 @@ export class App {
     res.met = met;
     this.map.refreshOwners();
     if (mop && playerWon) this.toast(`${esc(GEN[mop.foe].name)}'s last ${mop.men} men are swept aside.`);
-    if (rest && !(mop && !playerWon)) for (const l of res.lines) { if (l.c === 'lvup' || (mop && l.c === 'good')) this.toast(esc(l.t)); }
-    else await this.showResults(res, playerAtt);
+    if (rest && !(mop && !playerWon)) { for (const l of res.lines) if (l.c === 'lvup' || (mop && l.c === 'good' && !l.told)) this.toast(esc(l.t)); this.keepAfter(res, p); }
+    else { if (this.after) { res.toll.unshift(...this.after.toll); this.after = null; } await this.showResults(res, playerAtt); }
     this.tutorial.signal('afterBattle');
     // (a story event may have handed the city over when this defender fell: then there is no next defender)
     if (res.nextDefender && !game.s.over && game.s.cities[e.city]?.owner === e.defFac) {
@@ -2330,6 +2359,39 @@ export class App {
       } else game.continueSiege(res);
     }
     this.updateHud(true);
+  }
+
+  // A town lost or won with no battle to show for it (see the `city` handler): the map shows it, and then a card says it.
+  // Several that go at the same time are one card.
+  tell(x) {
+    const l = this.untold ||= [], at = l.find((y) => y.me === x.me);
+    if (at) { at.towns.push(x.town); at.toll.push(...x.toll); return; }
+    l.push({ me: x.me, towns: [x.town], toll: [...x.toll] });
+    if (l.length === 1) this.queue(async () => {
+      this.map.flyToCity(x.town.c, 40, 0.9);
+      await sleep(cardSecs() ? 500 : 900);
+      const all = this.untold || [];
+      this.untold = null;
+      for (const y of all) if (game.s && !game.s.over && game.citiesOf(y.me).length) await afterCard(this, { ...y, won: y.towns[0].to === y.me, seat: lordName(y.me) }, cardSecs());
+    });
+  }
+  // What came of a fight with no card of its own (settled by the officers, or a remnant swept up) is kept until the siege
+  // or the meeting is over, and told on one card. `me`: whose fight it was.
+  keepAfter(res, me) {
+    const e = res.e, a = this.after ||= { me, towns: [], toll: [] }, wf = res.W === e.att ? e.attFac : e.defFac;
+    a.toll.push(...res.toll);
+    a.won = wf === me;
+    a.at = e.kind === 'siege' ? (a.won ? `The officers settled the fight at ${CITY[e.city].name}, and won it.` : `The officers settled the fight at ${CITY[e.city].name}, and lost it.`)
+      : a.won ? 'The officers settled the fight on the road, and won it.' : 'The officers settled the fight on the road, and lost it.';
+    if (res.cityTaken) { const t = this.fell; a.towns.push({ c: e.city, to: wf, from: e.defFac, how: 'battle', g: res.W, gold: t?.c === e.city ? t.gold : 0, food: t?.c === e.city ? t.food : 0 }); }
+    this.fell = null;
+  }
+  async tellAfter() {
+    const a = this.after;
+    this.after = null;
+    if (!a || !game.s || game.s.over) return;
+    if (await afterCard(this, { ...a, seat: lordName(a.me) }, cardSecs())) return;
+    for (const t of a.towns) this.toast(t.to === a.me ? `<b>${esc(CITY[t.c].name)}</b> is now yours!` : `<b>${esc(CITY[t.c].name)}</b> has fallen to ${esc(fac(t.to).name)}!`);
   }
 
   // The officers who stepped back from a fight (game.withdraw), said in one line.
@@ -2457,7 +2519,7 @@ export class App {
     return new Promise((done) => {
       const p = game.s.player;
       const won = res.escaped || game.st(res.W).faction === p || (res.fate === 'captured' && game.st(res.L).captor === p) || GEN[res.W] && (playerAtt ? res.W === res.e.att : res.W === res.e.def);
-      const lines = res.lines.map((l, i) => `<div class="${l.c === 'lvup' ? 'lvup' : l.name ? 'nm-line' : ''}" style="--i:${i};${l.c === 'good' ? 'color:var(--good)' : l.c === 'bad' ? 'color:var(--bad)' : ''}">${l.name ? nameTag(did(l.name, l.name === 'dread' ? 'Dread' : 'Virtue')) + ' ' : ''}${esc(l.t)}</div>`).join('');
+      const lines = res.lines.filter((l) => !l.told).map((l, i) => `<div class="${l.c === 'lvup' ? 'lvup' : l.name ? 'nm-line' : ''}" style="--i:${i};${l.c === 'good' ? 'color:var(--good)' : l.c === 'bad' ? 'color:var(--bad)' : ''}">${l.name ? nameTag(did(l.name, l.name === 'dread' ? 'Dread' : 'Virtue')) + ' ' : ''}${esc(l.t)}</div>`).join('');
       // both commanders side by side: who won, what they have left, how many they cut down
       const card = (id, i) => {
         // (a champion's duel shows the champion, not the officer whose army he rode out of, and no count of men)
@@ -2470,17 +2532,18 @@ export class App {
         return `<div class="rs-side ${(w && !checked) || out ? 'w' : 'l'}"><div class="rs-por" style="background-image:url(${portrait(g, fac(i === 0 ? res.e.attFac : res.e.defFac))})"><span class="zh">${out ? res.held?.zh1 || '脫' : w && !checked ? '勝' : '敗'}</span></div>
           <b>${esc(them.map((x) => GEN[x].name).join(', '))}</b>${ch ? '' : `<small>${sd.troops ?? Math.round(st?.troops || 0)} troops left${sd.kos ? ` · ${sd.kos} KO` : ''}</small>`}${fate ? `<em${out ? ' class="ok"' : ''}>${fate}</em>` : ''}</div>`;
       };
+      const toll = battleStrip(res, p) + captiveTip(this, res, p); // (who was taken, who was killed, who got away: js/aftermath.js)
       const vs = res.e ? `<div class="rs-vs">${(playerAtt ? [card(res.e.att, 0), card(res.e.def, 1)] : [card(res.e.def, 1), card(res.e.att, 0)]).join('<i>VS</i>')}</div>` : '';
       const m = this.modal(`<div class="big ${won ? 'win' : 'lose'}">${res.escaped ? res.held?.zh1 || '脫' : won ? '勝' : '敗'}</div>
         <h2 style="justify-content:center">${res.escaped ? `Victory: ${esc(res.held?.done || 'Escaped')}` : won ? 'Victory' : 'Defeat'}</h2>
         ${vs}
-        <div class="lines">${res.escaped ? `<div class="goal" style="--i:0"><b>Objective met:</b> ${esc(goalMet(res.held))}</div>` : ''}${lines}</div>
+        <div class="lines">${toll}${res.escaped ? `<div class="goal" style="--i:0"><b>Objective met:</b> ${esc(goalMet(res.held))}</div>` : ''}${lines}</div>
         ${res.met?.length ? `<div class="rs-met"><b>Met for the first time</b> · ${res.met.slice(0, 3).map((id) => esc(GEN[id].name)).join(', ')}${res.met.length > 3 ? ` +${res.met.length - 3}` : ''}</div>` : ''}
-        <div class="row" style="justify-content:center"><button class="btn primary">Continue</button></div>`, `results${lines || res.escaped ? '' : ' bare'}`);
+        <div class="row" style="justify-content:center"><button class="btn primary">Continue</button></div>`, `results${lines || toll || res.escaped ? '' : ' bare'}`);
       Audio.sfx(won ? 'victory' : 'defeat'); // skipped by the audio engine if the battle scene has just played it
       setTimeout(() => m.isConnected && Audio.sfx('stamp'), 250);
       // each LEVEL UP line chimes as it slides in (the rows are staggered 0.55 s + 0.16 s apart in style.css)
-      res.lines.forEach((l, i) => { if (l.c === 'lvup') setTimeout(() => m.isConnected && Audio.sfx('levelUp'), 600 + i * 160); });
+      res.lines.filter((l) => !l.told).forEach((l, i) => { if (l.c === 'lvup') setTimeout(() => m.isConnected && Audio.sfx('levelUp'), 600 + i * 160); });
       m.querySelector('.btn').addEventListener('click', () => { Audio.sfx('click'); m.close(); done(); });
     });
   }
