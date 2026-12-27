@@ -23,8 +23,7 @@ import { game, GEN, CITY, gearBonus } from './game.js';
 import { esc, listed } from './util.js';
 import { see } from './career.js';
 import { C } from './content.js';
-import { lastStand } from './laststand.js';
-import { lordsSession as LD, openCouncil, play, dress, planCard, resultCard, askSiege, siegeBack, standKey, overrunNext, lordsOrder, lordsResult, sealOrders, goOn, mayGoOn, onMap } from './lords.js';
+import { lordsSession as LD, openCouncil, play, dress, planCard, resultCard, askSiege, siegeBack, standKey, overrunNext, cornered, tellPlan, lordsOrder, lordsResult, asItStood, sealOrders, goOn, mayGoOn, onMap } from './lords.js';
 import { LEDGER, plain, plainState, diff, mergeCouncils, pack, unpack, read, tame } from './netstate.js';
 import { NetBattle } from './netbattle.js';
 
@@ -325,6 +324,7 @@ export class Online {
       case 'host': if (game.s.lt?.phase !== 'plan') { this.own = null; this.fight?.stop(); app.abandon(); this.busy = null; this.resync(); } break;
       case 'ask': if (mine) app.queue(async () => { this.sitHome(); this.answer(d.id, await this.asked[d.kind](d.d, d.secs)); }); break;
       case 'back': app.toast(`<b>${esc(this.name(game.seatOf(d.f)))}</b> steps back: ${esc(GEN[d.id]?.name || '')} falls back on a town of their own.`); break;
+      case 'auto': tellPlan(d.f); break;
       case 'battle': this.join(d); break;
       case 'result': this.busy = null; if (this.fight && !this.fight.ending) { this.fight.stop(); app.abandon(); } this.result(d.res); break; // (settled without this device)
       default:
@@ -395,7 +395,6 @@ export class Online {
     this.sealed(this.seat);
   }
   asked = {
-    stand: (d, secs) => lastStand(this.app, d.e, d.D, secs),
     plan: (d, secs) => planCard(this.app, structuredClone(d.e), d.k, secs),
     siege: (d, secs) => askSiege(this.app, d.e, d.W, d.next, secs),
   };
@@ -574,17 +573,14 @@ export class Online {
     this.send({ k: 'busy', seats: [a, d], at: placeOf(e) });
     this.wait([a, d], placeOf(e)); this.strip();
     const own = (id, f) => (id && game.st(id)?.faction === f ? id : null);
-    // (one side has a handful left and nowhere to go: settled at once, unless one of the two wants to fight it)
-    const doom = game.overrun(e), here = standKey(e);
-    let quick = !!doom && this.stand === here;
-    if (doom && !quick) {
-      const said = await Promise.all([a, d].map((x) => this.ask(x, 'stand', { e, D: doom }, SIEGE_SECS)));
-      if (this.dead || !this.iHost || game.s !== s) return;
-      this.sitHome();
-      quick = said.every((v) => v !== false);
-      if (quick) this.stand = here;
-    }
-    const [pa, pd] = quick ? [null, null] : await Promise.all([this.ask(a, 'plan', { e, k: 0 }, PLAN_SECS), this.ask(d, 'plan', { e, k: 1 }, PLAN_SECS)]);
+    // (a defender with a handful left and nowhere to go may leave it to an automatic battle: a button on their own plan.
+    // The attacker is told at once, and still plans, or steps back. The rest of that siege then goes the same way)
+    const here = standKey(e), able = !!cornered(e);
+    let quick = able && this.stand === here;
+    const [pa, pd] = quick ? [null, null] : await Promise.all([this.ask(a, 'plan', { e, k: 0 }, PLAN_SECS), this.ask(d, 'plan', { e, k: 1 }, PLAN_SECS).then((v) => {
+      if (v?.auto && able && !this.dead && this.iHost && game.s === s) { quick = true; this.stand = here; const w = { k: 'auto', f: e.defFac }; this.send(w); this.act(w); }
+      return v;
+    })]);
     if (this.dead || !this.iHost || game.s !== s) return;
     this.sitHome();
     const A = own(pa?.lead, e.attFac), D = own(pd?.lead, e.defFac);
@@ -618,13 +614,13 @@ export class Online {
     }
     if (this.dead || !this.iHost || game.s !== s) return;
     this.busy = null;
-    const result = this.checked(lordsResult(r, order), e) || game.autoResolve(e);
+    const stood = asItStood(r, order), result = this.checked(lordsResult(r, order), e) || game.autoFrom(e, stood && this.checked({ sides: stood }, e)?.sides);
     game.pending = null;
     game.sit(game.seatOf(result.winner === 0 ? e.attFac : e.defFac)); // (the winner is seated while the result is written)
     const res = game.applyResult(e, result);
     this.sitHome();
     app.map.refreshOwners();
-    const said = { e: { kind: e.kind, city: e.city, att: e.att, def: e.def, attFac: e.attFac, defFac: e.defFac }, W: res.W, L: res.L, fate: res.fate || null, lines: res.lines.map((l) => ({ t: l.t, c: l.c || '', ...(l.name && { name: l.name }), ...(l.told && { told: true }) })), toll: res.toll, cityTaken: res.cityTaken, r: { timeout: !!result.timeout, sides: result.sides.map((x) => ({ troops: x?.troops ?? 0, kos: x?.kos || 0, corps: (x?.corps || []).map((c) => ({ gen: c.gen || null })) })) } };
+    const said = { ...(quick && { leftBy: e.defFac }), e: { kind: e.kind, city: e.city, att: e.att, def: e.def, attFac: e.attFac, defFac: e.defFac }, W: res.W, L: res.L, fate: res.fate || null, lines: res.lines.map((l) => ({ t: l.t, c: l.c || '', ...(l.name && { name: l.name }), ...(l.told && { told: true }) })), toll: res.toll, cityTaken: res.cityTaken, r: { timeout: !!result.timeout, defeated: !!result.defeated, off: !!result.off, auto: !!result.auto, sides: result.sides.map((x) => ({ troops: x?.troops ?? 0, kos: x?.kos || 0, corps: (x?.corps || []).map((c) => ({ gen: c.gen || null, troops: c.troops || 0 })) })) } };
     this.send({ k: 'result', res: said });
     await this.result(said, true);
     if (res.nextDefender && !s.over && game.s === s && s.cities[e.city]?.owner === e.defFac) {

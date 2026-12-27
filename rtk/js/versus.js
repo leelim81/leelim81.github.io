@@ -301,8 +301,9 @@ export function pause(bs, why = '') {
       ${why === 'away' ? '<p>The battle stopped while the game was out of sight.</p>' : ''}
       ${legend}
       <p class="vs-tip"><b class="up">▲</b> on an order: it beats what the rival is doing now. <b class="dn">▼</b>: it loses to it.</p>
+      ${bs.cfg.walls ? '<p class="vs-tip">If you end the battle here, the men still standing decide who wins it.</p>' : ''}
       <div class="row">
-        <button type="button" class="btn danger" data-vs="end">End match</button>
+        <button type="button" class="btn danger" data-vs="end">${bs.cfg.walls ? 'End battle' : 'End match'}</button>
         <button type="button" class="btn" data-vs="resume">Resume${keys ? ' <kbd>Esc</kbd>' : ''}</button>
       </div>
     </div>`;

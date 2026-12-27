@@ -111,7 +111,7 @@ export default {
   cities: [
     // the capital and the city where the relief gathers
     { id: 'xuchang', name: 'Xuchang', zh: '許都', lon: 113.75, lat: 34.05, size: 3, kind: 'city', role: 'metro', owner: 'wei', fort: 5 },
-    { id: 'wan', name: 'Wan', zh: '宛', lon: 112.55, lat: 33.52, size: 2, kind: 'city', role: 'granary', owner: 'wei', fort: 3 },
+    { id: 'wan', name: 'Wan', zh: '宛城', lon: 112.55, lat: 33.52, size: 2, kind: 'city', role: 'granary', owner: 'wei', fort: 3 },
     // north of Fan: the old walls on the rise, and the valley mouth where the seven armies camp
     { id: 'yancheng', name: 'Yancheng', zh: '偃城', lon: 112.9, lat: 32.87, size: 1, kind: 'camp', role: 'gate', owner: 'wei', fort: 1 },
     { id: 'zengkou', name: 'Zengkou', zh: '罾口川', lon: 112.15, lat: 32.83, size: 1, kind: 'camp', role: 'ford', owner: 'wei', fort: 1, farm: 1 },

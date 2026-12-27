@@ -153,9 +153,9 @@ export function afterCard(app, x, secs = 0) {
     : got.length ? (got.length === 1 ? `${one(got)} is yours` : `${got.length} towns are yours`) : x.won ? 'The field is won' : 'The field is lost';
   const how = [...lost, ...got].map((t) => {
     const T = CITY[t.c].name, G = C.FACTIONS[t.to]?.ruler === t.g ? null : GEN[t.g]?.name, F = fac(t.to).name;
-    const line = t.how === 'empty' ? (G ? `${F}'s ${G} marched into ${T}. Nobody was guarding it.` : `${F} marched into ${T}. Nobody was guarding it.`)
+    const line = t.how === 'empty' ? (G ? `${G} of ${F} marched into ${T}. Nobody was guarding it.` : `${F} marched into ${T}. Nobody was guarding it.`)
       : t.how === 'gate' ? `${T} opened its gate to ${G || F} without a fight.`
-        : G ? `${F}'s ${G} took ${T} by storm.` : `${F} took ${T} by storm.`;
+        : G ? `${G} of ${F} took ${T} by storm.` : `${F} took ${T} by storm.`;
     return `<p>${esc(line)}</p>`;
   }).join('') || (x.at ? `<p>${esc(x.at)}</p>` : '');
   // what the towns brought, and how many are left

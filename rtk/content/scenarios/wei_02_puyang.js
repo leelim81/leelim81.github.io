@@ -84,7 +84,7 @@ export default {
     // Zhang Miao opened Chenliu to Lu Bu (he appears in dialogue only)
     { id: 'chenliu', name: 'Chenliu', zh: '陳留', lon: 114.45, lat: 34.65, size: 3, kind: 'city', role: 'metro', owner: 'lubu', fort: 2 },
     // Yellow Turban remnants; Xu Chu's fortified village is nearby
-    { id: 'qiao', name: 'Qiao', zh: '譙', lon: 115.85, lat: 33.5, size: 2, kind: 'city', role: 'barracks', owner: 'yellow', fort: 1 },
+    { id: 'qiao', name: 'Qiao', zh: '譙縣', lon: 115.85, lat: 33.5, size: 2, kind: 'city', role: 'barracks', owner: 'yellow', fort: 1 },
   ],
   roads: [
     // Xu

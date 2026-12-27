@@ -84,7 +84,7 @@ export default {
     { id: 'liyang', name: 'Liyang', zh: '黎陽', lon: 115.3, lat: 36.05, size: 1, kind: 'city', role: 'barracks', owner: 'yuan', fort: 2 },
     { id: 'yangwu', name: 'Yangwu', zh: '陽武', lon: 113.3, lat: 35.2, size: 2, kind: 'camp', role: 'camp', owner: 'yuan', fort: 3 },
     { id: 'wuchao', name: 'Wuchao', zh: '烏巢', lon: 114.05, lat: 35.75, size: 1, kind: 'camp', role: 'granary', owner: 'yuan', fort: 1 },
-    { id: 'ye', name: 'Ye', zh: '鄴', lon: 114.0, lat: 36.5, size: 3, kind: 'city', role: 'metro', owner: 'yuan', fort: 4 },
+    { id: 'ye', name: 'Ye', zh: '鄴城', lon: 114.0, lat: 36.5, size: 3, kind: 'city', role: 'metro', owner: 'yuan', fort: 4 },
   ],
   // Locked roads are shut to Cao Cao and open to Yuan Shao's own armies (see the notes at the top).
   // The story opens them in order: Baima with Guan Yu's ride (`baima_over`), Liyang over the river after Yan Ford

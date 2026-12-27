@@ -57,7 +57,7 @@ import { aweLine, fadeLine, nameTag, did } from './reputeui.js';
 import { tells, rumour } from './envoyui.js';
 import { guestLine, guestRumour } from './guests.js';
 import { houseCard } from './prizeui.js';
-import { lastStand } from './laststand.js';
+import { standWords, SURE } from './laststand.js';
 import { EDGES, townsOf } from './edges.js';
 import { battleStrip, keep, keepToll, recap } from './aftermath.js';
 
@@ -825,9 +825,10 @@ async function lordsBattle(app, e) {
   if (e.kind === 'siege') app.map.flyToCity(e.city, 40, 0.9);
   else if (CITY[e.road?.[0]]) app.map.flyToCity(e.road[0], 40, 0.9);
   Audio.sfx('horn');
-  // (one side has a handful left and nowhere to go: both players are offered an automatic battle, before anybody plans)
-  const doom = game.overrun(e), here = standKey(e), quick = !!doom && (LD.stand === here || await lastStand(app, e, doom));
-  if (quick) LD.stand = here;
+  // (a defender with a handful left and nowhere to go may leave it to an automatic battle: a button on their own plan.
+  // Once they have, the rest of that siege goes the same way)
+  const here = standKey(e);
+  let quick = LD.stand === here && !!cornered(e);
   const forms = [game.formOf(e.att), game.formOf(e.def)]; // the attacker's and the defender's
   for (const k of quick ? [] : [0, 1]) {
     const f = k === 0 ? e.attFac : e.defFac;
@@ -844,6 +845,7 @@ async function lordsBattle(app, e) {
       return;
     }
     forms[k] = ans.form;
+    if (ans.auto && cornered(e)) { quick = true; LD.stand = here; }
   }
   LD.holder = -1; // (the device lies between the two for the battle)
   e.formA = forms[0]; e.formD = forms[1];
@@ -851,12 +853,13 @@ async function lordsBattle(app, e) {
   for (const [id, f] of [[e.att, forms[0]], [e.def, forms[1]]]) if (game.st(id)) game.st(id).form = f;
   const order = lordsOrder(e); // battle side → attacker (0) or defender (1)
   const r = quick ? null : await fight(app, e, order);
-  const result = lordsResult(r, order) || game.autoResolve(e); // called off from the pause card: settled on the field
+  const result = lordsResult(r, order) || game.autoFrom(e, asItStood(r, order)); // (called off from the pause card: settled from what still stands)
   game.pending = null;
   // the winner is seated while the result is written: the stores of a town taken, and the count of the won
   game.sit(game.seatOf(result.winner === 0 ? e.attFac : e.defFac));
   app.reseat();
   const res = game.applyResult(e, result);
+  if (quick) res.leftBy = e.defFac;
   see([e.att, e.def, ...result.sides.flatMap((sd) => (sd.corps || []).map((c) => c.gen))], s); // (met on the field: they can be picked in Quick battle)
   app.map.refreshOwners();
   await resultCard(app, res);
@@ -868,9 +871,16 @@ async function lordsBattle(app, e) {
 }
 /** The siege of `e` as it stands for its winner `W`, who may step back from it (Game.withdraw). */
 export const siegeBack = (e, W) => ({ kind: 'siege', att: W, attFac: e.attFac, city: e.city, defFac: e.defFac });
-/** Where and when a battle was settled automatically: the rest of the same siege goes the same way (js/laststand.js). */
-export const standKey = (e) => `${game.s.week}|${e.kind === 'siege' ? e.city : [...(e.road || [])].sort().join('-')}`;
-export const overrunNext = (e, res) => game.overrun({ ...siegeBack(e, res.W), def: res.nextDefender });
+/** Between two players only the defender may leave a battle to chance: with a handful of men, and no way out (js/laststand.js). */
+export const cornered = (e) => { const D = game.overrun(e); return D?.k === 1 ? D : null; };
+/** The attacker's plan is still open when the defender leaves it to an auto battle (online): it says so there. */
+export function tellPlan(f) {
+  const n = document.querySelector('.modal.lplan .lp-told');
+  if (n) { n.innerHTML = `<b>${esc(who(game.seatOf(f)))}</b> leaves it to an auto battle.`; n.hidden = false; }
+}
+/** Where, when, and against whom a battle was settled automatically: the rest of the same siege goes the same way. */
+export const standKey = (e) => `${game.s.week}|${e.attFac}|${e.kind === 'siege' ? e.city : [...(e.road || [])].sort().join('-')}`;
+export const overrunNext = (e, res) => cornered({ ...siegeBack(e, res.W), def: res.nextDefender });
 /** The next defender rides out: does the attacker press on? */
 export function askSiege(app, e, W, next, secs = 0) {
   const can = game.canWithdraw(siegeBack(e, W), e.attFac);
@@ -883,6 +893,10 @@ export function askSiege(app, e, W, next, secs = 0) {
 /** Who takes which pad: the lower seat has the left one (Player 1 against anyone; Player 3 against Player 4). */
 export const lordsOrder = (e) => (game.seatOf(e.attFac) < game.seatOf(e.defFac) ? [0, 1] : [1, 0]);
 
+const inOrder = (r, order) => [r.sides[order.indexOf(0)], r.sides[order.indexOf(1)]]; // the attacker's, then the defender's
+/** What each side had left when a battle was called off (Game.autoFrom), or null. */
+export const asItStood = (r, order) => (r?.ended && r.sides?.length === 2 ? inOrder(r, order) : null);
+
 /**
  * A Versus battle's report as the campaign reads one: sides in the order attacker, defender. `order[i]` says which
  * of the two the battle's side i was (0 attacker, 1 defender). Null for a battle that was called off.
@@ -891,7 +905,7 @@ export function lordsResult(r, order) {
   if (!r || r.ended || !r.sides?.length) return null;
   // a field dead even at the bell is the defender's: the one who came falls back
   const winner = r.winner === 0 || r.winner === 1 ? order[r.winner] : 1;
-  return { winner, sides: [r.sides[order.indexOf(0)], r.sides[order.indexOf(1)]], timeout: !!r.timeout || !!r.draw, withdraw: false, defeated: r.defeated };
+  return { winner, sides: inOrder(r, order), timeout: !!r.timeout || !!r.draw, withdraw: false, defeated: r.defeated };
 }
 
 // One lord's plan for a battle against the other, behind a card that hands the device over.
@@ -910,7 +924,7 @@ export async function planCard(app, e, k, secs = 0) {
   const group = () => (k === 1 && e.kind === 'siege' ? game.gensIn(e.city) : game.companions(mine));
   const options = group();
   let form = game.formOf(mine);
-  const can = game.canWithdraw(e, f);
+  const can = game.canWithdraw(e, f), trap = k === 1 ? cornered(e) : null; // (js/laststand.js)
   return new Promise((res) => {
     const foeId = () => (k === 0 ? e.def : e.att);
     const side = (id, own) => {
@@ -940,7 +954,9 @@ export async function planCard(app, e, k, secs = 0) {
       </div>
       <div class="vs-r"><div class="fmwrap"></div><div class="lp-adv"></div>
         <div class="row" style="justify-content:center">
+          ${trap ? `<p class="lp-trap">${standWords(e, trap)} ${SURE}</p>` : '<p class="lp-told" hidden></p>'}
           ${can ? '<button class="btn ghost" data-v="retreat">Retreat</button>' : ''}
+          ${trap ? '<button class="btn" data-v="auto" title="Settle the battle at once. It will be lost."><span class="zh">速</span>Auto battle</button>' : ''}
           <button class="btn primary" data-v="ready"><span class="zh">定</span>Ready</button>
         </div></div>`, 'vs lplan');
     m.style.cssText = seatStyle(seat);
@@ -971,7 +987,7 @@ export async function planCard(app, e, k, secs = 0) {
       stop?.();
       Audio.sfx('confirm');
       m.close();
-      res({ lead: mine, form, retreat: b.dataset.v === 'retreat' });
+      res({ lead: mine, form, retreat: b.dataset.v === 'retreat', auto: b.dataset.v === 'auto' });
     }));
     draw();
     void s;
@@ -1032,20 +1048,30 @@ export async function fight(app, e, order, net = null) {
 // Who won, said to both. (`secs`, online: it closes itself after so long)
 export function resultCard(app, res, secs = 0) {
   const e = res.e, wf = res.W === e.att ? e.attFac : e.defFac;
+  // (every army of the side: a commander whose own men are gone may have two more behind them)
+  const men = (i) => { const sd = res.r?.sides?.[i], id = i === 0 ? e.att : e.def; return sd ? (sd.corps || []).reduce((n, c) => n + (c.gen && c.gen !== id ? c.troops || 0 : 0), sd.troops || 0) : Math.round(game.st(id)?.troops || 0); };
   const card = (id, i) => {
-    const g = GEN[id], st = game.st(id), sd = res.r?.sides?.[i] || {}, w = id === res.W, f = i === 0 ? e.attFac : e.defFac;
+    const g = GEN[id], sd = res.r?.sides?.[i] || {}, w = id === res.W, f = i === 0 ? e.attFac : e.defFac;
     const fate = !w && res.fate ? { slain: 'Slain', defiant: 'Died fighting', captured: 'Captured', surrendered: 'Surrendered', fled: 'Fled' }[res.fate] || '' : '';
     return `<div class="rs-side ${w ? 'w' : 'l'}"><div class="rs-por" style="background-image:url(${portrait(g, fac(f))})"><span class="zh">${w ? '勝' : '敗'}</span></div>
-      <b>${esc(g.name)}</b><small>${esc(who(game.seatOf(f)))} · ${sd.troops ?? Math.round(st?.troops || 0)} troops left${sd.kos ? ` · ${sd.kos} KO` : ''}</small>${fate ? `<em>${fate}</em>` : ''}</div>`;
+      <b>${esc(g.name)}</b><small>${esc(who(game.seatOf(f)))} · ${men(i)} troops left${sd.kos ? ` · ${sd.kos} KO` : ''}</small>${fate ? `<em>${fate}</em>` : ''}</div>`;
   };
   const mark = { virtue: 'Virtue', dread: 'Dread' }; // (online the card is written from what the host sent)
   const toll = battleStrip(res, LD.net ? game.s.lords[LD.net.seat]?.fac ?? null : null); // (on one device both read the same card)
   const lines = res.lines.filter((l) => !l.told).map((l, i) => { const N = Object.hasOwn(mark, l.name) ? mark[l.name] : ''; return `<div class="${l.c === 'lvup' ? 'lvup' : N ? 'nm-line' : ''}" style="--i:${i}">${N ? nameTag(did(l.name, N)) + ' ' : ''}${esc(l.t)}</div>`; }).join('');
+  // how it was decided. (An army is beaten when its officer is, whoever has more men left: without a word, a winner with
+  // nobody behind them reads as a mistake)
+  const lost = res.W === e.att ? 1 : 0, L = esc(GEN[lost ? e.def : e.att].name);
+  const how = res.leftBy ? `<b>${esc(who(game.seatOf(res.leftBy)))}</b> left it to an auto battle.`
+    : res.r?.off ? 'The battle was called off. The men still standing decided it.'
+      : res.r?.auto ? 'The battle was settled on the field.'
+        : res.r?.timeout ? (e.kind === 'siege' && lost === 0 ? 'Time ran out, and the walls held.' : 'Time ran out.')
+          : res.r?.defeated && men(lost) > 0 ? `The army broke when <b>${L}</b> was beaten.` : '';
   return new Promise((done) => {
     const m = app.modal(`<div class="big win">勝</div>
       <h2 style="justify-content:center">${seals(wf)}${esc(who(game.seatOf(wf)))} wins the field</h2>
       <div class="rs-vs">${card(e.att, 0)}<i>VS</i>${card(e.def, 1)}</div>
-      <div class="lines">${toll}${res.r?.timeout ? '<div style="--i:0">Time ran out.</div>' : ''}${lines}</div>
+      <div class="lines">${how ? `<div class="rs-how" style="--i:0">${how}</div>` : ''}${toll}${lines}</div>
       <div class="row" style="justify-content:center"><button class="btn primary">Continue</button></div>`, 'results');
     Audio.sfx('victory');
     setTimeout(() => m.isConnected && Audio.sfx('stamp'), 250);

@@ -62,7 +62,7 @@ export function proposals(game) {
   for (const id of officers) {
     const st=game.st(id);
     const more = maxTroops(GEN[id],{...st,medals:(st.medals||0)+1}) - game.maxTroops(id);
-    const loyalty = Math.min(15 + N.medal,100 - Math.round(st.loyalty));
+    const loyalty = game.isRuler(id) ? 0 : Math.min(15 + N.medal,100 - Math.round(st.loyalty)); // (a ruler is loyal to nobody but himself: a medal widens his command)
     const ready = game.awakeReady(id);
     const boost = '+' + Math.round((DRILL-1)*100) + '% troop attack next battle.';
     const cap = Math.min(st.lv < AWAKE_LV ? AWAKE_LV - 1 : 40, st.uncapped ? 40 : GEN[id].capLv || 40);
@@ -73,7 +73,7 @@ export function proposals(game) {
     add(military,'train','練','Train',id, training + (st.drilled ? 'Attack bonus already active.' : boost),
       0,st.drilled ? 0 : 68 + Math.min(10,st.troops/10),st.drilled && capped ? 'Ready for battle' : '',false,
       [N.d && !capped && did('dread','XP +' + pc(N.drill) + '%'), N.d && !game.isRuler(id) && did('dread','−' + N.strain + ' loyalty',true)]);
-    add(military,'reward','賞','Award a medal',id, [loyalty && '+'+loyalty+' loyalty',more && '+'+more+' troops and capacity'].filter(Boolean).join(' · ') || 'At maximum loyalty and command.',
+    add(military,'reward','賞','Award a medal',id, [loyalty && '+'+loyalty+' loyalty',more && '+'+more+' troops and capacity'].filter(Boolean).join(' · ') || (game.isRuler(id) ? 'At maximum command.' : 'At maximum loyalty and command.'),
       REWARD_GOLD, !game.isRuler(id) && st.loyalty < 55 ? 92 : 38,!more && !loyalty ? 'At maximum' : '',false,[N.v && loyalty > 15 && did('virtue','+' + (loyalty - 15) + ' loyalty'), N.d && did('dread', N.d === 4 ? 'No envy' : 'Less envy')]);
   }
   const guests = officers.filter(id=>!game.isRuler(id));
