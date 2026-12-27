@@ -11,6 +11,7 @@ import { gearMark, gearBonusText, gearGoodFor, gearGain } from './gear.js';
 import { portrait } from './portraits.js';
 import { Audio } from './audio.js';
 import { esc } from './util.js';
+import { the } from './itemname.js';
 
 const AWAY = { march: 'On the march', errand: 'On an errand' };
 
@@ -28,7 +29,7 @@ export async function giveTo(app, item) {
   const now = game.treasures().find((x) => x.item === item);
   if (!now) return null;
   const it = ITEM[item], p = game.s.player, list = game.gensOf(p);
-  const id = await app.pickGen(`Who carries the ${esc(it.name)}?`, list, null,
+  const id = await app.pickGen(`Who carries ${esc(the(it.name))}?`, list, null,
     (x) => (x === now.id ? '<span class="vtag even">Carries it</span>' : gearGain(GEN[x], game.st(x), it)),
     { on: now.id, also: now.id ? { label: 'To the treasury', v: '' } : null });
   if (id === null || id === now.id) return null;

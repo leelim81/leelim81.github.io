@@ -1,6 +1,7 @@
 // The map of a game of Warlords 群雄 (js/lords.js, and online js/onlineui.js): how much of the realm of 49 towns is played
 // on, which towns those are, its picture on the setup screens, and the panel where its size is chosen.
 import * as FULL from './data.js';
+import { townsOf, holderOf } from './edges.js';
 import { COAST, ISLANDS, RIVERS, LAKES, toX, toZ } from './geo.js';
 import { esc } from './util.js';
 import { Audio } from './audio.js';
@@ -26,7 +27,7 @@ export function lordsMap(facs, size = 'auto', n = facs.length) {
   for (const c of FULL.CITIES) adj[c.id] = [];
   for (const [a, b] of FULL.ROADS) { adj[a].push(b); adj[b].push(a); }
   const far = (a, b) => Math.hypot(CT[a].lon - CT[b].lon, CT[a].lat - CT[b].lat);
-  const theirs = FULL.CITIES.filter((c) => facs.includes(c.owner)).map((c) => c.id);
+  const theirs = facs.flatMap(townsOf);
   const S = new Set(theirs);
   const joined = () => { const seen = new Set(), go = [theirs[0]]; while (go.length) { const c = go.pop(); if (seen.has(c)) continue; seen.add(c); for (const x of adj[c]) if (S.has(x)) go.push(x); } return seen; };
   // join the lords: the shortest road from the towns already joined to the nearest town not yet joined, until all are
@@ -88,7 +89,7 @@ export function realmPicture({ lords = [], map = null, close = false }) {
     <g class="rm-lit">${on.map((c) => `<circle cx="${f1(c.x)}" cy="${f1(c.y)}" r="15"/>`).join('')}</g>
     <path class="rm-road off" d="${roads(false)}"/><path class="rm-road" d="${roads(true)}"/>
     ${FULL.CITIES.filter((c) => !keep.has(c.id)).map((c) => `<circle class="rm-town off" cx="${f1(TOWN[c.id].x)}" cy="${f1(TOWN[c.id].y)}" r="${f1(1.1 * u)}"/>`).join('')}
-    ${on.filter((c) => !at(c)).map((c) => `<circle class="rm-town" cx="${f1(c.x)}" cy="${f1(c.y)}" r="${f1((lords.includes(c.owner) ? 2.3 : 1.8) * u)}" fill="${FULL.FACTIONS[c.owner]?.color || '#e8d6a6'}"/>`).join('')}
+    ${on.filter((c) => !at(c)).map((c) => `<circle class="rm-town" cx="${f1(c.x)}" cy="${f1(c.y)}" r="${f1((lords.includes(holderOf(c, lords)) ? 2.3 : 1.8) * u)}" fill="${FULL.FACTIONS[holderOf(c, lords)]?.color || '#e8d6a6'}"/>`).join('')}
     ${on.filter(at).map(seal).join('')}</svg>`;
 }
 
@@ -118,7 +119,7 @@ export function chooseMap(app, { lords, n, size, pick, lot = false }) {
   const draw = () => {
     const { map, towns } = sized({ lords, n, size });
     // (with a lord still to be chosen, the towns of those already chosen show where they live)
-    const own = { cities: FULL.CITIES.filter((c) => lords.includes(c.owner)).map((c) => c.id) };
+    const own = { cities: lords.flatMap(townsOf) };
     m.querySelector('.mapsz-pic').innerHTML = realmPicture({ lords, map: map || (size === 'realm' ? lordsMap(lords.length ? lords : ['wei'], size) : own.cities.length ? own : null) });
     m.querySelectorAll('[data-size]').forEach((b) => { const on = b.dataset.size === size; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     m.querySelector('.mapsz-about').textContent = map && towns > sizeTowns(size, n) ? `${ABOUT[size]} These lords need ${towns} towns to be joined by road.`

@@ -14,12 +14,13 @@ import { Counsel, mark, danger, sees } from './adviser.js';
 import { voicesSoon } from './voices.js';
 import { goWords, nightTalk, trapTalk, letterWords, hallTalk, oathTalk, breakWords, swornWords, counsel } from './envoytalk.js';
 import { open, asked, lordOf as lordId, allyOf, realm, seated, envoysOf, spyTargets, whyNotAlly, spyOdds, allyOdds, between, sent, send, breakOff, answer, callBack, GIFTS, WARY, COLD } from './envoys.js';
+import { the } from './itemname.js';
 
 const side = (f) => C.FACTIONS[f] || asked(f)?.off || fac(f);
 /** The lord of side `f` by name (a side with no lord on record: the side's own name). */
 export const lordName = (f) => speakerOf(lordId(f))?.name || side(f).name;
 const url = (id, f) => portrait(speakerOf(id), side(f || game.st(id)?.faction || GEN[id].faction));
-const por = (id, f, cls = '') => `<div class="cv-por ${cls}" style="background-image:url(${url(id, f)})"></div>`;
+export const por = (id, f, cls = '') => `<div class="cv-por ${cls}" style="background-image:url(${url(id, f)})"></div>`;
 const gift = (d) => [d.gold && `${d.gold} gold`, d.item && ITEM[d.item].name].filter(Boolean).join(' and ');
 const list = (ids) => ids.map((id) => esc(GEN[id].name)).join(', ');
 /** Whole numbers that still add up to a hundred. */
@@ -221,13 +222,13 @@ export async function askBreak(app) {
 
 // ---------------------------------------------------------------------------------------------------------------
 // the scenes
-const pair = (a, b, how, zh) => `<div class="cv-envoy ${how}">${a}<span class="ev-way"><b class="zh">${zh}</b></span>${b}</div>`;
-const SFX = {
+export const pair = (a, b, how, zh) => `<div class="cv-envoy ${how}">${a}<span class="ev-way"><b class="zh">${zh}</b></span>${b}</div>`;
+export const SFX = {
   go: [['paper', 200], ['whoosh', 650, { vol: 0.5 }]], join: [['whoosh', 450, { vol: 0.6 }], ['levelup', 1050, { vol: 0.6 }], ['cheer', 1250, { vol: 0.45 }]], no: [['cancel', 850]],
   jail: [['duelGuard', 650, { vol: 0.7 }], ['gong', 1000, { vol: 0.4 }]], pact: [['drum', 450, { vol: 0.6 }], ['horn', 800, { vol: 0.5 }], ['cheer', 1150, { vol: 0.5 }]], broken: [['duelGuard', 550], ['gong', 850, { vol: 0.5 }]],
 };
 // the words of js/envoytalk.js under a card: each speaks for the side they were on
-const quotes = (lines, f) => (lines || []).filter(Boolean).map(([id, text], i) => ({ id, text, side: side(Array.isArray(f) ? f[i] : f || game.st(id)?.faction) }));
+export const quotes = (lines, f) => (lines || []).filter(Boolean).map(([id, text], i) => ({ id, text, side: side(Array.isArray(f) ? f[i] : f || game.st(id)?.faction) }));
 // where the talk is: by night in the town, or by day in the hall of the lord who was asked
 // (what was agreed has already been done when it is told: `was` is how the two stood while they spoke)
 const night = (app, r, T, was) => app.dialogue(T.lines, r.city, { scene: 'moon', was });
@@ -300,7 +301,7 @@ export async function envoyScene(app, r, f = game.s.player) {
         note: `${en} is your captive: see Court.${away ? ` The gift is yours: ${esc(away)}.` : ''}`, sfx: SFX.jail });
     }
     if (r.end === 'refuse') return app.ceremony({ kind: 'envoy', zh: '拒', title: `${tn} stays with ${H}`, sub: `${en} is home safely.`, visual: vis('no', '拒'),
-      note: `${r.gold ? `${r.gold} gold is spent.` : 'Nothing is lost.'}${r.item ? ` ${esc(ITEM[r.item].name)} is home.` : ''} ${tn} will hear nobody of yours for ${WARY} weeks.`, sfx: SFX.no });
+      note: `${r.gold ? `${r.gold} gold is spent.` : 'Nothing is lost.'}${r.item ? ` You still have ${esc(the(ITEM[r.item].name))}.` : ''} ${tn} will hear nobody of yours for ${WARY} weeks.`, sfx: SFX.no });
     return app.ceremony({ kind: 'envoy', zh: '空', title: `${tn} was not there`, sub: `${en} is home${away ? ' with the gift' : ''}.`, note: 'The order is spent.', visual: vis('no', '空'), sfx: SFX.no });
   }
   const other = r.by === f ? r.to : r.by, me = lordId(f), L = lordId(other), ln = esc(lordName(other));

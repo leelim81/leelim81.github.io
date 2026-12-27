@@ -80,7 +80,14 @@ import { portrait, prewarm, clearPortraits, setPortraitFactionResolver, NEUTRAL 
 import { setAwakeResolver } from './models.js';
 import { awakeTitle, awakeLine } from './awaken.js';
 import { artName } from './arts.js';
-import { affairLine, inviteLine, affairMoment, steward, cups } from './affairs.js';
+import { affairLine, inviteLine, affairMoment, steward, cups, giftWords } from './affairs.js';
+import { taleOf } from './finds.js';
+import { guestsOf } from './defect.js';
+import { prizesOf } from './prize.js';
+import { dealEdges } from './edges.js';
+import { prizeScene } from './prizeui.js';
+import { lastStand } from './laststand.js';
+import { guestScene, leftScene, guestLine, guestRumour } from './guests.js';
 import { loadVoices, voicesSoon } from './voices.js';
 import { releaseRep, executeRep, captiveLine, warnLine, oddsWord, lordLine, desertLine, homeLine, betrayLine, battleMood, intercedeLine, afterPleaLine, counselLine } from './court.js';
 import { wireName, namePlate, drawPlate, nameBar, namePanel, rankNews, nameOrderScene, weekTags, nameTag, nameTags, did } from './reputeui.js';
@@ -88,10 +95,11 @@ import { natureOf, closeTo, bondWord } from './persona.js';
 import { el, esc, sleep, pick, clamp, countTo, countDown, leave, SVG, sealHTML, setSeal, CREDIT } from './util.js';
 import { toX, toZ } from './geo.js';
 import { placeFor } from './backdrop.js';
-import { proposals, signed } from './council.js';
+import { proposals, signed, searchText } from './council.js';
 import { roleId, REWARD_GOLD, BANQUET_GOLD, TRADE } from './economy.js';
 import { DESKTOP, DEMO, inDemo, achieve } from './edition.js';
 import { fullGameCard } from './demo.js';
+import { the } from './itemname.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 // The men of an army that take the field. Difficulty scales every enemy army (Easy 4 in 5, Hard 23 in 20, capped at
@@ -162,6 +170,14 @@ function navalOf(n) {
 // Whose card it is, where players share a device ('' alone, and online), and how long a card waits when others wait for it
 const lordName = (f) => (game.s?.lords && !lordsSession.net && lordsHere().length > 1 ? lordTag(f) : '');
 const cardSecs = () => (lordsSession.net ? 12 : 0);
+
+// Whom a town holds in its prison, on its sheet: the player's own prisoners, or officers of theirs in somebody else's.
+const jail = (c) => {
+  const p = game.s.player, mine = game.s.cities[c].owner === p, l = Object.keys(game.s.gens).filter((id) => { const st = game.st(id); return st.status === 'captive' && st.cell === c && (mine ? st.captor === p : st.faction === p); });
+  if (!l.length) return '';
+  const names = l.length < 3 ? l.map((id) => GEN[id].name).join(', ') : `${l.length} officers`;
+  return `<span class="tag ${mine ? 'even' : 'bad'}"><b class="zh">獄</b> ${mine ? `In prison: ${esc(names)}` : `Yours in prison here: ${esc(names)}`}</span>`;
+};
 
 export class App {
   constructor({ ui, map, battle }) {
@@ -263,8 +279,8 @@ export class App {
       if (t.matched) this.queue(t.present);
     });
     game.on('homecoming', (id, f) => { if (!game.s.lords) this.toast(`<b>${esc(GEN[id].name)}</b> escapes from ${esc(fac(f).name)} and is back with you.`, 4200); });
-    game.on('fall', (f) => {
-      if (f !== game.s.player) this.toast(`The house of <b>${esc(fac(f).name)}</b> has fallen!`);
+    game.on('fall', (f, by, c) => { // (to a player: a card or a scene of its own, js/prizeui.js)
+      if (f !== game.s.player && !(by && game.isHuman(by))) this.toast(by ? `The house of <b>${esc(fac(f).name)}</b> has fallen! ${esc(fac(by).name)} took its last town.` : `The house of <b>${esc(fac(f).name)}</b> has fallen!`);
       Audio.sfx('gong');
     });
     game.on('army', () => this.map.updateRoutes());
@@ -277,6 +293,11 @@ export class App {
       if (t?.scene) this.queue(() => this.drama({ kind: 'envoy', ...r }));
       const ev = r.k === 'pact' ? this.events.trigger('pact', { with: r.by === game.s.player ? r.to : r.by }) : null; // (what the new ally does for the chapter)
       if (ev?.matched) this.queue(ev.present);
+    });
+    game.on('guest', (r) => { // (an officer who left one lord has asked another for a place; in Warlords: js/lords.js)
+      if (game.s.lords) return;
+      const said = guestLine(r, game.s.player) || guestRumour(r);
+      if (said) this.feed(said, r.to);
     });
     game.on('encounter', (e) => this.queue(() => (game.s?.lords ? lordsEncounter(this, e) : this.handleEncounter(e))));
     game.on('week', () => {
@@ -856,6 +877,7 @@ export class App {
     game.s.lordsCfg = { weeks, clock, size, map, ...(online ? { online: true } : {}) };
     game.s.difficulty = 'normal';
     applyDifficulty('normal');
+    dealEdges(game, [...facs, ...rivals]);
     this.snap = null; this.snapT = 0;
     Career.see(facs.flatMap((f) => game.gensOf(f)), game.s);
     this.map.loadContent();
@@ -1189,6 +1211,7 @@ export class App {
         <span class="yd"><b class="zh">金</b>${y.cut ? '0' : '+' + y.gold}<small>Markets ${pips(cs.market, 5)}</small></span>
         <span class="yd"><b class="zh">糧</b>${y.cut ? '0' : '+' + y.food}<small>Farms ${pips(cs.farm, 5)}</small></span>
         <span class="yd" title="Troops back each week"><b class="zh">兵</b>${y.cut || game.s.flooded?.[id] ? '0' : '+' + Math.round(y.recruit * 100)}%<small>Recovery</small></span>
+        ${jail(id)}
         ${game.s.flooded?.[id] ? '<span class="tag bad"><b class="zh">水</b> Flooded: −15% men a week</span>' : ''}
         ${y.cut ? '<span class="tag bad"><b class="zh">孤</b> Cut off: −10% men a week</span>' : ''}
       </div>`;
@@ -1428,6 +1451,7 @@ export class App {
           ${gearLines(g, st, deal && !stays ? (it) => `<button class="gl-go" data-give="${it.id}">Give to…</button>` : null)}
           ${stays ? '<p class="gr-note">On the march. What they carry can change hands once they are in a town.</p>' : ''}
           ${more ? '<button class="gl-add" data-a="gear"><b class="gdot zh">寶</b> Add a treasure</button>' : ''}
+          ${st.status === 'captive' && CITY[st.cell] ? `<p class="gr-note">In prison at ${esc(CITY[st.cell].name)}. Whoever takes the town takes its prisoners.</p>` : ''}
           <p style="margin:calc(8px * var(--k)) 0 0;font-size:calc(15px * var(--k))">Lv <b>${st.lv}</b> · ${esc(fac(st.faction || st.captor).name)} · Medals ${st.medals || 0}${st.status === 'active' && st.faction === game.s.player ? ` · Loyalty ${Math.round(st.loyalty)}` : ''}${st.drilled ? ' · <b style="color:var(--gold2)">練 Drilled</b>' : ''}</p>
           <p style="margin:calc(4px * var(--k)) 0;font-size:calc(15px * var(--k))">Musou: <b class="zh" style="font-size:calc(20px * var(--k))">${esc(artName(g, gs.awake).zh)}</b> ${esc(artName(g, gs.awake).name)}${gs.awake ? '' : mine && game.awakeReady(id) ? ` <small class="aw-soon">ready: awakens after his next battle</small>` : st.lv >= AWAKE_LV - 3 && mine ? ` <small class="aw-soon">awakens at Lv ${AWAKE_LV}</small>` : ''}</p>
           <p class="court-nature" title="${esc(N.note)}"><b class="zh">${N.zh}</b> ${esc(N.name)}<small>${esc(N.note)}${ties.length ? ` Ties: ${ties.join(', ')}.` : ''}${mem.length ? ` <em class="omem">${mem.join(' · ')}.</em>` : ''}</small></p>
@@ -1450,6 +1474,9 @@ export class App {
       m.inert = false;
       if (!r) return;
       if (b.dataset.give) Audio.sfx(r.ok ? 'edict' : 'cancel');
+      let shown = true;
+      try { shown = localStorage.getItem('rtk.ceremonies') !== '0'; } catch { /* (on, unless the player has unticked it) */ }
+      if (r.ok && r.gift && shown) { await voicesSoon(); await this.affairFx('treasure', r); } // (out of the treasury: a gift from the lord)
       this.officer(id, m);
       this.toast(esc(r.msg));
     }));
@@ -1626,7 +1653,7 @@ export class App {
             const r = game.actSearch(c);
             if (r.ok === false) { say(r); return; }
             if (scenes.checked) await this.affairFx('search', { ...r, city: c });
-            say(r);
+            say(r.found ? r : { ...r, msg: `${r.msg} ${searchText(game, c).text}` });
             const ev = this.events.trigger('search', { city: c });
             if (ev.matched) await ev.present();
             if (r.found && !(game.st(r.found)?.status === 'active' && game.st(r.found)?.faction === p)) { // a story scene may already have recruited them
@@ -1646,6 +1673,8 @@ export class App {
             const g = await this.pickGen('Which captive?', game.captivesOf(p));
             if (g) await this.court(g, say);
           }
+          if (a === 'guest') { const g = guestsOf(game)[0], r = g && await guestScene(this, g, { talk: false }); if (r) say(r); }
+          if (a === 'prize') { const P = prizesOf(game)[0], r = P && await prizeScene(this, P.f, { talk: false }); if (r) say(r); }
           if (a === 'treasure') { const r = await treasury(this, (x) => (scenes.checked ? this.affairFx('treasure', x) : null)); if (r) say(r); }
           await rankNews(this); // (a name that has reached a new rank is told at once, while its reason is fresh)
         } finally {
@@ -1796,14 +1825,15 @@ export class App {
     }
     if (kind === 'search') {
       const c = esc(CITY[r.city].name);
-      let res, title, quote = null, stats = [], note = '', auto = 0, sfx = [['paper', 200], ['step', 420, { vol: 1.1 }], ['step', 640, { vol: 0.9, rate: 1.1 }], ['paper', 860, { rate: 1.2 }], ['step', 1060, { vol: 1.1 }], ['step', 1280, { vol: 0.9, rate: 1.1 }]];
+      let res, title, quote = null, stats = [], auto = 0, sfx = [['paper', 200], ['step', 420, { vol: 1.1 }], ['step', 640, { vol: 0.9, rate: 1.1 }], ['paper', 860, { rate: 1.2 }], ['step', 1060, { vol: 1.1 }], ['step', 1280, { vol: 0.9, rate: 1.1 }]];
       if (r.found) { const g = GEN[r.found]; res = `<div class="sv-res flip">${por(r.found)}<b><span class="zh">${esc(g.zh)}</span> ${esc(g.name)}</b><small>WAR ${g.war} · LEAD ${g.lead} · INT ${g.int}</small></div>`; title = 'A hidden talent!'; sfx.push(['heaven', 1800, { vol: 0.6 }]); }
-      else if (r.item) { const it = ITEM[r.item]; res = `<div class="sv-res item"><div class="sv-item zh n${[...(it.zh || '寶')].length}">${esc(it.zh || '寶')}</div><b>${esc(it.name)}</b><small>${gearBonusText(it)} · ${esc(it.desc)}</small></div>`; title = 'Treasure uncovered!'; sfx.push(['coin', 1800], ['levelup', 1950, { vol: 0.5 }]); }
+      else if (r.item) { const it = ITEM[r.item]; res = `<div class="sv-res item"><div class="sv-item zh n${[...(it.zh || '寶')].length}">${esc(it.zh || '寶')}</div><b>${esc(it.name)}</b><small>${gearBonusText(it)} · ${esc(taleOf(it.id) || it.desc)}</small></div>`; title = 'Treasure uncovered!'; sfx.push(['coin', 1800], ['levelup', 1950, { vol: 0.5 }]); }
       else if (r.vol) {
         res = `<div class="sv-res vol"><div class="sv-flags">${'<i></i>'.repeat(Math.min(7, 3 + r.vol.length * 2))}</div><b>Volunteers flock to your banner!</b></div>`; title = 'The people answer your call';
         stats = ranks(r.vol); quote = word('volunteers');
         sfx.push(['horn', 1750, { vol: 0.5 }], ['march', 2050, { vol: 0.9 }], ['cheer', 2650, { vol: 0.5 }]);
       } else if (r.rumour) { res = `<div class="sv-res dim"><div class="sv-q">?</div><b>Only a rumour…</b><small>${esc(GEN[r.rumour].name)} is said to wander near ${esc(CITY[game.st(r.rumour).city]?.name || 'the frontier')}.</small></div>`; title = 'Nothing found'; auto = 4600; sfx.push(['miss', 1850]); }
+      else if (r.hint) { res = `<div class="sv-res dim"><div class="sv-q">?</div><b>Only a rumour…</b><small>Traders say that they saw ${esc(the(ITEM[r.hint].name))} in ${esc(CITY[r.at].name)}.</small></div>`; title = 'Nothing found'; auto = 4600; sfx.push(['miss', 1850]); }
       else { res = `<div class="sv-res dim"><div class="sv-q">…</div><b>Dust and empty roads.</b></div>`; title = 'Nothing found'; quote = word('trail'); auto = quote ? 0 : 3200; sfx.push(['miss', 1850]); }
       // the town in ink: walls, two streets, the market, the inn, the temple. The glass stops at each before the find.
       const roof = (x, y, w = 18) => `<path d="M${x} ${y + 7}q${w * 0.2}-1 ${w / 2}-7q${w * 0.3} 6 ${w / 2} 7zM${x + 3} ${y + 7}v7h${w - 6}v-7" />`;
@@ -1815,7 +1845,7 @@ export class App {
         <g class="sv-stall"><path d="M178 48q14-2 20-11q6 9 20 11zM183 48v14h30V48M190 38h16M196 62v-8h7v8" /></g>
         <g class="sv-stall"><path d="M116 70q12-1 16-7q4 6 16 7zM121 70v6h22v-6M112 85q15-1 20-9q5 8 20 9zM118 85v10h28V85M128 95v-6h8v6" /></g></svg>`;
       return this.ceremony({ kind, zh: '探', before: `Searching ${c}…`, title, sub: `Your agents comb ${c}.`, auto,
-        visual: `<div class="cv-search"><div class="sv-map">${town}<b class="sv-ask a">?</b><b class="sv-ask b">?</b><i class="sv-lens"></i></div><i class="sv-ping"></i>${res}</div>`, stats, note, name: r.name, quote, sfx, delay: 1.95 });
+        visual: `<div class="cv-search"><div class="sv-map">${town}<b class="sv-ask a">?</b><b class="sv-ask b">?</b><i class="sv-lens"></i></div><i class="sv-ping"></i>${res}</div>`, stats, note: r.found ? '' : searchText(game, r.city).text, name: r.name, quote, sfx, delay: 1.95 });
     }
     if (kind === 'reward') {
       const g = GEN[r.id];
@@ -1871,10 +1901,10 @@ export class App {
     if (kind === 'treasure') {
       const g = GEN[r.id], it = ITEM[r.item];
       return this.ceremony({
-        kind, zh: '寶', title: `${esc(g.name)} receives the ${esc(it.name)}`, sub: esc(it.desc),
+        kind, zh: '寶', title: `${esc(g.name)} receives ${esc(the(it.name))}`, sub: esc(it.desc),
         visual: `<div class="cv-bestow">${por(r.id, 'big')}<div class="cv-gift n${[...(it.zh || '寶')].length}"><span class="zh">${esc(it.zh || '寶')}</span></div><div class="cv-badge n${[...(it.zh || '寶')].length}"><span class="zh">${esc(it.zh || '寶')}</span></div><div class="cv-glints"><i></i><i></i><i></i><i></i></div></div>`,
         note: `<b class="cer-buff">${gearBonusText(it)}</b>`,
-        quote: { id: r.id, text: affairLine('bestow', g, affairMoment(game, { item: r.item })) },
+        quote: giftWords(r).map((text) => ({ id: r.id, text })), stats: r.up ? [{ label: 'Loyalty', from: r.was, to: r.was + r.up }] : [],
         sfx: [['whoosh', 200, { vol: 0.7 }], ['heaven', 650, { vol: 0.6 }], ['levelup', 1150, { vol: 0.5 }]],
       });
     }
@@ -2019,19 +2049,21 @@ export class App {
   // a false oath comes due, or a captive-turned-officer walks away
   async drama(d) {
     if (d.kind === 'envoy') { await envoyScene(this, d); this.refreshSheet(); this.updateHud(true); return; }
+    if (d.kind === 'guest' || d.kind === 'left') { await (d.kind === 'guest' ? guestScene(this, d.id) : leftScene(this, d)); this.refreshSheet(); this.updateHud(true); return; }
+    if (d.kind === 'conquest') { await prizeScene(this, d.house); this.refreshSheet(); this.updateHud(true); return; }
     const g = GEN[d.id], lordId = C.FACTIONS[game.s.player]?.ruler;
     if (d.kind === 'betray') {
       Audio.sfx('sting');
       const home = d.home ? fac(d.home).name : null;
       await this.dialogue([
-        ['narrator', d.errand ? `${g.name} never reached ${fac(d.errand).name}.${d.gift ? ' Your gift is gone as well.' : ''}${home ? ` They have gone back to ${home}.` : ' Nobody knows where they are.'}` : `Alarming news! ${g.name} has fled in the night${d.took ? `, taking ${d.took} of your soldiers` : ''}${home ? ` back to ${home}` : ''}!`],
+        ['narrator', d.errand ? `${g.name} never reached ${fac(d.errand).name}.${d.gift ? ' Your gift is gone as well.' : ''}${home ? ` They have gone back to ${home}.` : ' Nobody knows where they are.'}` : `Alarming news! ${g.name} has fled in the night${d.took ? `, taking ${d.took} of your soldiers` : ''}${home ? ` back to ${home}` : ''}!${d.stole ? ` They took ${the(ITEM[d.stole].name)} as well.` : ''}`],
         [d.id, betrayLine(g)],
         [lordId, lordLine('betrayed', { n: {}, face: 'plain' })],
       ]);
       this.feed(`${g.name}'s oath was a lie. They betrayed you!`, game.s.player);
     } else if (d.kind === 'home') {
       const x = GEN[d.gen], c = CITY[d.city];
-      await this.ceremony({ kind: 'envoy', zh: '歸', title: `${esc(x.name)} comes home`, sub: `The house of ${esc(fac(d.from).name)} has fallen, and its prisons stand open.`,
+      await this.ceremony({ kind: 'envoy', zh: d.jail ? '釋' : '歸', title: d.jail ? `${esc(x.name)} is free` : `${esc(x.name)} comes home`, sub: d.jail ? `The prison of ${esc(CITY[d.jail].name)} is open. ${esc(fac(d.from).name)} held ${esc(x.name)} there.` : `The house of ${esc(fac(d.from).name)} has fallen, and its prisons stand open.`,
         visual: `<div class="cer-visual"><div class="cv-por big" style="background-image:url(${portrait(x, fac(d.faction))})"></div></div>`,
         note: `Back in ${esc(c.name)}, thin and unarmed. A few weeks of rest will bring new men.`, quote: { id: d.gen, text: homeLine(x) }, sfx: [['gong', 150, { vol: 0.4 }], ['cheer', 1100, { vol: 0.4 }]] });
       this.feed(`${x.name} is freed, and comes home to ${c.name}.`, d.faction);
@@ -2115,6 +2147,8 @@ export class App {
     // What is left of a beaten side (a handful before a whole army) is swept up without a panel: game.mopUp
     let mop = !rest && !(game.isHuman(e.attFac) && game.isHuman(e.defFac)) ? game.mopUp(e, p) : null;
     if (mop) rest = true;
+    // (a handful of the player's own before a whole army, with nowhere to go: the offer to settle it, js/laststand.js)
+    const doom = !rest && game.overrun(e), lost = doom?.f === p ? doom : null;
     const where = e.kind === 'siege' ? CITY[e.city] : CITY[e.road[0]];
     if (e.kind === 'siege') this.map.flyToCity(e.city, 40, 0.9);
     else {
@@ -2124,13 +2158,13 @@ export class App {
     }
     Audio.sfx('horn');
     // player defending a city may pick the defender
+    const whoDefends = async () => {
+      const defs = game.gensIn(e.city), pickd = defs.length > 1 && await this.pickGen(`${esc(GEN[e.att].name)} besieges ${esc(CITY[e.city].name)}! Who will defend?`, defs, game.st(e.att).type);
+      if (pickd) e.def = pickd;
+    };
     if (e.forced) { /* the story has named both officers */ } else if (!playerAtt && e.kind === 'siege') {
-      const defs = game.gensIn(e.city);
-      if (rest) e.def = game.bestDefender(e.city, e.att);
-      else if (defs.length > 1) {
-        const pickd = await this.pickGen(`${esc(GEN[e.att].name)} besieges ${esc(CITY[e.city].name)}! Who will defend?`, defs, game.st(e.att).type);
-        if (pickd) e.def = pickd;
-      }
+      if (rest || lost) e.def = game.bestDefender(e.city, e.att);
+      else await whoDefends();
     } else {
       // officers marching together: choose who rides out against this foe
       const mine = playerAtt ? e.att : e.def, foe = playerAtt ? e.def : e.att;
@@ -2149,6 +2183,10 @@ export class App {
     await ev.present();
     const ov = ev.override || {};
     if (ov.title || ov.duel || ov.tag) { rest = false; mop = null; }
+    else if (lost) {
+      if (await lastStand(this, e, lost)) { F.rest = here; rest = true; } // (and what is left of the fighting here with it)
+      else if (!playerAtt && e.kind === 'siege') await whoDefends();
+    }
     if (ov.title) e.title = ov.title; // (the chapter's feat asks how the story's battles went: js/career.js)
     // a story beat can name who holds the gate (the fire trap puts Lu Bu himself in the way), if he is there
     if (ov.def && playerAtt && e.kind === 'siege' && ov.def !== e.def) {

@@ -7,8 +7,13 @@ import { toX, toZ } from './geo.js';
 import { formMult, defaultForm, aiForm, historyDepth, habit } from './formations.js';
 import { rand, chance, pick, clamp } from './util.js';
 import { councilOfWar } from './strategy.js';
+import { deal, tidy, leftIn, hoards, isRare, spoils, estate, lordsSearch, steal } from './finds.js';
+import { fallen } from './prize.js';
+import { walkOut, mayLeave, leavers, guestsGo, scatter, RATE } from './defect.js';
+import { HELD } from '../content/treasures.js';
+import { the } from './itemname.js';
 import { noteMarch } from './warview.js';
-import { settle as settleDeeds, comeHome, lordsCourt, boldness } from './envoys.js';
+import { settle as settleDeeds, comeHome, lordsCourt, boldness, allyOf } from './envoys.js';
 import { powers, NOBODY, rankAt, restAt, swing, did, RELIEF, LAW } from './repute.js';
 import { roleOf, roleId, cityStart, devCap, foodOf, goldOf, recruitOf, plunder, buildCost, UPKEEP, FIELD_UPKEEP, HUNGER_DESERT, CUT_DESERT, CONSCRIPT_GOLD, LEVY_SHARE, REWARD_GOLD, BANQUET_GOLD, TRADE, START_RES, HUNGER_POWER } from './economy.js';
 
@@ -85,6 +90,12 @@ const GRUDGE_POWER = 1.08;
 const FLOOD_DESERT = 0.15; // share of its men a garrison loses each week in a flooded city
 const RALLY_AT = 0.45, RALLY_TO = 0.7, RALLY_WEEKS = 5; // see rally()
 const AI_LOYAL = 70; // where the loyalty of a computer lord's officers settles in Warlords (a player's: 57 at the start, see courtWeek)
+// What becomes of a beaten officer (applyResult; docs/GDD.md 10.1.2). DEATH: the chance that he dies of the fight, by his
+// nature (never a lord, nor anyone the chapter's story still speaks of). LAST: with no town left to run to, the chance that he
+// is taken; else he goes into hiding, in any town, until a search finds him.
+const DEATH = 0.07, DARING = { fierce: 1.4, proud: 1.3, righteous: 1.2, steady: 1, kind: 0.9, cunning: 0.7, fickle: 0.6, craven: 0.4 }, LAST = 0.6;
+const FIND_ITEM = 0.45, FIND_MARKET = 0.6, FIND_AGAIN = 0.2; // a search of a town with a treasure in it: the chance, at a market, and what each search in vain adds
+export const GIFT = { plain: 6, rare: 10 }; // the loyalty a treasure from the treasury brings, the first time it is given out
 const REWARD_LOYALTY = 15; // a medal's own worth, before the lord's name
 const NO_ORDERS = () => ({ ok: false, msg: 'No orders left this week.' });
 const NO_GOLD = (n) => ({ ok: false, msg: `Not enough gold: that costs ${n}.` });
@@ -108,7 +119,7 @@ export function gearBonus(st) {
 
 // An officer's treasures change: their health and their men keep the same share of the new limits, so that a treasure
 // handed on and handed back leaves both officers as they were.
-function refit(id, st, items) {
+export function refit(id, st, items) {
   const g = GEN[id], hp = genStats(g, st).maxhp, men = maxTroops(g, st);
   st.items = items;
   st.bonus = gearBonus(st);
@@ -129,7 +140,8 @@ function ownGear(id) {
 
 // Warlords (js/lords.js, one to four players): what of the game belongs to the lord whose turn it is, and waits in
 // their seat while the others plan (Game.sit).
-const SEAT_KEYS = ['gold', 'food', 'orders', 'hungry', 'rep', 'treasury', 'stats', 'domesticWeek', 'odds', 'lantern', 'talkWeek'];
+// (`gifted`: the treasures they have given out once; `sought`: the towns their agents have searched, js/finds.js)
+const SEAT_KEYS = ['gold', 'food', 'orders', 'hungry', 'rep', 'treasury', 'stats', 'domesticWeek', 'odds', 'lantern', 'talkWeek', 'gifted', 'sought', 'prizes'];
 /** Where a game of Warlords is kept: its own slot, so it never writes over a campaign's autosave. */
 export const LORDS_SLOT = 'lords';
 /** The slots a game of Warlords may be saved to by hand (the Council menu's Save Game), apart from LORDS_SLOT. */
@@ -155,7 +167,7 @@ class Game {
     const s = { v: 5, scenario: sc?.id || null, player, gold: sc?.resources?.gold ?? START_RES.gold, food: sc?.resources?.food ?? START_RES.food, cut: {}, day: 0, week: 1, year: C.START_YEAR, cities: {}, gens: {}, armies: [], nextId: 1, treasury: [...(sc?.treasury || [])], over: null, overText: '', orders: 0, domesticWeek: 0, stats: { battles: 0, wins: 0, captured: 0 }, rep: { ...REP0 }, flags: {}, fired: {}, rel: {}, burning: {}, formHist: {}, choices: {}, bonds: {}, odds: {}, lantern: null, talkWeek: -99 };
     for (const c of C.CITIES) s.cities[c.id] = { owner: c.owner, fort: c.fort ?? (c.size === 3 ? 2 : 1), ...cityStart(c) };
     for (const g of C.GENERALS) {
-      const st = { faction: g.faction, city: g.city, status: g.status || (g.faction ? 'active' : 'hidden'), lv: g.lv, xp: 0, medals: 0, items: [...(g.items || [])], type: g.troops[0], troops: 0, hp: 0, captor: null, army: null, loyalty: g.faction ? 75 + Math.floor(Math.random() * 20) : 50 };
+      const st = { faction: g.faction, city: g.city, status: g.status || (g.faction ? 'active' : 'hidden'), lv: g.lv, xp: 0, medals: 0, items: [...(g.items || (C.scenario ? [] : HELD[g.id]) || [])].filter((i) => ITEM[i]), type: g.troops[0], troops: 0, hp: 0, captor: null, army: null, loyalty: g.faction ? 75 + Math.floor(Math.random() * 20) : 50 };
       st.bonus = gearBonus(st);
       st.troops = maxTroops(g, st);
       st.hp = genStats(g, st).maxhp;
@@ -168,6 +180,7 @@ class Game {
     this.blocking = false;
     this.pending = null;
     this.supply(true);
+    deal(this); // (what there is to be found, and where: js/finds.js)
     return s;
   }
 
@@ -212,6 +225,8 @@ class Game {
     this.blocking = false;
     this.pending = null;
     this.supply(true);
+    for (const L of [s, ...(s.lords || [])]) { L.gifted ||= []; L.sought ||= {}; }
+    if (!s.finds) deal(this, true); // (a game saved before the towns had treasures of their own)
     return s;
   }
   save(slot = 'auto') {
@@ -371,7 +386,7 @@ class Game {
   /** Begin a game of Warlords from a new game of `facs[0]`: every other lord's ledger starts as the first's did. */
   seatLords(facs) {
     const s = this.s;
-    const fresh = () => ({ gold: START_RES.gold, food: START_RES.food, orders: 3, hungry: 0, rep: { ...REP0 }, treasury: [], stats: { battles: 0, wins: 0, captured: 0 }, domesticWeek: 0, odds: {}, lantern: null, talkWeek: -99 });
+    const fresh = () => ({ gold: START_RES.gold, food: START_RES.food, orders: 3, hungry: 0, rep: { ...REP0 }, treasury: [], stats: { battles: 0, wins: 0, captured: 0 }, domesticWeek: 0, odds: {}, lantern: null, talkWeek: -99, gifted: [], sought: {}, prizes: [] });
     s.lords = facs.map((fac) => ({ fac, ...fresh() }));
     s.seat = 0;
     s.player = facs[0];
@@ -1021,6 +1036,21 @@ class Game {
     return win / (N * N);
   }
 
+  // And the other way about: a side a player commands has a handful of men left, or none, before a whole army, and
+  // nowhere to go (behind its own walls, or on a road with no way home). The app offers to settle it at once
+  // (js/laststand.js). Null, or { k: 1 the defender, 0 the attacker, f: its side, me, foe, men, foes }.
+  overrun(e) {
+    if (!e || e.forced || e.sup) return null;
+    for (const k of [1, 0]) {
+      const f = k ? e.defFac : e.attFac, me = k ? e.def : e.att, foe = k ? e.att : e.def;
+      if (!this.isHuman(f) || !this.st(me) || !this.st(foe) || this.canWithdraw(e, f)) continue;
+      // (the whole garrison is counted, whoever of them comes out first)
+      const all = k && e.kind === 'siege' ? this.gensIn(e.city) : this.companions(me);
+      const men = all.reduce((n, x) => n + Math.round(this.st(x).troops), 0), foes = this.battleCorps(foe, e).reduce((n, c) => n + c.troops, 0);
+      if (foes >= 10 && men <= Math.max(3, foes * MOP_SHARE)) return { k, f, me, foe, men, foes };
+    }
+    return null;
+  }
   autoResolve(e) {
     const { A, D, a, d, sa, sd, sup } = this.fightWeights(e);
     const pa = a * rand(0.8, 1.25) + sa, pd = d * rand(0.8, 1.25) + sd;
@@ -1103,7 +1133,8 @@ class Game {
     const fleeTo = this.nearestOwnCity(L, e.kind === 'siege' && r.winner === 0 ? e.city : null);
     const lordEscapes = lRuler && lSt.faction === s.player && this.difficulty?.lordEscapes;
     const captureChance = r.withdraw || lordEscapes ? 0 : r.timeout ? 0.1 : lRuler ? 0.35 : 0.55;
-    if (r.fate === 'slain') {
+    const from = lSt.faction, dies = r.fate || r.withdraw || r.escaped ? 0 : this.deathOdds(L) * (r.timeout ? 0.3 : 1);
+    if (r.fate === 'slain' || chance(dies)) {
       fate = 'slain';
       toll.push({ g: L, k: 'slain', from: lSt.faction, by: wSt.faction });
       this.removeArmy(L);
@@ -1123,13 +1154,10 @@ class Game {
     } else if (!fleeTo && this.slipsAway(L)) {
       fate = 'gone';
       toll.push({ g: L, k: 'gone', from: lSt.faction });
-    } else if (!fleeTo && e.kind === 'siege' && r.winner === 1) {
-      // attacker with nowhere to go
-      fate = 'captured';
-      this.captureGen(L, wSt.faction, W);
-    } else if (!fleeTo) {
-      fate = 'captured';
-      this.captureGen(L, wSt.faction, W);
+    } else if (!fleeTo && this.mayHide(L, e.kind === 'siege' && r.winner === 0 ? e.city : null) && !chance(r.withdraw ? 0.2 : LAST)) {
+      fate = 'hid';
+      toll.push({ g: L, k: 'hid', from });
+      this.goToGround(L, e.city);
     } else {
       fate = 'captured';
       this.captureGen(L, wSt.faction, W);
@@ -1148,6 +1176,9 @@ class Game {
         toll.find((x) => x.g === L).k = 'surrendered';
       }
     }
+    // his treasures: to the winner, or lost on the field, or still his (js/finds.js)
+    const kept = r.fate || r.withdraw || r.escaped ? null : { slain: 'dead', defiant: 'dead', captured: 'caught', hid: 'hid', fled: 'fled' }[fate];
+    if (kept) this.booty(L, kept, { by: wSt.faction, who: W, from, city: e.city || e.road?.[0], lines });
     const res = { e, r, W, L, fate, lines, toll, cityTaken: false, nextDefender: null };
     // the villages hide a good lord's wounded and send them back (js/repute.js), to each officer who got away himself
     const home = {};
@@ -1171,6 +1202,7 @@ class Game {
       if (wSt.faction === s.player) s.stats.captured++;
     } else if (fate === 'fled' && !(r.quiet && !r.escaped)) lines.push(r.escaped && r.heldLine ? { t: r.heldLine, c: 'good' } : { t: `${GEN[L].name} fled to ${CITY[fleeTo].name}.`, c: '', told: !r.escaped });
     else if (fate === 'gone') lines.push({ t: `${GEN[L].name} got away in the confusion, with nowhere left to go.`, c: '', told: true });
+    else if (fate === 'hid') lines.push({ t: `${GEN[L].name} has no town left to run to, and goes into hiding.`, c: '', told: true });
     // siege continuation
     if (e.kind === 'siege') {
       if (r.winner === 0) {
@@ -1251,10 +1283,47 @@ class Game {
     return own[0];
   }
 
-  // `by`: the officer who took them, remembered when the captor is the player
-  captureGen(id, captor, by) {
+  // The chance that a beaten officer dies of the fight. (On Easy the player's own are twice as lucky.)
+  deathOdds(id) {
     const st = this.s.gens[id];
+    if (this.isRuler(id) || GEN[id].elusive || (C.scenario && (this.storyOfficer(id) || this.hasPart(id)))) return 0;
+    return DEATH * (DARING[nature(GEN[id])] ?? 1) * (this.difficulty?.lordEscapes && this.isHuman(st.faction) ? 0.5 : 1);
+  }
+  // May he go to ground when he has no town to run to? A lord only when his house falls with him (`lost`: the town that
+  // is falling), and in a chapter nobody the story still speaks of.
+  mayHide(id, lost = null) {
+    const f = this.s.gens[id].faction;
+    if (C.scenario && (this.isRuler(id) || this.storyOfficer(id))) return false;
+    return !this.isRuler(id) || (this.citiesOf(f).every((c) => c === lost) && !this.gensIn(lost || '', f).some((x) => x !== id));
+  }
+  goToGround(id, not = null) {
+    const st = this.s.gens[id];
+    this.removeArmy(id);
+    Object.assign(st, { status: 'hidden', exile: st.faction, faction: null, captor: null, city: pick(C.CITIES.filter((c) => c.id !== not)).id, troops: 10, hp: Math.max(1, st.hp) });
+  }
+  // What happens to a beaten officer's treasures, for the report (`toll`: k 'spoil' or 'strewn').
+  booty(id, fate, x) {
+    const own = C.scenario && this.isHuman(x.from) ? ownGear(id) : null, got = spoils(this, { id, fate, own, ...x });
+    for (const t of got) {
+      this.toll?.push(t);
+      x.lines?.push(t.k === 'spoil' ? { t: `${fac(x.by).name} wins ${the(ITEM[t.i].name)} from ${GEN[id].name}.`, c: x.by === this.s.player ? 'good' : 'bad', told: true } : { t: `${GEN[id].name} loses ${the(ITEM[t.i].name)} on the field, to be found again in another town.`, c: '', told: true });
+    }
+    if (got.length) this.emit('roster');
+    return got;
+  }
+
+  // A captive is held in a town of the captor's (`cell`), and whoever takes that town takes the prison with it (capture()).
+  cellFor(f, near) {
+    const own = this.citiesOf(f), N = CITY[near];
+    if (!N || own.includes(near)) return own.includes(near) ? near : own[0] || null;
+    const far = (c) => Math.hypot(CITY[c].lon - N.lon, CITY[c].lat - N.lat);
+    return own.sort((a, b) => far(a) - far(b))[0] || null;
+  }
+  // `by`: the officer who took them, remembered when the captor is the player; `at`: the town, if it is not the one he stands in
+  captureGen(id, captor, by, at = null) {
+    const st = this.s.gens[id], a = this.armyOf(id);
     this.toll?.push({ g: id, k: 'captured', from: st.faction, by: captor });
+    st.cell = this.cellFor(captor, at || (a ? a.path[a.t > 0.5 ? a.i + 1 : a.i] : st.city));
     this.removeArmy(id);
     st.status = 'captive';
     st.captor = captor;
@@ -1296,7 +1365,7 @@ class Game {
       const to = this.nearestOwnCity(id, c);
       if (!to && this.slipsAway(id)) { this.toll?.push({ g: id, k: 'gone', from: s0 }); lines.push({ t: gone(id), c: 'good' }); continue; }
       const taken = !to || (!GEN[id].elusive && !this.hasPart(id) && chance(0.5));
-      if (taken) { this.captureGen(id, f, by); if (f === this.s.player) this.s.stats.captured++; }
+      if (taken) { this.captureGen(id, f, by); if (f === this.s.player) this.s.stats.captured++; this.booty(id, 'caught', { by: f, who: by, from: s0, city: c }); }
       lines.push({ t: taken ? held(id) : fled(id, to), c: 'good' });
     }
     return lines;
@@ -1322,31 +1391,64 @@ class Game {
       if (st.status === 'active' && st.city === c && st.faction !== f) {
         const to = this.nearestOwnCity(id, c);
         const from = st.faction;
-        if (to) { st.city = to; if (!toll.some((x) => x.g === id)) toll.push({ g: id, k: 'fled', from, to }); } else if (!this.slipsAway(id)) this.captureGen(id, f); else toll.push({ g: id, k: 'gone', from });
+        if (to) { st.city = to; if (!toll.some((x) => x.g === id)) toll.push({ g: id, k: 'fled', from, to }); }
+        else if (this.slipsAway(id)) toll.push({ g: id, k: 'gone', from });
+        else if (this.mayHide(id, c) && !chance(LAST)) { toll.push({ g: id, k: 'hid', from }); this.goToGround(id, c); this.booty(id, 'hid', { by: f, who: byGen, from, city: c }); }
+        else { this.captureGen(id, f); this.booty(id, 'caught', { by: f, who: byGen, from, city: c }); }
       }
     }
+    this.takePrison(c, f, toll);
     this.supply();
     this.goalCheck();
     this.toll = how === 'gate' ? null : was || null; // (a battle's own goes on: applyResult)
     this.emit('city', c, old, f, byGen, { how, toll: toll.map((x) => ({ ...x })), gold: Math.round(brought?.gold || 0), food: Math.round(brought?.food || 0) });
-    if (old) this.checkFactions();
+    if (old) this.checkFactions(old, how === 'story' ? null : f, c);
   }
 
-  checkFactions() {
+  // Whoever takes a town takes the prisoners in it: their own officers are free (and stay there), an ally's go home, and
+  // the rest change jailers. In a chapter, somebody its story still speaks of is moved to another town of the captor's first.
+  takePrison(c, f, toll) {
+    const s = this.s, pal = allyOf(this, f);
+    for (const id of Object.keys(s.gens)) {
+      const st = s.gens[id], from = st.captor;
+      if (st.status !== 'captive' || st.cell !== c || from === f) continue;
+      const own = st.faction;
+      if (own === f || (own && own === pal && this.citiesOf(own).length)) {
+        const home = own === f ? c : this.cellFor(own, c);
+        Object.assign(st, { status: 'active', captor: null, army: null, city: home, troops: Math.min(st.troops || 0, 10) });
+        delete st.vouched; delete st.cell;
+        toll.push({ g: id, k: 'freed', from, by: f, own, to: home });
+        if (this.isHuman(own)) {
+          this.emit('log', `${GEN[id].name} is freed from the prison of ${CITY[c].name}.`, 'good', own);
+          this.emit('drama', { kind: 'home', gen: id, from, faction: own, city: home, jail: c });
+        }
+        continue;
+      }
+      const other = C.scenario && this.isHuman(from) && this.storyOfficer(id) ? this.citiesOf(from).find((x) => x !== c) : null;
+      if (other || !f) { st.cell = other || null; continue; }
+      st.captor = f;
+      delete st.vouched;
+      if (this.isHuman(f)) { st.caught = (st.caught || 0) + 1; st.beatBy = null; }
+      toll.push({ g: id, k: 'handed', from, by: f, own });
+    }
+  }
+
+  /** Houses with no town left are gone. `house` has just lost its last one, town `c`, to side `by` (js/prize.js). */
+  checkFactions(house = null, by = null, c = null) {
     const s = this.s;
+    let prize = null;
     if (C.scenario) this.checkObjectives();
     for (const f of Object.keys(s.facs)) {
       if (!s.facs[f].alive) continue;
       if (this.citiesOf(f).length === 0) {
         s.facs[f].alive = false;
         // remaining officers scatter or are taken
+        const adrift = [];
         for (const id of Object.keys(s.gens)) {
           const st = s.gens[id];
           if (st.faction !== f || st.status !== 'active') continue;
-          this.removeArmy(id);
-          st.status = 'hidden';
-          st.faction = null;
-          st.city = pick(C.CITIES).id;
+          this.goToGround(id);
+          adrift.push(id);
         }
         // The prisons are opened: whoever still has a side goes home to it, the rest wander. (They all wandered: a
         // player broke the side that held an officer of theirs, and lost the officer without a word.)
@@ -1365,7 +1467,10 @@ class Game {
           st.faction = null;
           st.city = pick(C.CITIES).id;
         }
-        this.emit('fall', f);
+        const taker = f === house ? by : null, won = fallen(this, f, taker, c);
+        prize ||= won;
+        this.emit('fall', f, taker, c);
+        scatter(this, f, adrift.filter((id) => id !== won?.gen)); // (the best of them ask for a place elsewhere: js/defect.js)
         for (const id of home) this.emit('drama', { kind: 'home', gen: id, from: f, faction: s.gens[id].faction, city: s.gens[id].city });
         // Warlords: a fallen lord is out, and the game ends when one is left standing (alone from the start: when
         // that one falls). js/lords.js names the winner.
@@ -1374,11 +1479,11 @@ class Game {
           const L = s.lords.find((x) => x.fac === f), R = s.rivals?.find((x) => x.fac === f);
           const fallen = () => [...s.lords, ...(s.rivals || [])].filter((x) => x.fell).length;
           if (L && !L.fell) {
-            L.fell = s.week;
+            L.fell = s.week; L.fellTo = taker; L.fellAt = c;
             L.out = fallen();
             this.emit('lordfall', s.lords.indexOf(L));
           } else if (R && !R.fell) {
-            R.fell = s.week;
+            R.fell = s.week; R.fellTo = taker; R.fellAt = c;
             R.out = fallen();
             this.emit('rivalfall', s.rivals.indexOf(R));
           }
@@ -1397,6 +1502,7 @@ class Game {
       s.over = 'victory';
       this.emit('over', 'victory');
     }
+    if (prize && !s.over) this.emit('drama', { kind: 'conquest', house, faction: by }); // (the player chooses: js/prizeui.js)
   }
 
   // Scenario win/lose conditions: win = all satisfied, lose = any satisfied.
@@ -1515,8 +1621,11 @@ class Game {
     const s = this.s;
     s.week++;
     if ((s.week - 1 + this.seasonShift()) % 48 === 0) s.year++; // the year turns with the spring
+    this.turning = true;
+    tidy(this);
     if (!s.lords) settleDeeds(this); // (Warlords: as the week begins, js/lords.js)
     comeHome(this);
+    guestsGo(this); // (officers looking for a lord, whom nobody has answered: js/defect.js)
     // the realm's ledger: taxes and harvest come in, the soldiers eat (Warlords: each lord's own, js/lords.js)
     this.supply();
     const led = {}; // by side: { ec, hungry } for each side a person leads
@@ -1551,7 +1660,9 @@ class Game {
       this.courtWeek();
     });
     this.rally();
+    leavers(this);
     this.aiWeek();
+    this.turning = false;
     this.lapsed = s.orders || 0; // (what was not used last week is gone)
     this.eachSeat(() => { s.orders = Math.max(0, this.weekOrders(s.week)); });
     this.weekTurn = true; // (the week has ended: the week limits are judged now, after the week's story)
@@ -1731,29 +1842,33 @@ class Game {
     for (const id of healed) this.s.gens[id].hp = genStats(GEN[id], this.s.gens[id]).maxhp;
     return { ok: true, city: c, kind: 'fort', cost, from, to: cs.fort, healed, name: saved ? [did('dread', `${saved} gold saved`)] : null, msg: `${CITY[c].name}'s walls rise to ${'★'.repeat(cs.fort)} (siege defence +${Math.round(cs.fort * WALL_DEF * 100)}%).` };
   }
+  // What the agents of the lord seated know of a town: nothing until they have searched it, and then what is left there.
+  /** { known, items, officers, story }: `known` false before the first search; `story`: the chapter still keeps something there. */
+  searchInfo(c) {
+    const l = leftIn(this, c), known = !!this.s.sought?.[c], story = !!C.scenario?.events?.some((e) => e.trigger === 'search' && e.when?.city === c && !this.s.fired?.[e.id]);
+    return { known, items: known ? l.items.length : null, officers: known ? l.officers.length : null, story, none: known && !l.items.length && !l.officers.length && !story };
+  }
   actSearch(c) {
     if (!this.canAct()) return NO_ORDERS();
     this.spend();
-    const s = this.s;
-    const hidden = Object.keys(s.gens).filter((id) => s.gens[id].status === 'hidden' && s.gens[id].city === c && GEN[id].find !== 'story'); // ('story': an event brings him)
+    const s = this.s, so = ((s.sought ||= {})[c] ||= { miss: 0 }), here0 = leftIn(this, c), hidden = here0.officers, T = CITY[c].name;
+    const left = () => this.searchInfo(c);
     const sure = hidden.find((id) => GEN[id].find === 'always');
     const N = this.repute(), look = hidden.length && !sure ? swing(0.7 + N.search, { virtue: N.search }) : null;
     if (sure || look?.yes) {
       const id = sure || pick(hidden);
-      return { ok: true, found: id, name: look?.by ? [did('virtue', 'Came because of your name')] : null, msg: `In ${CITY[c].name} you meet ${GEN[id].name}.` };
+      return { ok: true, found: id, left: left(), name: look?.by ? [did('virtue', 'Came because of your name')] : null, msg: `In ${T} you meet ${GEN[id].name}.` };
     }
-    // what a search turns up depends on the place: traders bring curios to a market, recruits gather at a garrison town
-    const role = roleId(CITY[c]);
-    if (chance(role === 'market' || role === 'metro' ? 0.45 : 0.3)) {
-      const owned = new Set([...s.treasury, ...Object.values(s.gens).flatMap((st) => st.items || [])]);
-      const left = C.ITEMS.filter((it) => !owned.has(it.id) && !it.story && !s.lost?.[it.id]); // story treasures come from their events; a lost one stays lost
-      if (left.length) {
-        const it = pick(left);
-        s.treasury.push(it.id);
-        this.emit('treasure', it.id);
-        return { ok: true, item: it.id, msg: `Your agents uncover a treasure: ${it.name}!` };
-      }
+    // the town's own treasures (js/finds.js): the traders of a market know where to look, and each search in vain narrows it down
+    const role = roleId(CITY[c]), market = role === 'market' || role === 'metro';
+    if (here0.items.length && chance((market ? FIND_MARKET : FIND_ITEM) + so.miss * FIND_AGAIN)) {
+      const it = ITEM[pick(here0.items)];
+      so.miss = 0;
+      s.treasury.push(it.id);
+      this.emit('treasure', it.id);
+      return { ok: true, item: it.id, left: left(), msg: `Your agents uncover a treasure: ${it.name}!` };
     }
+    if (hidden.length || here0.items.length) so.miss = Math.min(3, so.miss + 1);
     // volunteers answer the call: officers stationed here gain troops
     const here = this.gensIn(c).filter((id) => s.gens[id].faction === s.player && s.gens[id].troops < maxTroops(GEN[id], s.gens[id]));
     if (here.length && !s.cut?.[c] && chance(role === 'barracks' ? 0.85 : role === 'gate' ? 0.3 : 0.55)) {
@@ -1765,14 +1880,15 @@ class Game {
         return { id, from, to: st.troops, cap };
       });
       extra = Math.round(extra);
-      return { ok: true, vol, name: extra > 0 ? [did('virtue', extra === 1 ? '+1 man' : `+${extra} men`)] : null, msg: `Volunteers in ${CITY[c].name} flock to your banner: ${vol.map((v) => `${GEN[v.id].name} +${v.to - v.from}`).join(', ')} troops.` };
+      return { ok: true, vol, left: left(), name: extra > 0 ? [did('virtue', extra === 1 ? '+1 man' : `+${extra} men`)] : null, msg: `Volunteers in ${T} flock to your banner: ${vol.map((v) => `${GEN[v.id].name} +${v.to - v.from}`).join(', ')} troops.` };
     }
-    const rumors = Object.keys(s.gens).filter((id) => s.gens[id].status === 'hidden' && GEN[id].find !== 'story');
-    if (rumors.length && chance(0.6)) {
-      const id = pick(rumors);
-      return { ok: true, rumour: id, msg: `Nothing found. Rumour says ${GEN[id].name} wanders near ${CITY[s.gens[id].city].name}.` };
+    const talk = Object.keys(s.gens).filter((id) => s.gens[id].status === 'hidden' && s.gens[id].city !== c && GEN[id].find !== 'story'), goods = hoards(this).filter(([x]) => x !== c);
+    if (chance(0.6) && (talk.length || goods.length)) {
+      if (!talk.length || (goods.length && chance(0.5))) { const [x, i] = pick(goods); return { ok: true, hint: i, at: x, left: left(), msg: `Nothing found. Traders say that they saw ${the(ITEM[i].name)} in ${CITY[x].name}.` }; }
+      const id = pick(talk);
+      return { ok: true, rumour: id, left: left(), msg: `Nothing found. Rumour says ${GEN[id].name} wanders near ${CITY[s.gens[id].city].name}.` };
     }
-    return { ok: true, msg: `The search of ${CITY[c].name} turns up nothing.` };
+    return { ok: true, left: left(), msg: `The search of ${T} turns up nothing.` };
   }
   recruitFound(id, c) {
     const st = this.s.gens[id];
@@ -1786,6 +1902,7 @@ class Game {
       st.city = c;
       st.loyalty = 70;
       st.troops = Math.round(maxTroops(g, st) * 0.5);
+      delete st.exile;
       this.emit('found', id);
       return { ok: true, name: by ? [did(by, 'Decided it')] : null, msg: `${g.name} swears loyalty to you!` };
     }
@@ -1980,13 +2097,19 @@ class Game {
   equip(itemId, genId = null) {
     const s = this.s, own = this.treasures().find((x) => x.item === itemId), to = genId && s.gens[genId];
     if (!own || own.id === genId || (genId && !(to?.status === 'active' && to.faction === s.player))) return { ok: false, msg: 'That cannot be done.' };
-    const from = own.id, it = ITEM[itemId].name;
-    if (from && this.gearStays(from)) return { ok: false, msg: `${GEN[from].name} is away, and has the ${it} along.` };
+    const from = own.id, it = the(ITEM[itemId].name);
+    if (from && this.gearStays(from)) return { ok: false, msg: `${GEN[from].name} is away, and has ${it} along.` };
     if (from) refit(from, s.gens[from], s.gens[from].items.filter((x) => x !== itemId));
     else s.treasury = s.treasury.filter((x) => x !== itemId);
     if (genId) refit(genId, to, [...to.items, itemId]); else s.treasury.push(itemId);
+    // out of the lord's own hands it is a gift (one officer handing it to another is not): the first time a treasure is
+    // given out, whoever gets it is the more loyal for it
+    const gift = !!genId && !from, first = gift && !(s.gifted ||= []).includes(itemId), was = to?.loyalty;
+    if (first) { s.gifted.push(itemId); if (!this.isRuler(genId)) to.loyalty = Math.min(100, to.loyalty + (isRare(itemId) ? GIFT.rare : GIFT.plain)); }
     this.emit('roster');
-    return { ok: true, id: genId, from, item: itemId, msg: !genId ? `The ${it} is back in the treasury.` : from ? `${GEN[from].name} hands the ${it} to ${GEN[genId].name}.` : `${GEN[genId].name} now bears the ${it}.` };
+    const again = gift && !!to.given; // (this lord has given them something before)
+    if (gift) to.given = s.player;
+    return { ok: true, id: genId, from, item: itemId, gift, was, again, up: first ? Math.round(to.loyalty - was) : 0, msg: !genId ? `Your treasury has ${it} back.` : from ? `${GEN[from].name} hands ${it} to ${GEN[genId].name}.` : `${GEN[genId].name} now bears ${it}.` };
   }
   // An officer of the player's leaves by the story (js/events.js): what is their own goes with them, whoever had the
   // loan of it, and what was lent to them comes home. The dead keep their own, and nothing is taken back for them.
@@ -2175,6 +2298,7 @@ class Game {
   actExecute(id, opts = {}) {
     const s = this.s, p = s.player, st = s.gens[id];
     const c = this.courtCtx(id);
+    const got = estate(this, id, p); // (what he carried is the lord's who gave the order)
     st.status = 'dead'; st.captor = null; st.city = null; delete st.feign; delete st.vouched;
     const r = executeRep(c, opts);
     this.addRep(r);
@@ -2202,7 +2326,7 @@ class Game {
     }
     this.emit('roster');
     this.courtRecord('executed', id);
-    return { reactions, rep: r, mourners, c };
+    return { reactions, rep: r, mourners, c, got };
   }
   courtWeek() {
     const s = this.s, p = s.player, rp = s.rep;
@@ -2218,23 +2342,17 @@ class Game {
       if (st.leaving) {
         const dead = st.leaving;
         delete st.leaving;
-        this.removeArmy(id);
-        st.status = 'hidden'; st.faction = null; st.city = pick(C.CITIES).id; st.troops = 10;
-        this.emit('drama', { kind: 'desert', id, why: 'blood', dead });
+        walkOut(this, id, { why: 'grief', dead });
         continue;
       }
-      // officers won from captivity may walk away when their faith runs out
-      if (st.joined === 'captive' && st.loyalty < 30 && chance(0.12)) {
-        this.removeArmy(id);
-        st.status = 'hidden'; st.faction = null; st.city = pick(C.CITIES).id; st.troops = 10;
-        this.emit('drama', { kind: 'desert', id });
-      }
+      // an officer whose faith has run out walks away, and offers himself to somebody else (js/defect.js)
+      if (st.loyalty < RATE.at && chance(RATE.unhappy) && (st.joined === 'captive' || mayLeave(this, id))) walkOut(this, id);
     }
   }
   // (`d`: the errand they were on, when the lie comes out on the road)
   betray(id, d = null) {
     const s = this.s, st = s.gens[id];
-    const took = Math.round(st.troops * 0.6);
+    const took = Math.round(st.troops * 0.6), stole = !d && chance(0.65) ? steal(this, id) : null; // (he did not come for the soldiers alone)
     this.removeArmy(id);
     delete st.feign;
     st.betrayed = s.player;
@@ -2242,7 +2360,7 @@ class Game {
     if (home) { st.faction = home; st.status = 'active'; st.city = this.citiesOf(home)[0]; st.troops = Math.max(10, took); }
     else { st.faction = null; st.status = 'hidden'; st.city = pick(C.CITIES).id; }
     s.rep.fooled++;
-    this.emit('drama', { kind: 'betray', id, took, home, ...(d ? { errand: d.to, gift: !!(d.gold || d.item) } : {}) });
+    this.emit('drama', { kind: 'betray', id, took, home, stole: stole?.item || null, of: stole?.of || null, ...(d ? { errand: d.to, gift: !!(d.gold || d.item) } : {}) });
     this.emit('roster');
   }
 
@@ -2271,7 +2389,7 @@ class Game {
         if (chance(0.25)) {
           const st = s.gens[id];
           this.emit('turned', id, st.faction, f);
-          st.status = 'active'; st.faction = f; st.captor = null; st.city = this.citiesOf(f)[0]; st.troops = 20;
+          st.status = 'active'; st.faction = f; st.captor = null; st.city = s.cities[st.cell]?.owner === f ? st.cell : this.citiesOf(f)[0]; st.troops = 20; st.turns = (st.turns || 0) + 1;
           this.emit('log', `${GEN[id].name} has joined ${F.name}.`, '', f);
         }
       }
@@ -2282,6 +2400,7 @@ class Game {
       }
       // (Warlords: the computer's officers settle where a player's do, a little firmer for want of medals and banquets)
       if (s.lords) for (const id of this.gensOf(f)) { const st = s.gens[id], l = st.loyalty ?? 70; st.loyalty = l + Math.max(-1, Math.min(1, AI_LOYAL - l)); }
+      lordsSearch(this, f); // (they look for treasures and talents in their own towns: js/finds.js)
       lordsCourt(this, f);
       this.aiMilitary(f);
     }

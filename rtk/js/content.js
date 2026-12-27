@@ -1,6 +1,9 @@
 // Active content registry. Every module reads factions/cities/roads/officers through C so a
 // scenario (Chronicle chapter) or the full Conquest map can be swapped in at runtime.
 import * as FULL from './data.js';
+import { LESSER, FAMED } from '../content/treasures.js';
+import { CAST } from '../content/cast.js';
+import { WANDER } from '../content/wanderers.js';
 import { langChapter } from './lang.js';
 
 export const C = {
@@ -34,8 +37,8 @@ export function useConquest() {
   replace(C.FACTIONS, FULL.FACTIONS);
   replace(C.CITIES, FULL.CITIES);
   replace(C.ROADS, FULL.ROADS);
-  replace(C.GENERALS, FULL.GENERALS);
-  replace(C.ITEMS, FULL.ITEMS);
+  replace(C.GENERALS, FULL.GENERALS.concat(Object.entries(WANDER).map(([id, [city, lv]]) => ({ ...CAST[id], faction: null, city, lv }))));
+  replace(C.ITEMS, [...FULL.ITEMS, ...FAMED, ...LESSER]);
   replace(C.STORY, FULL.STORY);
   replace(C.relations, {});
   C.START_YEAR = FULL.START_YEAR;
@@ -62,7 +65,7 @@ export function useWarlordsMap(m) {
   }
   replace(C.FACTIONS, facs);
   const home = (f) => C.CITIES.find((c) => c.owner === f)?.id;
-  replace(C.GENERALS, FULL.GENERALS.flatMap((g) => {
+  replace(C.GENERALS, C.GENERALS.flatMap((g) => {
     if (keep.has(g.city)) return [g];
     const F = facs[g.faction];
     return F && F.ruler === g.id && home(g.faction) ? [{ ...g, city: home(g.faction) }] : [];
@@ -83,7 +86,7 @@ export function useScenario(sc) {
   replace(C.CITIES, sc.cities);
   replace(C.ROADS, sc.roads);
   replace(C.GENERALS, sc.officers.map(resolveOfficer));
-  replace(C.ITEMS, [...(sc.items || []).map((i) => (typeof i === 'string' ? BASE_ITEM[i] : i)).filter(Boolean)]);
+  replace(C.ITEMS, [...(sc.items || []).map((i) => (typeof i === 'string' ? BASE_ITEM[i] : i)).filter(Boolean), ...LESSER]);
   replace(C.STORY, sc.story || {});
   const rel = {};
   for (const [a, b, r] of sc.relations || []) {

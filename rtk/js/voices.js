@@ -8,6 +8,7 @@
 import { parseLine, holds, weight, COURT } from './voicecore.js';
 import { nature } from './persona.js';
 import { spoke } from './lang.js';
+import { inWords } from './itemname.js';
 
 let V = null, loading = null;
 export const loadVoices = () => (loading ||= import('../content/voices/index.js').then((m) => (V = m)).catch((e) => { loading = null; console.warn('voices', e); }));
@@ -66,7 +67,7 @@ function find(g, ctx, x, only) {
   if (only !== 'own') best((V.BATTLE[ctx] || V.AFFAIRS[ctx])?.[nature(g)], x, 'nature', out);
   return out;
 }
-const fill = (s, holes) => s.replace(/\{(\w+)\}/g, (_, h) => holes?.[h] ?? '');
+const fill = (s, holes) => (holes?.item ? inWords(s, holes.item) : s).replace(/\{(\w+)\}/g, (_, h) => holes?.[h] ?? '');
 function utter(raw, p, x) {
   heard(raw);
   const en = fill(p.en, x.holes);

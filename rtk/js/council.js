@@ -1,9 +1,12 @@
 // Read-only proposals. The same rules that process orders price the cards, including partial levies.
-// No inspecting hidden officers, rolling search odds or changing the campaign until the player acts.
+// No rolling search odds or changing the campaign until the player acts, and no word of what a town hides before a search of it.
 import { CITY, GEN, ADJ, DRILL, WALL_DEF } from './game.js';
 import { roleId, FOOD_PER_FARM, GOLD_PER_MARKET, REWARD_GOLD, BANQUET_GOLD, TRADE, CONSCRIPT_GOLD } from './economy.js';
 import { maxTroops, AWAKE_LV } from './troops.js';
 import { did, RELIEF, LAW } from './repute.js';
+import { guestsOf } from './defect.js';
+import { prizesOf } from './prize.js';
+import { lordOf } from './envoys.js';
 
 export const signed = n => (n < 0 ? '−' : '+') + Math.abs(Math.round(n));
 export function outlook(game) {
@@ -13,6 +16,17 @@ export function outlook(game) {
     'Short by ' + Math.abs(food + ec.net) + ' food next week. Secure supplies to prevent desertion.' :
     'Food for about ' + weeks + (weeks === 1 ? ' week' : ' weeks') + ' at current strength.';
   return { ...ec, weeks, note };
+}
+
+// ───────── what a town still holds (js/finds.js) ─────────
+const some = (n, one) => (n === 1 ? `1 ${one}` : `${n} ${one}s`);
+/** What is left to find, in a line for the card and the receipt: { text, none, sure }. */
+export function searchText(game, c, market = false) {
+  const i = game.searchInfo(c);
+  if (!i.known) return { text: market ? 'Nobody of yours has searched here yet. The traders may know of a treasure or an officer.' : 'Nobody of yours has searched here yet. There may be a treasure or an officer.' };
+  if (i.none) return { none: true, text: 'Nothing is left to find here. Volunteers may still come.' };
+  if (!i.items && !i.officers) return { sure: true, text: 'There is still something to find here.' };
+  return { sure: true, text: i.items && i.officers ? `Still to be found here: ${some(i.items, 'treasure')} and ${some(i.officers, 'officer')}.` : `Still to be found here: ${i.items ? some(i.items, 'treasure') : some(i.officers, 'officer')}.` };
 }
 
 export function proposals(game) {
@@ -42,7 +56,8 @@ export function proposals(game) {
     add(civic,'levy','徵','Raise troops',c,lev.need ? '+' + lev.men + (lev.men === 1 ? ' troop' : ' troops') + ' now. Upkeep rises with troop count.' : 'Every unit is at full strength.',
       lev.need && !lev.men ? CONSCRIPT_GOLD : lev.cost,ec.weeks < 2 ? 0 : (frontier ? 90 : 63),lev.cut ? 'Supply cut' : !lev.need ? 'No recruits needed' : '',false,[lev.extra > 0 && did('dread','+' + lev.extra + (lev.extra === 1 ? ' man' : ' men'))]);
     const market = ['metro','market'].includes(roleId(CITY[c]));
-    add(civic,'search','探','Search',c,market ? 'Seek officers and rare treasures in the markets.' : 'Look for officers, volunteers or treasure.',0,market ? 66 : 52,'',false,[N.v && did('virtue','+' + pc(N.search) + '% to find an officer')]);
+    const look = searchText(game, c, market);
+    add(civic,'search','探','Search',c,look.text,0,look.none ? 8 : look.sure ? 72 : market ? 66 : 52,'',false,[N.v && did('virtue','+' + pc(N.search) + '% to find an officer')]);
   }
   for (const id of officers) {
     const st=game.st(id);
@@ -70,8 +85,19 @@ export function proposals(game) {
   add(court,'relief','賑','Feed the people','','Open the granaries to the hungry. Once a week.',0,0,game.nameWhy('relief'),false,[did('virtue','+' + RELIEF.virtue), s.rep.dread > 0 && did('dread','−' + -RELIEF.dread,true)]);
   court.at(-1).cost = '1 order · ' + RELIEF.food + ' food';
   add(court,'law','法','Enforce the law','','One rule for all, and no excuses. Once a week.',0,0,game.nameWhy('law'),false,[did('dread','+' + LAW.dread), did('virtue','−' + -LAW.virtue,true)]);
-  const held = game.captivesOf(p).length, all = game.treasures(), items = s.treasury.length;
-  add(court,'prison','俘','Captives','',held+' held. Hear their cases and decide their fate.',0,49,!held ? 'No captives' : '',true);
+  const prizes = prizesOf(game);
+  if (prizes.length) {
+    add(court,'prize','勝','A house has fallen','','You took the last town of ' + (GEN[lordOf(prizes[0].f)]?.name || 'another lord') + '. Choose your prize.',0,125,'',true);
+    court.at(-1).cost='Choose';
+  }
+  const asking = guestsOf(game);
+  if (asking.length) {
+    add(court,'guest','投','An officer asks to serve','',GEN[asking[0]].name + ' has left another lord and waits for your answer.',0,120,'',true);
+    court.at(-1).cost='Answer';
+  }
+  const caps = game.captivesOf(p), held = caps.length, all = game.treasures(), items = s.treasury.length;
+  const cells = [...new Set(caps.map(id=>s.gens[id].cell).filter(c=>CITY[c]))].map(c=>CITY[c].name);
+  add(court,'prison','俘','Captives','',!held || !cells.length ? held+' held. Hear their cases and decide their fate.' : cells.length > 3 ? held+' held in '+cells.length+' towns. Whoever takes a town takes its prisoners.' : held+' held in '+cells.join(', ')+'. Whoever takes the town takes its prisoners.',0,49,!held ? 'No captives' : '',true);
   court.at(-1).cost='Review';
   add(court,'treasure','寶','Treasury','',`In store: ${items} · Carried: ${all.length - items}. Give a treasure to an officer, or move it to another.`,0,items ? 56 : 0,!all.length ? 'No treasures' : '',true);
   add(trade,'buy','糧','Buy grain','', '+'+TRADE.buy.food+' food now.', -TRADE.buy.gold,ec.weeks===0 ? 110 : ec.weeks===1 ? 98 : 0,'',true);

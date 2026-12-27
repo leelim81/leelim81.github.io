@@ -3,7 +3,11 @@
 // double speed, and an officer taken in a battle the officers settled was not named at all.)
 //
 //   Game.toll      what became of each officer in a fight or a town: { g, k, from, by, to }, k being 'captured',
-//                  'surrendered', 'slain', 'defiant' (chose death), 'fled' (`to` a town), or 'gone' (away, no town left)
+//                  'surrendered', 'slain', 'defiant' (chose death), 'fled' (`to` a town), 'gone' (away, no town left), or
+//                  'hid' (no town left: hiding somewhere, to be found again). Of the prison in a town that is taken:
+//                  'freed' (`to` a town) and 'handed' (a new jailer), `own` being the side of the prisoner and `from` the
+//                  old jailer. Of a beaten officer's treasures, with `i` the treasure: 'spoil' (the winner's) and
+//                  'strewn' (lost, to turn up in some other town)
 //   entry(x, me)   the same as the side `me` sees it, or with me = null as two players see it on one card
 //   strip(list)    a row for each kind, a face for each officer
 //   recap(L)       a lord's week, for the card that opens their council (kept by `keep`, js/lords.js)
@@ -15,6 +19,8 @@ import { Audio } from './audio.js';
 import { portrait } from './portraits.js';
 import { esc, countDown } from './util.js';
 import { MOMENT_STEPS } from './tutorial.js';
+import { ITEM } from './game.js';
+import { gearMark, gearBonusText } from './gear.js';
 
 // kind: its seal, its name for one town and for more, and whether it is good news. In the order they are told.
 const KIND = {
@@ -22,27 +28,43 @@ const KIND = {
   held: ['囚', 'In enemy hands', '', 'bad'],
   dead: ['亡', 'Killed', '', 'bad'],
   turned: ['叛', 'Joined the enemy', '', 'bad'],
+  hid: ['匿', 'In hiding', '', 'bad'],
+  looted: ['奪', 'Treasure taken', 'Treasures taken', 'bad'],
+  dropped: ['散', 'Treasure lost', 'Treasures lost', 'bad'],
+  loose: ['脫', 'Prisoner lost', 'Prisoners lost', 'bad'],
   taken: ['得', 'Town taken', 'Towns taken', 'good'],
   cap: ['擒', 'Captured', '', 'good'],
   gave: ['降', 'Surrendered', '', 'good'],
   slew: ['斬', 'Enemy killed', 'Enemies killed', 'good'],
+  freed: ['釋', 'Freed', '', 'good'],
+  jail: ['獄', 'Prisoner', 'Prisoners', 'good'],
+  spoil: ['寶', 'Treasure won', 'Treasures won', 'good'],
   caught: ['擒', 'Captured', '', ''],
   died: ['亡', 'Killed', '', ''],
+  passed: ['獄', 'New jailer', '', ''],
+  prize: ['寶', 'Treasure won', 'Treasures won', ''],
+  strewn: ['散', 'Treasure lost', 'Treasures lost', ''],
   fled: ['走', 'Got away', '', ''],
   else: ['聞', 'Elsewhere', '', ''],
 };
 const ORDER = Object.keys(KIND);
 const DEAD = ['slain', 'defiant'];
 
-/** One officer's lot as a row's entry: { k, g, f, n } (`f` the other side, `n` the town they got away to). */
+/** One officer's lot as a row's entry: { k, g, f, n, i } (`f` the other side, `n` the town they got away to, `i` a treasure). */
 export function entry(x, me = null) {
+  if (x.k === 'hid') return { k: x.from === me ? 'hid' : 'fled', g: x.g, from: x.from, h: 1 };
+  if (x.k === 'spoil') return { k: me === null ? 'prize' : x.by === me ? 'spoil' : x.from === me ? 'looted' : 'prize', i: x.i, g: x.g, from: x.from, f: x.by === me ? x.from : x.by };
+  if (x.k === 'strewn') return { k: x.from === me ? 'dropped' : 'strewn', i: x.i, g: x.g, from: x.from };
+  if (x.k === 'freed') return x.from === me ? { k: 'loose', g: x.g, from: x.own, f: x.by, h: 1 } : { k: 'freed', g: x.g, from: x.own, n: x.to };
+  if (x.k === 'handed') return x.own === me ? { k: 'held', g: x.g, from: x.own, f: x.by } : x.by === me ? { k: 'jail', g: x.g, from: x.own, f: x.from } : { k: x.from === me ? 'loose' : 'passed', g: x.g, from: x.own, f: x.by };
   if (x.k === 'fled' || x.k === 'gone') return { k: 'fled', g: x.g, from: x.from, n: x.to || null };
   if (me === null) return { k: DEAD.includes(x.k) ? 'died' : 'caught', g: x.g, from: x.from, f: x.by };
   if (x.from === me) return { k: DEAD.includes(x.k) ? 'dead' : 'held', g: x.g, from: x.from, f: x.by };
   return { k: DEAD.includes(x.k) ? 'slew' : x.k === 'surrendered' ? 'gave' : 'cap', g: x.g, from: x.from, f: x.from };
 }
 /** Is anybody in the toll captured or killed? */
-export const tolled = (toll) => (toll || []).some((x) => x.k !== 'fled' && x.k !== 'gone');
+const AWAY = ['fled', 'gone', 'hid', 'strewn'];
+export const tolled = (toll) => (toll || []).some((x) => !AWAY.includes(x.k));
 
 const note = (e) => {
   switch (e.k) {
@@ -53,13 +75,22 @@ const note = (e) => {
     case 'caught': return `by ${esc(fac(e.f).name)}`;
     case 'turned': return esc(fac(e.f).name);
     case 'cap': case 'gave': case 'slew': return C.FACTIONS[e.f]?.ruler === e.g ? '' : `from ${esc(fac(e.f).name)}`;
-    case 'fled': return e.n && CITY[e.n] ? `now at ${esc(CITY[e.n].name)}` : '';
+    case 'fled': return e.n && CITY[e.n] ? `now at ${esc(CITY[e.n].name)}` : e.h ? 'in hiding' : '';
+    case 'hid': return 'no town left to run to';
+    case 'freed': return e.n && CITY[e.n] ? `now at ${esc(CITY[e.n].name)}` : '';
+    case 'loose': return e.h ? `freed by ${esc(fac(e.f).name)}` : `now held by ${esc(fac(e.f).name)}`;
+    case 'passed': return `held by ${esc(fac(e.f).name)}`;
+    case 'jail': return `from the prison of ${esc(fac(e.f).name)}`;
+    case 'spoil': return `from ${esc(GEN[e.g]?.name || '')}`;
+    case 'looted': case 'prize': return `to ${esc(fac(e.f).name)}`;
+    case 'dropped': case 'strewn': return 'will turn up in another town';
     default: return '';
   }
 };
 const chip = (e) => {
   const n = note(e), small = n ? `<small>${n}</small>` : '';
   if (e.c) return CITY[e.c] ? `<span class="af-c town" style="--fc:${fac(e.k === 'taken' ? e.me : e.f).color}"><b class="zh">城</b><i>${esc(CITY[e.c].name)}${small}</i></span>` : '';
+  if (e.i) { const it = ITEM[e.i]; return it ? `<span class="af-c gear" title="${esc(it.name)} ${gearBonusText(it)}"><b class="gdot zh">${gearMark(it)}</b><i>${esc(it.name)}${small}</i></span>` : ''; }
   const g = GEN[e.g];
   return g ? `<span class="af-c" style="--fc:${fac(e.from ?? g.faction).color}"><img src="${portrait(g)}" alt=""><i>${esc(g.name)}${small}</i></span>` : '';
 };
@@ -91,9 +122,9 @@ export function keep(L, e) {
 /** What became of the officers of a fight, for each lord it concerns (those who got away are not news a week later). */
 export function keepToll(s, toll) {
   for (const x of toll || []) for (const L of s.lords) {
-    if (x.k === 'fled' || x.k === 'gone' || (x.from !== L.fac && x.by !== L.fac)) continue;
+    if (x.k === 'fled' || x.k === 'gone' || (x.k === 'hid' && x.from !== L.fac) || (x.from !== L.fac && x.by !== L.fac && x.own !== L.fac)) continue;
     const e = entry(x, L.fac);
-    keep(L, { k: e.k, g: e.g, f: e.f, from: e.from });
+    keep(L, JSON.parse(JSON.stringify(e)));
   }
 }
 export const recap = (L) => strip((L.recap || []).filter((e) => e && KIND[e.k]).map((e) => ({ ...e, me: L.fac })), 6);
