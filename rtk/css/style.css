@@ -1084,6 +1084,46 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
 .rs-side em.ok { color: #9ef0a8; }
 .results .lines .goal { color: var(--gold2); }
 .results .lines .goal b { color: #ffd77a; }
+/* what a battle or a lost town leaves behind: a row for each kind, a face for each officer (js/aftermath.js) */
+.af { display: grid; gap: calc(6px * var(--k)); margin: calc(4px * var(--k)) 0 calc(6px * var(--k)); text-align: left; line-height: 1.25; }
+.af-r { --at: var(--muted); display: grid; grid-template-columns: calc(112px * var(--k)) minmax(0, 1fr); gap: calc(8px * var(--k)); align-items: center; padding: calc(4px * var(--k)) calc(8px * var(--k)); border-left: calc(3px * var(--k)) solid var(--at); background: linear-gradient(90deg, color-mix(in srgb, var(--at) 20%, transparent), transparent 85%); }
+.af-r.good { --at: #7fdc8c; } .af-r.bad { --at: #ff7a6a; }
+.af-k { display: flex; align-items: center; gap: calc(6px * var(--k)); min-width: 0; color: var(--at); }
+.af-k .zh { flex: none; font-size: calc(22px * var(--k)); line-height: 1; }
+.af-k em { font-style: normal; font-size: calc(13px * var(--k)); line-height: 1.15; }
+.af-l { display: flex; flex-wrap: wrap; gap: calc(5px * var(--k)) calc(10px * var(--k)); align-items: center; min-width: 0; }
+.af-c { display: inline-flex; align-items: center; gap: calc(6px * var(--k)); min-width: 0; max-width: 100%; }
+.af-c img { flex: none; width: calc(36px * var(--k)); height: calc(42px * var(--k)); object-fit: cover; object-position: 50% 12%; border-radius: calc(4px * var(--k)); border: calc(1.5px * var(--k)) solid var(--fc); }
+.af-c .zh { flex: none; display: grid; place-items: center; width: calc(28px * var(--k)); height: calc(28px * var(--k)); font-size: calc(17px * var(--k)); font-weight: 400; color: #fff; background: var(--fc); border-radius: calc(4px * var(--k)); }
+.af-c i { font-style: normal; font-size: calc(15px * var(--k)); line-height: 1.15; color: var(--paper); min-width: 0; }
+.af-c small { display: block; font-size: calc(12px * var(--k)); color: var(--muted); }
+.af-r.bad .af-c img { filter: grayscale(.6) brightness(.85); }
+.af-more { color: var(--muted); font-size: calc(13px * var(--k)); }
+.af-how p { margin: calc(8px * var(--k)) 0 0; text-align: center; font-size: calc(16px * var(--k)); line-height: 1.35; color: var(--paper); }
+.af-who { text-align: center; font-family: var(--disp); font-size: calc(14px * var(--k)); letter-spacing: .16em; text-transform: uppercase; color: var(--gold2); }
+.modal.after { width: min(calc(560px * var(--k)), 100%); }
+.modal.after .af { margin-top: calc(12px * var(--k)); }
+.modal.after .af-cost { margin: calc(10px * var(--k)) 0 0; text-align: center; font-size: calc(15px * var(--k)); line-height: 1.35; color: #ff9a8a; }
+.modal.results .af-tip { margin: calc(8px * var(--k)) 0 0; text-align: center; font-size: calc(13px * var(--k)); line-height: 1.35; color: var(--gold2); }
+.modal.results .lines .af-tip { text-align: left; }
+.lc-txt .af { gap: calc(4px * var(--k)); margin: 0; }
+.lc-txt .af-r { padding: calc(3px * var(--k)) calc(8px * var(--k)); }
+.lc-txt .af-c img { width: calc(28px * var(--k)); height: calc(32px * var(--k)); }
+.lc-txt .af-c i { font-size: calc(14px * var(--k)); }
+/* landscape phone: one column, close together */
+@media (max-height: 480px) and (min-width: 700px) and (orientation: landscape) {
+  .modal.results.after { width: min(calc(700px * var(--k)), 100%); display: block; }
+  .results.after .row { justify-content: center !important; }
+  .modal.after .af, .lc-txt .af { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .modal.after .af-r:last-child:nth-child(odd), .lc-txt .af-r:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .modal.after .af-r, .lc-txt .af-r { grid-template-columns: calc(98px * var(--k)) minmax(0, 1fr); }
+  .results.after .big { font-size: calc(34px * var(--k)); }
+  .results.after h2 { font-size: calc(22px * var(--k)); }
+  .results .lines .af { gap: calc(4px * var(--k)); margin: 0 0 calc(4px * var(--k)); }
+  .results .lines .af-r { grid-template-columns: calc(98px * var(--k)) minmax(0, 1fr); padding: calc(3px * var(--k)) calc(6px * var(--k)); }
+  .modal.after .af, .modal.after .af-cost, .af-how p, .modal.results .af-tip { margin-top: calc(6px * var(--k)); }
+}
+@media (max-width: 520px) { .af-r { grid-template-columns: calc(98px * var(--k)) minmax(0, 1fr); } }
 .blackout { position: absolute; inset: 0; z-index: 60; background: #000; opacity: 0; pointer-events: auto; transition: opacity .35s; }
 .blackout.on { opacity: 1; }
 

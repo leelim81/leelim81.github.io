@@ -321,6 +321,7 @@ export class Online {
         if (this.own?.id === d.id) { this.own = null; app.abandon(); app.toast('Your battle was settled on the field without you.'); this.resync(); } else if (mine) app.toast('Your battle was settled on the field without you.');
         this.busy = null;
         break;
+      case 'after': if (mine && Array.isArray(d.a?.toll) && Array.isArray(d.a.towns)) { app.after = d.a; app.queue(() => app.tellAfter()); } break;
       case 'host': if (game.s.lt?.phase !== 'plan') { this.own = null; this.fight?.stop(); app.abandon(); this.busy = null; this.resync(); } break;
       case 'ask': if (mine) app.queue(async () => { this.sitHome(); this.answer(d.id, await this.asked[d.kind](d.d, d.secs)); }); break;
       case 'back': app.toast(`<b>${esc(this.name(game.seatOf(d.f)))}</b> steps back: ${esc(GEN[d.id]?.name || '')} falls back on a town of their own.`); break;
@@ -489,8 +490,9 @@ export class Online {
     if (this.own) { this.sitHome(); return app.handleEncounter(e); } // (the next defender of a siege this device is fighting)
     const seatH = (f) => { const i = game.seatOf(f); return i >= 0 && !s.lords[i].away ? i : -1; };
     const a = seatH(e.attFac), d = seatH(e.defFac), seat = a >= 0 ? a : d;
-    if (a >= 0 && d >= 0) return this.meet(e, a, d);
+    if (a >= 0 && d >= 0) { this.tellSettled(); return this.meet(e, a, d); }
     if (seat < 0) { this.onField(e); return undefined; }
+    if (seat !== this.seat) this.tellSettled(); // (the first of a siege were settled on the field, and this one is not)
     if (seat === this.seat) {
       this.sitHome();
       this.send({ k: 'busy', seats: [seat], at: placeOf(e) });
@@ -530,9 +532,16 @@ export class Online {
     const res = game.applyResult(e, r);
     this.sitHome();
     this.app.map.refreshOwners();
+    this.app.keepAfter(res, game.seatOf(e.defFac) >= 0 ? e.defFac : e.attFac);
     if (res.nextDefender && !game.s.over && game.s.cities[e.city]?.owner === e.defFac) game.continueSiege(res);
-    this.send();
+    if (game.pending) this.send(); else this.tellSettled(true);
     this.app.updateHud(true);
+  }
+  // what came of it, told to the lord it concerns once the siege is over (js/aftermath.js)
+  tellSettled(send = false) {
+    const a = this.app.after, seat = a ? game.seatOf(a.me) : -1;
+    this.app.after = null;
+    if (seat >= 0 && !game.s.over) this.send({ k: 'after', seat, a }); else if (send) this.send();
   }
   /** The host hands this device a battle of its lord's: fight it here, and hand the game back as it then stands. */
   fightFor(d) {
@@ -601,7 +610,7 @@ export class Online {
     const res = game.applyResult(e, result);
     this.sitHome();
     app.map.refreshOwners();
-    const said = { e: { kind: e.kind, city: e.city, att: e.att, def: e.def, attFac: e.attFac, defFac: e.defFac }, W: res.W, L: res.L, fate: res.fate || null, lines: res.lines.map((l) => ({ t: l.t, c: l.c || '', ...(l.name && { name: l.name }) })), r: { timeout: !!result.timeout, sides: result.sides.map((x) => ({ troops: x?.troops ?? 0, kos: x?.kos || 0, corps: (x?.corps || []).map((c) => ({ gen: c.gen || null })) })) } };
+    const said = { e: { kind: e.kind, city: e.city, att: e.att, def: e.def, attFac: e.attFac, defFac: e.defFac }, W: res.W, L: res.L, fate: res.fate || null, lines: res.lines.map((l) => ({ t: l.t, c: l.c || '', ...(l.name && { name: l.name }), ...(l.told && { told: true }) })), toll: res.toll, cityTaken: res.cityTaken, r: { timeout: !!result.timeout, sides: result.sides.map((x) => ({ troops: x?.troops ?? 0, kos: x?.kos || 0, corps: (x?.corps || []).map((c) => ({ gen: c.gen || null })) })) } };
     this.send({ k: 'result', res: said });
     await this.result(said, true);
     if (res.nextDefender && !s.over && game.s === s && s.cities[e.city]?.owner === e.defFac) {

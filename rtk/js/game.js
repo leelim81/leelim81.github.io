@@ -751,7 +751,7 @@ class Game {
     const defenders = this.gensIn(c);
     if (!defenders.length) {
       if (this.gateHolds(a, c)) return;
-      this.capture(c, a.fac, a.gen);
+      this.capture(c, a.fac, a.gen, 'empty');
       this.garrison(a, c);
       return;
     }
@@ -822,8 +822,8 @@ class Game {
       e.defFac = s.cities[e.city].owner;
       e.def = this.bestDefender(e.city, e.att);
       const broken = e.def && !e.forced && !e.sup && this.garrisonBroken(e.city, attF, e);
-      if (broken) for (const l of this.openGate(e.city, attF, e.att, broken)) this.emit('log', l.t, 'good', attF);
-      if (!e.def || broken) { this.capture(e.city, attF, e.att); const a = this.armyOf(e.att); if (a) this.garrison(a, e.city); return; }
+      if (broken) { this.toll = []; for (const l of this.openGate(e.city, attF, e.att, broken)) this.emit('log', l.t, 'good', attF); }
+      if (!e.def || broken) { this.capture(e.city, attF, e.att, broken ? 'gate' : 'empty'); const a = this.armyOf(e.att); if (a) this.garrison(a, e.city); return; }
     } else e.defFac = s.gens[e.def].faction;
     e.attFac = attF;
     if (this.aiBalks(e)) return;
@@ -1044,7 +1044,7 @@ class Game {
 
   // result: {winner:0|1 (0 = attacker), sides:[{troops,hp,dead,kos}], withdraw, timeout}
   applyResult(e, r) {
-    const s = this.s;
+    const s = this.s, toll = this.toll = []; // (what became of each officer, for the card that tells it: js/aftermath.js)
     const ids = [e.att, e.def];
     const lines = [];
     const involves = e.attFac === s.player || e.defFac === s.player;
@@ -1107,6 +1107,7 @@ class Game {
     const captureChance = r.withdraw || lordEscapes ? 0 : r.timeout ? 0.1 : lRuler ? 0.35 : 0.55;
     if (r.fate === 'slain') {
       fate = 'slain';
+      toll.push({ g: L, k: 'slain', from: lSt.faction, by: wSt.faction });
       this.removeArmy(L);
       lSt.status = 'dead';
       lSt.city = null;
@@ -1117,11 +1118,13 @@ class Game {
       // an `elusive` officer (scenario field) always gets away while his side still has a city to run to:
       // the story needs him later in the chapter (Lu Bu at Puyang flees to Liu Bei only at the very end)
       fate = 'fled';
+      if (!r.quiet && !r.escaped) toll.push({ g: L, k: 'fled', from: lSt.faction, to: fleeTo });
       this.removeArmy(L);
       lSt.city = fleeTo;
       lSt.hp = Math.max(lSt.hp, 1);
     } else if (!fleeTo && this.slipsAway(L)) {
       fate = 'gone';
+      toll.push({ g: L, k: 'gone', from: lSt.faction });
     } else if (!fleeTo && e.kind === 'siege' && r.winner === 1) {
       // attacker with nowhere to go
       fate = 'captured';
@@ -1139,12 +1142,15 @@ class Game {
       if (fate === 'captured' && !this.storyOfficer(L) && chance(rp.dread / 170)) {
         s.gens[L].status = 'dead'; s.gens[L].captor = null; s.gens[L].city = null;
         fate = 'defiant';
+        toll.find((x) => x.g === L).k = 'defiant';
       } else if (fate === 'fled' && !GEN[L].elusive && !this.hasPart(L) && chance(rp.virtue / 350)) { // an elusive officer never gives himself up
+        toll.length = 0; // (he had got away, and comes back)
         this.captureGen(L, wSt.faction, W);
         fate = 'surrendered';
+        toll.find((x) => x.g === L).k = 'surrendered';
       }
     }
-    const res = { e, r, W, L, fate, lines, cityTaken: false, nextDefender: null };
+    const res = { e, r, W, L, fate, lines, toll, cityTaken: false, nextDefender: null };
     // the villages hide a good lord's wounded and send them back (js/repute.js), to each officer who got away himself
     const home = {};
     for (const [id, lost] of fell) {
@@ -1161,12 +1167,12 @@ class Game {
     if (!r.fate && (fate === 'captured' || fate === 'slain') && (L === e.att ? e.attFac : e.defFac) === s.player) s.stats.lost = (s.stats.lost || 0) + 1;
     if (fate === 'defiant') lines.push({ t: `${GEN[L].name} chose death in battle rather than face your executioners!`, c: 'bad' });
     if (fate === 'surrendered') { lines.push({ t: `Trusting your mercy, ${GEN[L].name} lays down arms and surrenders!`, c: 'good' }); s.stats.captured++; }
-    if (fate === 'slain') lines.push({ t: `${GEN[L].name} has fallen in battle!`, c: wSt.faction === s.player ? 'good' : 'bad' });
+    if (fate === 'slain') lines.push({ t: `${GEN[L].name} has fallen in battle!`, c: wSt.faction === s.player ? 'good' : 'bad', told: true });
     else if (fate === 'captured') {
-      lines.push({ t: `${GEN[L].name} was captured by ${fac(wSt.faction).name}!`, c: wSt.faction === s.player ? 'good' : 'bad' });
+      lines.push({ t: `${GEN[L].name} was captured by ${fac(wSt.faction).name}!`, c: wSt.faction === s.player ? 'good' : 'bad', told: true });
       if (wSt.faction === s.player) s.stats.captured++;
-    } else if (fate === 'fled' && !(r.quiet && !r.escaped)) lines.push(r.escaped && r.heldLine ? { t: r.heldLine, c: 'good' } : { t: `${GEN[L].name} fled to ${CITY[fleeTo].name}.`, c: '' });
-    else if (fate === 'gone') lines.push({ t: `${GEN[L].name} got away in the confusion, with nowhere left to go.`, c: '' });
+    } else if (fate === 'fled' && !(r.quiet && !r.escaped)) lines.push(r.escaped && r.heldLine ? { t: r.heldLine, c: 'good' } : { t: `${GEN[L].name} fled to ${CITY[fleeTo].name}.`, c: '', told: !r.escaped });
+    else if (fate === 'gone') lines.push({ t: `${GEN[L].name} got away in the confusion, with nowhere left to go.`, c: '', told: true });
     // siege continuation
     if (e.kind === 'siege') {
       if (r.winner === 0) {
@@ -1176,11 +1182,11 @@ class Game {
         if (nd) {
           res.nextDefender = nd;
         } else {
-          this.capture(e.city, wSt.faction, W);
+          this.capture(e.city, wSt.faction, W, 'battle');
           const a = this.armyOf(W);
           if (a) this.garrison(a, e.city);
           res.cityTaken = true;
-          lines.push({ t: `${CITY[e.city].name} falls to ${fac(wSt.faction).name}!`, c: wSt.faction === s.player ? 'good' : 'bad' });
+          lines.push({ t: `${CITY[e.city].name} falls to ${fac(wSt.faction).name}!`, c: wSt.faction === s.player ? 'good' : 'bad', told: true });
         }
       } else {
         // attacker repelled -> fled handled; if attacker survived as winner? n/a
@@ -1189,6 +1195,7 @@ class Game {
       // field: winner continues marching
     }
     this.emit('log', this.describe(res), involves ? (wSt.faction === s.player || (r.escaped && r.heldLog) ? 'good' : 'bad') : '', wSt.faction);
+    this.toll = null;
     this.emit('battle', res);
     this.checkFactions();
     return res;
@@ -1249,6 +1256,7 @@ class Game {
   // `by`: the officer who took them, remembered when the captor is the player
   captureGen(id, captor, by) {
     const st = this.s.gens[id];
+    this.toll?.push({ g: id, k: 'captured', from: st.faction, by: captor });
     this.removeArmy(id);
     st.status = 'captive';
     st.captor = captor;
@@ -1280,7 +1288,7 @@ class Game {
   }
   // What becomes of those inside: one in two is taken at the gate, the others get away (capture() below sends them).
   openGate(c, f, by, why = 'few') {
-    const lines = [], feared = why === 'dread';
+    const lines = [], feared = why === 'dread', s0 = this.s.cities[c].owner;
     if (feared) { lines.push({ t: `${CITY[c].name} opens its gate: nobody inside will fight you.`, c: 'good', name: 'dread' }); this.emit('gate', { city: c, by: f }); }
     // (each sentence whole, for js/lang.js)
     const T = CITY[c].name, gone = (id) => (feared ? `${GEN[id].name} will not face you at ${T}, and is gone when the gate opens.` : `${GEN[id].name} has no men left to hold ${T}, and is gone when the gate opens.`);
@@ -1288,7 +1296,7 @@ class Game {
     const fled = (id, to) => (feared ? `${GEN[id].name} will not face you at ${T}, and flees to ${CITY[to].name}.` : `${GEN[id].name} has no men left to hold ${T}, and flees to ${CITY[to].name}.`);
     for (const id of this.gensIn(c)) {
       const to = this.nearestOwnCity(id, c);
-      if (!to && this.slipsAway(id)) { lines.push({ t: gone(id), c: 'good' }); continue; }
+      if (!to && this.slipsAway(id)) { this.toll?.push({ g: id, k: 'gone', from: s0 }); lines.push({ t: gone(id), c: 'good' }); continue; }
       const taken = !to || (!GEN[id].elusive && !this.hasPart(id) && chance(0.5));
       if (taken) { this.captureGen(id, f, by); if (f === this.s.player) this.s.stats.captured++; }
       lines.push({ t: taken ? held(id) : fled(id, to), c: 'good' });
@@ -1296,9 +1304,11 @@ class Game {
     return lines;
   }
 
-  capture(c, f, byGen) {
-    const s = this.s;
-    const old = s.cities[c].owner;
+  // `how` it came about: 'battle', 'gate' (nobody left to hold it: openGate), 'empty' (nobody inside), or 'story'. Said with
+  // the news (`city`), and with it what became of the officers inside, so that no town is lost without a word (js/aftermath.js).
+  capture(c, f, byGen, how = 'story') {
+    const s = this.s, was = this.toll, toll = this.toll = (how === 'battle' || how === 'gate') && was ? was : [];
+    const old = s.cities[c].owner, brought = old ? this.cityYield(c) : null; // (what the old master loses with it each week)
     s.cities[c].owner = f;
     s.cities[c].fort = Math.max(1, s.cities[c].fort - 1);
     if (s.flooded?.[c]) { delete s.flooded[c]; this.emit('flood', c, false); } // the new master mends the dykes
@@ -1313,12 +1323,14 @@ class Game {
       const st = s.gens[id];
       if (st.status === 'active' && st.city === c && st.faction !== f) {
         const to = this.nearestOwnCity(id, c);
-        if (to) st.city = to; else if (!this.slipsAway(id)) this.captureGen(id, f);
+        const from = st.faction;
+        if (to) { st.city = to; if (!toll.some((x) => x.g === id)) toll.push({ g: id, k: 'fled', from, to }); } else if (!this.slipsAway(id)) this.captureGen(id, f); else toll.push({ g: id, k: 'gone', from });
       }
     }
     this.supply();
     this.goalCheck();
-    this.emit('city', c, old, f, byGen);
+    this.toll = how === 'gate' ? null : was || null; // (a battle's own goes on: applyResult)
+    this.emit('city', c, old, f, byGen, { how, toll: toll.map((x) => ({ ...x })), gold: Math.round(brought?.gold || 0), food: Math.round(brought?.food || 0) });
     if (old) this.checkFactions();
   }
 
@@ -2252,12 +2264,14 @@ class Game {
             st.status = 'active'; st.captor = null; st.city = C.FACTIONS[s.player].capital in s.cities && s.cities[C.FACTIONS[s.player].capital].owner === s.player ? C.FACTIONS[s.player].capital : home;
             st.troops = Math.round(maxTroops(GEN[id], st) * 0.3); st.hp = genStats(GEN[id], st).maxhp;
             this.emit('log', `${GEN[id].name} escapes from ${F.name} and returns to your camp!`, 'good', s.player);
+            this.emit('homecoming', id, f);
             this.emit('roster');
           }
           continue;
         }
         if (chance(0.25)) {
           const st = s.gens[id];
+          this.emit('turned', id, st.faction, f);
           st.status = 'active'; st.faction = f; st.captor = null; st.city = this.citiesOf(f)[0]; st.troops = 20;
           this.emit('log', `${GEN[id].name} has joined ${F.name}.`, '', f);
         }
