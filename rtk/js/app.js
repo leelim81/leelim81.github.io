@@ -1492,18 +1492,19 @@ export class App {
       this.closeSheet();
       this.tutorial.signal('affairs');
       const p = game.s.player, s = game.s;
-      let tab = initialCity ? 'cities' : 'advice', city = initialCity, officer, busy = false, active = [];
+      let tab = initialCity ? 'cities' : 'advice', city = initialCity, officer, busy = false, active = [], list = [];
       const tabs = { advice:'Priorities', cities:'Cities', officers:'Officers', court:'Court', ...(envoysOpen() ? { envoys:'Envoys' } : {}) };
       if (!initialCity && envoysWaiting()) tab = 'envoys'; // (a lord waits for an answer)
       const m = this.modal(`
         <header><h2>Domestic Affairs <span class="zh">內政</span></h2><button class="btn done">Back to map</button></header>
         <div class="balance"></div>
         <nav aria-label="Domestic affairs">${Object.entries(tabs).map(([k,t])=>`<button data-tab="${k}">${t}</button>`).join('')}</nav>
+        <div class="pickbar" hidden></div>
         <div class="agenda scroll"></div>
         <footer><div class="receipt scroll" role="status"></div><label><input type="checkbox" class="scenes" checked> Ceremonies</label></footer>`, 'council');
       m.setAttribute('role','dialog');
       m.setAttribute('aria-label','Domestic Affairs');
-      const area = $('.agenda',m), log = $('.receipt',m), scenes = $('.scenes',m);
+      const area = $('.agenda',m), log = $('.receipt',m), scenes = $('.scenes',m), bar = $('.pickbar',m);
       try { scenes.checked = localStorage.getItem('rtk.ceremonies') !== '0'; } catch {} // (on, until the player unticks it)
       scenes.addEventListener('change', () => { try { localStorage.setItem('rtk.ceremonies', scenes.checked ? '1':'0'); } catch {} });
       const refresh = (reset = false) => {
@@ -1518,20 +1519,28 @@ export class App {
           <span>Food <b>${Math.round(s.food)}</b><em class="${ec.net < 0 ? 'minus' : ''}">${signed(ec.net)}/wk</em></span>
           <button class="nm-b" data-name title="Your name: what Virtue and Dread do for you"><span class="virtue"><b class="zh">仁</b>${s.rep.virtue}</span><span class="dread"><b class="zh">威</b>${s.rep.dread}</span></button>`;
         m.querySelectorAll('[data-tab]').forEach(b => { b.setAttribute('aria-pressed', b.dataset.tab === tab); if (b.dataset.tab === 'envoys') b.classList.toggle('waits', !!envoysWaiting()); });
-        const selector = (ids, chosen, records, name) => `<select aria-label="${name}">${ids.map(id => `<option value="${esc(id)}" ${id === chosen ? 'selected':''}>${esc(records[id].name)}</option>`).join('')}</select>`;
+        // Whose orders these are: a bar of its own above the cards, which stays while they scroll. Arrows step to the next
+        // town or officer, and the name opens the whole list.
+        const picker = (ids, face, small, name, about) => `${ids.length > 1 ? `<button class="pb-step" data-step="-1" aria-label="Previous">‹</button>` : ''}
+          <button class="pb-who" data-pick ${ids.length > 1 ? '' : 'disabled'}>${face}<span><small>${small}</small><b>${esc(name)}</b></span>${ids.length > 1 ? '<u>Change</u>' : ''}</button>
+          ${ids.length > 1 ? '<button class="pb-step" data-step="1" aria-label="Next">›</button>' : ''}<p>${about}</p>`;
+        let whose = '';
         const till = `<div class="exchange">${trade.map(a=>`<button data-trade="${a.key}" ${a.disabled?'disabled':''}>${a.key==='buy' ? `Buy ${TRADE.buy.food} food · ${-TRADE.buy.gold} gold` : `Sell ${-TRADE.sell.food} food · +${TRADE.sell.gold} gold`}</button>`).join('')}</div>`;
         active = best;
         let lead = `<div class="forecast ${danger?'warning':''}"><b>${esc(ec.note)}</b><small>Harvest ${ec.food} · Upkeep ${ec.upkeep} · Marching troops eat twice as much.</small></div>`;
         if (tab === 'cities') {
           active = civic.filter(a=>a.target===city);
           const y = city && game.cityYield(city);
-          lead = y ? `<div class="target">${selector(cities,city,CITY,'City')}<span>${esc(y.role.name)} · ${y.cut ? 'Supply cut' : `+${y.gold} gold · +${y.food} food per week`}</span></div>${this.stewardHtml(city)}` : '';
+          lead = y ? this.stewardHtml(city) : '';
+          if (y) whose = picker(cities, '<i class="zh">城</i>', cities.length > 1 ? `City ${cities.indexOf(city) + 1} of ${cities.length}` : 'City', CITY[city].name,
+            `${esc(y.role.name)} · ${y.cut ? 'Supply cut' : `+${y.gold} gold · +${y.food} food per week`}`);
         }
         if (tab === 'officers') {
           active = [...military.filter(a=>a.target===officer), ...court.filter(a=>a.key==='treasure')];
           const u = officer && game.st(officer);
-          lead = u ? `<div class="target"><img src="${portrait(GEN[officer])}" alt="">${selector(officers,officer,GEN,'Officer')}
-            <span>Level ${u.lv} · ${Math.floor(u.xp)}/${80+u.lv*30} XP · Loyalty ${Math.round(u.loyalty)} · ${Math.round(u.troops)}/${game.maxTroops(officer)} troops</span></div>` : '';
+          lead = '';
+          if (u) whose = picker(officers, `<img src="${portrait(GEN[officer])}" alt="">`, officers.length > 1 ? `Officer ${officers.indexOf(officer) + 1} of ${officers.length}` : 'Officer', GEN[officer].name,
+            `Level ${u.lv} · ${Math.floor(u.xp)}/${80+u.lv*30} XP · Loyalty ${Math.round(u.loyalty)} · ${Math.round(u.troops)}/${game.maxTroops(officer)} troops`);
         }
         if (tab === 'court') { active = court; lead = nameBar(); }
         if (tab === 'envoys') { const E = envoysPage(); active = E.decrees; lead = E.rows || '<div class="ev-lead"></div>'; }
@@ -1546,8 +1555,13 @@ export class App {
           (!active.length ? '<p class="quiet">No orders to issue here. Review the court or return to the map.</p>' : '') +
           (tab === 'advice' || tab === 'cities' ? till : '');
         area.scrollTop = pos;
+        if (bar.innerHTML !== whose) bar.innerHTML = whose;
+        bar.hidden = !whose;
+        m.dataset.tab = tab;
+        list = tab === 'cities' ? cities : tab === 'officers' ? officers : [];
         if (!log.textContent) log.textContent = 'Orders last until the week ends. The more towns you hold, the more each week brings. Trading costs none.';
       };
+      const choose = (id, n) => { if (tab === 'cities') city = id; else officer = id; Audio.sfx('paper'); refresh(true); bar.children[n]?.focus({preventScroll:true}); };
       let quiet = 0; // (the list is drawn again under the finger: a second tap at once would buy whatever lies there now)
       const say = r => {
         quiet = performance.now() + 300;
@@ -1562,13 +1576,6 @@ export class App {
       };
       refresh();
       if (envoysOpen() && !game.s.lords && lessonsDue().length) this.tutorial.signal(tab === 'envoys' ? 'envoysPage' : 'envoysTab');
-      area.addEventListener('change', e => {
-        if (busy || !e.target.matches('select')) return;
-        if (tab === 'cities') city = e.target.value; else officer = e.target.value;
-        Audio.sfx('paper');
-        refresh(true);
-        $('select',area)?.focus({preventScroll:true});
-      });
       m.addEventListener('click', async e => {
         const b = e.target.closest('button');
         if (!b || busy || b.disabled || !m.contains(b)) return;
@@ -1584,6 +1591,15 @@ export class App {
         }
         if (b.dataset.name !== undefined) { Audio.sfx('open'); namePanel(this); return; }
         if (b.dataset.tab) { tab = b.dataset.tab; Audio.sfx('paper'); refresh(true); if (tab === 'envoys') this.tutorial.signal('envoysPage'); return; }
+        if (b.dataset.step) { const n = list.length, i = list.indexOf(tab === 'cities' ? city : officer); choose(list[(i + +b.dataset.step + n) % n], b.dataset.step > 0 ? 2 : 0); return; }
+        if (b.dataset.pick !== undefined) {
+          busy = true;
+          Audio.sfx('open');
+          const id = tab === 'cities' ? await this.pickCity('Which city?', list, city) : await this.pickGen('Which officer?', list, null, null, { on: officer });
+          busy = false;
+          if (id) choose(id, 1);
+          return;
+        }
         if (b.dataset.trade) { say(game.actTrade(b.dataset.trade)); return; }
         if (b.dataset.ev) { say(envoysPress(b)); return; }
         const order = active[b.dataset.action];
@@ -2046,6 +2062,19 @@ export class App {
         grid.appendChild(card);
       }
       m.querySelector('.row .ghost').addEventListener('click', () => { m.close(); res(null); });
+    });
+  }
+  /** One of the player's own towns, from a list that says how each stands. */
+  pickCity(title, list, on = null) {
+    return new Promise((res) => {
+      const line = (c) => { const y = game.cityYield(c), n = game.gensOf(game.s.player).filter((id) => game.st(id).city === c).length; return `${esc(y.role.name)} · ${y.cut ? 'Supply cut' : `+${y.gold} gold · +${y.food} food`}<br>Walls ${game.s.cities[c].fort} · ${n} ${n === 1 ? 'officer' : 'officers'}`; };
+      const m = this.modal(`<h2>${title}</h2><div class="citypick towns scroll">${list.map((c) => `<button data-c="${esc(c)}" aria-current="${c === on}"><b>${esc(CITY[c].name)}</b><small>${line(c)}</small></button>`).join('')}</div>
+        <div class="row"><button class="btn ghost">Cancel</button></div>`, '', { dismiss: true });
+      const end = (v) => { m.close(); res(v); };
+      m.querySelectorAll('[data-c]').forEach((b) => b.addEventListener('click', () => end(b.dataset.c)));
+      m.querySelector('.row .btn').addEventListener('click', () => end(null));
+      m.closest('.modal-wrap').addEventListener('click', (e) => { if (e.target.classList.contains('modal-wrap')) res(null); });
+      m.querySelector('[aria-current=true]')?.scrollIntoView({ block: 'nearest' });
     });
   }
   // (what an envoy may take along as a gift: only what lies in the treasury)

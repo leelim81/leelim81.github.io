@@ -159,7 +159,7 @@ button { font-variant-numeric:tabular-nums }
 
 /* Council. Only the agenda scrolls, keeping balances and the exit within reach. */
 .council.modal { width:min(806px * var(--k),100%); padding:0; max-height:100%; overflow:hidden; font-size:calc(16px * var(--k)); background:linear-gradient(135deg,#213441f7,#111d28 48%,#0c151ffb); --pad:1.4em }
-.council header,.balance,.council nav,.council footer,.target,.exchange,.forecast { display:flex; align-items:center; gap:.75em }
+.council header,.balance,.council nav,.council footer,.exchange,.forecast { display:flex; align-items:center; gap:.75em }
 .council header,.balance,.council nav,.council footer { flex:none; padding:0 var(--pad) }
 .council header { padding-top:1em; padding-bottom:.9em; justify-content:space-between; border-bottom:var(--line) }
 .council h2 { margin:0; font-size:1.36em; color:var(--paper) }
@@ -177,13 +177,27 @@ button { font-variant-numeric:tabular-nums }
 .council nav button[aria-pressed=true] { color:var(--gold2); border-color:var(--gold); background:linear-gradient(transparent,#d1a56321) }
 .agenda { padding:0 var(--pad) 1em; min-height:0; overscroll-behavior:contain }
 @keyframes councilEntry { from { opacity:.8; translate:0 2px } }
-.forecast,.target,.council .repbar { margin:0; min-height:4.2em; padding:.6em 0; flex-wrap:wrap; animation:councilEntry .18s }
+.forecast,.council .repbar { margin:0; min-height:4.2em; padding:.6em 0; flex-wrap:wrap; animation:councilEntry .18s }
 .forecast { justify-content:space-between; gap:.18em .5em }
 .forecast b { font-weight:500; color:#e5eced; letter-spacing:.015em }
 .forecast small { color:#bac4c8; font-size:.9em }
-.target select { font:600 1.1em var(--ui); border:var(--line); border-radius:2px; padding:0 .65em; min-height:42px; min-width:9em; color:var(--gold2); background:#132332; cursor:pointer; pointer-events:auto; touch-action:manipulation }
-.target img { height:3em; border:var(--line); aspect-ratio:4/5; object-fit:cover }
-.target span {color:var(--muted)}
+/* whose orders these are (a town, an officer): between the tabs and the cards, and never scrolled away */
+.pickbar { flex:none; display:flex; align-items:center; gap:calc(6px * var(--k)); padding:calc(8px * var(--k)) var(--pad); border-bottom:var(--line); background:linear-gradient(90deg,#d1a56326,#d1a56308 70%,transparent) }
+.pickbar[hidden] { display:none }
+.pickbar button { flex:none; display:flex; align-items:center; justify-content:center; min-height:calc(46px * var(--k)); border:1px solid #d1a563a6; border-radius:calc(3px * var(--k)); color:var(--gold2); background:linear-gradient(160deg,#33475a,#16242f); cursor:pointer; touch-action:manipulation }
+.pickbar .pb-step { width:calc(42px * var(--k)); font:600 calc(26px * var(--k))/1 var(--ui); padding:0 0 calc(4px * var(--k)) }
+.pickbar .pb-who { min-width:min(calc(248px * var(--k)),46%); justify-content:flex-start; gap:calc(10px * var(--k)); padding:calc(3px * var(--k)) calc(12px * var(--k)) calc(3px * var(--k)) calc(4px * var(--k)); text-align:left }
+.pb-who i,.pb-who img { flex:none; width:calc(32px * var(--k)); height:calc(40px * var(--k)); border:var(--line); object-fit:cover }
+.pb-who i { display:grid; place-items:center; font-style:normal; font-size:calc(21px * var(--k)); color:#ffe2af; background:linear-gradient(150deg,#aa402c,#702221) }
+.pb-who span { flex:1; min-width:0; display:flex; flex-direction:column; line-height:1.15 }
+.pb-who small { color:#c9d2d6; font-size:calc(12px * var(--k)); letter-spacing:.03em }
+.pb-who b { font-size:calc(19px * var(--k)); color:var(--paper); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+.pb-who u { flex:none; color:var(--gold2); font-size:calc(14px * var(--k)); text-underline-offset:.25em }
+.pickbar .pb-who:disabled { border-color:transparent; background:none; opacity:1; cursor:default }
+.pickbar p { flex:1; min-width:0; margin:0 0 0 calc(8px * var(--k)); color:#c5cdd1; line-height:1.3 }
+.council:is([data-tab=cities],[data-tab=officers]) .agenda { padding-top:.65em }
+.citypick.towns { grid-template-columns:repeat(auto-fill,minmax(calc(190px * var(--k)),1fr)); max-height:56vh }
+.citypick button[aria-current=true] { border-color:var(--gold); background:#64563377; box-shadow:0 0 0 1px var(--gold) }
 .decrees { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,13.2em),1fr)); gap:.65em; animation:councilEntry .18s }
 .decree {display:flex; flex-direction:column; position:relative; overflow:hidden; align-items:stretch; text-align:left; font-size:1em; color:var(--paper); border:1px solid #b8c9d849; padding:.8em 1em; border-radius:2px; background:linear-gradient(152deg,#32455288,#0b121d60); transition:border-color .2s,background-color .2s}
 .decree-name { display:flex; align-items:center; gap:.52em; font-size:1.17em; font-weight:600 }
@@ -203,7 +217,7 @@ button { font-variant-numeric:tabular-nums }
 .receipt.updated { color:var(--paper); animation:slidein .3s }
 .council label {display:flex; gap:.4em; align-items:center; min-height:36px; cursor:pointer; pointer-events:auto }
 .scenes { accent-color:var(--gold3); width:1.1em; height:1.1em; margin:0 }
-@media(hover:hover){.decree:enabled:hover,.exchange button:enabled:hover,.manage:hover { border-color:var(--gold); background-color:#64563355 }}
+@media(hover:hover){.pickbar button:enabled:hover { filter:brightness(1.18) } .decree:enabled:hover,.exchange button:enabled:hover,.manage:hover { border-color:var(--gold); background-color:#64563355 }}
 @media(max-height:550px) and (orientation:landscape){
  .modal-wrap:has(.council) {padding:calc(4px + var(--sat)) calc(12px + var(--sar)) calc(4px + var(--sab)) calc(12px + var(--sal))}
  .council.modal{--pad:1em;font-size:calc(14px * var(--k));width:min(900px,100%)}
@@ -211,7 +225,9 @@ button { font-variant-numeric:tabular-nums }
  .balance{padding-block:.5em;justify-content:flex-start;gap:2em}.council nav button{min-height:36px}
  .decree{padding:.5em .7em}.decree i{font-size:1em}.decree strong{margin-top:.4em}.decree .benefit{margin:.24em 0 .45em}
  .decree .price{padding-top:.3em}@keyframes councilEntry { from { opacity:.8; translate:0 2px } }
-.forecast,.target,.council .repbar {min-height:2.7em;padding:.38em 0}
+.forecast,.council .repbar {min-height:2.7em;padding:.38em 0}
+ .pickbar{padding-block:calc(4px * var(--k))}.pickbar button{min-height:calc(42px * var(--k))}.pb-who i,.pb-who img{width:calc(28px * var(--k));height:calc(35px * var(--k))}.pb-who i{font-size:calc(18px * var(--k))}.pb-who b{font-size:calc(17px * var(--k))}
+ .council:is([data-tab=cities],[data-tab=officers]) .agenda{padding-top:.4em}
  .exchange{margin-top:.52em}.exchange button{min-height:36px}.agenda{padding-bottom:.5em}
  .council footer{padding-block:0;min-height:36px}.receipt{max-height:2.6em}
 }
@@ -226,7 +242,7 @@ button { font-variant-numeric:tabular-nums }
  .decree .price,.decree .benefit{grid-column:1/-1}.decree .benefit{margin:.3em 0 .42em}
  .decree .price{padding-top:.37em;font-size:.94em}.decree i{font-size:1.1em}
  .exchange{gap:.5em}.exchange button{flex:1;padding:.3em;font-size:.92em}
- .target{gap:.4em}.target select{flex:1}.forecast small{line-height:1.2}
+ .pickbar{flex-wrap:wrap}.pickbar .pb-who{flex:1;order:0}.pickbar p{order:1;flex:1 0 100%;margin:calc(2px * var(--k)) 0 0;font-size:.95em}.forecast small{line-height:1.2}
  .council footer{font-size:.87em}.receipt{max-height:4.8em}
 }
 
@@ -436,7 +452,7 @@ button { font-variant-numeric:tabular-nums }
 }
 @media(prefers-reduced-motion:reduce){
  .glints,.ord.on:before {display:none}
- .boot .tap,.front-menu button,.volumes .volume,.chapter-preview,.bar.hp.low i,.decrees,.forecast,.target,.council .repbar,.receipt.updated {animation:none}
+ .boot .tap,.front-menu button,.volumes .volume,.chapter-preview,.bar.hp.low i,.decrees,.forecast,.council .repbar,.receipt.updated {animation:none}
  .scene-paint,.front-menu button,.ocard,.dlg-por {transition:none}
 }
 /* a short phone held upright: the chapter card gives up picture, never the Begin button */
