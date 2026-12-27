@@ -790,6 +790,11 @@ p.lc-news { padding: 0; }
 .modal.vs.lplan { border-color: var(--fc2); box-shadow: 0 0 calc(26px * var(--k)) var(--fc); }
 /* (a long heading breaks between the battle and whose plan it is, nowhere else) */
 .modal.vs.lplan .title2 .nw, .nw { white-space: nowrap; } /* (a formation's name, 鶴翼 Crane Wing, is never broken across two lines) */
+.modal.vs.lplan .row { flex-wrap: wrap; } /* (the last defenders, who may leave it to an auto battle: how many are left, on a line of its own over the buttons, and in sight wherever they are) */
+.modal.vs.lplan .lp-trap, .modal.vs.lplan .lp-told { flex: 1 0 100%; margin: 0; color: #ffb08a; text-align: center; text-wrap: balance; }
+@media (orientation: portrait) and (max-width: 699px) { .modal.vs.lplan:has(.lp-trap) .sd .por { width: calc(58px * var(--k)); } } /* (an upright phone: smaller pictures leave room for it) */
+@media (orientation: landscape) { .modal.vs.lplan .lp-trap, .modal.vs.lplan .lp-told { text-align: right; } }
+.lp-trap b, .lp-told b { white-space: nowrap; }
 .lp-lead { margin-top: calc(6px * var(--k)); }
 .lp-lead > b { display: block; margin-bottom: calc(4px * var(--k)); font-family: var(--disp); font-size: calc(12px * var(--k)); letter-spacing: .14em; text-transform: uppercase; color: var(--gold2); }
 .lp-lead .pickgrid { display: flex; gap: calc(6px * var(--k)); max-height: none; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; scrollbar-color: var(--gold3) transparent; } /* (one row: an officer on a second row was out of sight below the first, with nothing to say so) */

@@ -89,7 +89,7 @@ export default {
     // the camp outside Wan where the army has feasted for ten days
     { id: 'yushui', name: 'Yu River Camp', zh: '淯水', lon: 113.45, lat: 33.2, size: 1, kind: 'camp', owner: 'wei', fort: 1 },
     // Zhang Xiu
-    { id: 'wan', name: 'Wan', zh: '宛', lon: 112.45, lat: 33.7, size: 2, kind: 'city', role: 'city', owner: 'zhangxiu', fort: 3 },
+    { id: 'wan', name: 'Wan', zh: '宛城', lon: 112.45, lat: 33.7, size: 2, kind: 'city', role: 'city', owner: 'zhangxiu', fort: 3 },
     { id: 'rang', name: 'Rang', zh: '穰', lon: 111.7, lat: 33.05, size: 1, kind: 'city', role: 'granary', owner: 'zhangxiu', fort: 2 },
     // Liu Biao
     { id: 'xinye', name: 'Xinye', zh: '新野', lon: 112.7, lat: 32.75, size: 1, kind: 'city', role: 'farm', owner: 'liubiao', fort: 1 },

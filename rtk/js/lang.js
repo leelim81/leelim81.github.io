@@ -74,6 +74,7 @@ function doors() {
   };
   const quiet = (el) => el.nodeName === 'STYLE' || el.nodeName === 'SCRIPT';
   set(Element.prototype, 'innerHTML', function (v, d) { d.set.call(this, typeof v === 'string' && !quiet(this) ? tr(v, true) : v); });
+  set(Element.prototype, 'outerHTML', function (v, d) { d.set.call(this, typeof v === 'string' ? tr(v, true) : v); }); // (a badge or a button's odds put in the place of the last)
   set(Node.prototype, 'textContent', function (v, d) {
     if (typeof v !== 'string' && typeof v !== 'number') { d.set.call(this, v); return; }
     if (quiet(this)) { d.set.call(this, v); return; }

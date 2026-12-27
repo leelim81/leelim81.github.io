@@ -85,7 +85,7 @@ const AUTO_OFFICER = 0.35, AUTO_TYPE = 0.3, AUTO_WALL = 0.04;
 // AI_BALK: the chance under which an officer it sent turns back from a fight, on Normal (times the difficulty's `ai`).
 // AI_FEW: no officer of the computer side offers battle with under this share of the men he faces (his own and
 // his supporters' against the enemy's), whoever sent him, if a road home is open. A fifth: 19 men against 100.
-const AI_ASK = 0.6, AI_BALK = 0.15, AI_FEW = 0.2, MOP_SHARE = 0.15, MOP_MIN = 20;
+const AI_ASK = 0.6, AI_BALK = 0.15, AI_FEW = 0.2, MOP_SHARE = 0.15, MOP_MIN = 20, HANDFUL = 3, OVERRUN = 10;
 const GRUDGE_POWER = 1.08;
 const FLOOD_DESERT = 0.15; // share of its men a garrison loses each week in a flooded city
 const RALLY_AT = 0.45, RALLY_TO = 0.7, RALLY_WEEKS = 5; // see rally()
@@ -164,7 +164,7 @@ class Game {
     const sc = C.scenario;
     this.restoreLooks();
     this.restoreRulers();
-    const s = { v: 5, scenario: sc?.id || null, player, gold: sc?.resources?.gold ?? START_RES.gold, food: sc?.resources?.food ?? START_RES.food, cut: {}, day: 0, week: 1, year: C.START_YEAR, cities: {}, gens: {}, armies: [], nextId: 1, treasury: [...(sc?.treasury || [])], over: null, overText: '', orders: 0, domesticWeek: 0, stats: { battles: 0, wins: 0, captured: 0 }, rep: { ...REP0 }, flags: {}, fired: {}, rel: {}, burning: {}, formHist: {}, choices: {}, bonds: {}, odds: {}, lantern: null, talkWeek: -99 };
+    const s = { v: 5, scenario: sc?.id || null, player, gold: sc?.resources?.gold ?? START_RES.gold, food: sc?.resources?.food ?? START_RES.food, cut: {}, day: 0, week: 1, year: C.START_YEAR, cities: {}, gens: {}, armies: [], nextId: 1, treasury: [...(sc?.treasury || [])], over: null, overText: '', orders: 0, domesticWeek: 0, stats: { battles: 0, wins: 0, captured: 0 }, rep: { ...REP0 }, flags: {}, fired: {}, rel: {}, burning: {}, formHist: {}, choices: {}, bonds: {}, odds: {}, lantern: null, talkWeek: -99, gifted: [], sought: {} };
     for (const c of C.CITIES) s.cities[c.id] = { owner: c.owner, fort: c.fort ?? (c.size === 3 ? 2 : 1), ...cityStart(c) };
     for (const g of C.GENERALS) {
       const st = { faction: g.faction, city: g.city, status: g.status || (g.faction ? 'active' : 'hidden'), lv: g.lv, xp: 0, medals: 0, items: [...(g.items || (C.scenario ? [] : HELD[g.id]) || [])].filter((i) => ITEM[i]), type: g.troops[0], troops: 0, hp: 0, captor: null, army: null, loyalty: g.faction ? 75 + Math.floor(Math.random() * 20) : 50 };
@@ -697,11 +697,13 @@ class Game {
         if (a.fac === s.player) this.emit('log', `${GEN[a.gen].name} finds the road barred and turns back.`, 'bad', s.player);
       }
       const len = roadLen(a.path[a.i], a.path[a.i + 1]);
-      a.t += (this.speedOf(a) * dtDays) / len;
-      if (a.t >= 1) {
-        a.t = 1;
-        this.arrive(a);
-      }
+      a.t = Math.min(1, a.t + (this.speedOf(a) * dtDays) / len);
+    }
+    // (everybody takes this step before anybody is at a gate: the first of a column to arrive began the siege while the
+    // rest stood a step behind, and where a step is long, on a slow machine, he fought it alone)
+    for (const a of [...s.armies]) {
+      if (this.pending) break;
+      if (a.t >= 1 && s.armies.includes(a)) this.arrive(a);
     }
     if (!this.pending) this.checkFieldEncounters();
     if (Math.floor(s.day) > Math.floor(s.day - dtDays) && !this.pending) this.alarm();
@@ -1047,13 +1049,41 @@ class Game {
       // (the whole garrison is counted, whoever of them comes out first)
       const all = k && e.kind === 'siege' ? this.gensIn(e.city) : this.companions(me);
       const men = all.reduce((n, x) => n + Math.round(this.st(x).troops), 0), foes = this.battleCorps(foe, e).reduce((n, c) => n + c.troops, 0);
-      if (foes >= 10 && men <= Math.max(3, foes * MOP_SHARE)) return { k, f, me, foe, men, foes };
+      if (foes >= OVERRUN && men <= Math.max(HANDFUL, foes * MOP_SHARE)) return { k, f, me, foe, men, foes };
     }
     return null;
   }
+  // An automatic battle that is lost before it begins, in a fight a person is in: the attacker's (0), the defender's (1),
+  // or nobody's (-1). It is the overwhelmed side's (`overrun`, whose card says so), and that of three men or fewer who
+  // meet a player's army. (The weights below count an officer's own arm, which is how a champion fares on the field. By
+  // them alone Ju Shou with nobody behind him beat Xun Yu's 28 men in 87 of 100 automatic battles between two players.)
+  hopeless(e) {
+    if (!e || e.forced || e.sup) return -1;
+    const o = this.overrun(e);
+    if (o) return o.k;
+    const men = (id) => this.battleCorps(id, e).reduce((n, c) => n + c.troops, 0), a = men(e.att), d = men(e.def);
+    return d <= HANDFUL && a >= OVERRUN && this.isHuman(e.attFac) ? 1 : a <= HANDFUL && d >= OVERRUN && this.isHuman(e.defFac) ? 0 : -1;
+  }
+  // A battle broken off part-way (the pause card): settled from the men and the health still on the field, so that nobody
+  // who was losing it can win it by a throw of the dice. `field` is each side's report, the attacker's first.
+  autoFrom(e, field) {
+    if (field?.length !== 2) return this.autoResolve(e);
+    const ids = [e.att, e.def], was = [];
+    const put = (id, troops, hp) => { const st = this.s.gens[id]; if (!st) return; was.push([st, st.troops, st.hp]); st.troops = Math.max(0, Math.min(st.troops, troops)); if (hp !== undefined) st.hp = Math.max(1, Math.min(st.hp, hp)); };
+    const others = (sd, i) => (sd.corps || []).filter((c) => c.gen && c.gen !== ids[i] && this.s.gens[c.gen]);
+    field.forEach((sd, i) => { put(ids[i], sd.troops, sd.hp); for (const c of others(sd, i)) put(c.gen, c.troops); });
+    const r = this.autoResolve(e);
+    for (const [st, troops, hp] of was.reverse()) { st.troops = troops; st.hp = hp; } // (applyResult counts everybody lost since the battle began)
+    field.forEach((sd, i) => {
+      r.sides[i].kos += sd.kos || 0;
+      for (const c of others(sd, i)) if (!r.sides[i].corps.some((x) => x.gen === c.gen)) r.sides[i].corps.push({ key: c.gen, gen: c.gen, troops: c.troops }); // (an army wiped out before the end)
+    });
+    return Object.assign(r, { off: true });
+  }
   autoResolve(e) {
-    const { A, D, a, d, sa, sd, sup } = this.fightWeights(e);
-    const pa = a * rand(0.8, 1.25) + sa, pd = d * rand(0.8, 1.25) + sd;
+    const { A, D, a, d, sa, sd, sup } = this.fightWeights(e), lost = this.hopeless(e);
+    let pa = a * rand(0.8, 1.25) + sa, pd = d * rand(0.8, 1.25) + sd;
+    if (lost === 0) pa = Math.min(pa, pd * rand(0.1, 0.3)); else if (lost === 1) pd = Math.min(pd, pa * rand(0.1, 0.3));
     const winner = pa >= pd ? 0 : 1;
     const ratio = Math.min(pa, pd) / Math.max(pa, pd);
     const sides = [A, D].map((sd, i) => {
@@ -1067,6 +1097,7 @@ class Game {
         dead: !won, kos: Math.round((i === 0 ? D.troops : A.troops) * (won ? 0.8 : 0.4)),
       };
     });
+    if (lost >= 0) [A, D].forEach((sd, i) => { sides[1 - i].kos = Math.round(sd.troops) - sides[i].troops; }); // (a handful do not cut down more than the winner lost)
     return { winner, auto: true, defeated: true, sides };
   }
 
@@ -1189,7 +1220,7 @@ class Game {
       if (n > 0) { st.troops += n; home[f] = (home[f] || 0) + n; }
     }
     // (at a table of lords the winner is seated here: each player's men are named, or the loser never hears of theirs)
-    if (s.lords) for (const f of Object.keys(home)) { const n = home[f], lord = C.FACTIONS[f].name; if (this.isHuman(f)) lines.push({ t: n === 1 ? `1 of ${lord}'s wounded finds a way back: the villages hid one.` : `${n} of ${lord}'s wounded find their way back: the villages hid them.`, c: 'good', name: 'virtue' }); }
+    if (s.lords) for (const f of Object.keys(home)) { const n = home[f], lord = C.FACTIONS[f].name; if (this.isHuman(f)) lines.push({ t: n === 1 ? `${lord}: 1 of the wounded finds a way back. The villages hid one.` : `${lord}: ${n} of the wounded find their way back. The villages hid them.`, c: 'good', name: 'virtue' }); }
     const back = s.lords ? 0 : home[s.player];
     if (back) lines.push({ t: back === 1 ? '1 of your wounded finds a way back: the villages hid one.' : `${back} of your wounded find their way back: the villages hid them.`, c: 'good', name: 'virtue' });
     // an officer of the player's taken or slain in the fight, and not by the story (a badge asks: js/career.js)
@@ -1383,7 +1414,10 @@ class Game {
     if (led) {
       const pl = plunder(CITY[c], s.cities[c]);
       led.gold += pl.gold; led.food += pl.food;
-      this.emit('log', s.lords ? `${CITY[c].name}'s stores go to ${fac(f).name}: +${pl.gold} gold, +${pl.food} food.` : `${CITY[c].name}'s stores are yours: +${pl.gold} gold, +${pl.food} food.`, 'good', f);
+      // (only what there was: "+0 food" read as a fault)
+      const N = CITY[c].name, W = fac(f).name, both = pl.gold > 0 && pl.food > 0;
+      this.emit('log', s.lords ? both ? `${N}'s stores go to ${W}: +${pl.gold} gold, +${pl.food} food.` : pl.gold > 0 ? `${N}'s stores go to ${W}: +${pl.gold} gold.` : `${N}'s stores go to ${W}: +${pl.food} food.`
+        : both ? `${N}'s stores are yours: +${pl.gold} gold, +${pl.food} food.` : pl.gold > 0 ? `${N}'s stores are yours: +${pl.gold} gold.` : `${N}'s stores are yours: +${pl.food} food.`, 'good', f);
     }
     // any remaining garrison of old owner flees / captured
     for (const id of Object.keys(s.gens)) {
@@ -1934,7 +1968,7 @@ class Game {
     const from = { loyalty: Math.round(st.loyalty), cap: maxTroops(g, st), troops: Math.round(st.troops) };
     st.medals = (st.medals || 0) + 1;
     const N = this.repute(), plain = Math.min(100, st.loyalty + REWARD_LOYALTY), more = Math.round(Math.min(100, plain + N.medal) - plain);
-    st.loyalty = plain + more;
+    if (!this.isRuler(id)) st.loyalty = plain + more;
     // the men who come with the wider command; filling the rest of the ranks is the levy's work
     st.troops = Math.min(maxTroops(g, st), Math.round(st.troops) + (maxTroops(g, st) - from.cap));
     this.spend();
@@ -1944,8 +1978,8 @@ class Game {
     const envy = others.length >= 3 ? Math.random() : 1, envious = envy < 0.35 * (1 - N.hush) ? pick(others) : null;
     if (envious) this.s.gens[envious].loyalty = Math.max(0, this.s.gens[envious].loyalty - 3);
     return { ok: true, id, from, to: { loyalty: Math.round(st.loyalty), cap: maxTroops(g, st), troops: st.troops }, medals: st.medals, envious,
-      name: [more && did('virtue', `+${more} loyalty`), !envious && envy < 0.35 && did('dread', 'No one dares envy it')].filter(Boolean),
-      msg: `${g.name} receives a medal of honour. Loyalty ${from.loyalty}→${Math.round(st.loyalty)}, command ${from.cap}→${maxTroops(g, st)} troops.` };
+      name: [more && !this.isRuler(id) && did('virtue', `+${more} loyalty`), !envious && envy < 0.35 && did('dread', 'No one dares envy it')].filter(Boolean),
+      msg: this.isRuler(id) ? `${g.name} receives a medal of honour. Command ${from.cap}→${maxTroops(g, st)} troops.` : `${g.name} receives a medal of honour. Loyalty ${from.loyalty}→${Math.round(st.loyalty)}, command ${from.cap}→${maxTroops(g, st)} troops.` };
   }
   // On the eve of the awakening with his experience full: drill can teach him no more, and the next battle he
   // fights (won or lost, any battle gives experience) takes him to AWAKE_LV.
@@ -2354,6 +2388,7 @@ class Game {
     const s = this.s, st = s.gens[id];
     const took = Math.round(st.troops * 0.6), stole = !d && chance(0.65) ? steal(this, id) : null; // (he did not come for the soldiers alone)
     this.removeArmy(id);
+    if (d?.item && ITEM[d.item]) refit(id, st, [...(st.items || []), d.item]); // (what he was given to carry is his now)
     delete st.feign;
     st.betrayed = s.player;
     const home = st.prevFaction && s.facs[st.prevFaction]?.alive ? st.prevFaction : null;

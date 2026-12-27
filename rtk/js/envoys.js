@@ -84,6 +84,8 @@ export const boldness = (g, f, a = g.s.aiMods?.[f]?.aggression ?? C.FACTIONS[f]?
 export function mayGo(g, id) {
   const st = g.s.gens[id];
   if (!st || st.status !== 'active' || st.army || !st.city || g.isRuler(id)) return false;
+  const w = g.pending; // (a battle is waiting for them)
+  if (w && [w.att, w.def, ...Object.values(w.sup || {}).flat()].includes(id)) return false;
   return !(C.scenario?.objectives?.lose || []).some((o) => o.type === 'captured' && o.officer === id);
 }
 export const envoysOf = (g, f) => g.gensOf(f).filter((id) => mayGo(g, id));
@@ -464,7 +466,7 @@ export function settle(g) {
     const both = asks.some((x) => x.by === d.to && x.to === d.by);
     if (both) { give(g, d.by, d); ally(g, d.by, d.to, d); continue; }
     if (g.isHuman(d.to)) { s.offers.push({ by: d.by, to: d.to, gen: d.gen, gold: d.gold, item: d.item, wk: s.week, m: d.m }); tell({ ...d, k: 'offer' }); continue; }
-    if (chance(allyOdds(g, d).yes)) ally(g, d.by, d.to, d);
+    if (chance(allyOdds(g, d).yes)) { give(g, d.to, d); ally(g, d.by, d.to, d); }
     else { give(g, d.by, d); chill(g, d.by, d.to); tell({ ...d, k: 'answer', yes: false }); }
   }
   for (const d of deeds.filter((x) => x.k === 'spy').sort(() => Math.random() - 0.5)) tell(spy(g, d));
@@ -527,6 +529,7 @@ export function ally(g, a, b, d = {}) {
     st.troops = Math.round(maxTroops(GEN[id], st) * 0.3);
     home.push(id);
   }
+  g.supply(); // (grain passes through an ally's towns)
   g.emit('roster');
   g.emit('envoy', { ...d, k: 'pact', by: d.by || a, to: d.to || b, yes: true, home });
 }
@@ -550,6 +553,7 @@ export function dissolve(g, f, o, lag = 0, story = false) {
   delete s.pacts[k];
   if (story) return true;
   g.setRel(f, o, 'hostile');
+  g.supply();
   // the one who broke it waits: from the moment the other can answer, a full week is the other's
   const until = Math.floor(s.day / 7 + 1e-6) * 7 + lag + HOLD;
   (s.hold ||= {})[`${f}|${o}`] = until;
@@ -619,6 +623,13 @@ function tires(g, f, o, aggr) {
   if (0.3 + sum(gains(g, f, o, W), (x) => x.v) < TEMPER.sour) return chance(0.25);
   return beside(g, f).includes(o) && W.L[f].might > W.L[o].might * 2.2 && chance(aggr * 0.2);
 }
+// Two of the computer's lords do not join hands when that would leave a player with nobody to ask. Against the strongest
+// lord on the map they do: he has no need of an ally, and everybody else has need of one.
+function strands(g, f, o) {
+  if (g.isHuman(f) || g.isHuman(o)) return false;
+  const R = realm(g);
+  return R.some((h) => g.isHuman(h) && !allyOf(g, h) && R.some((x) => share(g, x) > share(g, h)) && !R.some((x) => x !== f && x !== o && !g.isHuman(x) && !whyNotAlly(g, h, x)));
+}
 // He looks for the ally who would help him most: worth something to him, and likely to say yes.
 function seek(g, f) {
   const s = g.s, W = realmView(g);
@@ -626,7 +637,7 @@ function seek(g, f) {
   if (!gen) return;
   let best = null;
   for (const o of realm(g)) {
-    if (o === f || whyNotAlly(g, f, o) || (s.offers || []).some((x) => x.to === o || x.by === f)) continue;
+    if (o === f || whyNotAlly(g, f, o) || (s.offers || []).some((x) => x.to === o || x.by === f) || strands(g, f, o)) continue;
     // (what it is worth to him, and whether the other would say yes)
     const own = 0.3 + sum(gains(g, f, o, W), (x) => x.v);
     if (own < TEMPER.want) continue;

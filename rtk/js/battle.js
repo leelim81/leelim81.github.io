@@ -6583,6 +6583,20 @@ export class BattleScene {
     return { winner: holds ? siege.side : sc(A) >= sc(Bv) ? 0 : 1, even: even && !holds, holds };
   }
 
+  // What is left of each side, as the campaign counts it.
+  tally() {
+    return this.armies.map((a) => {
+      const left = (c) => this.menOf(c);
+      return {
+        troops: a.corps.filter((c) => c.own).reduce((n, c) => n + left(c), 0), hp: Math.max(0, Math.round(a.G.hp)), dead: a.G.dead, musou: Math.round(a.musou), kos: this.kos[a.side],
+        corps: a.corps.map((c) => ({ key: c.key, type: c.homeType || c.type, gen: c.leader?.id || null, troops: left(c), start: c.real })),
+        // every man of the side, and (a team) each officer: who stood at the end, and with how much health
+        men: a.corps.reduce((n, c) => n + left(c), 0), lead: a.gen.id,
+        team: a.tag ? a.tag.map((t, i) => ({ id: t.gen.id, hp: Math.max(0, Math.round(i === a.tagIdx ? a.G.hp : t.hp)), maxhp: t.gs.maxhp, out: !!t.out || (i === a.tagIdx && a.G.dead) })) : null,
+      };
+    });
+  }
+
   finish(winner, info = {}) {
     if (this.result) return;
     if (this.withdrawPrompt?.open) this.withdrawPrompt.close();
@@ -6631,16 +6645,7 @@ export class BattleScene {
         winner: draw ? -1 : winner, draw, feats: this.feats,
         timeout: !!info.timeout, held: !!info.held, withdraw: !!info.withdraw, defeated: !!info.defeated, retreated: !!info.retreated, escaped: !!info.escaped,
         // survivors are counted back up to campaign numbers; `troops` is the commander's own men, `corps` every army
-        sides: this.armies.map((a) => {
-          const left = (c) => this.menOf(c);
-          return {
-            troops: a.corps.filter((c) => c.own).reduce((n, c) => n + left(c), 0), hp: Math.max(0, Math.round(a.G.hp)), dead: a.G.dead, musou: Math.round(a.musou), kos: this.kos[a.side],
-            corps: a.corps.map((c) => ({ key: c.key, type: c.homeType || c.type, gen: c.leader?.id || null, troops: left(c), start: c.real })),
-            // every man of the side, and (a team) each officer: who stood at the end, and with how much health
-            men: a.corps.reduce((n, c) => n + left(c), 0), lead: a.gen.id,
-            team: a.tag ? a.tag.map((t, i) => ({ id: t.gen.id, hp: Math.max(0, Math.round(i === a.tagIdx ? a.G.hp : t.hp)), maxhp: t.gs.maxhp, out: !!t.out || (i === a.tagIdx && a.G.dead) })) : null,
-          };
-        }),
+        sides: this.tally(),
       };
       void A; void Bv;
       const res = this.resolve;
@@ -6657,10 +6662,10 @@ export class BattleScene {
     this.mode = 'end';
     this._move?.end?.(true);
     Engine.grade.uniforms.uLetterbox.value = 0;
-    const res = this.resolve;
+    const res = this.resolve, sides = this.tally(); // (on the campaign map it is settled from here: js/lords.js)
     this.cleanup();
     Audio.ambience(null);
-    res?.({ winner: -1, ended: true, sides: [] });
+    res?.({ winner: -1, ended: true, sides });
   }
 
   // The battle is dropped where it stands, and whoever waits for its outcome is never told (App.abandon).

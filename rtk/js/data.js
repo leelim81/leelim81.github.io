@@ -103,7 +103,7 @@ export const CITIES = [
   // Wei
   { id: 'chenliu', name: 'Chenliu', zh: '陳留', lon: 114.6, lat: 34.8, size: 3, kind: 'city', owner: 'wei' },
   { id: 'xuchang', name: 'Xuchang', zh: '許昌', lon: 113.8, lat: 34.0, size: 3, kind: 'city', owner: 'wei' },
-  { id: 'qiao', name: 'Qiao', zh: '譙', lon: 115.8, lat: 33.8, size: 2, kind: 'city', owner: 'wei' },
+  { id: 'qiao', name: 'Qiao', zh: '譙縣', lon: 115.8, lat: 33.8, size: 2, kind: 'city', owner: 'wei' },
   // Shu
   { id: 'chengdu', name: 'Chengdu', zh: '成都', lon: 104.1, lat: 30.7, size: 3, kind: 'city', owner: 'shu' },
   { id: 'zitong', name: 'Zitong', zh: '梓潼', lon: 104.9, lat: 31.4, size: 2, kind: 'city', owner: 'shu' },
@@ -117,7 +117,7 @@ export const CITIES = [
   { id: 'luoyang', name: 'Luoyang', zh: '洛陽', lon: 112.2, lat: 34.6, size: 3, kind: 'city', owner: 'dong' },
   { id: 'hulao', name: 'Hulao Gate', zh: '虎牢關', lon: 113.3, lat: 34.9, size: 2, kind: 'gate', owner: 'dong' },
   // Yuan Shao
-  { id: 'ye', name: 'Ye', zh: '鄴', lon: 114.4, lat: 36.3, size: 3, kind: 'city', owner: 'yuan' },
+  { id: 'ye', name: 'Ye', zh: '鄴城', lon: 114.4, lat: 36.3, size: 3, kind: 'city', owner: 'yuan' },
   { id: 'nanpi', name: 'Nanpi', zh: '南皮', lon: 116.8, lat: 38.2, size: 2, kind: 'city', owner: 'yuan' },
   { id: 'jinyang', name: 'Jinyang', zh: '晉陽', lon: 112.5, lat: 37.9, size: 2, kind: 'city', owner: 'yuan' },
   // Lu Bu
@@ -140,7 +140,7 @@ export const CITIES = [
   { id: 'jiangling', name: 'Jiangling', zh: '江陵', lon: 112.2, lat: 30.3, size: 2, kind: 'city', owner: 'liubiao' },
   { id: 'jiangxia', name: 'Jiangxia', zh: '江夏', lon: 114.3, lat: 30.6, size: 2, kind: 'city', owner: 'liubiao' },
   // Gongsun Zan
-  { id: 'ji', name: 'Ji', zh: '薊', lon: 116.4, lat: 39.9, size: 2, kind: 'city', owner: 'gongsun' },
+  { id: 'ji', name: 'Ji', zh: '薊城', lon: 116.4, lat: 39.9, size: 2, kind: 'city', owner: 'gongsun' },
   { id: 'beiping', name: 'Beiping', zh: '北平', lon: 118.9, lat: 40.0, size: 1, kind: 'city', owner: 'gongsun' },
   // Yuan Shu
   { id: 'shouchun', name: 'Shouchun', zh: '壽春', lon: 116.8, lat: 32.6, size: 2, kind: 'city', owner: 'yuanshu' },
@@ -156,7 +156,7 @@ export const CITIES = [
   { id: 'jiaozhi', name: 'Jiaozhi', zh: '交趾', lon: 105.8, lat: 21.0, size: 2, kind: 'city', owner: 'shixie' },
   { id: 'nanhai', name: 'Nanhai', zh: '南海', lon: 113.3, lat: 23.1, size: 2, kind: 'city', owner: 'shixie' },
   // Zhang Xiu
-  { id: 'wan', name: 'Wan', zh: '宛', lon: 112.5, lat: 33.0, size: 2, kind: 'city', owner: 'zhangxiu' },
+  { id: 'wan', name: 'Wan', zh: '宛城', lon: 112.5, lat: 33.0, size: 2, kind: 'city', owner: 'zhangxiu' },
   // Han Xuan & the southern commanderies
   { id: 'changsha', name: 'Changsha', zh: '長沙', lon: 113.0, lat: 28.2, size: 2, kind: 'city', owner: 'hanxuan' },
   { id: 'wuling', name: 'Wuling', zh: '武陵', lon: 111.7, lat: 29.0, size: 1, kind: 'city', owner: 'hanxuan' },

@@ -78,7 +78,7 @@ export default {
   cities: [
     // Cao Cao's ground: the camp city and the farms of his own home county behind it
     { id: 'pengcheng', name: 'Pengcheng', zh: '彭城', lon: 116.2, lat: 34.15, size: 2, kind: 'city', role: 'city', owner: 'wei', fort: 3 },
-    { id: 'qiao', name: 'Qiao', zh: '譙', lon: 115.15, lat: 33.6, size: 1, kind: 'city', role: 'farm', owner: 'wei', fort: 2 },
+    { id: 'qiao', name: 'Qiao', zh: '譙縣', lon: 115.15, lat: 33.6, size: 1, kind: 'city', role: 'farm', owner: 'wei', fort: 2 },
     // Lu Bu's outworks
     { id: 'xiaopei', name: 'Xiaopei', zh: '小沛', lon: 116.1, lat: 35.2, size: 1, kind: 'city', role: 'barracks', owner: 'lubu', fort: 2 },
     // the two dykes: palisade camps on the river banks (role 'ford': battles there are fought beside the water)

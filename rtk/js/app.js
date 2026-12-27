@@ -1391,8 +1391,11 @@ export class App {
     const hostile = cs.owner !== game.s.player;
     // (said before the order, not found out at the gate: an officer who has lost his men has them again after a week or two)
     const bare = hostile ? M.gens.filter((g) => game.st(g).troops < 5) : [];
+    // (a town with nobody in it falls to the first army that comes: said while there is still time to leave somebody)
+    const left = game.gensIn(M.from, game.s.player).every((g) => M.gens.includes(g)) && ADJ[M.from].filter((c) => c !== dest).map((c) => game.s.cities[c].owner).find((o) => o && game.hostile(game.s.player, o));
     const body = `<p><b>${M.gens.map((g) => esc(GEN[g].name)).join(', ')}</b> will march ${path.length - 1} road${path.length > 2 ? 's' : ''} (${days === 1 ? '1 day' : `${days} days`}) to <b>${esc(tgt.name)}</b>${week > 0 ? `, and arrive in week ${game.s.week + week}` : ''}.</p>
       ${bare.length ? `<p style="color:var(--bad)">No men left to lead: <b>${bare.map((g) => esc(GEN[g].name)).join(', ')}</b>. A week or two at home brings new ones.</p>` : ''}
+      ${left ? `<p style="color:var(--bad)">Nobody will be left to defend <b>${esc(CITY[M.from].name)}</b>, and ${esc(fac(left).name)} holds the next town.</p>` : ''}
       ${firstHostile && firstHostile !== dest ? (game.s.cities[firstHostile].owner ? `<p style="color:var(--bad)">The route passes ${esc(CITY[firstHostile].name)} (${esc(fac(game.s.cities[firstHostile].owner).name)}); the army will besiege it first.</p>` : `<p>The route passes ${esc(CITY[firstHostile].name)}, which nobody holds. The army will claim it.</p>`) : ''}
       ${hostile ? `<p>${cs.owner ? `Held by <b style="color:${fac(cs.owner).color2}">${esc(fac(cs.owner).name)}</b>` : 'Unclaimed'} · ${defs.length} defender${defs.length === 1 ? '' : 's'} · walls ${'★'.repeat(cs.fort)}</p>` : ''}`;
     // what the adviser thinks of it: the first town in the way, with the garrison it has today (js/strategy.js plays the siege out)
@@ -1452,7 +1455,7 @@ export class App {
           ${stays ? '<p class="gr-note">On the march. What they carry can change hands once they are in a town.</p>' : ''}
           ${more ? '<button class="gl-add" data-a="gear"><b class="gdot zh">寶</b> Add a treasure</button>' : ''}
           ${st.status === 'captive' && CITY[st.cell] ? `<p class="gr-note">In prison at ${esc(CITY[st.cell].name)}. Whoever takes the town takes its prisoners.</p>` : ''}
-          <p style="margin:calc(8px * var(--k)) 0 0;font-size:calc(15px * var(--k))">Lv <b>${st.lv}</b> · ${esc(fac(st.faction || st.captor).name)} · Medals ${st.medals || 0}${st.status === 'active' && st.faction === game.s.player ? ` · Loyalty ${Math.round(st.loyalty)}` : ''}${st.drilled ? ' · <b style="color:var(--gold2)">練 Drilled</b>' : ''}</p>
+          <p style="margin:calc(8px * var(--k)) 0 0;font-size:calc(15px * var(--k))">Lv <b>${st.lv}</b> · ${esc(fac(st.faction || st.captor).name)} · Medals ${st.medals || 0}${st.status === 'active' && st.faction === game.s.player && !game.isRuler(id) ? ` · Loyalty ${Math.round(st.loyalty)}` : ''}${st.drilled ? ' · <b style="color:var(--gold2)">練 Drilled</b>' : ''}</p>
           <p style="margin:calc(4px * var(--k)) 0;font-size:calc(15px * var(--k))">Musou: <b class="zh" style="font-size:calc(20px * var(--k))">${esc(artName(g, gs.awake).zh)}</b> ${esc(artName(g, gs.awake).name)}${gs.awake ? '' : mine && game.awakeReady(id) ? ` <small class="aw-soon">ready: awakens after his next battle</small>` : st.lv >= AWAKE_LV - 3 && mine ? ` <small class="aw-soon">awakens at Lv ${AWAKE_LV}</small>` : ''}</p>
           <p class="court-nature" title="${esc(N.note)}"><b class="zh">${N.zh}</b> ${esc(N.name)}<small>${esc(N.note)}${ties.length ? ` Ties: ${ties.join(', ')}.` : ''}${mem.length ? ` <em class="omem">${mem.join(' · ')}.</em>` : ''}</small></p>
           ${awayNote(game, id) && st.faction === pl ? `<p class="oaway"><b class="zh">使</b> ${esc(awayNote(game, id))}</p>` : ''}
@@ -1567,7 +1570,8 @@ export class App {
           const u = officer && game.st(officer);
           lead = '';
           if (u) whose = picker(officers, `<img src="${portrait(GEN[officer])}" alt="">`, officers.length > 1 ? `Officer ${officers.indexOf(officer) + 1} of ${officers.length}` : 'Officer', GEN[officer].name,
-            `Level ${u.lv} · ${Math.floor(u.xp)}/${80+u.lv*30} XP · Loyalty ${Math.round(u.loyalty)} · ${Math.round(u.troops)}/${game.maxTroops(officer)} troops`);
+            game.isRuler(officer) ? `Level ${u.lv} · ${Math.floor(u.xp)}/${80+u.lv*30} XP · ${Math.round(u.troops)}/${game.maxTroops(officer)} troops`
+              : `Level ${u.lv} · ${Math.floor(u.xp)}/${80+u.lv*30} XP · Loyalty ${Math.round(u.loyalty)} · ${Math.round(u.troops)}/${game.maxTroops(officer)} troops`);
         }
         if (tab === 'court') { active = court; lead = nameBar(); }
         if (tab === 'envoys') { const E = envoysPage(); active = E.decrees; lead = E.rows || '<div class="ev-lead"></div>'; }
@@ -1853,7 +1857,7 @@ export class App {
       return this.ceremony({
         kind, zh: '賞', title: `${esc(g.name)} is honoured`, sub: `Medal of honour #${r.medals}`,
         visual: `<div class="cv-honour">${por(r.id, 'big')}<i class="cv-burst"></i><div class="cv-medal"><span class="zh">勳</span></div><div class="cv-glints"><i></i><i></i><i></i><i></i></div></div>`,
-        stats: [{ label: 'Loyalty', from: r.from.loyalty, to: r.to.loyalty }, { label: 'Command', from: r.from.cap, to: r.to.cap, max: 100 }, { label: 'Troops', from: r.from.troops, to: r.to.troops, max: r.to.cap }],
+        stats: [...(game.isRuler(r.id) ? [] : [{ label: 'Loyalty', from: r.from.loyalty, to: r.to.loyalty }]), { label: 'Command', from: r.from.cap, to: r.to.cap, max: 100 }, { label: 'Troops', from: r.from.troops, to: r.to.troops, max: r.to.cap }],
         note: `Paid ${REWARD_GOLD} gold.${r.to.cap > r.from.cap ? (r.to.cap - r.from.cap === 1 ? ' 1 more man joins a wider command.' : ` ${r.to.cap - r.from.cap} more men join a wider command.`) : ''}${env}`,
         name: r.name,
         quote: { id: r.id, text: affairLine('reward', g, { ...affairMoment(game), st: game.st(r.id) }) },
@@ -2289,9 +2293,9 @@ export class App {
       const an = esc(K.A ? GEN[K.A.id].name : L.gen.name);
       const recall = depth === 0 ? `${an} (INT ${wit}) cannot recall their past formations.` : `${an} (INT ${wit}) recalls their last ${depth} formation${depth > 1 ? 's' : ''}.`;
       return `<div class="vstips">
-        <p><b>${a.zh} ${a.name}</b> (yours): ${esc(a.tip)} <i>${a.aura.zh} ${a.aura.name}</i>: ${esc(a.aura.desc)}.</p>
-        <p><b>${b.zh} ${b.name}</b> (theirs): ${esc(b.tip)} <i>${b.aura.zh} ${b.aura.name}</i>: ${esc(b.aura.desc)}.</p>
-        ${[L, R].flatMap((s) => gearOf(s.state).map((it) => `<p><b class="up">${esc(it.name)}</b> (${s === L ? 'yours' : 'theirs'}): ${gearBonusText(it)} · ${gearEffects(s.gen, s.state, it).join(' · ')}</p>`)).join('')}
+        ${a.name === b.name ? `<p><b>${a.zh} ${a.name}</b> (both sides): ${esc(a.tip)} <i>${a.aura.zh} ${a.aura.name}</i>: ${esc(a.aura.desc)}.</p>` : `<p><b>${a.zh} ${a.name}</b> (yours): ${esc(a.tip)} <i>${a.aura.zh} ${a.aura.name}</i>: ${esc(a.aura.desc)}.</p>
+        <p><b>${b.zh} ${b.name}</b> (theirs): ${esc(b.tip)} <i>${b.aura.zh} ${b.aura.name}</i>: ${esc(b.aura.desc)}.</p>`}
+        ${[L, R].flatMap((s) => gearOf(s.state).map((it) => `<p><b class="up">${esc(it.name)}</b> (${s === L ? 'yours' : 'theirs'}): ${gearBonusText(it)}<br>${gearEffects(s.gen, s.state, it).map((x) => `<span>${x}</span>`).join(' · ')}</p>`)).join('')}
         <p><b>Officers</b> · Riders beat archers and mages. Armour stops riders. Mages beat armour, and archers beat mages.</p>
         <p><b>Formations</b>: Arrowhead beats Square, Square beats Crane Wing, Crane Wing beats Arrowhead. Fish Scale is neutral.</p>
         <p><b>Lines</b>: tap 前 Front, 中 Middle or 後 Rear to place each army. A line never passes the one ahead, so shields in front screen bowmen behind.</p>
