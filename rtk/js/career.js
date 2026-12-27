@@ -115,7 +115,7 @@ export function rankOf(value = renown()) {
 export const BAGS = [
   { id: 'grain', rank: 2, zh: '糧', name: 'Full granary', desc: 'Start with 80 more food.' },
   { id: 'gold', rank: 2, zh: '金', name: 'War chest', desc: 'Start with 80 more gold.' },
-  { id: 'orders', rank: 3, zh: '令', name: 'Early orders', desc: 'Start with 4 more orders for affairs.' },
+  { id: 'orders', rank: 3, zh: '令', name: 'Early orders', desc: '4 more orders in the first week.' },
   { id: 'drill', rank: 4, zh: '練', name: 'Drilled ranks', desc: 'Every officer starts drilled: +12% attack in the first battle.' },
   { id: 'walls', rank: 5, zh: '壁', name: 'Stone and timber', desc: 'Each of your towns starts with one more wall.' },
   { id: 'surgeon', rank: 6, zh: '醫', name: 'Field surgeon', desc: 'Men resting in your towns recover a third faster.' },
@@ -198,7 +198,7 @@ export function marchIn(game, sc, C, GEN, ITEM, bags = []) {
   const mine = game.gensOf(s.player);
   if (hasBag(s, 'grain')) s.food += 80;
   if (hasBag(s, 'gold')) s.gold += 80;
-  if (hasBag(s, 'orders')) s.orders = Math.min(12, (s.orders || 0) + 4);
+  if (hasBag(s, 'orders')) s.orders = (s.orders || 0) + 4;
   if (hasBag(s, 'drill')) for (const id of mine) s.gens[id].drilled = true;
   if (hasBag(s, 'walls')) for (const c of game.citiesOf(s.player)) s.cities[c.id ?? c].fort = Math.min(5, (s.cities[c.id ?? c].fort || 0) + 1);
   if (hasBag(s, 'oldguard')) for (const id of mine) raise(game, GEN, id, 1, true);
