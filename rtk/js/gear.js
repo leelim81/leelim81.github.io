@@ -21,7 +21,7 @@ const GLOW = {
 };
 const STAT = { war: 'WAR', lead: 'LEAD', int: 'INT', hp: 'HP', speed: 'Speed' };
 
-export const gearMark = (it) => MARK[it.id] || BY_STAT[it.stat] || '寶';
+export const gearMark = (it) => MARK[it.id] || it.mark || BY_STAT[it.stat] || '寶';
 /** The treasures of an officer's state (or of a list of ids). */
 export const gearOf = (st) => (Array.isArray(st) ? st : st?.items || []).map((id) => ITEM[id]).filter(Boolean);
 /** "+9 WAR", "+30% Speed" */

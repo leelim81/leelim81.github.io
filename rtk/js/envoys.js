@@ -28,6 +28,7 @@ import { charisma } from './court.js';
 import { maxTroops } from './troops.js';
 import { clamp, chance, pick } from './util.js';
 import { realmView, atWar, since, beside, foesOf, WAR } from './warview.js';
+import { give as hand } from './finds.js';
 
 /** The gold an envoy may carry. */
 export const GIFTS = [0, 50, 100, 200];
@@ -90,7 +91,7 @@ export const envoysOf = (g, f) => g.gensOf(f).filter((id) => mayGo(g, id));
 // Does the chapter still need this officer where he is: an event to come in which he speaks, comes in, goes, moves,
 // marches, or fights a battle the story starts? Then nobody can win him over (the story would call out a man who has left).
 let needFor = null, need = null, later = null;
-function needed(g, id) {
+export function needed(g, id) {
   const sc = C.scenario, s = g.s;
   if (!sc) return false;
   if (GEN[id].steadfast || sc.envoys?.spy?.not?.includes(id) || g.hasPart(id)) return true;
@@ -134,7 +135,7 @@ export function whyNotSpy(g, f, id) {
 const HOUSES = ['曹|夏侯', '司馬', '孫', '袁', '馬', '諸葛', '公孫'].map((h) => new RegExp(`^(${h})`));
 // (others who only share the name, and families the name does not show)
 const NAMESAKES = new Set(['caoxing', 'caobao', 'sunqian', 'sunguan', 'maliang', 'masu', 'mazhong']), FAMILIES = [['zhanglu', 'zhangwei'], ['menghuo', 'mengyou', 'zhurong', 'dailai'], ['zhangjiao', 'zhangbao', 'zhangliang']];
-const house = (a, b) => (!NAMESAKES.has(a) && !NAMESAKES.has(b) && HOUSES.some((h) => h.test(GEN[a]?.zh) && h.test(GEN[b]?.zh))) || FAMILIES.some((l) => l.includes(a) && l.includes(b));
+export const house = (a, b) => (!NAMESAKES.has(a) && !NAMESAKES.has(b) && HOUSES.some((h) => h.test(GEN[a]?.zh) && h.test(GEN[b]?.zh))) || FAMILIES.some((l) => l.includes(a) && l.includes(b));
 export const spyTargets = (g, f) => Object.keys(g.s.gens).filter((id) => !whyNotSpy(g, f, id));
 
 // (a chapter may name a house whose towns lie beyond its map: `off` in the chapter's `envoys.ally`)
@@ -432,7 +433,8 @@ export function sealDeeds(g) {
 // the week begins: everything sent is settled
 // (nobody was there to hear the envoy: the gift comes back. The order it took went with its week)
 const refund = (g, f, d) => { if (!d.free) give(g, f, d); };
-const give = (g, f, d) => { const L = g.ledgerOf(f); if (!L || (g.s.lords ? !g.s.lords.some((x) => x.fac === f) : !g.isHuman(f))) return; /* (a lord who is away still owns what is theirs) */ L.gold += d.gold || 0; if (d.item) L.treasury = [...(L.treasury || []), d.item]; };
+// (a lord who is away still owns what is theirs; the computer keeps no purse, and hands a treasure to an officer)
+const give = (g, f, d) => { const L = g.ledgerOf(f); if (L) L.gold += d.gold || 0; if (d.item) hand(g, f, d.item); };
 
 /** Settle everything sent: alliances broken, offers answered, envoys heard, spies at work. Each is told as `envoy`. */
 export function settle(g) {
@@ -468,7 +470,7 @@ export function settle(g) {
   for (const d of deeds.filter((x) => x.k === 'spy').sort(() => Math.random() - 0.5)) tell(spy(g, d));
 }
 const barred = (g, a, b) => !standing(g, a) || !standing(g, b) || !!allyOf(g, a) || !!allyOf(g, b);
-const chill = (g, by, to) => { (g.s.cold ||= {})[`${by}|${to}`] = g.s.week + COLD; };
+export const chill = (g, by, to) => { (g.s.cold ||= {})[`${by}|${to}`] = g.s.week + COLD; };
 
 /** One spy's work done, by the chances shown: what came of it, { ...d, k: 'spy', from, city, end: 'join' | 'refuse' | 'caught' | 'gone' }. */
 export function spy(g, d) {
@@ -495,7 +497,7 @@ export function spy(g, d) {
   st.loyalty = Math.min(100, st.loyalty + 4); // (his lord has heard how he answered)
   if (x < o.join + o.caught) {
     give(g, from, d); // (what he carried is his captor's)
-    if (o.slips) { me.hp = Math.max(1, Math.round(g.stats(d.gen).maxhp * 0.35)); me.troops = Math.round(me.troops * 0.3); } else { g.captureGen(d.gen, from, o.guard || d.to); me.spy = 1; } // (`spy`: he speaks at court as one, js/court.js)
+    if (o.slips) { me.hp = Math.max(1, Math.round(g.stats(d.gen).maxhp * 0.35)); me.troops = Math.round(me.troops * 0.3); } else { g.captureGen(d.gen, from, o.guard || d.to, r.city); me.spy = 1; } // (`spy`: he speaks at court as one, js/court.js)
     g.emit('roster');
     return { ...r, end: 'caught', guard: o.guard, slips: o.slips };
   }

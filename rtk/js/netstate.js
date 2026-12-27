@@ -70,10 +70,10 @@ export function patch(o, ops) {
 }
 
 /** What of the state belongs to the lord seated (js/game.js SEAT_KEYS): in a plain copy, seat 0's own. */
-export const LEDGER = ['gold', 'food', 'orders', 'hungry', 'rep', 'treasury', 'stats', 'domesticWeek', 'odds', 'lantern', 'talkWeek'];
+export const LEDGER = ['gold', 'food', 'orders', 'hungry', 'rep', 'treasury', 'stats', 'domesticWeek', 'odds', 'lantern', 'talkWeek', 'gifted', 'sought', 'prizes'];
 // what no council changes: the clock, who is at the table, and how the game was agreed
 const FIXED = new Set(['v', 'day', 'wk', 'week', 'year', 'over', 'overText', 'lt', 'lordsCfg', 'rivals', 'seat', 'player', 'facs', 'savedAt', 'difficulty', 'scenario',
-  'rel', 'pacts', 'hold', 'broke', 'wary', 'cold', 'offers', 'deeds', 'wars']); // (alliances and errands: settled as the week begins, js/envoys.js; who is at war with whom, js/warview.js)
+  'rel', 'pacts', 'hold', 'broke', 'wary', 'cold', 'offers', 'deeds', 'wars', 'finds']); // (alliances and errands: settled as the week begins, js/envoys.js; who is at war with whom, js/warview.js)
 
 /**
  * The game as it stands, as plain data with seat 0's ledger in it (so two devices with different lords seated write
@@ -98,6 +98,7 @@ function theirs(k, id, base, seat, v) {
   const x = base[k]?.[id];
   if (!x) return false;
   if (k === 'cities') return !x.owner || x.owner === fac;
+  if (x.status === 'guest') return x.plea?.to === fac; // (he stands before one lord, who answers him: js/defect.js)
   return !x.faction || x.faction === fac || x.captor === fac || x.status === 'hidden' || !base.facs?.[x.faction];
 }
 
@@ -116,7 +117,7 @@ export function mergeCouncils(base, sent, tell = null) {
   const took = new Map(), lost = []; // (officers taken on this week, and by whom)
   for (const { seat, ops, sealed, deeds } of list) {
     // whoever was close to an officer put to death remembers whose order it was (Game.actExecute), whomever they serve
-    const fac = base.lords?.[seat]?.fac, slain = (id) => typeof id === 'string' && !!fac && base.gens?.[id]?.captor === fac;
+    const fac = base.lords?.[seat]?.fac, slain = (id) => typeof id === 'string' && !!fac && (base.gens?.[id]?.captor === fac || (base.gens?.[id]?.status === 'guest' && base.gens[id].plea?.to === fac));
     const blood = new Set((ops || []).filter((op) => Array.isArray(op[0]) && op[0].length === 3 && op[0][0] === 'gens' && op[0][2] === 'blood' && slain(op[1])).map((op) => op[0][1]));
     const mine = (ops || []).filter((op) => {
       const [p, v] = op;
@@ -151,7 +152,8 @@ export function mergeCouncils(base, sent, tell = null) {
   were.forEach((B, i) => { for (const x of B?.treasury || []) at.set(x, { seat: i }); });
   for (const [id, g] of Object.entries(base.gens || {})) for (const x of g.items || []) at.set(x, { id });
   (o.lords || []).forEach((L, i) => {
-    const B = books[i], has1 = (x) => { const w = at.get(x), fac = w?.id ? o.gens?.[w.id]?.faction : null; return !w || w.seat === i || (w.id && (fac === L.fac || base.gens[w.id].faction === L.fac)); };
+    // (and with a captive of theirs, or an officer who asked them for a place: what he had is theirs, if they so decided)
+    const B = books[i], has1 = (x) => { const w = at.get(x), g = w?.id && base.gens[w.id]; return !w || w.seat === i || (g && (o.gens?.[w.id]?.faction === L.fac || g.faction === L.fac || g.captor === L.fac || (g.status === 'guest' && g.plea?.to === L.fac))); };
     const keep = (a) => a.filter((x) => has1(x) && !seen.has(x) && seen.add(x));
     for (const g of Object.values(o.gens || {})) if (g.faction === L.fac && g.items) { const k = keep(g.items); if (k.length < g.items.length) { g.items = k; g.bonus = null; } }
     if (B?.treasury) B.treasury = keep(B.treasury);

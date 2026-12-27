@@ -4,7 +4,8 @@
 import { temper } from './banter.js';
 import { face } from './persona.js';
 import { voice, exchange } from './voices.js';
-import { GEN, CITY, ITEM, ADJ } from './game.js';
+import { game, GEN, CITY, ITEM, ADJ } from './game.js';
+import { kindOf, isRare } from './finds.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const T = (g) => { const t = temper(g); return t === 'proud' ? 'fierce' : t; };
@@ -84,6 +85,18 @@ export function steward(game, city, kind = 'report') {
   const worth = (id) => (soldier ? GEN[id].lead * 1.4 + GEN[id].war * 0.4 : GEN[id].int * 1.2 + GEN[id].lead * 0.6);
   const here = game.gensIn(city, game.s.player), men = here.filter((id) => !game.isRuler(id)).sort((a, b) => worth(b) - worth(a));
   return men.length ? pick(men.slice(0, kind === 'report' ? 1 : 3)) : here[0] || null;
+}
+
+/** An officer is given a treasure out of the treasury (`r` from Game.equip): what strikes him about it, and his thanks. */
+export function giftWords(r) {
+  const g = GEN[r.id], x = affairMoment(game, { item: r.item }), rep = game.s.rep;
+  x.is.add(kindOf(r.item)); x.is.add(`item:${r.item}`);
+  if (isRare(r.item)) x.is.add('rare');
+  if (r.again) x.is.add('again');
+  if (r.was >= 80) x.is.add('loyal'); else if (r.was < 50) x.is.add('unhappy');
+  if (rep.virtue >= 40 && rep.virtue > rep.dread + 10) x.is.add('virtue'); else if (rep.dread >= 40 && rep.dread > rep.virtue) x.is.add('dread');
+  x.item = r.item;
+  return [affairLine('awe', g, x), affairLine('bestow', g, x)].filter(Boolean);
 }
 
 export function affairLine(kind, g, x = {}) {

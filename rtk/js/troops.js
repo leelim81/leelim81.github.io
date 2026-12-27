@@ -60,7 +60,7 @@ export function genStats(g, st) {
 
 export function maxTroops(g, st) {
   const T = TROOPS[st.type] || TROOPS.spear;
-  const n = Math.min(100, Math.round(28 + st.lv * 4 + (st.medals || 0) * 8 + g.lead / 5));
+  const n = Math.min(100, Math.round(28 + st.lv * 4 + (st.medals || 0) * 8 + (st.guard || 0) + g.lead / 5));
   return T.maxCount ? Math.round(n * T.maxCount / 100) : n;
 }
 

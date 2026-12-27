@@ -12,6 +12,16 @@ import ed from './envoys_d.js';
 import ee from './envoys_e.js';
 import ef from './envoys_f.js';
 import own from './advice.js'; // (and as the adviser: js/adviser.js)
+import ga from './gifts_a.js'; // (and with a treasure in their hands: js/finds.js)
+import gb from './gifts_b.js';
+import gc from './gifts_c.js';
+import lords from './guests_lords.js'; // (and who changes sides alone, and before whom: js/defect.js)
+import guests from './guests_own.js';
+import nGifts from './natures_gifts.js';
+import nGuests from './natures_guests.js';
+import nLords from './natures_lords.js';
+import nHouses from './natures_houses.js'; // (and when a house has fallen: js/prize.js)
+import houses from './houses_own.js';
 import advice from './natures_advice.js';
 import affairs from './natures_affairs.js';
 import envoys from './natures_envoys.js';
@@ -19,6 +29,7 @@ import pairs from './pairs.js';
 import meet from './pairs_envoys.js';
 export { default as BATTLE } from './natures_battle.js';
 export const PAIRS = [...pairs, ...meet];
-export const AFFAIRS = { ...affairs, ...envoys, ...advice };
-export const OWN = { ...a, ...b, ...c, ...d, ...e, ...f };
-for (const book of [{ ...ea, ...eb, ...ec, ...ed, ...ee, ...ef }, own]) for (const [id, v] of Object.entries(book)) OWN[id] = { ...OWN[id], ...v };
+// (several files may hold words for one moment: they are laid together, and none hides another)
+const lay = (...books) => { const out = {}; for (const b of books) for (const [k, v] of Object.entries(b)) { const at = (out[k] ||= {}); for (const [m, l] of Object.entries(v)) at[m] = at[m] ? [...at[m], ...l] : l; } return out; };
+export const AFFAIRS = lay(affairs, envoys, advice, nGifts, nGuests, nLords, nHouses);
+export const OWN = lay(a, b, c, d, e, f, ea, eb, ec, ed, ee, ef, own, ga, gb, gc, lords, guests, houses);

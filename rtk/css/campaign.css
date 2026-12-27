@@ -331,7 +331,8 @@ button { font-variant-numeric:tabular-nums }
 .cv-envoy.join .cv-por:last-child { animation:evOver 1s .5s cubic-bezier(.3,1.2,.5,1) both }
 .cv-envoy.join .ev-way,.cv-envoy.pact .ev-way { animation:evNear .8s .5s both }
 .cv-envoy.no .ev-way b { color:#fff1dc; background:#5a6470; box-shadow:none; animation:evBack 1s .5s both }
-.cv-envoy.no .cv-por:last-child { animation:evDim .5s .6s both }
+.cv-envoy.won .ev-way b { color:#2a1606; background:radial-gradient(circle at 35% 30%,#ffe9ae,#e9b64c 60%,#b97b22); animation:cerStamp .5s .9s cubic-bezier(.3,1.6,.5,1) both }
+.cv-envoy.no .cv-por:last-child,.cv-envoy.won .cv-por:last-child { animation:evDim .5s .6s both }
 .cv-envoy.jail .ev-way b,.cv-envoy.broken .ev-way b { color:#fff1dc; background:#a3241b; box-shadow:0 0 calc(18px * var(--k)) #ff5a4488 }
 .cv-envoy.jail .cv-por:first-child::after { content:""; position:absolute; inset:0; background:repeating-linear-gradient(90deg,transparent 0 calc(12px * var(--k)),#17110c calc(12px * var(--k)) calc(17px * var(--k)),#6b5a48 calc(17px * var(--k)) calc(18px * var(--k))); animation:evBars .4s .7s cubic-bezier(.4,0,.6,1.3) both }
 .cv-envoy.pact .ev-way b { background:#a3241b; color:#fff1dc; animation:cerStamp .5s .9s cubic-bezier(.3,1.6,.5,1) both }

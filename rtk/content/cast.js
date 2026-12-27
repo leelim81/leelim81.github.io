@@ -1,6 +1,7 @@
 // Officers who appear only in story chapters (the Wu and Shu paths, and the chapters of Wei that need them).
 // A chapter takes one and says whose he is: { ...CAST.zumao, faction: 'sun', city: 'luyang', lv: 6 }.
-// They are not in js/data.js, so the Warlords map and Quick versus keep the rosters they were balanced with.
+// They are not in js/data.js, so Quick versus keeps the roster it was balanced with. In Warlords some of them serve
+// nobody and can be found by a search (content/wanderers.js).
 // Their faces are in assets/art/dialogue/cast-13 to cast-16, their arts at the end of js/arts.js.
 const WU = { armor: '#d33a2c', trim: '#c9a14a', cloth: '#7a1c16' };
 const SHU = { armor: '#2f8a4a', trim: '#d0b060', cloth: '#1c4a2a' };

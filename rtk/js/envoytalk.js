@@ -10,8 +10,8 @@ import { asked, lordOf, gains, REASONS } from './envoys.js';
 import { adviserOf, reads } from './adviser.js';
 import { clamp } from './util.js';
 
-const nameOf = (id) => speakerOf(id)?.name || '';
-const lordName = (f) => nameOf(lordOf(f)) || C.FACTIONS[f]?.name || asked(f)?.off?.name || '';
+export const nameOf = (id) => speakerOf(id)?.name || '';
+export const lordName = (f) => nameOf(lordOf(f)) || C.FACTIONS[f]?.name || asked(f)?.off?.name || '';
 const active = (id, f) => { const st = game.s.gens[id]; return !!st && (st.status === 'active' || st.status === 'envoy') && st.faction === f; };
 
 /**
@@ -27,7 +27,7 @@ function moment(r, id, f, vs, other, { is = r.m?.is || [], who = nameOf(vs) } = 
     holes: { who, lord: lordName(f), their: lordName(other), city: CITY[r.city]?.name, item: r.item && ITEM[r.item]?.name, friend: m.fr && nameOf(m.fr), foe: m.fear && nameOf(m.fear) },
   };
 }
-const say = (id, key, x) => { const g = speakerOf(id), t = g && voice(g, key, x); return t ? [id, t] : null; };
+export const say = (id, key, x) => { const g = speakerOf(id), t = g && voice(g, key, x); return t ? [id, t] : null; };
 // two with a history: the lines of js/voices.js `exchange` as lines of a scene
 const meet = (a, b, key, xa, xb, directed = true) => exchange(speakerOf(a), speakerOf(b), key, xa, xb, { directed })?.map((l) => [l.by ? b : a, l.text]) || null;
 // do the two share a past: a history the game knows of, or words of their own for each other? (an achievement counts them)
@@ -35,13 +35,13 @@ const PAST = ['friend', 'bad', 'old', 'debt'];
 const past = (m, a, ka, xa, b, kb, xb) => PAST.some((k) => m?.is?.includes(k)) || hasOwn(speakerOf(a), ka, xa, 4) || hasOwn(speakerOf(b), kb, xb, 4);
 // (only the reason that was given weighs in the answer: he does not speak of a debt nobody has mentioned)
 const only = (m, ...more) => [...new Set([...(m?.is || []).filter((k) => !REASONS.has(k)), m?.why, ...more])].filter(Boolean);
-const stage = (lines, left) => lines.filter(Boolean).map(([id, t, o]) => [id, t, id === 'narrator' ? o || {} : { side: left.includes(id) ? 'left' : 'right' }]);
+export const stage = (lines, left) => lines.filter(Boolean).map(([id, t, o]) => [id, t, id === 'narrator' ? o || {} : { side: left.includes(id) ? 'left' : 'right' }]);
 
 // The storyteller opens every scene: where we are, who has sent whom, and what for. What lies between the two is told
 // here first, so that whoever has never heard of either can follow all that they say (docs/VOICES.md, "Clear first").
 // Both stand on the stage while it is read (`show`, js/dialogue.js).
 const pick = (l) => l[Math.floor(Math.random() * l.length)];
-const tell = (text, a, b) => ['narrator', text, a && b ? { show: [[a, 'left'], [b, 'right']] } : {}];
+export const tell = (text, a, b) => ['narrator', text, a && b ? { show: [[a, 'left'], [b, 'right']] } : {}];
 // (`old`: the two have a scene of their own to follow, which tells what lies between them. It may be the first word they
 // have ever said to each other, or one friend to another across an old wrong: "once more" and "bad blood" are not for it)
 function nightOpening(r, old) {

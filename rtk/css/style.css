@@ -1026,6 +1026,7 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
   .cer-stage { min-height: calc(110px * var(--k)); margin: calc(6px * var(--k)) auto calc(4px * var(--k)); }
   .cv-por.big { width: calc(84px * var(--k)); height: calc(104px * var(--k)); }
   .cv-honour, .cv-train, .cv-bestow, .cv-search { height: calc(116px * var(--k)); }
+  .cv-bestow { margin-bottom: calc(14px * var(--k)); } /* (the seal hangs below the likeness, and not over the words) */
   .cv-yard { transform: scale(.8); transform-origin: left center; margin-right: calc(-38px * var(--k)); }
   .cer-quote { margin: calc(6px * var(--k)) 0 calc(2px * var(--k)); padding: calc(6px * var(--k)) calc(8px * var(--k)); }
   .cq-por { width: calc(36px * var(--k)); height: calc(44px * var(--k)); }
@@ -1097,6 +1098,19 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
 .af-c .zh { flex: none; display: grid; place-items: center; width: calc(28px * var(--k)); height: calc(28px * var(--k)); font-size: calc(17px * var(--k)); font-weight: 400; color: #fff; background: var(--fc); border-radius: calc(4px * var(--k)); }
 .af-c i { font-style: normal; font-size: calc(15px * var(--k)); line-height: 1.15; color: var(--paper); min-width: 0; }
 .af-c small { display: block; font-size: calc(12px * var(--k)); color: var(--muted); }
+.af-c .gdot.zh { width: calc(30px * var(--k)); height: calc(30px * var(--k)); font-size: calc(16px * var(--k)); font-weight: 700; color: #2a1606; background: linear-gradient(150deg, #ffe9ae, #e9b64c 55%, #b97b22); border-radius: calc(4px * var(--k)); }
+.af-c.gear .up { color: #a6e397; font-weight: 600; }
+.gs-goods { display: flex; flex-wrap: wrap; gap: calc(6px * var(--k)) calc(14px * var(--k)); }
+.cer .gs-goods { justify-content: center; }
+@media (max-width: 520px) { .modal:has(.ev-offer.guest) .row { display: grid; grid-template-columns: 1fr 1fr; } .modal:has(.ev-offer.guest) .row .btn.primary { grid-column: 1 / -1; } }
+.prizes { display: grid; grid-template-columns: repeat(auto-fit, minmax(calc(190px * var(--k)), 1fr)); gap: calc(8px * var(--k)); margin-top: calc(10px * var(--k)); }
+.pz { display: flex; align-items: flex-start; gap: calc(10px * var(--k)); min-height: calc(64px * var(--k)); padding: calc(10px * var(--k)); text-align: left; background: rgba(214, 176, 90, .08); border: 1px solid rgba(214, 176, 90, .45); border-radius: calc(4px * var(--k)); }
+.pz:hover, .pz:focus-visible { border-color: var(--gold2); background: rgba(214, 176, 90, .18); }
+.pz > .gdot { font-size: calc(20px * var(--k)); }
+.pz > span { display: grid; gap: calc(4px * var(--k)); min-width: 0; font-size: calc(14px * var(--k)); line-height: 1.3; color: var(--paper); }
+.pz > span > b { font-size: calc(16px * var(--k)); line-height: 1.2; color: var(--gold2); }
+.pz em { font-style: normal; }
+.modal.prizem { width: min(760px * var(--k), 100%); }
 .af-r.bad .af-c img { filter: grayscale(.6) brightness(.85); }
 .af-more { color: var(--muted); font-size: calc(13px * var(--k)); }
 .af-how p { margin: calc(8px * var(--k)) 0 0; text-align: center; font-size: calc(16px * var(--k)); line-height: 1.35; color: var(--paper); }
@@ -1117,7 +1131,15 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
   .modal.after .af, .lc-txt .af { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .modal.after .af-r:last-child:nth-child(odd), .lc-txt .af-r:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .modal.after .af-r, .lc-txt .af-r { grid-template-columns: calc(98px * var(--k)) minmax(0, 1fr); }
-  .results.after .big { font-size: calc(34px * var(--k)); }
+  /* (however long the news is, the button stays in view) */
+  .results.after .row { position: sticky; bottom: calc(-14px * var(--k)); z-index: 2; margin: calc(6px * var(--k)) calc(-16px * var(--k)) calc(-14px * var(--k)); padding: calc(6px * var(--k)) calc(16px * var(--k)) calc(8px * var(--k)); background: linear-gradient(0deg, #0e1a26 70%, rgba(14, 26, 38, 0)); }
+  .results.after .big { display: none; }
+  /* an officer who asks for a place: they on the left, the adviser on the right, the three answers under both */
+  .modal:has(.ev-offer.guest) { width: min(calc(790px * var(--k)), 100%); }
+  .modal:has(.ev-offer.guest) .body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: calc(8px * var(--k)) calc(14px * var(--k)); align-items: start; }
+  .modal:has(.ev-offer.guest) .body > .advb { margin: 0; }
+  .modal:has(.ev-offer.guest) .court-hint { grid-column: 1 / -1; margin: 0; display: flex; }
+  .modal:has(.ev-offer.guest) .row { margin-top: calc(10px * var(--k)); }
   .results.after h2 { font-size: calc(22px * var(--k)); }
   .results .lines .af { gap: calc(4px * var(--k)); margin: 0 0 calc(4px * var(--k)); }
   .results .lines .af-r { grid-template-columns: calc(98px * var(--k)) minmax(0, 1fr); padding: calc(3px * var(--k)) calc(6px * var(--k)); }

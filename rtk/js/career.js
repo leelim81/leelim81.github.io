@@ -15,6 +15,8 @@
 // Works without a browser (tools/sim-chapter.mjs --vets, tools/career-check.mjs).
 import { profile, saveProfile, hasMet, meet } from './profile.js';
 import { SCENARIOS } from '../content/index.js';
+import { LESSER, STAYS } from '../content/treasures.js';
+import { deal } from './finds.js';
 import * as FULL from './data.js';
 import { START, goesOn, rankAt } from './repute.js';
 
@@ -135,9 +137,8 @@ export function setBags(ids) { profile().bag = ids.filter((id) => BAG[id]); save
 
 // ───────── veterans and treasures ─────────
 export const MAX_STARS = 5;
-// treasures that belong to a man or a scene of the story stay with it; the rest go with the army
-const STAYS = new Set(['redhare', 'dilu', 'shadowrunner', 'skypiercer', 'greendragon', 'serpentspear', 'qinggang', 'yitian', 'twinswords', 'imperialseal', 'bookofpeace', 'coffin']);
-const BASE_ITEM = Object.fromEntries(FULL.ITEMS.map((i) => [i.id, i]));
+// (treasures that belong to a man or a scene of the story, STAYS, stay with it; the rest go with the army)
+const BASE_ITEM = Object.fromEntries([...FULL.ITEMS, ...LESSER].map((i) => [i.id, i]));
 const chapterNo = (id) => SCENARIOS[id]?.chapter ?? 99;
 /** An officer's stars on a path: one for each chapter of it (before number `before`) he fought in and you won. */
 export function starsOf(path, id, before = 99) {
@@ -193,6 +194,7 @@ export function marchIn(game, sc, C, GEN, ITEM, bags = []) {
     if (!s.treasury.includes(it.id)) s.treasury.push(it.id);
   }
   s.carried = items.map((i) => i.id);
+  deal(game); // (what came along is not to be found here a second time)
   const vets = takeVeterans(game, sc, GEN, true);
   s.bags = bags.filter((b) => BAG[b]);
   const mine = game.gensOf(s.player);
@@ -365,6 +367,9 @@ export const BADGES = [
   { id: 'duel1', group: 'battle', tier: 0, g: '鬥', zh: '單騎決勝', name: 'Man to man', desc: 'Win a duel.', of: count('duels') },
   { id: 'duel10', group: 'battle', tier: 1, g: '勇', zh: '十戰十勝', name: 'Ten duels', desc: 'Win 10 duels.', n: 10, of: count('duels') },
   { id: 'flawless', group: 'battle', tier: 2, g: '無', zh: '毫髮無傷', name: 'Not a scratch', desc: 'Win a duel without taking a wound.', of: count('flawless') },
+
+  { id: 'house1', group: 'campaign', tier: 0, g: '勝', zh: '問鼎一方', name: 'End of a house', desc: 'Take the last town of another lord.', of: count('houses') },
+  { id: 'house10', group: 'campaign', tier: 2, g: '鼎', zh: '席捲天下', name: 'Ten houses', desc: 'Take the last town of 10 lords.', n: 10, of: count('houses') },
 
   { id: 'recruit5', group: 'court', tier: 0, g: '說', zh: '三寸之舌', name: 'Silver tongue', desc: 'Win over 5 captured officers.', n: 5, of: count('recruits') },
   { id: 'found5', group: 'court', tier: 0, g: '賢', zh: '求賢若渴', name: 'Seeker of talent', desc: 'Bring 5 wandering officers into your service.', n: 5, of: count('found') },
