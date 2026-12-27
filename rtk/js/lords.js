@@ -57,7 +57,7 @@ import { aweLine, fadeLine, nameTag, did } from './reputeui.js';
 import { tells, rumour } from './envoyui.js';
 import { guestLine, guestRumour } from './guests.js';
 import { houseCard } from './prizeui.js';
-import { standWords, SURE } from './laststand.js';
+import { standWords, SURE, CUT } from './laststand.js';
 import { EDGES, townsOf } from './edges.js';
 import { battleStrip, keep, keepToll, recap } from './aftermath.js';
 
@@ -886,7 +886,7 @@ export function askSiege(app, e, W, next, secs = 0) {
   const can = game.canWithdraw(siegeBack(e, W), e.attFac);
   const ws = game.st(W), men = menIn(game.battleCorps(W, e).filter((c) => c.troops > 0));
   return app.ask(`${seals(e.attFac)}${who(game.seatOf(e.attFac))}: the siege continues`,
-    `<p><b>${esc(GEN[next].name)}</b> rides out to defend ${esc(CITY[e.city].name)}. ${esc(GEN[W].name)} has ${plural(men, 'man', 'men')} and ${Math.ceil(Math.max(0, ws.hp))} HP left.</p>${can ? '' : '<p class="hunger bad noway">No road home from here: this army must fight on.</p>'}`,
+    `<p><b>${esc(GEN[next].name)}</b> rides out to defend ${esc(CITY[e.city].name)}. ${esc(GEN[W].name)} has ${plural(men, 'man', 'men')} and ${Math.ceil(Math.max(0, ws.hp))} HP left.</p>${can ? game.cutOff(siegeBack(e, W), e.attFac) ? `<p class="hunger bad noway">${CUT}</p>` : '' : '<p class="hunger bad noway">No road home from here: this army must fight on.</p>'}`,
     [...(can ? [{ label: 'Retreat', v: false, cls: 'ghost' }] : []), { label: 'Press on', v: true, cls: 'primary' }], secs);
 }
 
@@ -955,6 +955,7 @@ export async function planCard(app, e, k, secs = 0) {
       <div class="vs-r"><div class="fmwrap"></div><div class="lp-adv"></div>
         <div class="row" style="justify-content:center">
           ${trap ? `<p class="lp-trap">${standWords(e, trap)} ${SURE}</p>` : '<p class="lp-told" hidden></p>'}
+          ${can && game.cutOff(e, f) ? `<p class="lp-trap lp-cut">${CUT}</p>` : ''}
           ${can ? '<button class="btn ghost" data-v="retreat">Retreat</button>' : ''}
           ${trap ? '<button class="btn" data-v="auto" title="Settle the battle at once. It will be lost."><span class="zh">速</span>Auto battle</button>' : ''}
           <button class="btn primary" data-v="ready"><span class="zh">定</span>Ready</button>

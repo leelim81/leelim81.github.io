@@ -86,6 +86,7 @@ const AUTO_OFFICER = 0.35, AUTO_TYPE = 0.3, AUTO_WALL = 0.04;
 // AI_FEW: no officer of the computer side offers battle with under this share of the men he faces (his own and
 // his supporters' against the enemy's), whoever sent him, if a road home is open. A fifth: 19 men against 100.
 const AI_ASK = 0.6, AI_BALK = 0.15, AI_FEW = 0.2, MOP_SHARE = 0.15, MOP_MIN = 20, HANDFUL = 3, OVERRUN = 10;
+const CUT_LOSS = 0.25; // an army whose road home is cut slips through the enemy's land: this share of its men does not come with it
 const GRUDGE_POWER = 1.08;
 const FLOOD_DESERT = 0.15; // share of its men a garrison loses each week in a flooded city
 const RALLY_AT = 0.45, RALLY_TO = 0.7, RALLY_WEEKS = 5; // see rally()
@@ -582,7 +583,7 @@ class Game {
     a.i = 0;
     a.t = 1 - a.t;
     a.dest = from;
-    delete a.away; delete a.pass; // a new order ends a withdrawal: he can be brought to battle again
+    delete a.away; delete a.pass; delete a.slip; // a new order ends a withdrawal: he can be brought to battle again
     delete a.pace; delete a.file; delete a.plan; // and he leaves his column and its errand
     this.emit('army', a, 'recall');
     return true;
@@ -590,8 +591,9 @@ class Game {
 
   // ---------- declining a fight ----------
   // The shortest road from town `n` to a town where an army of `f` can stop: one of its own, or one nobody holds
-  // (it takes an empty town as it arrives). It passes through allies' towns and enters none that is hostile.
-  homeFrom(n, f) {
+  // (it takes an empty town as it arrives). It passes through allies' towns and enters none that is hostile, unless
+  // the road is `cut`: then it goes by enemy towns as well, but not by town `shun`, the one it is leaving.
+  homeFrom(n, f, cut = false, shun = null) {
     const s = this.s;
     const dist = { [n]: 0 }, prev = { [n]: null }, open = [n];
     while (open.length) {
@@ -600,7 +602,7 @@ class Game {
       if (s.cities[c].owner === f || !s.cities[c].owner) { const p = []; for (let x = c; x; x = prev[x]) p.unshift(x); return p; }
       for (const m of ADJ[c]) {
         const o = s.cities[m].owner;
-        if ((o && !this.friendly(o, f)) || !this.roadOpen(c, m, f)) continue;
+        if ((o && !cut && !this.friendly(o, f)) || m === shun || !this.roadOpen(c, m, f)) continue;
         const d = dist[c] + roadLen(c, m);
         if (dist[m] === undefined || d < dist[m]) { dist[m] = d; prev[m] = c; if (!open.includes(m)) open.push(m); }
       }
@@ -610,6 +612,9 @@ class Game {
   // Where an army on a road can fall back to: { ahead, nodes } (the towns it walks to, ending in one of its own),
   // or null when there is no road home. It never turns round into walls it has just left, and it never walks
   // through the enemy `foe` it is avoiding: with him behind, it keeps on for home; with him ahead, it goes back.
+  // In Warlords there is always a way (the owner, 27 December 2026: "the attacker always has the option to retreat"):
+  // where every road is shut it is `cut`, and the army slips past the enemy's towns to its own. A chapter keeps its
+  // traps: the ambushes on the road from Red Cliffs could be walked round.
   wayHome(a, foe = null) {
     const from = a.path[a.i], to = a.path[a.i + 1];
     const safe = (n) => { const o = this.s.cities[n]?.owner; return this.s.cities[n] && (!o || this.friendly(o, a.fac)) ? this.homeFrom(n, a.fac) : null; };
@@ -618,8 +623,10 @@ class Game {
       const pf = this.armyPos(foe);
       if (rk(pf.from, pf.to) === rk(from, to)) behind = (pf.from === from ? pf.t : 1 - pf.t) < a.t - 1e-6;
     }
-    const nodes = behind ? safe(to) : safe(from);
-    return nodes ? { ahead: behind, nodes } : null;
+    const [n, shun] = behind ? [to, from] : [from, to], nodes = safe(n);
+    if (nodes || C.scenario) return nodes ? { ahead: behind, nodes } : null;
+    const round = this.homeFrom(n, a.fac, true, shun) || this.homeFrom(n, a.fac, true);
+    return round ? { ahead: behind, nodes: round, cut: true } : null;
   }
   // The armies that fall back when side `f` declines encounter `e`: its officer's, those marching with it, and
   // the rest of the column (its own armies on the same road going the same way, however far behind: left to walk
@@ -639,12 +646,16 @@ class Game {
     return this.armyOf(e.attFac === f ? e.def : e.att) || null;
   }
   // Can side `f` walk away from this encounter? Not from a battle the story started, not from its own walls,
-  // and not when no end of the road is a way home (then it fights: a battle always ends with one side gone).
+  // and not, in a chapter, when no end of the road is a way home (then it fights: a battle always ends with one side gone).
   canWithdraw(e, f = this.s.player) {
     if (!e || e.forced) return false;
     if (e.kind === 'siege' && e.attFac !== f) return false;
     const g = this.withdrawGroup(e, f);
     return g.length > 0 && !!this.wayHome(g[0], this.foeArmy(e, f));
+  }
+  // Would side `f` have to slip through the enemy's land to walk away from this encounter? It costs men (CUT_LOSS).
+  cutOff(e, f = this.s.player) {
+    return this.canWithdraw(e, f) && !!this.wayHome(this.withdrawGroup(e, f)[0], this.foeArmy(e, f)).cut;
   }
   // Side `f` declines the fight. The whole group falls back on a town of its own and cannot be brought to battle
   // on the road before it gets there (`away`), so the same meeting never comes round again: what follows is the
@@ -664,6 +675,7 @@ class Game {
       a.i = 0;
       a.dest = home.nodes[home.nodes.length - 1];
       a.away = true;
+      if (home.cut) { a.slip = true; const st = this.s.gens[a.gen]; st.troops -= Math.round(st.troops * CUT_LOSS); }
       out.push(a.gen);
       this.emit('army', a, 'recall');
     }
@@ -746,6 +758,13 @@ class Game {
       if (c === a.dest || a.i + 2 >= a.path.length) this.garrison(a, c);
       else { a.i++; a.t = 0; }
       return;
+    }
+    // (an army slipping home goes by the enemy's towns unseen. When the one it was making for has fallen meanwhile, it
+    // makes for the next)
+    if (a.slip && cs.owner && !this.friendly(cs.owner, a.fac)) {
+      if (c !== a.dest && a.i + 2 < a.path.length) { a.i++; a.t = 0; return; }
+      const on = this.homeFrom(c, a.fac, true);
+      if (on && on.length > 1) { a.path = on; a.i = 0; a.t = 0; a.dest = on[on.length - 1]; return; }
     }
     // (the lord who broke an alliance lets the other strike first: his army turns back at the gate. `pass`: one on its
     // way home when the alliance ended still has the road through that ally's towns)
@@ -968,7 +987,7 @@ class Game {
   // garrison down.)
   spent(e, f = this.s.player) {
     const id = e.attFac === f ? e.att : e.defFac === f ? e.def : null, a = id && this.armyOf(id);
-    return !!a && a.beat !== undefined && this.s.day - a.beat <= 1 && this.canWithdraw(e, f) && this.tooFew(id, e);
+    return !!a && a.beat !== undefined && this.s.day - a.beat <= 1 && this.canWithdraw(e, f) && !this.cutOff(e, f) && this.tooFew(id, e); // (a retreat that costs men is asked)
   }
   aiBalks(e) {
     const s = this.s;

@@ -86,7 +86,7 @@ import { guestsOf } from './defect.js';
 import { prizesOf } from './prize.js';
 import { dealEdges } from './edges.js';
 import { prizeScene } from './prizeui.js';
-import { lastStand } from './laststand.js';
+import { lastStand, CUT } from './laststand.js';
 import { guestScene, leftScene, guestLine, guestRumour } from './guests.js';
 import { loadVoices, voicesSoon } from './voices.js';
 import { releaseRep, executeRep, captiveLine, warnLine, oddsWord, lordLine, desertLine, homeLine, betrayLine, battleMood, intercedeLine, afterPleaLine, counselLine } from './court.js';
@@ -2316,10 +2316,10 @@ export class App {
     // (on the Auto button in a word: the adviser's reading, not the truth)
     const odds = () => { const q = chance(); return q >= 0.65 ? '<small class="od good">Likely win</small>' : q <= 0.35 ? '<small class="od bad">Likely loss</small>' : '<small class="od">Even odds</small>'; };
     // (an army with a handful of men left falls back rather than be spent on the wall, where it has a road home)
-    const choice = rest ? (mayRetreat && game.tooFew(myId, e) ? 'retreat' : 'auto') : await new Promise((res) => {
+    const choice = rest ? (mayRetreat && !game.cutOff(e) && game.tooFew(myId, e) ? 'retreat' : 'auto') : await new Promise((res) => {
       const m = this.modal(`<div class="vs-l"><div class="title2"${ov.title ? ' data-story' : ''}><span class="zh">${esc(title)}</span>${esc(sub)}${ov.duel ? '' : '<button class="vs-help" aria-label="Battle tips" title="Battle tips">?</button>'}</div>
         <div class="sides">${side(L, ov.tag)}<div class="mid">VS</div>${side(R)}</div>
-        ${hunger()}${trapped ? '<p class="hunger bad noway">No road home from here: this army must fight.</p>' : ''}${foeCut ? `<p class="hunger good noway">${esc(R.gen.name)} is cut off from his own towns and must fight.</p>` : ''}
+        ${hunger()}${trapped ? '<p class="hunger bad noway">No road home from here: this army must fight.</p>' : mayRetreat && game.cutOff(e) ? `<p class="hunger bad noway">${CUT}</p>` : ''}${foeCut ? `<p class="hunger good noway">${esc(R.gen.name)} is cut off from his own towns and must fight.</p>` : ''}
         ${ov.duel ? '' : `<div class="oob">${oob()}</div>`}</div>
         <div class="vs-r">${ov.duel ? (ov.tag ? '<p class="duelnote">Tag duel: switch heroes between rounds.</p>' : '') : `<div class="fmwrap">${formRow()}</div>${edges()}`}
         <div class="row${again && mayRetreat && !ov.title && !ov.duel && !e.forced ? ' four' : ''}" style="justify-content:center">
@@ -2423,7 +2423,7 @@ export class App {
         // (stepping back is offered only when there is a road home: see game.canWithdraw)
         const back = { kind: 'siege', att: res.W, attFac: p, city: e.city, defFac: e.defFac };
         const canBack = game.canWithdraw(back);
-        const go = await this.ask('The siege continues', `<p><b>${esc(GEN[res.nextDefender].name)}</b> rides out to defend ${esc(CITY[e.city].name)}. ${esc(GEN[res.W].name)} has ${groupTxt} and ${whp < wmx ? `${whp} of ${wmx}` : whp} HP left.</p>${canBack ? '' : '<p class="hunger bad noway">No road home from here: this army must fight on.</p>'}`,
+        const go = await this.ask('The siege continues', `<p><b>${esc(GEN[res.nextDefender].name)}</b> rides out to defend ${esc(CITY[e.city].name)}. ${esc(GEN[res.W].name)} has ${groupTxt} and ${whp < wmx ? `${whp} of ${wmx}` : whp} HP left.</p>${canBack ? game.cutOff(back) ? `<p class="hunger bad noway">${CUT}</p>` : '' : '<p class="hunger bad noway">No road home from here: this army must fight on.</p>'}`,
           [...(canBack ? [{ label: 'Retreat', v: false, cls: 'ghost' }] : []), { label: 'Press on', v: true, cls: 'primary' }]);
         if (go) game.continueSiege(res);
         else { game.s.stats.stepped = (game.s.stats.stepped || 0) + 1; this.fallBack(game.withdraw(back)); }

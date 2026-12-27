@@ -556,7 +556,7 @@ export function dissolve(g, f, o, lag = 0, story = false) {
     if (!back) continue;
     const from = a.path[a.i], to = a.path[a.i + 1];
     if (back.ahead) a.path = [from, ...back.nodes]; else { a.path = [to, ...back.nodes]; a.t = Math.max(0.05, 1 - a.t); }
-    a.i = 0; a.dest = back.nodes[back.nodes.length - 1]; a.away = true; a.pass = x;
+    a.i = 0; a.dest = back.nodes[back.nodes.length - 1]; a.away = true; a.pass = x; if (back.cut) a.slip = true;
     g.emit('army', a, 'recall');
   }
   delete s.pacts[k];

@@ -793,7 +793,8 @@ p.lc-news { padding: 0; }
 .modal.vs.lplan .row { flex-wrap: wrap; } /* (the last defenders, who may leave it to an auto battle: how many are left, on a line of its own over the buttons, and in sight wherever they are) */
 .modal.vs.lplan .lp-trap, .modal.vs.lplan .lp-told { flex: 1 0 100%; margin: 0; color: #ffb08a; text-align: center; text-wrap: balance; }
 @media (orientation: portrait) and (max-width: 699px) { .modal.vs.lplan:has(.lp-trap) .sd .por { width: calc(58px * var(--k)); } } /* (an upright phone: smaller pictures leave room for it) */
-@media (orientation: landscape) { .modal.vs.lplan .lp-trap, .modal.vs.lplan .lp-told { text-align: right; } }
+@media (max-height: 480px) and (min-width: 700px) and (orientation: landscape), (min-width: 1000px) and (min-aspect-ratio: 1/1) { .modal.vs.lplan .lp-trap, .modal.vs.lplan .lp-told { text-align: right; } } /* (where the buttons stand to the right) */
+.modal .noway { text-wrap: balance; }
 .lp-trap b, .lp-told b { white-space: nowrap; }
 .lp-lead { margin-top: calc(6px * var(--k)); }
 .lp-lead > b { display: block; margin-bottom: calc(4px * var(--k)); font-family: var(--disp); font-size: calc(12px * var(--k)); letter-spacing: .14em; text-transform: uppercase; color: var(--gold2); }
