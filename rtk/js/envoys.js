@@ -415,7 +415,7 @@ export function callBack(g, d) {
     if (s.gens[d.gen].status === 'envoy') s.gens[d.gen].status = 'active';
     s.gold += d.gold || 0;
     if (d.item) s.treasury.push(d.item);
-    s.orders = Math.min(12, s.orders + 1);
+    s.orders++;
     g.emit('roster');
   }
   return true;
@@ -430,8 +430,8 @@ export function sealDeeds(g) {
 
 // ---------------------------------------------------------------------------------------------------------------
 // the week begins: everything sent is settled
-// (nobody was there to hear the envoy: the order it took is given back too)
-const refund = (g, f, d) => { if (d.free) return; give(g, f, d); const L = g.isHuman(f) && g.ledgerOf(f); if (L) L.orders = Math.min(12, (L.orders || 0) + 1); };
+// (nobody was there to hear the envoy: the gift comes back. The order it took went with its week)
+const refund = (g, f, d) => { if (!d.free) give(g, f, d); };
 const give = (g, f, d) => { const L = g.ledgerOf(f); if (!L || (g.s.lords ? !g.s.lords.some((x) => x.fac === f) : !g.isHuman(f))) return; /* (a lord who is away still owns what is theirs) */ L.gold += d.gold || 0; if (d.item) L.treasury = [...(L.treasury || []), d.item]; };
 
 /** Settle everything sent: alliances broken, offers answered, envoys heard, spies at work. Each is told as `envoy`. */

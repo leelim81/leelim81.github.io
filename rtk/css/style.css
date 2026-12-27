@@ -1651,6 +1651,7 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
 @media (max-width: 700px), (max-height: 430px) { .bar { height: calc(13px * var(--k)); } .bar b { font-size: calc(11px * var(--k)); line-height: calc(13px * var(--k)); } }
 /* panels leave a screen: the reverse of their entrance (see leave() in js/app.js) */
 .leaving { animation: leave .18s ease-in both !important; pointer-events: none !important; }
+.leaving * { pointer-events: none !important; } /* (a panel on its way out takes no more presses, on any part of it) */
 .modal-wrap.leaving { animation: fadeout .2s ease-in both !important; }
 .modal-wrap.leaving .modal { animation: leave .18s ease-in both !important; }
 @keyframes leave { to { opacity: 0; translate: 0 calc(14px * var(--k)); scale: .97 } }

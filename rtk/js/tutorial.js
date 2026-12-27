@@ -27,6 +27,9 @@ export const MOMENT_STEPS = [
   // the envoys (js/envoys.js), in the first chapter that has them: where the page is, then what the three chances mean
   // (`modal`: the step belongs to a panel. If the panel is closed first, the lesson goes with it and comes back next time.
   // `below`: under its target and to the left, clear of the buttons above and to the right)
+  // orders are for the week they come in: said the first time some go to waste
+  { id: 'm_lapsed', on: 'lapsed', target: '.mhud [data-a="affairs"]', until: 'affairs',
+    text: 'Last week\'s unused orders are gone. Use this week\'s before the week ends.' },
   // the lord's name (js/repute.js), once a player has given orders a few times and has the cards by heart
   { id: 'm_name', on: 'affairs', nth: 3, target: '.council .nm-b', until: 'name', modal: true, below: true, timeout: 10,
     text: '<b>仁 Virtue</b> and <b>威 Dread</b> change what your orders do: look for their marks on the cards. Tap here to see it all.' },

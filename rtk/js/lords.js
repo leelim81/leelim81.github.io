@@ -37,7 +37,7 @@ import { Engine } from './engine.js';
 import { Audio } from './audio.js';
 import { C } from './content.js';
 import * as FULL from './data.js';
-import { game, Game, GEN, CITY, fac, LORDS_SLOT, LORDS_SLOTS, WALL_DEF, DRILL, ORDERS_MAX } from './game.js';
+import { game, Game, GEN, CITY, fac, LORDS_SLOT, LORDS_SLOTS, WALL_DEF, DRILL } from './game.js';
 import { el, esc, sleep, sealHTML, countDown } from './util.js';
 import { gearLines, warText } from './gear.js';
 import { loadVoices } from './voices.js';
@@ -599,11 +599,9 @@ function errands() {
   const l = sent(game, game.s.player).filter((d) => d.gen).map((d) => GEN[d.gen].name);
   return l.length ? ` On an errand: ${l.map(esc).join(' and ')}.` : '';
 }
-// the orders of the court not used, for the same card: they carry over, but only so many
+// the orders of the court not used, for the same card: none is kept for another week
 function unspent(s) {
-  const n = s.orders, lost = n + game.weekOrders() - ORDERS_MAX;
-  return n <= 0 ? '' : lost > 0 ? ` ${plural(n, 'order')} of the court ${n === 1 ? 'is' : 'are'} unspent. No more than ${ORDERS_MAX} can be kept, so ${lost} of next week's will be lost.`
-    : ` ${plural(n, 'order')} of the court ${n === 1 ? 'is' : 'are'} unspent and will carry over.`;
+  return s.orders > 0 ? ` ${plural(s.orders, 'order')} of the court ${s.orders === 1 ? 'is' : 'are'} unspent, and will not carry over to next week.` : '';
 }
 async function endTurnNow(app, s, lt) {
   if (!LD.council || game.s !== s || s.lt !== lt || lt.phase !== 'plan') return;

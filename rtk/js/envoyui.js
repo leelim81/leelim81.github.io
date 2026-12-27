@@ -301,7 +301,7 @@ export async function envoyScene(app, r, f = game.s.player) {
     }
     if (r.end === 'refuse') return app.ceremony({ kind: 'envoy', zh: '拒', title: `${tn} stays with ${H}`, sub: `${en} is home safely.`, visual: vis('no', '拒'),
       note: `${r.gold ? `${r.gold} gold is spent.` : 'Nothing is lost.'}${r.item ? ` ${esc(ITEM[r.item].name)} is home.` : ''} ${tn} will hear nobody of yours for ${WARY} weeks.`, sfx: SFX.no });
-    return app.ceremony({ kind: 'envoy', zh: '空', title: `${tn} was not there`, sub: `${en} is home${away ? ' with the gift' : ''}.`, note: 'The order is yours again.', visual: vis('no', '空'), sfx: SFX.no });
+    return app.ceremony({ kind: 'envoy', zh: '空', title: `${tn} was not there`, sub: `${en} is home${away ? ' with the gift' : ''}.`, note: 'The order is spent.', visual: vis('no', '空'), sfx: SFX.no });
   }
   const other = r.by === f ? r.to : r.by, me = lordId(f), L = lordId(other), ln = esc(lordName(other));
   const both = (how, zh) => pair(por(me, f, 'big'), por(L, other, 'big'), how, zh);
@@ -323,7 +323,7 @@ export async function envoyScene(app, r, f = game.s.player) {
   if (r.k === 'answer') {
     if (!r.late) { const talk = hallTalk(r); seen(talk.met); await hall(app, talk, r.to, r); }
     return app.ceremony({ kind: 'envoy', zh: '拒', title: r.late ? `${ln} has another ally` : `${ln} declines`, sub: `${en} is home${away ? ' with the gift' : ''}.`, visual: both('no', '拒'),
-      note: r.late ? 'The order is yours again.' : `Ask again in ${COLD} weeks.`, sfx: SFX.no });
+      note: r.late ? 'The order is spent.' : `Ask again in ${COLD} weeks.`, sfx: SFX.no });
   }
   if (r.k === 'pact') {
     const talk = r.by === f && E ? hallTalk(r) : null, oath = oathTalk(r, f);
