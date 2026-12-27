@@ -1137,6 +1137,8 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
   .results.after .row { position: sticky; bottom: calc(-14px * var(--k)); z-index: 2; margin: calc(6px * var(--k)) calc(-16px * var(--k)) calc(-14px * var(--k)); padding: calc(6px * var(--k)) calc(16px * var(--k)) calc(8px * var(--k)); background: linear-gradient(0deg, #0e1a26 70%, rgba(14, 26, 38, 0)); }
   .results.after .big { display: none; }
   /* an officer who asks for a place: they on the left, the adviser on the right, the three answers under both */
+  .modal:has(.ev-offer:not(.guest)) { width: min(calc(740px * var(--k)), 100%); }
+  .modal:has(.ev-offer:not(.guest)) .row { margin-top: calc(8px * var(--k)); }
   .modal:has(.ev-offer.guest) { width: min(calc(790px * var(--k)), 100%); }
   .modal:has(.ev-offer.guest) .body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: calc(8px * var(--k)) calc(14px * var(--k)); align-items: start; }
   .modal:has(.ev-offer.guest) .body > .advb { margin: 0; }

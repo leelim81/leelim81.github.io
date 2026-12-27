@@ -13,7 +13,7 @@ import { speakerOf } from './storyui.js';
 import { Counsel, mark, danger, sees } from './adviser.js';
 import { voicesSoon } from './voices.js';
 import { goWords, nightTalk, trapTalk, letterWords, hallTalk, oathTalk, breakWords, swornWords, counsel } from './envoytalk.js';
-import { open, asked, lordOf as lordId, allyOf, realm, seated, envoysOf, spyTargets, whyNotAlly, spyOdds, allyOdds, between, sent, send, breakOff, answer, callBack, GIFTS, WARY, COLD } from './envoys.js';
+import { open, asked, lordOf as lordId, allyOf, realm, seated, envoysOf, spyTargets, whyNotAlly, spyOdds, allyOdds, between, sent, send, breakOff, answer, agreed, callBack, GIFTS, WARY, COLD } from './envoys.js';
 import { the } from './itemname.js';
 
 const side = (f) => C.FACTIONS[f] || asked(f)?.off || fac(f);
@@ -41,7 +41,7 @@ export function envoysOpen() {
 export function lessonsDue() {
   const s = game.s, f = s.player, o = C.scenario ? open(game) : {}, out = [];
   if (s.over || !s.orders || (!o.spy && !o.ally) || !envoysOf(game, f).length) return out;
-  if (o.ally && !sent(game, f, 'envoy').length && askable().yes.length) out.push('allyOpen');
+  if (o.ally && !sent(game, f, 'envoy').length && !agreed(game, f) && askable().yes.length) out.push('allyOpen');
   if (o.spy && !sent(game, f, 'spy').length && spyTargets(game, f).length) out.push('spyOpen');
   return out;
 }
@@ -69,16 +69,19 @@ export function envoysPage() {
     sent(game, f, 'spy').length ? 'One spy a week' : orders || go || (spyTargets(game, f).length ? '' : 'Nobody within reach'));
   if (o.ally) {
     const A = askable();
-    if (!allyOf(game, f)) add('envoy', '盟', 'Offer an alliance', A.yes.length === 1 && asked(A.yes[0])?.gain ? offerOf(A.yes[0]) : 'No war between you, and prisoners go home. Your armies may cross each other\'s land.', '1 order · gift optional', sent(game, f, 'envoy').length ? 'An envoy is on the road' : A.why || orders || go);
+    if (!allyOf(game, f)) add('envoy', '盟', 'Offer an alliance', A.yes.length === 1 && asked(A.yes[0])?.gain ? offerOf(A.yes[0]) : 'No war between you, and prisoners go home. Your armies may cross each other\'s land.', '1 order · gift optional', sent(game, f, 'envoy').length ? 'An envoy is on the road' : agreed(game, f) ? 'You accepted an alliance' : A.why || orders || go);
   }
   const mate = allyOf(game, f);
   if (mate && !C.scenario && !sent(game, f, 'break').length) add('break', '絕', 'Break the alliance', `${lordName(mate)} may strike a full week before you can. Your good name suffers.`, 'No order', '');
   let rows = '';
-  const row = (id, side, text, btns = '') => { rows += `<div class="ev-row"><img src="${url(id, side)}" alt=""><p>${text}</p>${btns ? `<span class="ev-btns">${btns}</span>` : ''}</div>`; };
+  const row = (id, side, text, btns = '', how = '') => { rows += `<div class="ev-row${how && ` said-${how}`}"><img src="${url(id, side)}" alt=""><p>${text}</p>${btns ? `<span class="ev-btns">${btns}</span>` : ''}</div>`; };
   waiting().forEach((w) => {
-    const said = sent(game, f, 'answer').find((d) => d.to === w.by);
-    row(lordId(w.by), w.by, `<b>${esc(lordName(w.by))}</b> offers an alliance${gift(w) ? ` and ${esc(gift(w))}` : ''}.`,
-      `<button data-ev="no" data-of="${esc(w.by)}" aria-pressed="${said?.yes === false}">Decline</button><button data-ev="yes" data-of="${esc(w.by)}" aria-pressed="${said?.yes === true}">Accept</button>`);
+    const said = sent(game, f, 'answer').find((d) => d.to === w.by), btn = (k, name, cls = '') => `<button class="${cls}" data-ev="${k}" data-of="${esc(w.by)}">${name}</button>`;
+    if (!said) { row(lordId(w.by), w.by, `<b>${esc(lordName(w.by))}</b> offers an alliance${gift(w) ? ` and ${esc(gift(w))}` : ''}.`, btn('no', 'Decline') + btn('yes', 'Accept', 'main')); return; }
+    // (an offer that has its answer is no longer a question: the row says what was answered, and when it counts)
+    row(lordId(w.by), w.by, !said.yes ? `You declined the alliance with <b>${esc(lordName(w.by))}</b>. They hear of it when your turn ends.`
+      : gift(w) ? `You accepted the alliance with <b>${esc(lordName(w.by))}</b>. It begins when your turn ends, and ${esc(gift(w))} comes with it.`
+        : `You accepted the alliance with <b>${esc(lordName(w.by))}</b>. It begins when your turn ends.`, btn('redo', 'Change answer'), said.yes ? 'yes' : 'no');
   });
   if (mate) { const wk = s.pacts?.[f < mate ? `${f}|${mate}` : `${mate}|${f}`]?.wk; row(lordId(mate), mate, `Allied with <b>${esc(lordName(mate))}</b>${wk ? ` since week ${wk}` : ''}.`); }
   (s.deeds || []).forEach((d, i) => {
@@ -90,14 +93,16 @@ export function envoysPage() {
 }
 /** A button in one of the page's rows. Returns the receipt, as the other affairs do. */
 export function envoysPress(b) {
-  const s = game.s, k = b.dataset.ev, of = b.dataset.of;
+  const s = game.s, f = s.player, k = b.dataset.ev, of = b.dataset.of;
   if (k === 'back') {
     const d = s.deeds?.[+b.dataset.i];
     if (!d || !callBack(game, d)) return { ok: false, msg: 'Too late.' };
     return { ok: true, msg: d.k === 'break' ? `The alliance with ${lordName(d.to)} stands.` : `${GEN[d.gen].name} turns back at the gate.${gift(d) ? ' The gift is yours again.' : ''}` };
   }
+  if (k === 'redo') { answer(game, of, null); return { ok: true, msg: `${lordName(of)} waits for your answer.` }; }
+  const back = k === 'yes' && sent(game, f, 'envoy')[0];
   answer(game, of, k === 'yes');
-  return { ok: true, msg: k === 'yes' ? `Agreed. The alliance with ${lordName(of)} begins as the week does.` : `${lordName(of)} will have your refusal as the week begins.` };
+  return { ok: true, msg: k !== 'yes' ? `You declined the alliance with ${lordName(of)}.` : back ? `Agreed. ${GEN[back.gen].name} has no other lord to ask, and turns back at the gate.` : `Agreed. The alliance with ${lordName(of)} begins when your turn ends.` };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -312,12 +317,12 @@ export async function envoyScene(app, r, f = game.s.player) {
     const talk = hallTalk(r);
     seen(talk.met);
     await hall(app, talk, f, r);
-    const V = counsel(r);
+    const V = counsel(r), other = agreed(game, f);
     const yes = await app.ask('<span class="zh">盟</span>An offer of alliance', `<div class="ev-offer">${por(r.gen, r.by)}<div>
         <p><b>${ln}</b> offers an alliance. No war between you, prisoners go home, and either army may cross the other's land.${away ? ` With it comes a gift: <b>${esc(away)}</b>.` : ''}${r.foe ? ` ${ln} fears <b>${esc(lordName(r.foe))}</b>.` : ''}</p>
         ${V ? `<div class="advb g-${V.A.grade}"><i class="adv-por" style="background-image:url(${url(V.A.id, f)})"></i><div class="adv-b"><p class="adv-h"><span>Adviser</span> <b>${esc(GEN[V.A.id].name)}</b> ${mark(V.A.int)}</p>
           ${V.text ? `<p class="adv-say">“${esc(V.text)}”</p>` : ''}<div class="adv-odds"><span class="${V.yes ? 'good' : 'bad'}">${V.yes ? 'Advises you to accept' : 'Advises you to decline'}</span></div></div></div>` : ''}
-        <p class="ev-cost">You can change your answer on the Envoys page until your turn ends.</p></div></div>`, [{ label: 'Decline', v: false, cls: 'ghost' }, { label: 'Accept', v: true, cls: 'primary' }]);
+        <p class="ev-cost">${other ? `One ally at a time: if you accept, you decline <b>${esc(lordName(other))}</b>. ` : ''}You can change your answer on the Envoys page until your turn ends.</p></div></div>`, [{ label: 'Decline', v: false, cls: 'ghost' }, { label: 'Accept', v: true, cls: 'primary' }]);
     answer(game, r.by, yes);
     return undefined;
   }
