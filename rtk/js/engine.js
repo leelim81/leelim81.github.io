@@ -533,12 +533,15 @@ export const Engine = {
 };
 
 // Unified touch/mouse gestures: tap, drag (one finger), pinch (two fingers), wheel.
+// A press is a tap until it has gone SLOP pixels from where it began: a finger trembles, and the length of its whole way
+// was counted once, so a tap on a town of the map was often a drag of 8 px that moved nothing.
+const SLOP = { mouse: 6, touch: 12 }, TAP_MS = 1000;
 export class Gestures {
   constructor(target, handlers) {
     this.t = target;
     this.h = handlers;
     this.pts = new Map();
-    this.moved = 0;
+    this.dragged = false;
     this.lastPinch = 0;
     this.enabled = true;
     target.addEventListener('pointerdown', (e) => this.down(e));
@@ -554,11 +557,12 @@ export class Gestures {
   }
   down(e) {
     if (!this.enabled || e.button > 0) return; // (the right and middle buttons of a mouse do nothing)
+    if (e.isPrimary) this.pts.clear(); // (the only finger down: one whose end was never heard of is gone, or every later tap would be half a pinch)
     this.t.setPointerCapture?.(e.pointerId);
     this.pts.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY });
     if (this.pts.size === 1) {
-      this.moved = 0;
-      this.downTime = performance.now();
+      this.dragged = false;
+      this.downTime = e.timeStamp; // (when the finger moved, not when a busy frame heard of it)
       this.h.down?.(e.clientX, e.clientY);
     }
     if (this.pts.size === 2) this.lastPinch = this.pinchDist();
@@ -574,10 +578,10 @@ export class Gestures {
     p.x = e.clientX;
     p.y = e.clientY;
     if (this.pts.size === 1) {
-      this.moved += Math.abs(dx) + Math.abs(dy);
-      if (this.moved > 8) this.h.drag?.(dx, dy, e.clientX, e.clientY, 1);
+      if (Math.hypot(p.x - p.sx, p.y - p.sy) > (e.pointerType === 'mouse' ? SLOP.mouse : SLOP.touch)) this.dragged = true;
+      if (this.dragged) this.h.drag?.(dx, dy, e.clientX, e.clientY, 1);
     } else if (this.pts.size === 2) {
-      this.moved += 100;
+      this.dragged = true;
       const d = this.pinchDist();
       const [a, b] = [...this.pts.values()];
       if (this.lastPinch > 0) this.h.pinch?.(d / this.lastPinch, (a.x + b.x) / 2, (a.y + b.y) / 2);
@@ -590,7 +594,7 @@ export class Gestures {
     if (!p) return;
     this.pts.delete(e.pointerId);
     if (this.pts.size === 0) {
-      if (!cancel && this.moved <= 8 && performance.now() - this.downTime < 600) this.h.tap?.(e.clientX, e.clientY);
+      if (!cancel && !this.dragged && e.timeStamp - this.downTime < TAP_MS) this.h.tap?.(e.clientX, e.clientY);
       this.h.up?.();
     }
     if (this.pts.size < 2) this.lastPinch = 0;

@@ -109,6 +109,34 @@ export function castleBox(ct, ks = 1) {
   return { x: ct.x, z: ct.z, a: ct.rot || 0, hw: (D.hx + BASTION.d * 0.75) * sc, hd: (D.hz + BASTION.d * 0.75) * sc };
 }
 
+// What a player sees as the town, as points on the map ([x, y, z]): the ground of its ring with the shops and fields
+// about it (no further than halfway to `nearest`, the closest other town), its walls, and the top of its keep. A tap
+// inside their outline on the screen is a tap on the town (js/mapscene.js `pickAt`).
+export function townPoints(ct, ks = 1, nearest = Infinity) {
+  const D = castleDims(citySize(ct), cityKind(ct)), box = castleBox(ct, ks), r = Math.min((BAND_IN + 1.5) * ks, Math.max(BAND_IN * ks * 0.7, nearest / 2 - 0.15)), out = [];
+  for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; out.push([ct.x + Math.cos(a) * r, ct.h, ct.z + Math.sin(a) * r]); }
+  for (const [x, z] of corners(box)) out.push([x, ct.h, z], [x, ct.h + D.H * 1.6 * castleScale(ct, ks), z]);
+  out.push([ct.x, ct.h + (citySize(ct) === 3 ? 3.9 : 3) * ks, ct.z]);
+  return out;
+}
+/** The outline (convex) of points [x, y] on the screen, in order. */
+export function outlineOf(pts) {
+  const P = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]), turn = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = (L) => { const h = []; for (const p of L) { while (h.length > 1 && turn(h[h.length - 2], h[h.length - 1], p) <= 0) h.pop(); h.push(p); } h.pop(); return h; };
+  return [...half(P), ...half(P.reverse())];
+}
+/** How far (x, y) is outside such an outline; 0 inside it. */
+export function outsideBy(line, x, y) {
+  let best = Infinity, inside = line.length > 2;
+  for (let i = 0; i < line.length; i++) {
+    const [ax, ay] = line[i], [bx, by] = line[(i + 1) % line.length], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+    if (dx * (y - ay) - dy * (x - ax) < 0) inside = false;
+    const t = l2 ? Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / l2)) : 0;
+    best = Math.min(best, Math.hypot(x - ax - t * dx, y - ay - t * dy));
+  }
+  return inside ? 0 : best;
+}
+
 // ---------- layout (pure) ----------
 // ct: the map's city record; opt: { ks (castle scale), nearest (distance to the closest other city),
 //   roads: [[x,z]...] polylines of this city's own roads, starting anywhere along them,

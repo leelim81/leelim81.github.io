@@ -12,10 +12,11 @@ import { gearDots } from './gear.js';
 import { makeNoise2D, fbm, ridged, distToPolyline, distToSegment, pointInPoly, clamp, lerp, smoothstep, el, esc, mulberry32, hexToRgb, SVG, sealCls } from './util.js';
 import { portrait } from './portraits.js';
 import { FX } from './fx.js';
-import { CityBuildings, roadCurve } from './citybuild.js';
+import { CityBuildings, roadCurve, townPoints, outlineOf, outsideBy } from './citybuild.js';
 import { Env, triplanar } from './materials.js';
 // how far a road's surface sits over the line it is laid on (armies on the map stand on it)
 const ROAD_LIFT = 0.08;
+const TOWN_NEAR = 50, TOWN_EDGE = 10; // px: a tap this near a town's middle, or its outline, is a tap on it (townAt)
 
 const COAST_LINE = COAST.slice(0, -3);
 const N1 = makeNoise2D(101), N2 = makeNoise2D(202), N3 = makeNoise2D(303), N4 = makeNoise2D(404);
@@ -1211,23 +1212,38 @@ export class MapScene {
     const p = v.clone().project(this.camera);
     return { x: (p.x * 0.5 + 0.5) * window.innerWidth, y: (-p.y * 0.5 + 0.5) * window.innerHeight, vis: p.z < 1 && p.z > -1 };
   }
-  // (`towns`: only a town will do, as when a march is given its goal)
-  pickAt(x, y, towns = false) {
-    let best = null, bd = 44;
-    if (!towns) for (const [id, tk] of this.tokens) {
-      const p = this.screenOf(tk.pos.clone().setY(tk.pos.y + 1.5));
-      const d = Math.hypot(p.x - x, p.y - y);
-      if (p.vis && d < bd) { bd = d; best = { kind: 'army', id }; }
-    }
-    if (best) return best;
-    bd = 50;
-    for (const id of Object.keys(this.cities)) {
-      const ct = this.cities[id];
-      const p = this.screenOf(new THREE.Vector3(ct.x, ct.h + 1, ct.z));
-      const d = Math.hypot(p.x - x, p.y - y);
-      if (p.vis && d < bd) { bd = d; best = { kind: 'city', id }; }
+  // The town under a point of the screen, and how surely: under 1 on the town itself (js/citybuild.js townPoints), more
+  // beside it. A town far away is small on the screen, so near its middle will do (TOWN_NEAR px).
+  townAt(x, y) {
+    const v = new THREE.Vector3(), ks = C.scenario?.castleScale ?? 1, ids = Object.keys(this.cities);
+    let best = null;
+    for (const id of ids) {
+      const ct = this.cities[id], p = this.screenOf(v.set(ct.x, ct.h + 1, ct.z));
+      if (!p.vis) continue;
+      const near = Math.hypot(p.x - x, p.y - y);
+      if (near > Math.max(window.innerWidth, window.innerHeight)) continue;
+      ct.near ??= Math.min(...ids.map((o) => (o === id ? Infinity : Math.hypot(this.cities[o].x - ct.x, this.cities[o].z - ct.z))));
+      const pts = townPoints(ct, ks, ct.near).map((q) => this.screenOf(v.set(...q))), line = pts.every((q) => q.vis) ? outlineOf(pts.map((q) => [q.x, q.y])) : null;
+      const off = line ? outsideBy(line, x, y) : Infinity;
+      if (off > TOWN_EDGE && near > TOWN_NEAR) continue;
+      // (two towns under one point: the one whose middle is nearer, for its size)
+      const size = line ? Math.max(...line.map(([a, b]) => Math.hypot(a - p.x, b - p.y))) : TOWN_NEAR;
+      const score = off === 0 ? Math.min(0.99, near / size) : 1 + near / 1000;
+      if (!best || score < best.score) best = { id, score, near };
     }
     return best;
+  }
+  // What a tap picks. An army beside a town has the tap that is on it, and the town the rest of its ground.
+  // (`towns`: only a town will do, as when a march is given its goal)
+  pickAt(x, y, towns = false) {
+    const town = this.townAt(x, y);
+    let army = null, ad = 44;
+    if (!towns) for (const [id, tk] of this.tokens) {
+      const p = this.screenOf(tk.pos.clone().setY(tk.pos.y + 1.5)), q = this.screenOf(tk.pos.clone().setY(tk.pos.y + 2.9));
+      const d = Math.hypot(p.x - x, p.y - y), own = clamp(Math.abs(p.y - q.y), 22, 44); // (as large as it stands on the screen)
+      if (p.vis && d < ad && (d < own || !town || (town.score >= 1 && d < town.near))) { ad = d; army = id; }
+    }
+    return army ? { kind: 'army', id: army } : town ? { kind: 'city', id: town.id } : null;
   }
 
   select(obj) {

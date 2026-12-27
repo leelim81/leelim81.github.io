@@ -1182,6 +1182,8 @@ export class App {
     if (o) this.onPick(o);
     else if (!this.marching) this.closeSheet();
   }
+  // (a mouse over a town or an army shows that it can be clicked: js/main.js)
+  overAt(x, y) { return this.mode === 'map' && !this.running && this.modalDepth === 0 && lordsCanPick() && !!this.map.pickAt(x, y, !!this.marching); }
 
   closeSheet() {
     leave(this.sheet);
