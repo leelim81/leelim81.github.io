@@ -22,8 +22,8 @@ export const COOP_SIDE = { name: 'Player 2', zh: '副', color: '#2f9d6c', color2
  * the players have names of their own, so the one who helps is the "Ally" (tag 副): `cfg.coop.name`, `cfg.coop.tag`.
  */
 export const coopWho = (cfg) => ({ name: cfg?.coop?.name || COOP_SIDE.name, tag: cfg?.coop?.tag || 'P2' });
-// The second player's keys are the ones they have in Versus (js/battlekeys.js): I J K L and O, or the number pad. Not
-// the arrows, which move Player 1's camera here.
+// The second player's keys are the ones they have in Versus (js/battlekeys.js): I O J K L, or the number pad. Not
+// the arrows (nor the / beside them), which move Player 1's camera here.
 const KEYS = PLAYER_KEYS[1];
 
 /** Which of a side's armies a second player may take: any but the commander's own first body. */

@@ -97,7 +97,7 @@ export function applyEffects(list, src = '?', opts = {}) {
         if (addDeed(v[0], v[1], path)) notes.push(`Deed · ${nameOf(v[0])}: ${v[1]}`);
         break;
       case 'annal':
-        addAnnal(path, v, s.year);
+        addAnnal(path, v, s.year, C.scenario, s);
         break;
       default: break;
     }

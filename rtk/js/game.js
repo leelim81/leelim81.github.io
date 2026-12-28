@@ -234,6 +234,8 @@ class Game {
       if (st) { st.army = null; st.city = this.citiesOf(st.faction)[0] || null; }
     }
     for (const st of Object.values(s.gens)) if (st.city && !CITY[st.city]) st.city = this.citiesOf(st.faction)[0] || C.CITIES[0].id;
+    // (saves from before December 28: a false oath, or a grief, held against a lord whose service has ended)
+    for (const st of Object.values(s.gens)) if (st.status === 'active' && st.faction && !this.isHuman(st.faction)) { delete st.feign; delete st.leaving; delete st.vouched; }
     s.v = 5;
     this.blocking = false;
     this.pending = null;
@@ -2341,7 +2343,7 @@ class Game {
   courtRecord(kind, id, extra = '') {
     const s = this.s, lord = GEN[C.FACTIONS[s.player]?.ruler]?.name || 'The lord', name = GEN[id]?.name || id;
     const text = kind === 'executed' ? `${lord} put ${name} to death.` : kind === 'released' ? `${lord} released ${name}${extra ? `, and ${name} did not forget it` : ''}.` : `${name} swore an oath to ${lord}.`;
-    if (C.scenario) addAnnal(C.scenario.path, text, s.year);
+    if (C.scenario) addAnnal(C.scenario.path, text, s.year, C.scenario, s);
     this.emit('court', kind, id);
   }
   applyJoin(id, feigned, how) {

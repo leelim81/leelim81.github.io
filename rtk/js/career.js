@@ -13,7 +13,7 @@
 //
 // All of it lives in the profile (js/profile.js) and nothing here draws anything: the screens are js/record.js.
 // Works without a browser (tools/sim-chapter.mjs --vets, tools/career-check.mjs).
-import { profile, saveProfile, hasMet, meet } from './profile.js';
+import { profile, saveProfile, hasMet, meet, syncAnnals } from './profile.js';
 import { SCENARIOS } from '../content/index.js';
 import { LESSER, STAYS } from '../content/treasures.js';
 import { deal } from './finds.js';
@@ -226,6 +226,7 @@ const serving = (st) => st.status === 'active' || st.status === 'envoy';
 /** The chapter is won: seals, stars, and treasures are written down. Returns what is new, for the screen that says so. */
 export function chapterWon(game, sc) {
   const p = profile(), s = game.s, before = renown();
+  syncAnnals(sc, s);
   const seals = (p.seals[sc.id] ||= {}), had = { ...seals }, now = {};
   now.win = true;
   now.swift = s.week <= parOf(sc);
@@ -270,6 +271,44 @@ export function settleOld(cleared) {
     p.seals[id] = { win: Date.now() };
     const path = (p.vets[sc.path] ||= {});
     for (const o of sc.officers || []) if (o.faction === sc.player && (o.status || 'active') === 'active') (path[o.id] ||= {})[id] = 1;
+  }
+  saveProfile();
+  return true;
+}
+
+/**
+ * The Annals written before each line knew its chapter: a chapter played three times was told three times, one after the
+ * other, whatever had been played in between. Every line is given its chapter (by its words, or by its neighbours for a
+ * line of the court's), and of each chapter the latest telling is kept.
+ */
+export function tidyAnnals() {
+  const p = profile();
+  for (const [k, l] of Object.entries(p.annals)) p.annals[k] = Array.isArray(l) ? l.filter((x) => typeof (x?.t ?? x) === 'string') : [];
+  if (!Object.values(p.annals).some((l) => l.some((x) => typeof x === 'string'))) return false;
+  const bare = (t) => t.replace(/^\d+(?:, [^.]{1,24})?\. /, ''), known = {};
+  for (const sc of Object.values(SCENARIOS)) {
+    const all = (known[sc.path] ||= new Map());
+    const walk = (x, at) => { if (!x || typeof x !== 'object') return; if (typeof x.annal === 'string') { const t = bare(x.annal); all.set(t, [...(all.get(t) || []), { sc, at }]); } for (const [k, v] of Object.entries(x)) walk(v, [...at, k]); };
+    walk(sc.events, []);
+  }
+  // two answers to one question are never both given in one telling
+  const either = (a, b) => { const i = a.findIndex((k, n) => k !== b[n]); return i > 0 && (a[i - 1] === 'options' || (a[i] === 'then' && b[i] === 'else') || (a[i] === 'else' && b[i] === 'then')); };
+  for (const [path, list] of Object.entries(p.annals)) {
+    const told = {}, order = [];
+    const find = (x, now) => (known[path]?.get(bare(x)) || []).reduce((a, b) => (!a || b.sc === now?.sc ? b : a), null);
+    let now = list.map((x) => (typeof x === 'string' ? find(x) : null)).find(Boolean) || null;
+    for (const x of list) {
+      if (typeof x !== 'string') { order.push(x); continue; }
+      const hit = find(x, now);
+      if (hit) now = hit;
+      if (!now) { order.push({ t: x }); continue; }
+      const l = (told[now.sc.id] ||= []);
+      // told before, or told the other way: the chapter was begun again, or some weeks of it taken back
+      const was = hit ? l.findIndex((y) => y.at && (bare(y.t) === bare(x) || either(y.at, hit.at))) : -1;
+      if (was >= 0) l.length = was;
+      l.push({ t: x, at: hit?.at, sc: now.sc });
+    }
+    p.annals[path] = [...Object.values(told).flat().map((y) => ({ t: y.t, c: y.sc.id, n: y.sc.chapter })), ...order];
   }
   saveProfile();
   return true;
@@ -427,9 +466,16 @@ export function checkBadges() {
 }
 
 // ───────── the way to the next rank ─────────
-// How far off an award is, 0 (nearly there) to 1: what is left of a count, and how hard its metal says it is. One that
-// needs a second player comes after the rest.
-const farOff = (b) => (1 - badgeValue(b) / (b.n || 1)) * [0.5, 0.8, 1][b.tier] + (b.group === 'friends' ? 0.35 : 0);
+// How far off an award is, 0 (nearly there) to 1: what is left of a count, and how hard its metal says it is. One done in
+// a single go comes before one that takes ten. One that needs a second player comes after the rest, and so does one that
+// waits for something the next battle does not bring: a river, an envoy, a lord's last town. A chapter has to be lost
+// before it can be won back.
+const LATER = { water: 0.15, house1: 0.15, awaken1: 0.1 };
+const farOff = (b) => {
+  const n = b.n || 1, v = badgeValue(b);
+  return (1 - v / n) * [0.5, 0.8, 1][b.tier] + Math.min(0.1, (n - v - 1) / 90) + (b.group === 'friends' ? 0.35 : b.group === 'envoy' ? 0.2 : 0) + (LATER[b.id] || 0)
+    + (b.id === 'again' && !Object.keys(profile().losses).length ? 1 : 0);
+};
 /**
  * What to do next for the next rank, each with the renown it brings: the next chapter of `path` (then of the others), the
  * awards nearest to hand, and the seals still missing from chapters already won.
@@ -443,9 +489,10 @@ export function rankSteps(path = 'wei') {
   const step = (k, sc, l) => ({ k, sc, seals: l, n: l.reduce((n, x) => n + x.renown, 0) });
   const ahead = order.map((p) => of(p).find((s) => !sealsOf(s.id).win)).filter(Boolean).map((s) => step('chapter', s, seals(s, ['win', 'swift', 'feat'])));
   const again = order.flatMap(of).filter((s) => sealsOf(s.id).win).map((s) => step('again', s, seals(s, ['swift', 'feat', 'hard']))).filter((x) => x.n).sort((a, b) => b.n - a.n);
-  // (an award of the story comes with its chapter, and one for seals with the seals)
-  const awards = BADGES.filter((b) => !hasBadge(b.id) && b.group !== 'story' && !b.id.startsWith('seals')).sort((a, b) => farOff(a) - farOff(b)).map((b) => ({ k: 'award', b, n: TIERS[b.tier].renown }));
-  const steps = [], queue = [ahead[0], awards[0], awards[1], again[0], awards[2], ahead[1], again[1], awards[3], ahead[2], again[2], awards[4], awards[5]].filter(Boolean);
+  // (an award of the story comes with its chapter: it is named once that chapter is won without it. One for seals comes with the seals)
+  const missed = (b) => { const [, p, n] = b.desc.match(/Path of (\w+), chapter (\d+)/) || []; return !!p && of(p.toLowerCase()).some((x) => x.chapter === +n && sealsOf(x.id).win); };
+  const awards = BADGES.filter((b) => !hasBadge(b.id) && (b.group !== 'story' || missed(b)) && !b.id.startsWith('seals')).sort((a, b) => farOff(a) - farOff(b)).map((b) => ({ k: 'award', b, n: TIERS[b.tier].renown }));
+  const steps = [], queue = [ahead[0], awards[0], awards[1], again[0], awards[2], ahead[1], again[1], awards[3], ahead[2], again[2], awards[4], awards[5], ...again.slice(3), ...awards.slice(6)].filter(Boolean);
   let sum = 0;
   for (const x of queue) { if (steps.length >= 6 || (steps.length >= 3 && sum >= need)) break; steps.push(x); sum += x.n; }
   return { R, need, sum, steps };

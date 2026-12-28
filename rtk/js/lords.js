@@ -1199,7 +1199,7 @@ async function lordsEnd(app) {
     return `<div class="vsr-side${cls}" style="${style}">
         <b class="who">${place ? `<i>${place}</i>` : ''}${whoIs}</b>
         <span class="por" style="background-image:url(${portrait(g, F)})"></span>
-        <span class="nm"><i class="zh">${esc(g?.zh || '')}</i>${esc(g?.name || F.name)}</span>
+        <span class="nm"><i class="zh">${esc(g?.zh || '')}</i>${esc(g?.name || F.name)}${crownOf(F.id)}</span>
         ${lines.map((t) => `<span class="ln">${t}</span>`).join('')}
         <span class="tally">${sc.towns}</span>
       </div>`;

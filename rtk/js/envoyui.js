@@ -370,7 +370,7 @@ export async function envoyScene(app, r, f = game.s.player) {
     seen();
     return app.ceremony({ kind: 'name king', zh: '魔', title: `${kn} is a Dread King`, sub: 'A messenger is dead, and nobody in the realm will speak that name aloud.',
       visual: `<div class="cv-king"><i class="ck-ray"></i>${crown('huge')}${por(K, r.by, 'big')}<b class="zh">魔王</b></div>`,
-      note: `Every computer lord marches on ${kn}` + `<small class="cn-more">${r.ex === f ? 'Your alliance is over, and you may march on them now.' : `They leave each other alone until ${kn} falls, and no lord may be an ally of ${kn}.`}</small>`, sfx: [['drum', 150, { vol: 0.7 }], ['thunder', 800, { vol: 0.7 }], ['gong', 1150, { vol: 0.6 }]], delay: 0.9 });
+      note: `Every computer lord marches on ${kn}` + `<small class="cn-more">${r.ex === f ? 'Your alliance is over, and you may march on them now.' : `They leave each other alone while a Dread King stands, and no lord may be an ally of ${kn}.`}</small>`, sfx: [['drum', 150, { vol: 0.7 }], ['thunder', 800, { vol: 0.7 }], ['gong', 1150, { vol: 0.6 }]], delay: 0.9 });
   }
   const other = r.by === f ? r.to : r.by, me = lordId(f), L = lordId(other), ln = esc(lordName(other));
   const both = (how, zh) => pair(por(me, f, 'big'), por(L, other, 'big'), how, zh);
