@@ -13,7 +13,7 @@ import { indexContent } from './game.js';
 import { EventSystem, encounterCtx, battleEndCtx } from './events.js';
 import { Tutorial } from './tutorial.js';
 import { SCENARIOS as REG } from '../content/index.js';
-import { deedsOf, profile } from './profile.js';
+import { deedsOf, profile, syncAnnals } from './profile.js';
 import { conversation, warmDialogue } from './dialogue.js';
 import { vistaClass, vistaHTML, airHTML } from './vistas.js';
 import { chapterCard, choiceCard, teaserCard, pathEnding, showLantern, nightInvitation, visitLantern, annalsScreen, speakerOf } from './storyui.js';
@@ -373,6 +373,7 @@ export class App {
     // before them, and once more when they are over. (Written in between, it said that a chapter was won which nobody
     // had yet been told about, or that a question had been asked which nobody had answered, and neither came again.)
     game.autosave = () => { if (game.s.lords) game.save(); else this.saveSoon(); };
+    Career.tidyAnnals();
     if (Career.settleOld(progress())) Career.checkBadges(); // (chapters won before careers were kept: their seals and badges, without a parade)
     Engine.onFrame((dt, rawDt) => this.frame(rawDt));
     document.addEventListener('visibilitychange', () => {
@@ -1137,6 +1138,7 @@ export class App {
     if (!raw) return;
     const eased = ease ?? !!game.s.eased;
     this.loadGame(raw);
+    syncAnnals(C.scenario, game.s); // (what the lost weeks wrote is unwritten)
     game.s.eased = this.eased = eased;
     applyDifficulty(game.s.difficulty || 'normal', eased);
     this.toast(`Back in week ${week}.`);

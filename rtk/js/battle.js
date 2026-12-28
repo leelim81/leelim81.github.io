@@ -2392,7 +2392,7 @@ export class BattleScene {
     if (!this.armies || !this.hud || this.result) return false;
     if (this.versus) return versusKey(this, code);
     if (this.armies[0].ai || this.coachHold) return false; // watching, or being shown where to tap
-    // the second commander's keys (0 9 8 7 6, or the number pad) are theirs whatever Player 1 has open
+    // the second commander's keys (I O J K L, or the number pad) are theirs whatever Player 1 has open
     if (this.p2Corps() && this.mode === 'fight' && !this.dare && coopKey(this, code)) return true;
     if (this.mode === 'fight' && !this.dare && commandKey(this, code)) return true;
     const P = PLAYER_KEYS[0], digit = +(/^(?:Digit|Numpad)([1-9])$/.exec(code)?.[1] || 0);
@@ -6663,7 +6663,8 @@ export class BattleScene {
     const playerWon = winner === 0;
     const spectate = (this.armies[0].ai && this.armies[1].ai) || this.versus; // nobody's victory or defeat: the winner is named
     // won by a player with the officer at full HP: a ceremony takes the stamp's place (js/flawless.js)
-    const whole = !draw && !info.withdraw && !this.armies[winner].ai && (info.whole ?? unhurt(this.armies[winner]));
+    // (getting away is no victory in the field: the stamp says ESCAPED)
+    const whole = !draw && !info.withdraw && !info.escaped && !this.armies[winner].ai && (info.whole ?? unhurt(this.armies[winner]));
     const at = info.timeout ? 2.2 : 1.0;
     if (!draw) {
       this.say(winner, 'victory', true);

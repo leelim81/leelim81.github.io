@@ -1,7 +1,7 @@
 // The player's profile: what outlasts a single game (docs/STORY_ENGINE.md §4.1).
 // Stored under localStorage 'rtk.profile', next to 'rtk.progress':
 //   { v: 1, memory: { flag: { path, chapter, at } }, deeds: { officer: [text] },
-//     annals: { path: [text] }, talks: { talkId: 'seen' | 'missed' }, lines: { talkId: [[who, text], ...] },
+//     annals: { path: [{ t: text, c: chapter id, n: chapter number }] }, talks: { talkId: 'seen' | 'missed' }, lines: { talkId: [[who, text], ...] },
 //     met: { officer: 1 }, awake: { officer: 1 },   (the Hall of Heroes, js/hall.js, and the Versus roster)
 //     seals: { chapter: { win, swift, whole, hard: when, best: weeks } }, vets: { path: { officer: { chapter: 1 } } },
 //     relics: { path: { item: chapter number } }, fame: { path: { chapter: { virtue, dread } } } (the name it ended with),
@@ -43,7 +43,9 @@ export function forgetChapter(chapter) {
   const p = profile();
   let n = 0;
   for (const [k, m] of Object.entries(p.memory)) if (m.chapter === chapter) { delete p.memory[k]; n++; }
-  if (n) saveProfile();
+  let lines = 0; // (its Annals too: the book tells how a chapter went once, not once for every try)
+  for (const [k, l] of Object.entries(p.annals)) { p.annals[k] = l.filter((x) => x.c !== chapter); lines += l.length - p.annals[k].length; }
+  if (n || lines) saveProfile();
   return n;
 }
 
@@ -60,14 +62,35 @@ export function addDeed(officer, text, path) {
 export const deedsOf = (officer) => [...(profile().deeds[officer] || [])].reverse(); // newest first
 
 // An annal is one sentence dated by year (STORY_BIBLE §6.10): "194. Cao Cao trusted the Tian letter."
-export function addAnnal(path, text, year) {
+// In a chapter the game writes its own lines down as well (`s.annals`), and the book holds what this run of the chapter
+// says: weeks taken back (js/rewind.js), or left for an older save, are gone from it with the next line.
+export function addAnnal(path, text, year, sc = null, s = null) {
   if (year && !/^\d/.test(text)) text = `${year}. ${text}`;
   const a = (profile().annals[path || 'free'] ||= []);
-  if (a[a.length - 1] === text) return; // the same sentence twice in a row is a replay, not history
-  a.push(text);
+  if (sc?.id && s) {
+    const own = (s.annals ||= a.filter((x) => x.c === sc.id).map((x) => x.t)); // (a game saved before it kept them)
+    if (own[own.length - 1] === text) return;
+    own.push(text);
+    syncAnnals(sc, s);
+    return;
+  }
+  if (a.length && lineOf(a[a.length - 1]) === text) return; // the same sentence twice in a row is a replay, not history
+  a.push({ t: text });
   saveProfile();
 }
-export const annalsOf = (path) => profile().annals[path] || [];
+/** The book says of this chapter what this run of it says. */
+export function syncAnnals(sc, s) {
+  if (!sc?.id || !s?.annals) return;
+  const all = profile().annals;
+  all[sc.path] = [...(all[sc.path] || []).filter((x) => x.c !== sc.id), ...s.annals.map((t) => ({ t, c: sc.id, n: sc.chapter }))];
+  saveProfile();
+}
+const lineOf = (x) => (typeof x === 'string' ? x : x.t);
+/** The lines of a path in the order of its chapters, whenever each was played (a line of no known chapter stays by the one before it). */
+export function annalsOf(path) {
+  let n = 0;
+  return (profile().annals[path] || []).map((x, i) => ({ t: lineOf(x), n: (n = x.n ?? n), i })).sort((a, b) => a.n - b.n || a.i - b.i).map((x) => x.t);
+}
 
 // Night Talks: a seen talk keeps its lines so the gallery can replay it; a missed one keeps only its first line.
 export function markTalk(id, state, lines, pair, path) {

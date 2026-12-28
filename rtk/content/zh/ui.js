@@ -4797,7 +4797,6 @@ export default {
   "You both want {0} brought down": "雙方都要除去{0}",
   "{0} is now a Dread King. The computer lords join against them, and leave each other alone.": "{0}已成魔王。電腦諸侯聯手討伐，彼此罷兵。",
   "No Dread King is left. The computer lords go their own ways again.": "魔王已除，電腦諸侯又各走各路。",
-  "They leave each other alone until {0} falls, and no lord may be an ally of {0}.": "{0}未除，諸侯彼此罷兵，也無人能與{0}結盟。",
   "Your officers who come home": "回來的我方武將",
   "Nobody in their jail": "對方獄中無人",
   "Their officers who go home": "歸還的對方武將",
@@ -4812,4 +4811,5 @@ export default {
   "The officers settled this one. Command the next one yourself, with the formation that beats theirs.": "這一仗是委任打的。下一仗請主公親自指揮，用能克制對方的陣形。",
   "They know how we fight by now. Train our leader first, or try another road.": "他們摸清我們的打法了。先操練主將，或者改走別的路。",
   "{0} attacks on {1} have failed.": "攻打{1}，已失利{0}次。",
+  "They leave each other alone while a Dread King stands, and no lord may be an ally of {0}.": "魔王未除，諸侯彼此罷兵，也無人能與{0}結盟。",
 };
