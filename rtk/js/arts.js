@@ -645,7 +645,7 @@ function kit(c, o = {}) {
       const fx = sx + ux * (3 + i * 1.7), fz = sz + uz * (3 + i * 1.7);
       for (let k = -lanes; k <= lanes; k++) {
         const lx = fx + K.px * (k * 1.7 + rand(-0.5, 0.5)), lz = fz + K.pz * (k * 1.7 + rand(-0.5, 0.5));
-        b.fx.smoke.emit({ x: lx, y: 0.5, z: lz, vx: ux * 6 + rand(-1, 1), vy: rand(1, 3), vz: uz * 6 + rand(-1, 1), life: 1.1, size: 2, size1: 4, r: 0.5, g: 0.42, b: 0.3, a: 0.5 });
+        b.fx.smoke.emit({ x: lx, y: 0.5, z: lz, vx: ux * 6 + rand(-1, 1), vy: rand(1, 3), vz: uz * 6 + rand(-1, 1), life: 1.1, size: 2, size1: 4, r: 0.5, g: 0.42, b: 0.3, a: 0.5, lit: true });
         if (k % 2 === 0) emit3(b, cc, { x: lx, y: 1.5, z: lz, vx: ux * 10, vz: uz * 10, life: 0.3, size: 2.5, size1: 1 }, 2);
       }
       if (i % 2 === 0) for (const k of [-lanes * 0.8, 0, lanes * 0.8]) K.hit(fx + K.px * k, fz + K.pz * k, r, { w, power: 1.2, dir: [ux, uz], fx: fx - ux * 3, fz: fz - uz * 3, fade: 22 });

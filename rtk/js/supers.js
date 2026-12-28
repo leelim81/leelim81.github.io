@@ -552,7 +552,7 @@ export const SUPERS = {
             spent.men = once.men;
           },
         });
-        for (let k = 0; k < 24; k++) b.fx.smoke.emit({ x: G.x + ux * 2 + rand(-2, 2), y: 0.3, z: G.z + uz * 2 + rand(-2, 2), vx: ux * rand(12, 22) + rand(-4, 4), vy: rand(0.5, 2), vz: uz * rand(12, 22) + rand(-4, 4), life: 1, size: 1.5, size1: 4, r: 0.55, g: 0.47, b: 0.36, a: 0.5, drag: 1.5 });
+        for (let k = 0; k < 24; k++) b.fx.smoke.emit({ x: G.x + ux * 2 + rand(-2, 2), y: 0.3, z: G.z + uz * 2 + rand(-2, 2), vx: ux * rand(12, 22) + rand(-4, 4), vy: rand(0.5, 2), vz: uz * rand(12, 22) + rand(-4, 4), life: 1, size: 1.5, size1: 4, r: 0.55, g: 0.47, b: 0.36, a: 0.5, drag: 1.5, lit: true });
       });
       ev(1.2, () => { G.cheer = false; });
     },

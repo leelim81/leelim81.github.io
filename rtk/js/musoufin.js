@@ -145,7 +145,7 @@ function lastBlow(bs, a, col, hex, bow, caster, full) {
   fx.sparks(G.x, y, G.z, 46, [col.r * 1.7 + 0.4, col.g * 1.7 + 0.4, col.b * 1.7 + 0.4], 17);
   for (let i = 0; i < 14 && !full; i++) { // (in the close-up the dust would hide him)
     const w = (i / 14) * TAU;
-    fx.smoke.emit({ x: G.x + Math.cos(w) * 1.4, y: 0.4, z: G.z + Math.sin(w) * 1.4, vx: Math.cos(w) * 12, vy: 0.7, vz: Math.sin(w) * 12, drag: 3, life: 1.1, size: 1.6, size1: 4.6, r: 0.6, g: 0.52, b: 0.4, a: 0.4 });
+    fx.smoke.emit({ x: G.x + Math.cos(w) * 1.4, y: 0.4, z: G.z + Math.sin(w) * 1.4, vx: Math.cos(w) * 12, vy: 0.7, vz: Math.sin(w) * 12, drag: 3, life: 1.1, size: 1.6, size1: 4.6, r: 0.6, g: 0.52, b: 0.4, a: 0.4, lit: true });
   }
   bs.field?.churn?.(G.x, G.z, 3);
 }

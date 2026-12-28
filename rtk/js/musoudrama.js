@@ -216,7 +216,7 @@ export function musouDrama(bs, a, hue, zh, quick = false) {
       fx.sparks(G.x, chestY(G), G.z, 60, [col.r * 1.6 + 0.4, col.g * 1.6 + 0.4, col.b * 1.6 + 0.4], 18);
       for (let i = 0; i < 18; i++) {
         const ang = (i / 18) * TAU;
-        fx.smoke.emit({ x: G.x + Math.cos(ang) * 1.5, y: 0.4, z: G.z + Math.sin(ang) * 1.5, vx: Math.cos(ang) * 14, vy: 0.6, vz: Math.sin(ang) * 14, drag: 3.2, life: 1.3, size: 2, size1: 5.5, r: 0.62, g: 0.56, b: 0.46, a: 0.4 });
+        fx.smoke.emit({ x: G.x + Math.cos(ang) * 1.5, y: 0.4, z: G.z + Math.sin(ang) * 1.5, vx: Math.cos(ang) * 14, vy: 0.6, vz: Math.sin(ang) * 14, drag: 3.2, life: 1.3, size: 2, size1: 5.5, r: 0.62, g: 0.56, b: 0.46, a: 0.4, lit: true });
       }
     }
     bs.field?.churn?.(G.x, G.z, 3.5);

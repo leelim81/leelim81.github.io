@@ -513,7 +513,7 @@ export class Naval {
     const cx = (A.x + B.x) / 2, cz = (A.z + B.z) / 2;
     Audio.sfx('crash', bs.ear(cx, cz, 0.6 + 0.4 * k));
     Engine.addShake(0.25 + 0.35 * k);
-    for (let i = 0; i < 26 * k; i++) bs.fx.smoke.emit({ x: cx + rand(-2, 2), y: 0.6, z: cz + rand(-2, 2), vx: rand(-5, 5), vy: rand(3, 8), vz: rand(-5, 5), life: rand(0.6, 1.1), size: rand(0.25, 0.45), size1: 0.2, r: 0.32, g: 0.22, b: 0.14, a: 0.95, grav: 16, drag: 0.6 });
+    for (let i = 0; i < 26 * k; i++) bs.fx.smoke.emit({ x: cx + rand(-2, 2), y: 0.6, z: cz + rand(-2, 2), vx: rand(-5, 5), vy: rand(3, 8), vz: rand(-5, 5), life: rand(0.6, 1.1), size: rand(0.25, 0.45), size1: 0.2, r: 0.32, g: 0.22, b: 0.14, a: 0.95, grav: 16, drag: 0.6, lit: true });
     this.splash(cx, cz, 2.2 * k, 14);
     // the men near the blow are thrown down, and some of them over the side
     const army = bs.armies.find((a) => a.side === hit.side), foe = army?.enemy;
