@@ -1168,6 +1168,7 @@ class Game {
     });
     const W = ids[r.winner], L = ids[1 - r.winner];
     const wSt = s.gens[W], lSt = s.gens[L];
+    const slips = !!r.withdraw && this.cutOff(e, lSt.faction); // (he leaves the field with his road home cut: it costs him what it costs before a battle)
     // (his column has shared the beating: see spent)
     for (const c of r.sides[1 - r.winner].corps || []) { const a = c.gen && c.gen !== L && this.armyOf(c.gen); if (a) a.beat = s.day; }
     if (r.winner === 0 && e.attFac === s.player) s.stats.wins++;
@@ -1201,6 +1202,11 @@ class Game {
       this.removeArmy(L);
       lSt.city = fleeTo;
       lSt.hp = Math.max(lSt.hp, 1);
+      if (slips) {
+        const lost = Math.round(lSt.troops * CUT_LOSS);
+        lSt.troops -= lost;
+        if (lost) lines.push({ t: `${GEN[L].name} slips home through enemy land. Men lost on the way: ${lost}.`, c: involves && lSt.faction === s.player ? 'bad' : '' });
+      }
     } else if (!fleeTo && this.slipsAway(L)) {
       fate = 'gone';
       toll.push({ g: L, k: 'gone', from: lSt.faction });

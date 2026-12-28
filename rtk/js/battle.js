@@ -1072,7 +1072,8 @@ export class BattleScene {
     const prompt = el('dialog', 'withdraw-prompt', `
       <div class="panel modal">
         <h2 id="withdraw-title"><span class="zh">撤退</span>Withdraw?</h2>
-        <p id="withdraw-effect">Your army will retreat. This counts as a defeat.</p>
+        <p id="withdraw-effect">Your army will retreat. This counts as a defeat.</p>${this.cfg.leaveNote ? `
+        <p class="noway">${this.cfg.leaveNote}</p>` : ''}
         <div class="row">
           <button type="button" class="btn danger" data-withdraw>Withdraw</button>
           <button type="button" class="btn" data-stay autofocus>Keep Fighting</button>
