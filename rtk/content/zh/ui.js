@@ -2898,6 +2898,7 @@ export default {
   "Time ran out with the two sides dead even. Nobody takes the round.": "時間耗盡，雙方不分高下，本局無人得勝。",
   "Player {0} wins{1}": "玩家{0}獲勝{1}",
   "{0} takes it {1}.{2}": "{0}取勝：{1}。{2}",
+  "{0} takes it: {1}.{2}": "{0}取勝：{1}。{2}",
   "The match is theirs, {0} to {1}.": "以{0}比{1}贏得整場對戰。",
   "Player {0} picks the next field": "由玩家{0}挑選下一局戰場",
   "The round is fought again on the same field.": "本局於同一戰場重賽。",

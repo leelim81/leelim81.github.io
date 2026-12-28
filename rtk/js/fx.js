@@ -28,6 +28,7 @@ void main(){
   gl_FragColor = vec4(vColor, a * vAlpha);
 }`;
 
+const WHITE = [1, 1, 1];
 export class Particles {
   constructor(scene, max = 5000, additive = true) {
     this.max = max;
@@ -56,16 +57,19 @@ export class Particles {
     this.points.renderOrder = additive ? 10 : 9;
     scene.add(this.points);
     this.p = [];
+    this.air = null; // the hour's light on dust (battle.js setTime)
   }
+  // `lit`: earth, dust and spray, which are only as bright as the hour. The rest glows with a light of its own.
   emit(o) {
     if (this.p.length >= this.max) this.p.shift();
+    const A = (o.lit && this.air) || WHITE;
     this.p.push({
       x: o.x, y: o.y, z: o.z,
       vx: o.vx || 0, vy: o.vy || 0, vz: o.vz || 0,
       life: o.life || 1, t: 0,
       s0: o.size || 1, s1: o.size1 ?? o.size ?? 1,
-      r: o.r ?? 1, g: o.g ?? 1, b: o.b ?? 1,
-      r1: o.r1 ?? o.r ?? 1, g1: o.g1 ?? o.g ?? 1, b1: o.b1 ?? o.b ?? 1,
+      r: (o.r ?? 1) * A[0], g: (o.g ?? 1) * A[1], b: (o.b ?? 1) * A[2],
+      r1: (o.r1 ?? o.r ?? 1) * A[0], g1: (o.g1 ?? o.g ?? 1) * A[1], b1: (o.b1 ?? o.b ?? 1) * A[2],
       a: o.a ?? 1, drag: o.drag ?? 0, grav: o.grav ?? 0,
       swirl: o.swirl || 0, cx: o.cx || 0, cz: o.cz || 0, up: o.up || 0,
       fadeIn: o.fadeIn || 0,
@@ -341,7 +345,7 @@ export class FX {
     size = Math.min(size, 1.8);
     for (let i = 0; i < n; i++) {
       const t = Math.random() * Math.PI * 2, d = Math.sqrt(Math.random()), c = Math.cos(t) * d, q = Math.sin(t) * d;
-      this.smoke.emit({ x: x + c * wide, y: 0.3, z: z + q * wide, vx: c * out, vy: 0.4 + Math.random() * 0.6, vz: q * out, life: 1.2 + Math.random(), size, size1: size * 2.4, r: col[0], g: col[1], b: col[2], a: 0.35, drag: 1.2 });
+      this.smoke.emit({ x: x + c * wide, y: 0.3, z: z + q * wide, vx: c * out, vy: 0.4 + Math.random() * 0.6, vz: q * out, life: 1.2 + Math.random(), size, size1: size * 2.4, r: col[0], g: col[1], b: col[2], a: 0.35, drag: 1.2, lit: true });
     }
   }
   blood(x, y, z) {

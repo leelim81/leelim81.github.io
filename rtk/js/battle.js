@@ -502,6 +502,7 @@ export class BattleScene {
     this.hemi.intensity = p.hemiI * (Env.ready ? 0.6 : 1);
     if (Env.ready) this.sun.intensity = p.sunI * 0.85;
     this.scene.fog.color.set(p.fog);
+    this.fx.smoke.air = p.air || null;
     // Separate the blue and red ranks from earth tones in shade, even on low graphics.
     if (!this.edgeLight) {
       this.edgeLight = new THREE.DirectionalLight();
@@ -5063,11 +5064,11 @@ export class BattleScene {
           this.grid.query(G.x, G.z, r, (o) => {
             if (o.side === a.side || o.dead || dust >= 26 || Math.hypot(o.x - G.x, o.z - G.z) > r) return;
             dust++;
-            this.fx.smoke.emit({ x: o.x + rand(-0.6, 0.6), y: 0.3, z: o.z + rand(-0.6, 0.6), vx: rand(-1.5, 1.5), vy: rand(2, 6), vz: rand(-1.5, 1.5), life: 1, size: 1.2, size1: 2.4, r: 0.45, g: 0.38, b: 0.28, a: 0.6, grav: 8 });
+            this.fx.smoke.emit({ x: o.x + rand(-0.6, 0.6), y: 0.3, z: o.z + rand(-0.6, 0.6), vx: rand(-1.5, 1.5), vy: rand(2, 6), vz: rand(-1.5, 1.5), life: 1, size: 1.2, size1: 2.4, r: 0.45, g: 0.38, b: 0.28, a: 0.6, grav: 8, lit: true });
           });
           for (let k = 0; k < 12; k++) {
             const ang = rand(0, 6.28);
-            this.fx.smoke.emit({ x: G.x + Math.cos(ang) * r, y: 0.3, z: G.z + Math.sin(ang) * r, vx: Math.cos(ang) * 3, vy: rand(1, 3), vz: Math.sin(ang) * 3, life: 0.8, size: 1.0, size1: 2, r: 0.45, g: 0.38, b: 0.28, a: 0.4, grav: 8 });
+            this.fx.smoke.emit({ x: G.x + Math.cos(ang) * r, y: 0.3, z: G.z + Math.sin(ang) * r, vx: Math.cos(ang) * 3, vy: rand(1, 3), vz: Math.sin(ang) * 3, life: 0.8, size: 1.0, size1: 2, r: 0.45, g: 0.38, b: 0.28, a: 0.4, grav: 8, lit: true });
           }
           this.fx.sparks(G.x, 0.5, G.z, 20, [1, 0.6, 0.3], 12);
           this.damageArea(a, G.x, G.z, r, tD * 0.3, gD * 0.28, 1.4, G.x, G.z, once, 3, 34);
@@ -5105,7 +5106,7 @@ export class BattleScene {
           const fx = ax + ux * (3 + i * 1.6), fz = az + uz * (3 + i * 1.6);
           for (let k = -3; k <= 3; k++) {
             const lx = fx + px * (k * 1.7 + rand(-0.5, 0.5)), lz = fz + pz * (k * 1.7 + rand(-0.5, 0.5));
-            this.fx.smoke.emit({ x: lx, y: 0.5, z: lz, vx: ux * 6 + rand(-1, 1), vy: rand(1, 3), vz: uz * 6 + rand(-1, 1), life: 1.2, size: 2, size1: 4, r: 0.5, g: 0.42, b: 0.3, a: 0.5 });
+            this.fx.smoke.emit({ x: lx, y: 0.5, z: lz, vx: ux * 6 + rand(-1, 1), vy: rand(1, 3), vz: uz * 6 + rand(-1, 1), life: 1.2, size: 2, size1: 4, r: 0.5, g: 0.42, b: 0.3, a: 0.5, lit: true });
             if (k % 2 === 0) this.fx.add.emit({ x: lx, y: 1.5, z: lz, vx: ux * 10, vz: uz * 10, life: 0.3, size: 2.5, size1: 1, r: col[0] * 2, g: col[1] * 2, b: col[2] * 2 });
           }
           if (i % 2 === 0) for (const k of [-2.5, 2.5]) this.damageArea(a, fx + px * k, fz + pz * k, 3, tD * 0.75, gD * 0.6, 1.2, fx - ux * 3 + px * k, fz - uz * 3 + pz * k, once, 1, 19);
@@ -7200,7 +7201,10 @@ export class BattleScene {
     const k = Math.min(1, dt * 1.5);
     fog.near += (dist * 1.32 + 23 - dusty * 12 - fog.near) * k;
     fog.far += (Math.max(dist*1.7 + 80, (p.fogFar || 950)*.58 - dusty*96) - fog.far) * k;
-    this._fogC ||= new THREE.Color(); this._dustC ||= new THREE.Color('#a8926c');
+    this._fogC ||= new THREE.Color(); this._dustC ||= new THREE.Color();
+    this._dustC.set('#a8926c');
+    // (dust is lit by the hour: at full brightness it made the hills of a night battle glow brown against a darker sky)
+    if (p.air) this._dustC.setRGB(this._dustC.r * p.air[0], this._dustC.g * p.air[1], this._dustC.b * p.air[2]);
     fog.color.copy(this._fogC.set(p.fog)).lerp(this._dustC, dusty * 0.3);
   }
 

@@ -735,9 +735,10 @@ function resultScreen(app, r, gens, w, over) {
         <span class="tally">${series ? S.wins[s] : VS.score[s]}</span>
       </div>`;
   };
+  const taker = w < 0 ? '' : N > 1 ? `Player ${w + 1}` : esc(gens[w][0].name), match = over && series ? ` The match is theirs, ${S.wins[w]} to ${S.wins[1 - w]}.` : '';
   const head = w < 0 ? '<h1><span class="zh">平手</span>Draw</h1><p class="vsr-how">Time ran out with the two sides dead even. Nobody takes the round.</p>'
     : `<h1 style="color:${VS_SIDES[w].color2}"><span class="zh">勝</span>Player ${w + 1} wins${over && series ? ' the match' : series ? ' the round' : ''}</h1>
-       <p class="vsr-how">${N > 1 ? `Player ${w + 1}` : esc(gens[w][0].name)} takes it ${how}.${over && series ? ` The match is theirs, ${S.wins[w]} to ${S.wins[1 - w]}.` : ''}</p>`;
+       <p class="vsr-how">${r.timeout ? `${taker} takes it ${how}.${match}` : `${taker} takes it: ${how}.${match}`}</p>`;
   // the loser of a round picks where the next is fought (and holds the gate, should they pick it); a draw is
   // fought again on the same field
   const picker = !over && w >= 0 ? `<div class="vsr-next" style="${sideStyle(1 - w)}"><b>Player ${2 - w} picks the next field</b>

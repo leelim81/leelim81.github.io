@@ -336,7 +336,8 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
 .bar { position: relative; height: calc(14px * var(--k)); background: rgba(0, 0, 0, .6); border: 1px solid rgba(255, 255, 255, .18); border-radius: calc(2px * var(--k)); overflow: hidden; }
 .bar i { position: absolute; inset: 0; transform-origin: left; transition: transform .25s; }
 .bh-side.right .bar i { transform-origin: right; }
-.bar b { position: absolute; inset: 0; font-size: calc(11px * var(--k)); line-height: calc(12px * var(--k)); padding: 0 calc(5px * var(--k)); font-weight: 700; text-shadow: 0 1px calc(2px * var(--k)) #000; letter-spacing: .04em; }
+/* (the line is set a little high in the bar: centred, the feet of p and q were cut, and "troops" read "trooos") */
+.bar b { position: absolute; inset: 0; font-size: calc(11px * var(--k)); line-height: calc(10px * var(--k)); padding: 0 calc(5px * var(--k)); font-weight: 700; text-shadow: 0 1px calc(2px * var(--k)) #000; letter-spacing: .04em; }
 .bh-side.right .bar b { text-align: right; }
 .bar.hp i { background: linear-gradient(180deg, #ff7a5a, #c0221a 60%, #8a1410); }
 .bar.tr i { background: linear-gradient(180deg, color-mix(in srgb, var(--fc) 70%, white), var(--fc)); }
@@ -1713,7 +1714,7 @@ html:not([lang='zh-Hans']) :is(.fl-txt, .rs-whole) .zh { font-family: 'Brush Pai
 .bh-tag { font-size: calc(11px * var(--k)); }
 .ub .dz { font-size: calc(11px * var(--k)); }
 @media (max-width: 520px) { .bh-ord { font-size: calc(11px * var(--k)) } }
-@media (max-width: 700px), (max-height: 430px) { .bar { height: calc(13px * var(--k)); } .bar b { font-size: calc(11px * var(--k)); line-height: calc(13px * var(--k)); } }
+@media (max-width: 700px), (max-height: 430px) { .bar { height: calc(13px * var(--k)); } .bar b { font-size: calc(11px * var(--k)); line-height: calc(9px * var(--k)); } }
 /* panels leave a screen: the reverse of their entrance (see leave() in js/app.js) */
 .leaving { animation: leave .18s ease-in both !important; pointer-events: none !important; }
 .leaving * { pointer-events: none !important; } /* (a panel on its way out takes no more presses, on any part of it) */

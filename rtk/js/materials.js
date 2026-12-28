@@ -70,7 +70,9 @@ export async function loadEnvironment(renderer, onProgress = () => {}) {
 const NOISE = `
   float eh(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
   float en(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(eh(i),eh(i+vec2(1,0)),f.x), mix(eh(i+vec2(0,1)),eh(i+vec2(1,1)),f.x), f.y); }
-  float ef(vec2 p){ float s=0.0,a=0.5; for(int i=0;i<4;i++){ s+=a*en(p); p*=2.1; a*=0.5;} return s; }`;
+  float ef(vec2 p){ float s=0.0,a=0.5; for(int i=0;i<4;i++){ s+=a*en(p); p*=2.1; a*=0.5;} return s; }
+  // (each finer layer turned against the one before: with all four along the axes a patch of mud had ruled edges)
+  float em(vec2 p){ float s=0.0,a=0.5; for(int i=0;i<4;i++){ s+=a*en(p); p=mat2(1.68,1.26,-1.26,1.68)*p; a*=0.5;} return s; }`;
 
 function worldVarying(sh) {
   sh.vertexShader = sh.vertexShader
@@ -99,7 +101,7 @@ export function groundMaterial(wear = null) {
           float n = ef(vWP.xz * 0.03);
           float path = 1.0 - smoothstep(2.0, 5.5, abs(vWP.z - sin(vWP.x * 0.03) * 6.0));
           float dirt = max(smoothstep(0.56, 0.7, n), path * 0.95);
-          mud = smoothstep(0.62, 0.75, ef(vWP.xz * 0.05 + 11.0)) * (1.0 - path);
+          mud = smoothstep(0.6, 0.76, em(vWP.xz * 0.05 + 11.0)) * (1.0 - path);
           return dirt;
         }`)
       .replace('#include <map_fragment>', `
@@ -117,7 +119,8 @@ export function groundMaterial(wear = null) {
         // (wet earth: as it comes the mud is a seventh as bright as the bare earth and read as a hole, or a shadow of nothing)
         // (two sizes of it laid over each other, or the tile shows as a grid from the battle camera's height)
         vec3 mT = mix(texture2D(tMud, vWP.xz / 2.3).rgb, texture2D(tMud, vWP.zx / 6.1 + 0.37).rgb, 0.5);
-        vec3 mC = mix(mT * vec3(1.9, 1.95, 1.9), dC * vec3(0.5, 0.52, 0.52), 0.6);
+        // (and greyer than the bare earth: red-brown mud read as old blood on a field where nobody had fought)
+        vec3 mC = mix(mT * vec3(1.9, 1.95, 1.9), dC * vec3(0.5, 0.52, 0.52), 0.6) * vec3(0.8, 1.0, 1.12);
         vec3 col = mix(gC.rgb, dC, dirtK);
         col = mix(col, mC, mudK * 0.85);
         // Larger areas of shadow break up the repeated ground material beyond the melee.

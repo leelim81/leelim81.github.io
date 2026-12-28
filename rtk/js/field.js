@@ -9,7 +9,9 @@
 //      sparkled with every step of the camera (`lain`).
 //   2. They are drawn one after another in a fixed order and write no depth: two that lie across each other at the
 //      same height took turns.
-//   3. A pool that is full lets its oldest go ahead of time, and they fade. One used to vanish for each that fell.
+//   3. A pool that is full lets its oldest go ahead of time, and they fade. One used to vanish for each that fell. When
+//      more come down at once than there is room for (six companies of archers), the newcomers go without: one arrow of a
+//      volley that leaves nothing in the ground is not seen, one that is gone from where it stood is.
 //   4. Blood, earth and scorch each have a channel of the map, and a channel only ever grows: feet do not paint over
 //      blood that the next man's death paints red again. What is new comes in over a fifth of a second.
 // The map is painted here, into plain numbers, and not on a canvas: each browser hands a canvas to the graphics chip in
@@ -166,7 +168,7 @@ export class Battlefield {
     const dm = lain(this.tall, 1.6), N = low ? 150 : 220;
     this.pools = {};
     for (const k of Object.keys(SHAPES)) {
-      const n = k === 'arrow' ? (low ? 360 : 520) : N, geo = SHAPES[k](), here = new Float32Array(n);
+      const n = k === 'arrow' ? (low ? 480 : 640) : N, geo = SHAPES[k](), here = new Float32Array(n);
       geo.setAttribute('aHere', new THREE.InstancedBufferAttribute(here, 1).setUsage(THREE.DynamicDrawUsage));
       const m = new THREE.InstancedMesh(geo, dm, n);
       m.count = 0;
@@ -178,7 +180,7 @@ export class Battlefield {
       if (k === 'shield') for (let i = 0; i < n; i++) m.setColorAt(i, new THREE.Color(0x8a7a5a));
       scene.add(m);
       // spare: how many places ahead of the next one are being cleared (a volley of arrows lands at once)
-      this.pools[k] = { mesh: m, n, i: 0, used: 0, here, stay: new Uint8Array(n), spare: Math.round(n * (low ? 0.3 : k === 'arrow' ? 0.25 : 0.2)), busy: false };
+      this.pools[k] = { mesh: m, n, i: 0, used: 0, here, stay: new Uint8Array(n), spare: Math.round(n * (k === 'arrow' ? 0.4 : low ? 0.3 : 0.2)), busy: false };
     }
     this.m4 = new THREE.Matrix4(); this.m0 = new THREE.Matrix4().makeScale(0, 0, 0); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(); this.v = new THREE.Vector3(); this.s = new THREE.Vector3(); this.col = new THREE.Color();
     this.reset();
@@ -233,7 +235,7 @@ export class Battlefield {
 
   put(kind, x, y, z, rx, ry, rz, scale = 1, color = null) {
     const p = this.pools[kind];
-    if (!p) return;
+    if (!p || p.here[p.i] > 0.02) return; // the oldest is not gone yet: this one does without (rule 3)
     this.q.setFromEuler(this.e.set(rx, ry, rz, 'YXZ'));
     this.m4.compose(this.v.set(x, y, z), this.q, this.s.set(scale, scale, scale));
     p.mesh.setMatrixAt(p.i, this.m4);
