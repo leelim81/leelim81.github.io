@@ -6,6 +6,7 @@
 // 獨夫 The Enemy of All (js/repute.js; `king` in the code) goes under a black sun: on the plate, on the score of the lords at
 // the table, and on every card that shows him, so that he and everybody else know it (`blackSun`).
 import { game, CITY } from './game.js';
+import { banded } from './envoys.js';
 import { SIDES, STEPS, LEVELS, TOP, rankAt, nextAt, effects, restAt, levelOf, isKing, nameTag, nameTags, did } from './repute.js';
 import { C } from './content.js';
 import { repTitle } from './court.js';
@@ -19,7 +20,8 @@ const sunArt = (s) => new URL(`../assets/art/blacksun${s}.webp`, import.meta.url
 /** The same, for the lord of side `f`, or nothing if the world is not against him. */
 export const blackSunOf = (f, cls = '') => (f && game.s && game.repute(f).king ? blackSun(cls) : '');
 /** The painting is on the device before its scene opens (or the scene opens without it, on a line that is too slow). */
-export const sunReady = () => new Promise((res) => { const i = new Image(); i.onload = i.onerror = res; setTimeout(res, 1500); i.src = sunArt(''); });
+let sun = null;
+export const sunReady = () => (sun ||= new Promise((res) => { const i = new Image(); i.onload = res; i.onerror = () => { sun = null; res(); }; setTimeout(res, 1500); i.src = sunArt(''); }));
 const pips = (side, v, lit = -1) => `<span class="nm-pips ${side}" style="--v:${Math.min(100, v)}%">${(side === 'dread' ? [...STEPS, TOP] : STEPS).map((x, i) => `<i class="${v >= x ? 'on' : ''}${i + 1 === lit ? ' new' : ''}" style="left:${x}%"></i>`).join('')}</span>`;
 
 /** The plate on the map's top bar. */
@@ -77,11 +79,13 @@ export function namePanel(app) {
       <p class="nm-how">${king ? (dread ? 'It will never change again.' : 'The Enemy of All has none, and can never have any.') : HOW[k === 'dread' && C.scenario ? 'story' : k]}</p></section>`;
   };
   // 威 the five levels by name, what being feared brings on, and how the last one opens
-  const at = rankAt(r.dread, 'dread'), ladder = `<section class="nm-lad"><h3><b class="zh">威</b>Levels of Dread</h3><ol>${LEVELS.slice(1).map((l, i) => `<li class="${i + 1 < at ? 'past' : i + 1 === at ? 'on' : ''}${i === 4 ? ' top' : ''}">${i === 4 ? blackSun() : ''}<b class="zh">${l.zh}</b><span>${l.name}</span><em>${i === 4 ? TOP : STEPS[i]}</em></li>`).join('')}</ol>
-    <p><b>The more you are feared, the more other lords march on you.</b> ${king ? 'You stand against the world, and there is no way back. The lords have buried their old quarrels to bring you down, and nobody will be your ally.'
+  const all = banded(game, game.s.player), at = rankAt(r.dread, 'dread'), ladder = `<section class="nm-lad"><h3><b class="zh">威</b>Levels of Dread</h3><ol>${LEVELS.slice(1).map((l, i) => `<li class="${i + 1 < at ? 'past' : i + 1 === at ? 'on' : ''}${i === 4 ? ' top' : ''}">${i === 4 ? blackSun() : ''}<b class="zh">${l.zh}</b><span>${l.name}</span><em>${i === 4 ? TOP : STEPS[i]}</em></li>`).join('')}</ol>
+    <p><b>The more you are feared, the more other lords march on you.</b> ${king ? (all ? 'You stand against the world, and there is no way back. The lords have buried their old quarrels to bring you down, and nobody will be your ally.' : 'You stand against the world, and there is no way back. Nobody will be your ally, and whoever brings you down has right on their side.')
     : C.scenario ? 'The last level can only be reached in Warlords.'
-      : r.slain ? 'You have put a messenger to death, so the last level is open to you. Nobody comes back from it: Virtue falls to 0 for good, no lord will be your ally, and all of them join forces to bring you down.'
-        : 'The last level opens only if you put to death a messenger who offers you an alliance. Nobody comes back from it: Virtue falls to 0 for good, no lord will be your ally, and all of them join forces to bring you down.'}</p></section>`;
+      : r.slain ? (all ? 'You have put a messenger to death, so the last level is open to you. Nobody comes back from it: Virtue falls to 0 for good, no lord will be your ally, and all of them join forces to bring you down.'
+        : 'You have put a messenger to death, so the last level is open to you. Nobody comes back from it: Virtue falls to 0 for good, no lord will be your ally, and whoever brings you down has right on their side.')
+        : all ? 'The last level opens only if you put to death a messenger who offers you an alliance. Nobody comes back from it: Virtue falls to 0 for good, no lord will be your ally, and all of them join forces to bring you down.'
+          : 'The last level opens only if you put to death a messenger who offers you an alliance. Nobody comes back from it: Virtue falls to 0 for good, no lord will be your ally, and whoever brings you down has right on their side.'}</p></section>`;
   const m = app.modal(`<h2><span class="zh">名</span>Your name${king ? blackSun('big') : ''}</h2>
     <p class="nm-title"><b><span class="zh">${t.zh}</span> ${esc(t.en)}</b> ${esc(t.note)} <span>Your officers' loyalty settles at <b>${Math.round(restAt(r))}</b>.</span> ${king ? '' : '<span>Each rank adds as much again.</span>'}</p>
     <div class="nm-cols scroll">${ladder}${col('virtue')}${col('dread')}</div>
@@ -115,18 +119,18 @@ export async function kingScene(app) {
     kind: 'name king', zh: '獨', title: 'You stand against the world', sub: 'The drums stop. The whole hall looks at the floor, and nobody dares to speak first.',
     visual: `<div class="cv-king">${blackSun('huge')}<b class="zh">獨夫</b></div>
       <ul class="cn-list">${now.map((e, i) => `<li class="${e.bad ? 'bad' : ''}" style="--i:${i}"><b class="zh">${e.zh}</b><span>${e.name}</span><em>${esc(e.text)}</em></li>`).join('')}</ul>`,
-    note: 'All under heaven will strike you down<small class="cn-more">There is no way back. Your Virtue is 0 for good, and nobody will swear an alliance with you. The lords bury their old quarrels and turn every banner on you.</small>',
+    note: `All under heaven will strike you down<small class="cn-more">${banded(game, game.s.player) ? 'There is no way back. Your Virtue is 0 for good, and nobody will swear an alliance with you. The lords bury their old quarrels and turn every banner on you.' : 'There is no way back. Your Virtue is 0 for good, and nobody will swear an alliance with you. Whoever brings you down has right on their side.'}</small>`,
     sfx: [['drum', 150, { vol: 0.7 }], ['drum', 620, { vol: 0.8 }], ['thunder', 900, { vol: 0.8 }], ['gong', 1250, { vol: 0.7 }], ['sting', 1500, { vol: 0.5 }]],
     delay: 1.1,
   });
 }
 
-/** The ranks reached since the last time anyone looked, each with its scene (or a note, for a player who wants no ceremonies). */
+/** The ranks reached since the last time anyone looked, each with its scene (or a note, for a player who wants no ceremonies: but nobody misses the last level). */
 export async function rankNews(app) {
   while (app.nameDue?.length) {
     const x = app.nameDue.shift();
     if (rankAt(game.s?.rep?.[x.side], x.side) < x.to) continue;
-    if (scenesOn()) await rankScene(app, x);
+    if (scenesOn() || (x.side === 'dread' && x.to > STEPS.length)) await rankScene(app, x);
     else app.toast(rose(x), 3600);
   }
 }

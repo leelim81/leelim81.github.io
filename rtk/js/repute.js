@@ -79,9 +79,17 @@ export function effects(side, n) {
     { zh: '戰', name: 'Battles', text: `enemy morale −${x('fear')}%` },
     { zh: '關', name: 'Gates', text: `open if you outnumber them ${Math.round(1 / (k.gates * r))} to 1` },
     { zh: '宴', name: 'Banquets', text: `−${r} loyalty for each guest`, bad: true },
-    { zh: '敵', name: 'Other lords', text: r > STEPS.length ? 'all of them turn on you' : `march on you ${x('draw')}% more readily`, bad: true },
+    { zh: '敵', name: 'Other lords', text: r > STEPS.length ? 'every one is your enemy' : `march on you ${x('draw')}% more readily`, bad: true },
   ];
 }
+
+/**
+ * A line of news kept in a save from before December 28, when the last level of Dread had another name, as the game says it now
+ * (a save holds the words themselves, and the Chinese book knows only today's).
+ */
+export const renamed = (t) => (typeof t !== 'string' ? t : t.replace(/: every lord wants to bring down a Dread King\.$/, '. The call to arms is one line long: all under heaven shall strike you down.')
+  .replace(/^No Dread King is left\. The computer lords go their own ways again\.$/, 'The Enemy of All has fallen, and the lords go their own ways again.')
+  .replace(/\ba Dread King\b/g, 'the Enemy of All'));
 
 /** What a side of the name did, for the eye: { side, text, bad } (`bad`: something lost, drawn with a broken edge). Every screen that shows one draws it with nameTag. */
 export const did = (side, text, bad = false) => ({ side, text, bad });

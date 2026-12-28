@@ -16,7 +16,7 @@ import { the } from './itemname.js';
 import { noteMarch } from './warview.js';
 import { marched, setback, overcome } from './setback.js';
 import { settle as settleDeeds, comeHome, lordsCourt, boldness, allyOf } from './envoys.js';
-import { powers, NOBODY, rankAt, restAt, swing, did, moved, isKing, TOP, RELIEF, LAW } from './repute.js';
+import { powers, NOBODY, rankAt, restAt, swing, did, moved, isKing, TOP, RELIEF, LAW, renamed } from './repute.js';
 import { roleOf, roleId, cityStart, devCap, foodOf, goldOf, recruitOf, plunder, buildCost, UPKEEP, FIELD_UPKEEP, HUNGER_DESERT, CUT_DESERT, CONSCRIPT_GOLD, LEVY_SHARE, REWARD_GOLD, BANQUET_GOLD, TRADE, START_RES, HUNGER_POWER } from './economy.js';
 
 export const DAY_SEC = 2.0;
@@ -205,6 +205,7 @@ class Game {
     s.flags ||= {}; s.fired ||= {}; s.rel ||= {}; s.burning ||= {}; s.formHist ||= {}; s.rep ||= { ...REP0 };
     nameThem(s); // (memories of a lord, from before they were kept lord by lord)
     for (const L of [s, ...(s.lords || [])]) if (L.rep?.dread >= TOP && !L.rep.slain) L.rep.dread = TOP - 1; // (from before the last level had its price)
+    for (const L of s.lords || []) if (L.news?.length) L.news = L.news.map(renamed);
     // save version 5: story choices, run bonds, persuasion odds and the Night Talk lantern (docs/STORY_ENGINE.md)
     s.choices ||= {}; s.bonds ||= {}; s.odds ||= {}; s.lantern ??= null; s.talkWeek ??= -99;
     RUN.bonds = s.bonds;

@@ -53,7 +53,7 @@ import { noteBadges } from './record.js';
 import { settle, sealDeeds, sent, allyOf } from './envoys.js';
 import { realmView, beside } from './warview.js';
 import { MAP_SIZES, lordsMap, sizeTowns, realmPicture, chooseMap } from './warmap.js';
-import { blackSunOf, fadeLine, nameTag, did } from './reputeui.js';
+import { blackSunOf, sunReady, fadeLine, nameTag, did } from './reputeui.js';
 import { tells, rumour } from './envoyui.js';
 import { guestLine, guestRumour } from './guests.js';
 import { houseCard } from './prizeui.js';
@@ -552,6 +552,7 @@ async function council(app) {
   const seat = lt.order[lt.k], L = s.lords[seat];
   LD.council = false;
   app.closeSheet();
+  if (s.week > 1) sunReady(); // (fetched ahead: the scene of the last level of Dread comes without a wait)
   game.sit(seat);
   app.reseat();
   dress(app);

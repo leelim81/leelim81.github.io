@@ -443,7 +443,7 @@ export function slay(g, from) {
   answer(g, from, false);
   sent(g, f, 'answer').find((d) => d.to === from).kill = true;
   const was = isKing(s.rep), upset = upsetBy(g);
-  s.rep.slain = (s.rep.slain || 0) + 1;
+  s.rep.slain = (s.rep.slain || 0) + 1; s.rep.slew = s.week;
   s.rep.executed = (s.rep.executed || 0) + 1;
   const rep = g.addRep(SLAY), king = !was && isKing(s.rep);
   for (const x of upset) s.gens[x].loyalty = Math.max(0, s.gens[x].loyalty - SLAY.hearts);
@@ -548,9 +548,12 @@ function hail(g) {
     if (!rep) continue;
     const ex = allyOf(g, f);
     if (ex && partWays(g, f, ex)) { g.setRel(f, ex, 'hostile'); g.supply(); }
-    if (!rep.hailed) { rep.hailed = s.week; g.emit('envoy', { k: 'king', by: f, to: f, ex: ex || null }); }
+    // (`fresh`: the messenger died in the week that has just ended. The level can come much later, by some other cruelty)
+    if (!rep.hailed) { rep.hailed = s.week; g.emit('envoy', { k: 'king', by: f, to: f, ex: ex || null, fresh: rep.slew >= s.week - 1 }); }
   }
 }
+/** Is there a lord the computer plays, to join the others against the Enemy of All `f`? (Between players everybody decides for themselves.) */
+export const banded = (g, f) => Object.keys(g.s.facs).some((o) => o !== f && g.s.facs[o].alive && !g.isHuman(o));
 export const chill = (g, by, to) => { (g.s.cold ||= {})[`${by}|${to}`] = g.s.week + COLD; };
 
 /** One spy's work done, by the chances shown: what came of it, { ...d, k: 'spy', from, city, end: 'join' | 'refuse' | 'caught' | 'gone' }. */
