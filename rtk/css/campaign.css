@@ -568,19 +568,17 @@ button.repbar { width: 100%; text-align: left; border: 0; border-bottom: var(--l
 .cer-name .cer-stamp { display: none; } .cer-name .cer-note { color: var(--gold2); font-size: calc(17px * var(--k)); } .cer-name .cer-note .zh { font-size: 1.35em; }
 .cer-name.dread .cer-card { border-color: #b8392e; box-shadow: 0 0 calc(40px * var(--k)) #b8392e55, inset 0 0 calc(30px * var(--k)) #b8392e22; }
 .cer-name.virtue .cer-card { border-color: #7fc79a; box-shadow: 0 0 calc(40px * var(--k)) #7fc79a44, inset 0 0 calc(30px * var(--k)) #7fc79a1c; }
-/* 魔王 the crown of a Dread King (js/reputeui.js): on the plate, on the score of the lords, and on every card that shows one */
-.dkc { flex: none; width: calc(20px * var(--k)); height: calc(16px * var(--k)); vertical-align: -.12em; overflow: visible; filter: drop-shadow(0 0 calc(4px * var(--k)) #ff3b20cc); }
-.dkc .h { fill: #1b1013; stroke: #ff7a5c; stroke-width: 1.4; } .dkc .c { fill: #7c1712; stroke: #ffb48f; stroke-width: 1.4; stroke-linejoin: round; } .dkc .b { fill: #2a0c0b; stroke: #ffb48f; stroke-width: 1.2; } .dkc .j { fill: #ff5a36; animation: dkGlow 2.4s ease-in-out infinite alternate; }
-@keyframes dkGlow { from { fill: #c22a14; } to { fill: #ffd08a; } }
-.dkc.big { width: calc(34px * var(--k)); height: calc(27px * var(--k)); margin-left: calc(10px * var(--k)); }
-.dkc.huge { width: calc(150px * var(--k)); height: calc(120px * var(--k)); filter: drop-shadow(0 0 calc(22px * var(--k)) #ff3b20); }
-.modal h2 .dkc:not(.big) { width: calc(28px * var(--k)); height: calc(22px * var(--k)); margin-left: calc(8px * var(--k)); }
+/* 黑日 the black sun of the Enemy of All (js/reputeui.js `blackSun`): on the plate, on the score of the lords, and on every card that shows him.
+   The disc is a little more than half as wide as the picture, so the picture is larger than its place in the line */
+.dkc { flex: none; width: calc(24px * var(--k)); height: calc(24px * var(--k)); margin: calc(-5px * var(--k)) calc(-2px * var(--k)); vertical-align: -.3em; user-select: none; -webkit-user-drag: none; }
+.dkc.big { width: calc(42px * var(--k)); height: calc(42px * var(--k)); margin: calc(-8px * var(--k)) 0 calc(-8px * var(--k)) calc(6px * var(--k)); }
+.modal h2 .dkc:not(.big) { width: calc(36px * var(--k)); height: calc(36px * var(--k)); margin: calc(-8px * var(--k)) 0 calc(-8px * var(--k)) calc(4px * var(--k)); }
 .mh-name.king .nm-p.dread { border-color: #ff7a5c; background: linear-gradient(100deg, #5d100bee, #1c0709ee); box-shadow: 0 0 calc(14px * var(--k)) #ff3b2088; }
 .mh-name.king .nm-p.dread b { width: calc(25px * var(--k)); background: none; } .mh-name.king .nm-p.virtue { opacity: .6; }
 /* the levels of Dread, by name */
 .nm-lad { grid-column: 1 / -1; --nm: #ff8a6b; border: 1px solid #ff8a6b52; border-radius: calc(6px * var(--k)); background: linear-gradient(90deg, #3a100c99, #0b111766 70%); padding: calc(9px * var(--k)) calc(12px * var(--k)); }
 .nm-lad h3 { display: none; }
-.nm-lad ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: calc(6px * var(--k)); }
+.nm-lad ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.45fr); gap: calc(6px * var(--k)); }
 .nm-lad li { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 calc(6px * var(--k)); padding: calc(4px * var(--k)) calc(4px * var(--k)) calc(5px * var(--k)); border-bottom: calc(3px * var(--k)) solid #ffffff2b; color: var(--muted); font-size: calc(13px * var(--k)); line-height: 1.15; text-align: center; }
 .nm-lad li b { font-weight: 400; font-size: calc(18px * var(--k)); } .nm-lad li em { font: 700 calc(12px * var(--k)) var(--disp); color: var(--muted); }
 .nm-lad li.past { border-color: #ff8a6b88; color: #d9b8ab; }
@@ -591,26 +589,32 @@ button.repbar { width: 100%; text-align: left; border: 0; border-bottom: var(--l
 @media (max-width: 600px) { .nm-lad ol { grid-template-columns: repeat(6, minmax(0, 1fr)); } .nm-lad li { grid-column: span 2; font-size: calc(12px * var(--k)); } .nm-lad li b { flex: 1 0 100%; } .nm-lad li:nth-child(4) { grid-column: span 3; } .nm-lad li.top { grid-column: span 3; } .nm-lad li.top b { flex: none; } }
 @media (max-height: 480px) { .nm-lad { padding-block: calc(5px * var(--k)); } .nm-lad p { margin-top: calc(4px * var(--k)); font-size: calc(12px * var(--k)); } }
 .cn-more { display: block; margin-top: calc(3px * var(--k)); font-size: calc(13px * var(--k)); line-height: 1.3; color: #cfd3d2; }
-/* the scene of a Dread King */
+/* 獨夫 the scene of a lord who stands against the world: the sky goes dark, and the black sun rises with him in it */
+.cer:has(.cv-king) { background: radial-gradient(70% 60% at 50% 45%, #330905d9, #050203f0 75%); } .cer:has(.cv-king) .cer-rays { display: none; }
 .cer-name.king { --nm: #ff8a6b; }
-.cer-name.king .cer-card { border-color: #ff5a36; background: radial-gradient(90% 70% at 50% 30%, #4d0d09, #160507 60%, #07030a); box-shadow: 0 0 calc(70px * var(--k)) #ff3b2077, inset 0 0 calc(50px * var(--k)) #ff3b2033; }
-.cer-name.king .cer-title { font-size: calc(26px * var(--k)); color: #ffb48f; text-shadow: 0 0 calc(18px * var(--k)) #ff3b20; } .cer-name.king .cer-note { color: #ffb48f; }
-.cv-king { position: relative; display: grid; justify-items: center; align-items: center; min-height: calc(190px * var(--k)); padding: calc(10px * var(--k)) calc(30px * var(--k)); }
-.cv-king > * { position: relative; } .cv-king .dkc { animation: dkFall .7s .45s cubic-bezier(.3, 1.4, .5, 1) both; }
-.cv-king > b { font-size: calc(50px * var(--k)); line-height: 1.1; font-weight: 400; color: #ffd9c4; text-shadow: 0 0 calc(24px * var(--k)) #ff3b20, 0 calc(2px * var(--k)) calc(3px * var(--k)) #000; animation: nmSeal .6s 1.1s both; }
-.cv-king .cv-por { width: calc(96px * var(--k)); height: calc(112px * var(--k)); margin-top: calc(-26px * var(--k)); border-color: #ff5a36; } .cv-king:has(.cv-por) .dkc { width: calc(104px * var(--k)); height: calc(84px * var(--k)); z-index: 1; } .cv-king:has(.cv-por) > b { font-size: calc(36px * var(--k)); }
-.cv-king .ck-ray { position: absolute; inset: calc(-40px * var(--k)) calc(-60px * var(--k)); background: repeating-conic-gradient(from 0deg at 50% 42%, #ff3b2026 0 5deg, transparent 5deg 15deg); mask: radial-gradient(closest-side, #000, transparent); animation: ckTurn 40s linear infinite; }
-.cv-king .ck-smoke { position: absolute; inset: 35% -20% -8%; background: radial-gradient(50% 60% at 30% 80%, #000a, transparent), radial-gradient(45% 55% at 72% 75%, #000a, transparent); animation: ckSmoke 5s ease-in-out infinite alternate; }
+.cer-name.king .cer-card { overflow-x: hidden; border-color: #7a2a1c; background: radial-gradient(80% 52% at 50% 42%, #3b0b07, #12050680 70%), #0b0506; box-shadow: 0 0 calc(60px * var(--k)) #000, inset 0 0 calc(60px * var(--k)) #000a; }
+.cer-name.king .cer-title { font-size: calc(26px * var(--k)); line-height: 1.2; text-wrap: balance; color: #f4dccb; text-shadow: 0 0 calc(22px * var(--k)) #d2401c; }
+.cer-name.king .cer-sub { position: relative; z-index: 1; text-wrap: balance; }
+.cer-name.king .cer-note { font-size: calc(18px * var(--k)); line-height: 1.25; color: #ffb48f; } .cer-name.king .cn-more { margin-top: calc(6px * var(--k)); font-size: calc(14px * var(--k)); line-height: 1.45; text-wrap: balance; }
+html[lang^='zh'] .cer-name.king .cer-title { letter-spacing: .1em; } html[lang^='zh'] .cer-name.king .cer-note { font-size: calc(22px * var(--k)); letter-spacing: .14em; } html[lang^='zh'] .cer-name.king .cn-more { letter-spacing: 0; }
+.cv-king { --sun: calc(286px * var(--k)); position: relative; flex: none; width: var(--sun); height: calc(var(--sun) * .97); margin-block: calc(var(--sun) * -.09) 0; }
+.cv-king .dkc { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; pointer-events: none; animation: dkRise 1.6s .3s both, ckTurn 260s linear infinite; }
+.cv-king .cv-por { position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: calc(var(--sun) * .52); height: calc(var(--sun) * .52); border: 0; border-radius: 50%; box-shadow: none; background-size: 112%; background-position: 50% 4%; filter: brightness(.86) contrast(1.08) sepia(.22); mask: radial-gradient(closest-side, #000 52%, transparent 97%); animation: dkFace 1.4s 1.1s both; }
+.cv-king > b { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; font-size: calc(46px * var(--k)); line-height: 1; font-weight: 400; letter-spacing: .12em; text-indent: .12em; color: #f7e3d4; text-shadow: 0 0 calc(24px * var(--k)) #ff3b20, 0 calc(2px * var(--k)) calc(3px * var(--k)) #000; animation: dkFace .9s 1.6s both; }
+.cv-king:not(:has(.cv-por)) { --sun: calc(262px * var(--k)); height: calc(var(--sun) * .9); } .cv-king:not(:has(.cv-por)) > b { bottom: auto; top: 50%; translate: 0 calc(var(--sun) * .05 - 50%); font-size: calc(54px * var(--k)); }
+.cv-king:not(:has(.cv-por)) .dkc { height: var(--sun); }
+.cer.skip .cv-king .dkc { animation: none !important; }
 @keyframes ckTurn { to { rotate: 360deg; } }
-@keyframes ckSmoke { from { transform: translateX(-4%); } to { transform: translateX(4%); } }
-@keyframes dkFall { 0% { opacity: 0; transform: translateY(calc(-70px * var(--k))) scale(1.5); } 70% { opacity: 1; transform: translateY(calc(6px * var(--k))) scale(.96); } 100% { transform: none; } }
+@keyframes dkRise { from { opacity: 0; scale: .8; } }
+@keyframes dkFace { from { opacity: 0; } }
 /* 斬使 a messenger to be put to death */
 @media (max-width: 520px) {
   .modal:has(.ev-offer.slay) h2 { font-size: calc(21px * var(--k)); } .sl-law { padding-inline: 0; } .sl-law b { font-size: calc(21px * var(--k)); white-space: nowrap; }
   .ev-row:has([data-ev=slay]) { flex-wrap: wrap; } .ev-row:has([data-ev=slay]) p { flex: 1 1 60%; } .ev-row:has([data-ev=slay]) .ev-btns { flex: 1 0 100%; justify-content: flex-end; }
 }
 @media (max-height: 480px) and (orientation: landscape) {
-  .cv-king { min-height: 0; padding-block: 0; } .cer-name.king .cer-stage:has(.cv-por) { margin-block: 0; } .cv-king:has(.cv-por) { display: flex; justify-content: center; gap: calc(16px * var(--k)); } .cv-king:has(.cv-por) .dkc { width: calc(92px * var(--k)); height: calc(74px * var(--k)); order: 1; } .cv-king .cv-por { margin: 0; } .cv-king:has(.cv-por) > b { order: 2; }
+  .cv-king, .cv-king:not(:has(.cv-por)) { --sun: calc(214px * var(--k)); } .cv-king:not(:has(.cv-por)) > b { font-size: calc(44px * var(--k)); }
+  .cer-name.king .cer-card:has(.cv-por) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; column-gap: calc(18px * var(--k)); } .cer-name.king .cer-card:has(.cv-por) > * { grid-column: 2; } .cer-name.king .cer-card:has(.cv-por) .cer-stage { grid-area: 1 / 1 / 5 / 2; margin: 0; } .cv-king:has(.cv-por) { margin-block: 0; } .cv-king:has(.cv-por) > b { font-size: calc(38px * var(--k)); }
   .modal:has(.ev-offer.slay) { width: min(calc(800px * var(--k)), 100%); } .modal:has(.ev-offer.slay) h2 { margin-bottom: calc(6px * var(--k)); }
   .modal:has(.ev-offer.slay) .body { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: calc(8px * var(--k)) calc(14px * var(--k)); align-items: start; }
   .modal:has(.ev-offer.slay) .body > * { margin: 0; } .modal:has(.ev-offer.slay) .ev-offer { grid-row: 1 / span 2; } .modal .ev-offer.slay > .cv-por { width: calc(62px * var(--k)); height: calc(78px * var(--k)); }
@@ -622,7 +626,7 @@ button.repbar { width: 100%; text-align: left; border: 0; border-bottom: var(--l
 .sl-tags { display: flex; flex-wrap: wrap; gap: calc(8px * var(--k)); }
 .sl-what { margin: 0; padding: 0 0 0 calc(17px * var(--k)); font-size: calc(14px * var(--k)); line-height: 1.35; color: #ffc7ae; } .sl-what li + li { margin-top: calc(3px * var(--k)); } .sl-what .up { color: #a9dd98; }
 .sl-king { display: flex; align-items: center; gap: calc(12px * var(--k)); margin: calc(10px * var(--k)) 0; padding: calc(9px * var(--k)) calc(12px * var(--k)); border: 1px solid #ff5a36; border-radius: calc(4px * var(--k)); background: linear-gradient(90deg, #5d100bcc, #1c0709cc); }
-.sl-king p { margin: 0; line-height: 1.35; color: #ffd9c4; } .sl-king b { color: #fff; } .sl-king .dkc { width: calc(46px * var(--k)); height: calc(37px * var(--k)); }
+.sl-king p { margin: 0; line-height: 1.35; color: #ffd9c4; } .sl-king b { color: #fff; } .sl-king .dkc { width: calc(62px * var(--k)); height: calc(62px * var(--k)); margin: calc(-9px * var(--k)); }
 .sl-king.soft { border-color: #ff5a3666; background: #3a100c66; }
 /* 賑 and 法 */
 .cv-relief { position: relative; width: calc(260px * var(--k)); height: calc(130px * var(--k)); display: flex; align-items: flex-end; justify-content: center; gap: calc(3px * var(--k)); }

@@ -150,7 +150,7 @@ export function whyNotAlly(g, f, o) {
   if (f === o || !standing(g, o)) return 'gone';
   const a = open(g).ally;
   if (!a || (a !== true && !a.includes(o))) return 'story';
-  if (g.repute(f).king) return 'king'; // (no lord stands beside a Dread King: js/repute.js)
+  if (g.repute(f).king) return 'king'; // (no lord stands beside the Enemy of All: js/repute.js)
   if (g.repute(o).king) return 'dread';
   if (allyOf(g, f) === o) return 'ours';
   if (allyOf(g, f)) return 'taken';   // one ally at a time
@@ -259,7 +259,7 @@ export function gains(g, f, o, W = realmView(g)) {
   const both = foesOf(g, f, W, o).find((x) => atWar(g, o, x));
   if (both) add('common', 0.15, `You both fight ${lordName(both)}`);
   else { const at = foesOf(g, f, W, o).sort((a, b) => W.L[b].might - W.L[a].might)[0]; if (at && W.L[at].might > mine * 0.8) add('common', 0.08, `At war with ${lordName(at)}`); }
-  // (a Dread King stands: whoever else is against him is a friend)
+  // (a lord stands against the world: whoever else is against him is a friend)
   const K = W.kings.find((x) => x !== f && x !== o); if (K) add('king', 0.22, `You both want ${lordName(K)} brought down`);
   // and could he help? A friend who stands at the enemy's back is worth more than one at the far end of the realm
   if (T && !both) { if (beside(g, T.f).includes(o)) { if (T.r > 0.8) add('back', 0.08, `You stand at ${lordName(T.f)}'s back`); } else if (!next) add('far', -0.15, 'You are too far away to help'); }
@@ -540,7 +540,7 @@ function putDown(g, o) {
   g.emit('roster');
   g.emit('envoy', { ...o, k: 'slain', got });
 }
-// 魔王 A lord has become a Dread King since the last week began: everybody hears of it, and his ally is his ally no more.
+// 獨夫 A lord has become the Enemy of All since the last week began: everybody hears of it, and his ally is his ally no more.
 function hail(g) {
   const s = g.s;
   for (const f of Object.keys(s.facs)) {
@@ -614,9 +614,9 @@ export function ally(g, a, b, d = {}) {
   g.emit('envoy', { ...d, k: 'pact', by: d.by || a, to: d.to || b, yes: true, home });
 }
 /**
- * 共討 The league against a Dread King (js/repute.js): while one stands, the lords the computer plays do not fight each
+ * 共討 The league against the Enemy of All (js/repute.js): while one stands, the lords the computer plays do not fight each
  * other, and their armies cross each other's land to reach him (`s.league`, which Game.rel reads). It is no alliance by
- * oath: it costs nobody a word, and is over with the week in which the last Dread King falls.
+ * oath: it costs nobody a word, and is over with the week in which the last such lord falls.
  */
 export function league(g) {
   const s = g.s; if (!s?.lords || C.scenario) return;

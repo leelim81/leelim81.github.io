@@ -7,14 +7,14 @@
 //   Dread is taken: taxes, levies, walls, drill, and men who go into battle afraid. It costs hearts, it fades, and it
 //   draws the other lords: the more a name is feared, the sooner they march on it (js/warview.js).
 //
-// 魔王 Dread has a fifth rank, at 100: the Dread King. Only a lord who has had a messenger put to death (`rep.slain`,
+// 獨夫 Dread has a fifth rank, at 100: the Enemy of All, who stands against the world (`king` in the code). Only a lord who has had a messenger put to death (`rep.slain`,
 // js/envoys.js `slay`) can come to it, and nobody comes back from it: Virtue is 0 for good, no lord will be their ally,
 // and every computer lord turns on them. There may be more than one.
 //
 // A lord the computer leads has no name of this kind (Game.repute gives them NOBODY).
 
 export const STEPS = [20, 40, 60, 80];
-export const TOP = 100; // the Dread King
+export const TOP = 100; // 獨夫 the Enemy of All
 export const SIDES = { virtue: { zh: '仁', name: 'Virtue' }, dread: { zh: '威', name: 'Dread' } };
 export const rankAt = (v, side) => STEPS.filter((x) => (v || 0) >= x).length + (side === 'dread' && v >= TOP ? 1 : 0);
 /** The score at which the next rank comes, or null at the top. */
@@ -22,7 +22,7 @@ export const nextAt = (v) => STEPS.find((x) => (v || 0) < x) ?? null;
 /** What the realm calls each level of Dread, by rank. */
 export const LEVELS = [
   { zh: '無威', name: 'Not feared' }, { zh: '威嚴', name: 'Stern' }, { zh: '可畏', name: 'Feared' },
-  { zh: '冷血', name: 'Ruthless' }, { zh: '暴君', name: 'Tyrant' }, { zh: '魔王', name: 'Dread King' },
+  { zh: '冷血', name: 'Ruthless' }, { zh: '暴君', name: 'Tyrant' }, { zh: '獨夫', name: 'Enemy of All' },
 ];
 export const levelOf = (rep) => LEVELS[rankAt(rep?.dread, 'dread')];
 export const isKing = (rep) => (rep?.dread || 0) >= TOP;
@@ -37,7 +37,7 @@ export function moved(rep, d) {
 // for each rank
 const V = { harvest: 0.05, medal: 3, feast: 1, search: 0.06, volunteers: 0.1, ally: 0.03, home: 0.05 };
 const D = { tax: 0.05, levy: 0.1, walls: 0.1, drill: 0.08, strain: 1, hush: 0.25, fear: 0.04, draw: 0.1, gates: 0.05 };
-/** Where the loyalty of a Dread King's officers rests: nobody loves them, and nobody dares to leave. */
+/** Where the loyalty of such a lord's officers rests: nobody loves them, and nobody dares to leave. */
 const COWED = 35;
 
 /** Where the loyalty of a player's officers comes to rest: it moves a point a week towards this. */

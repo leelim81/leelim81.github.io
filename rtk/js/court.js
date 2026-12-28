@@ -18,7 +18,7 @@ export const REP0 = { virtue: 20, dread: 0, executed: 0, released: 0, fooled: 0 
 
 export function repTitle(rep) {
   const { virtue: v, dread: d } = rep;
-  if (d >= 100) return { zh: '魔王', en: 'Dread King', note: 'No lord will be your ally, and every one of them wants you gone.' };
+  if (d >= 100) return { zh: '獨夫', en: 'Enemy of All', note: 'You stand against the world, and stand alone.' };
   if (d >= 80) return { zh: '暴君', en: 'Tyrant', note: 'Feared and hated. Captives prefer death; few serve you sincerely.' };
   if (d >= 60 && v < 30) return { zh: '冷血', en: 'Ruthless Lord', note: 'Nobody expects mercy from you, and few serve you gladly.' };
   if (d >= 35 && v >= 45) return { zh: '霸王', en: 'Iron-Willed Hegemon', note: 'Respected and feared in equal measure.' };

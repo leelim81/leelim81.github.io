@@ -40,7 +40,7 @@ export const MIND = {
   weigh: 1.5,                // how much the chance counts against the worth of a town
   hold: 0.55,                // the worth left in a town it could not hold
   minor: 0.25,               // how far a lord who mostly defends is feared, before his boldness is added
-  far: 6,                    // the towns on a march against a Dread King through the land of friends, both ends counted
+  far: 6,                    // the towns on a march against the Enemy of All through the land of friends, both ends counted
   aimWeeks: 3,               // how long it keeps gathering for one town before it thinks again
 };
 /** For the tools: `watch.why(f, town, reason, chance)` hears why a town was left alone. */
@@ -246,7 +246,7 @@ export function councilOfWar(g, f, F, aggr) {
   const mine = sum(g.gensOf(f), (id) => g.power(id));
   const aim = s.aiAim?.[f];
   const plans = [];
-  // (with a Dread King about, his towns too that lie beyond the land of friends: js/envoys.js `league`)
+  // (with such a lord about, his towns too that lie beyond the land of friends: js/envoys.js `league`)
   const far = {};
   if (W?.kings.length) for (const t of W.kings.filter((o) => g.mayStrike(f, o)).flatMap((o) => g.citiesOf(o))) for (const c of V.own) {
     if (ADJ[t].includes(c)) continue;
