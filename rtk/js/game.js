@@ -357,7 +357,7 @@ class Game {
       if (!out[side]) continue;
       const was = rep[side] || 0, now = was + out[side];
       rep[side] = now;
-      if (rises && side === 'virtue') continue; // (the scene of the Dread King says it)
+      if (rises && side === 'virtue') continue; // (the scene of the Enemy of All says it)
       const from = rankAt(was, side), to = rankAt(now, side), first = to > (rep.seen?.[side] ?? (side === 'virtue' ? 1 : 0));
       if (first) rep.seen = { virtue: 1, dread: 0, ...rep.seen, [side]: to };
       if (!quiet || from !== to) this.emit('name', { side, from, to, was, now, first });
@@ -429,7 +429,7 @@ class Game {
     if (!a || !b) return 'hostile';
     const k = a < b ? a + '|' + b : b + '|' + a;
     const r = this.s?.rel?.[k] || C.relations[a]?.[b] || 'hostile';
-    // (the league of the computer's lords against a Dread King: js/envoys.js)
+    // (the league of the computer's lords against the Enemy of All: js/envoys.js)
     return r === 'hostile' && this.s?.league?.includes(a) && this.s.league.includes(b) ? 'ally' : r;
   }
   setRel(a, b, r) { this.s.rel[a < b ? a + '|' + b : b + '|' + a] = r; }

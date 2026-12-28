@@ -3,8 +3,8 @@
 //   then    the same tag falls like a seal into the scene as the order is carried out, the battle ends, a week turns;
 //   always  the plate on the map, 仁 45 威 12, which jumps when the name changes and opens the panel;
 //   seldom  a scene of its own when a new rank is reached.
-// 魔王 A Dread King (js/repute.js) wears a crown: on the plate, on the score of the lords at the table, and on every card
-// that shows him, so that he and everybody else know it (`crown`).
+// 獨夫 The Enemy of All (js/repute.js; `king` in the code) goes under a black sun: on the plate, on the score of the lords at
+// the table, and on every card that shows him, so that he and everybody else know it (`blackSun`).
 import { game, CITY } from './game.js';
 import { SIDES, STEPS, LEVELS, TOP, rankAt, nextAt, effects, restAt, levelOf, isKing, nameTag, nameTags, did } from './repute.js';
 import { C } from './content.js';
@@ -13,10 +13,13 @@ import { Audio } from './audio.js';
 import { esc } from './util.js';
 
 const scenesOn = () => { try { return localStorage.getItem('rtk.ceremonies') !== '0'; } catch { return true; } };
-/** 魔王 The crown of a Dread King: horns, a band, and one red stone. */
-export const crown = (cls = '') => `<svg class="dkc ${cls}" viewBox="0 0 40 32" role="img" aria-label="Dread King"><path class="h" d="M7 21C1 16 0 8 3 1c1 6 4 9 9 10l3 10zM33 21c6-5 7-13 4-20-1 6-4 9-9 10l-3 10z"/><path class="c" d="M8 26 11 9l5 7 4-12 4 12 5-7 3 17z"/><path class="b" d="M7 25h26v5H7z"/><path class="j" d="m20 14 3 4-3 4-3-4z"/></svg>`;
-/** The same, for the lord of side `f`, or nothing if he is no Dread King. */
-export const crownOf = (f, cls = '') => (f && game.s && game.repute(f).king ? crown(cls) : '');
+/** 黑日 The black sun of a lord who stands against the world: a small sign, or `huge` for the scene (tools/blacksun.py). */
+export const blackSun = (cls = '') => `<img class="dkc ${cls}" src="${sunArt(cls === 'huge' ? '' : '-s')}" alt="Enemy of All" draggable="false">`;
+const sunArt = (s) => new URL(`../assets/art/blacksun${s}.webp`, import.meta.url).href;
+/** The same, for the lord of side `f`, or nothing if the world is not against him. */
+export const blackSunOf = (f, cls = '') => (f && game.s && game.repute(f).king ? blackSun(cls) : '');
+/** The painting is on the device before its scene opens (or the scene opens without it, on a line that is too slow). */
+export const sunReady = () => new Promise((res) => { const i = new Image(); i.onload = i.onerror = res; setTimeout(res, 1500); i.src = sunArt(''); });
 const pips = (side, v, lit = -1) => `<span class="nm-pips ${side}" style="--v:${Math.min(100, v)}%">${(side === 'dread' ? [...STEPS, TOP] : STEPS).map((x, i) => `<i class="${v >= x ? 'on' : ''}${i + 1 === lit ? ' new' : ''}" style="left:${x}%"></i>`).join('')}</span>`;
 
 /** The plate on the map's top bar. */
@@ -34,7 +37,7 @@ export function drawPlate(box) {
     p.dataset.v = now;
     p.querySelector('em').textContent = now;
     p.classList.toggle('none', !rankAt(rep[k]));
-    if (k === 'dread') p.querySelector('b').innerHTML = king ? crown() : SIDES.dread.zh;
+    if (k === 'dread') p.querySelector('b').innerHTML = king ? blackSun() : SIDES.dread.zh;
     if (was !== undefined && p.dataset.seat === seat && Math.abs(now - was) > 1) {
       const by = now - was, f = document.createElement('u');
       f.textContent = `${by > 0 ? '+' : '−'}${Math.abs(by)}`;
@@ -71,15 +74,15 @@ export function namePanel(app) {
     return `<section class="nm-col ${k}"><h3><b class="zh">${SIDES[k].zh}</b>${SIDES[k].name}<em>${v}</em></h3>${pips(k, v)}
       <p class="nm-rank"><span>${dread ? `<b class="zh">${LEVELS[n].zh}</b> ${LEVELS[n].name}` : n ? `Rank ${n} of 4` : king ? '' : 'No rank yet'}</span>${next && !king ? `<span>${dread ? `${next - v} more to be ${LEVELS[n + 1].name}` : `${next - v} more for rank ${n + 1}`}</span>` : dread && r.slain && !king ? `<span>${TOP - v} more to be ${LEVELS[5].name}</span>` : ''}</p>
       <ul class="${n ? '' : 'off'}">${(king && !dread ? [] : effects(k, n)).map((e) => `<li class="${e.bad ? 'bad' : ''}"><b class="zh">${e.zh}</b><span>${e.name}</span><em>${esc(e.text)}</em></li>`).join('')}</ul>
-      <p class="nm-how">${king ? (dread ? 'It will never change again.' : 'A Dread King has none, and can never have any.') : HOW[k === 'dread' && C.scenario ? 'story' : k]}</p></section>`;
+      <p class="nm-how">${king ? (dread ? 'It will never change again.' : 'The Enemy of All has none, and can never have any.') : HOW[k === 'dread' && C.scenario ? 'story' : k]}</p></section>`;
   };
   // 威 the five levels by name, what being feared brings on, and how the last one opens
-  const at = rankAt(r.dread, 'dread'), ladder = `<section class="nm-lad"><h3><b class="zh">威</b>Levels of Dread</h3><ol>${LEVELS.slice(1).map((l, i) => `<li class="${i + 1 < at ? 'past' : i + 1 === at ? 'on' : ''}${i === 4 ? ' top' : ''}">${i === 4 ? crown() : ''}<b class="zh">${l.zh}</b><span>${l.name}</span><em>${i === 4 ? TOP : STEPS[i]}</em></li>`).join('')}</ol>
-    <p><b>The more you are feared, the more other lords march on you.</b> ${king ? 'You are a Dread King for good: every computer lord joins against you, and no lord will be your ally.'
+  const at = rankAt(r.dread, 'dread'), ladder = `<section class="nm-lad"><h3><b class="zh">威</b>Levels of Dread</h3><ol>${LEVELS.slice(1).map((l, i) => `<li class="${i + 1 < at ? 'past' : i + 1 === at ? 'on' : ''}${i === 4 ? ' top' : ''}">${i === 4 ? blackSun() : ''}<b class="zh">${l.zh}</b><span>${l.name}</span><em>${i === 4 ? TOP : STEPS[i]}</em></li>`).join('')}</ol>
+    <p><b>The more you are feared, the more other lords march on you.</b> ${king ? 'You stand against the world, and there is no way back. The lords have buried their old quarrels to bring you down, and nobody will be your ally.'
     : C.scenario ? 'The last level can only be reached in Warlords.'
-      : r.slain ? 'You have put a messenger to death, so the last level is open to you. Nobody comes back from it: Virtue falls to 0 for good, no lord will be your ally, and every computer lord joins against you.'
-        : 'The last level opens only if you put to death a messenger who offers you an alliance. Nobody comes back from it: Virtue falls to 0 for good, no lord will be your ally, and every computer lord joins against you.'}</p></section>`;
-  const m = app.modal(`<h2><span class="zh">名</span>Your name${king ? crown('big') : ''}</h2>
+      : r.slain ? 'You have put a messenger to death, so the last level is open to you. Nobody comes back from it: Virtue falls to 0 for good, no lord will be your ally, and all of them join forces to bring you down.'
+        : 'The last level opens only if you put to death a messenger who offers you an alliance. Nobody comes back from it: Virtue falls to 0 for good, no lord will be your ally, and all of them join forces to bring you down.'}</p></section>`;
+  const m = app.modal(`<h2><span class="zh">名</span>Your name${king ? blackSun('big') : ''}</h2>
     <p class="nm-title"><b><span class="zh">${t.zh}</span> ${esc(t.en)}</b> ${esc(t.note)} <span>Your officers' loyalty settles at <b>${Math.round(restAt(r))}</b>.</span> ${king ? '' : '<span>Each rank adds as much again.</span>'}</p>
     <div class="nm-cols scroll">${ladder}${col('virtue')}${col('dread')}</div>
     <div class="row"><button class="btn primary">Close</button></div>`, 'namep', { dismiss: true });
@@ -104,14 +107,15 @@ export function rankScene(app, x) {
 }
 // what is said of a lord at each level of Dread
 const FEARED = ['', 'People lower their voices when your banner goes by.', 'In the towns around, a crying child falls silent at your name.', 'Nobody asks you for mercy any more. They have heard the answer.', 'Whole streets close their shutters when you ride past.'];
-/** 魔王 The last level of Dread: there is no way back from it. */
-export function kingScene(app) {
+/** 獨夫 The last level of Dread: there is no way back from it. */
+export async function kingScene(app) {
   const now = effects('dread', 5);
+  await sunReady();
   return app.ceremony({
-    kind: 'name king', zh: '魔', title: 'You are a Dread King', sub: 'The drums stop. From today, nobody in the realm says your name aloud.',
-    visual: `<div class="cv-king"><i class="ck-ray"></i><i class="ck-smoke"></i>${crown('huge')}<b class="zh">魔王</b></div>
+    kind: 'name king', zh: '獨', title: 'You stand against the world', sub: 'The drums stop. The whole hall looks at the floor, and nobody dares to speak first.',
+    visual: `<div class="cv-king">${blackSun('huge')}<b class="zh">獨夫</b></div>
       <ul class="cn-list">${now.map((e, i) => `<li class="${e.bad ? 'bad' : ''}" style="--i:${i}"><b class="zh">${e.zh}</b><span>${e.name}</span><em>${esc(e.text)}</em></li>`).join('')}</ul>`,
-    note: 'There is no way back<small class="cn-more">Your Virtue is 0 for good. No lord will be your ally, and every computer lord joins against you.</small>',
+    note: 'All under heaven will strike you down<small class="cn-more">There is no way back. Your Virtue is 0 for good, and nobody will swear an alliance with you. The lords bury their old quarrels and turn every banner on you.</small>',
     sfx: [['drum', 150, { vol: 0.7 }], ['drum', 620, { vol: 0.8 }], ['thunder', 900, { vol: 0.8 }], ['gong', 1250, { vol: 0.7 }], ['sting', 1500, { vol: 0.5 }]],
     delay: 1.1,
   });

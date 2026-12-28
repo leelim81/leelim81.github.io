@@ -53,7 +53,7 @@ import { noteBadges } from './record.js';
 import { settle, sealDeeds, sent, allyOf } from './envoys.js';
 import { realmView, beside } from './warview.js';
 import { MAP_SIZES, lordsMap, sizeTowns, realmPicture, chooseMap } from './warmap.js';
-import { crownOf, fadeLine, nameTag, did } from './reputeui.js';
+import { blackSunOf, fadeLine, nameTag, did } from './reputeui.js';
 import { tells, rumour } from './envoyui.js';
 import { guestLine, guestRumour } from './guests.js';
 import { houseCard } from './prizeui.js';
@@ -208,7 +208,7 @@ export function warLine(x, f) {
     case 'together': return ally ? `${a} has marched on your town of ${c}, to help their ally ${ally}.` : `${a} has marched on your town of ${c}.`;
     case 'towns': return `${a} has marched on your town of ${c}, because you hold the most towns.`;
     case 'dread': return `${a} has marched on your town of ${c}, because the realm has come to fear you.`;
-    case 'king': return `${a} has marched on your town of ${c}: every lord wants to bring down a Dread King.`;
+    case 'king': return `${a} has marched on your town of ${c}. The call to arms is one line long: all under heaven shall strike you down.`;
     default: return `${a} has marched on your town of ${c}.`;
   }
   switch (x.why) {
@@ -220,7 +220,7 @@ export function warLine(x, f) {
     case 'together': return m === f ? `Your ally ${a} has marched on ${b}, to help you.` : ally ? `${a} has marched on ${b}, to help their ally ${ally}.` : `${a} has marched on ${b}.`;
     case 'towns': return `${a} has marched on ${b}, who holds the most towns.`;
     case 'dread': return `${a} has marched on ${b}, whom the realm has come to fear.`;
-    case 'king': return `${a} has marched on ${b}, to bring down a Dread King.`;
+    case 'king': return `${a} has marched on ${b}, to bring down the Enemy of All.`;
     default: return `${a} has marched on ${b}.`;
   }
 }
@@ -587,7 +587,7 @@ export function coverCard(app, seat) {
         <div class="lc-por" style="background-image:url(${portrait(g, F)})"></div>
         <div class="lc-txt">
           <b class="lc-who">${who(seat)}</b>
-          <h2><span class="zh">${esc(g.zh || '')}</span>${esc(g.name)}${crownOf(L.fac)}</h2>
+          <h2><span class="zh">${esc(g.zh || '')}</span>${esc(g.name)}${blackSunOf(L.fac)}</h2>
           <p class="lc-when">Week ${s.week}${cfg.weeks ? ` of ${cfg.weeks}` : ''} · ${d.season} ${d.year}</p>
           ${body}
           ${away ? `<p class="lc-pass"><b>${away}</b> What is ordered now stays sealed until the week begins.</p>` : ''}
@@ -782,7 +782,7 @@ export function lordsHud(app) {
   ob.classList.toggle('many', n > 2);
   ob.querySelector('.objective-label').textContent = 'Warlords';
   const planning = s.lt?.phase === 'plan' && LD.council; // (the chip of the lord whose council is open is lit)
-  ob.querySelector('.t').innerHTML = all.map((X, i) => `<span class="ls${planning && i === s.seat ? ' on' : ''}${X.fell ? ' out' : ''}${X.cpu ? ' cpu' : ''}" style="${styleAt(i)}" title="${nameAt(i)}: ${esc(lordOf(X.fac).name)}${X.fell ? ', fallen' : ''}"><i>${X.cpu ? 'AI' : `P${i + 1}`}</i>${seals(X.fac)}${X.fell ? '' : crownOf(X.fac)}<b>${game.citiesOf(X.fac).length}</b></span>`).join(n === 2 ? '<u>:</u>' : '');
+  ob.querySelector('.t').innerHTML = all.map((X, i) => `<span class="ls${planning && i === s.seat ? ' on' : ''}${X.fell ? ' out' : ''}${X.cpu ? ' cpu' : ''}" style="${styleAt(i)}" title="${nameAt(i)}: ${esc(lordOf(X.fac).name)}${X.fell ? ', fallen' : ''}"><i>${X.cpu ? 'AI' : `P${i + 1}`}</i>${seals(X.fac)}${X.fell ? '' : blackSunOf(X.fac)}<b>${game.citiesOf(X.fac).length}</b></span>`).join(n === 2 ? '<u>:</u>' : '');
   ob.querySelector('.wk').textContent = cfg.weeks ? `Week ${Math.min(s.week, cfg.weeks)} of ${cfg.weeks} · most towns wins`
     : `Week ${s.week} · ${n === 1 || cfg.on === 'realm' ? 'until the realm is one' : n === 2 ? 'until one lord falls' : 'until one lord stands'}`;
   // (the whole line is written here each time: this is called both as the HUD refreshes and as the phase changes)
@@ -1199,7 +1199,7 @@ async function lordsEnd(app) {
     return `<div class="vsr-side${cls}" style="${style}">
         <b class="who">${place ? `<i>${place}</i>` : ''}${whoIs}</b>
         <span class="por" style="background-image:url(${portrait(g, F)})"></span>
-        <span class="nm"><i class="zh">${esc(g?.zh || '')}</i>${esc(g?.name || F.name)}${crownOf(F.id)}</span>
+        <span class="nm"><i class="zh">${esc(g?.zh || '')}</i>${esc(g?.name || F.name)}${blackSunOf(F.id)}</span>
         ${lines.map((t) => `<span class="ln">${t}</span>`).join('')}
         <span class="tally">${sc.towns}</span>
       </div>`;
