@@ -977,7 +977,7 @@ export class MapScene {
       d.querySelector('.n').textContent = ct.c.name;
       d.querySelector('.r').textContent = roleOf(ct.c).zh;
       d.querySelector('.r').title = roleOf(ct.c).name;
-      d.addEventListener('click', (e) => { e.stopPropagation(); this.onPick?.({ kind: 'city', id }); });
+      this.nameTaps(d, { kind: 'city', id });
       this.labelRoot.appendChild(d);
       ct.label = d;
       ct.labelP = new THREE.Vector3(ct.x, ct.h + (ct.c.size === 3 ? 4.6 : 3.6) * (C.scenario?.castleScale ?? 1), ct.z);
@@ -1112,7 +1112,7 @@ export class MapScene {
     lab.querySelector('.p').style.backgroundImage = `url(${portrait(g)})`;
     lab.lastElementChild.textContent = g.name;
     lab.insertAdjacentHTML('beforeend', gearDots(game.st(a.gen))); // a famous weapon or horse on the road shows from afar
-    lab.addEventListener('click', (e) => { e.stopPropagation(); this.onPick?.({ kind: 'army', id: a.id }); });
+    this.nameTaps(lab, { kind: 'army', id: a.id });
     this.labelRoot.appendChild(lab);
     this.tokens.set(a.id, { gm, flag, lab, walk: 0, pos: new THREE.Vector3(), yaw: 0, a });
   }
@@ -1244,6 +1244,21 @@ export class MapScene {
       if (p.vis && d < ad && (d < own || !town || (town.score >= 1 && d < town.near))) { ad = d; army = id; }
     }
     return army ? { kind: 'army', id: army } : town ? { kind: 'city', id: town.id } : null;
+  }
+
+  // The names on the map take a tap, but only what is under the finger counts. A browser on a touch screen moves a tap onto
+  // a name some 10 to 15 px beside it (Chrome's "touch adjustment"), so a tap on a town went to the name of its neighbour,
+  // and a march to that town never left. The click it then sends has its place moved too: only the press tells the truth.
+  nameTaps(lab, o) {
+    lab.addEventListener('pointerdown', (e) => { this.pressed = { lab, x: e.clientX, y: e.clientY }; });
+    lab.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const d = this.pressed?.lab === lab ? this.pressed : null, r = lab.getBoundingClientRect();
+      this.pressed = null;
+      if (e.detail && !d) return; // (the finger was on the map itself, which has had this tap)
+      const on = !d || (d.x >= r.left && d.x <= r.right && d.y >= r.top && d.y <= r.bottom);
+      this.onPick?.((!on && this.pickAt(d.x, d.y, !!this.townsOnly?.())) || o); // (beside a name and on nothing else: the name)
+    });
   }
 
   select(obj) {

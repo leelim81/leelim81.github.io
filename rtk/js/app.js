@@ -204,6 +204,7 @@ export class App {
       ? `The glow effect is off: ${e.detail.why} with it on. Choosing a Graphics setting in Settings turns it back on.`
       : `Graphics set to <b>${e.detail.name}</b>: ${e.detail.why} at the higher setting. Settings can change it.`));
     map.onPick = (o) => this.onPick(o);
+    map.townsOnly = () => !!this.marching; // (a march wants a town)
     battle.signal = (name) => { if (!battle.versus) this.tutorial.signal(name); }; // (a Versus match is nobody's lesson)
     // 行軍 Manual is handed over at the first battle of chapter 2, with a lesson that plays once (js/battle.js teachManual)
     battle.guide = (steps, done) => this.tutorial.guide(steps, done);
@@ -2082,14 +2083,14 @@ export class App {
 
   // Choose an officer: resolves to their id, or null. `on`: the one it is now (their card is lit); `also`: { label, v } one
   // more answer than the officers themselves.
-  pickGen(title, list, vsType, tag, { on = null, also = null } = {}) {
+  pickGen(title, list, vsType, tag, { on = null, also = null, stay = null } = {}) { // (stay: the officer who goes if nobody else is chosen, where there is nothing to cancel)
     return new Promise((res) => {
-      const m = this.modal(`<h2>${title}</h2><div class="pickgrid scroll"></div><div class="row">${also ? `<button class="btn also">${also.label}</button>` : ''}<button class="btn ghost">Cancel</button></div>`, `picker${also ? ' two' : ''}`);
+      const m = this.modal(`<h2>${title}</h2><div class="pickgrid scroll"></div><div class="row">${also ? `<button class="btn also">${also.label}</button>` : ''}<button class="btn ghost">${stay ? `${esc(GEN[stay].name)} leads` : 'Cancel'}</button></div>`, `picker${also ? ' two' : ''}`);
       if (also) m.querySelector('.also').addEventListener('click', () => { m.close(); res(also.v); });
       m.style.setProperty('--n', list.length);
       const grid = m.querySelector('.pickgrid');
       for (const id of list) {
-        const card = this.ocard(id, () => { m.close(); res(id); }, id === on);
+        const card = this.ocard(id, () => { m.close(); res(id); }, id === (on || stay));
         if (vsType) {
           const adv = advantageText(game.st(id).type, vsType);
           const arm = TROOPS[vsType].zh[0], say = { good: `Strong vs ${arm}`, bad: `Weak vs ${arm}`, even: `Even vs ${arm}` }[adv.c]; // (short: the card is narrow)
@@ -2165,7 +2166,7 @@ export class App {
     Audio.sfx('horn');
     // player defending a city may pick the defender
     const whoDefends = async () => {
-      const defs = game.gensIn(e.city), pickd = defs.length > 1 && await this.pickGen(`${esc(GEN[e.att].name)} besieges ${esc(CITY[e.city].name)}! Who will defend?`, defs, game.st(e.att).type);
+      const defs = game.gensIn(e.city), pickd = defs.length > 1 && await this.pickGen(`${esc(GEN[e.att].name)} besieges ${esc(CITY[e.city].name)}! Who will defend?`, defs, game.st(e.att).type, null, { stay: defs.includes(e.def) ? e.def : null });
       if (pickd) e.def = pickd;
     };
     if (e.forced) { /* the story has named both officers */ } else if (!playerAtt && e.kind === 'siege') {
@@ -2177,7 +2178,7 @@ export class App {
       const group = game.companions(mine);
       if (group.length > 1 && !rest) {
         const foeTxt = foe ? `${esc(GEN[foe].name)}'s ${TROOPS[game.st(foe).type].name}` : 'the enemy';
-        const pickd = await this.pickGen(`Your army group meets ${foeTxt}. Who rides out first?`, group, foe ? game.st(foe).type : null);
+        const pickd = await this.pickGen(`Your army group meets ${foeTxt}. Who rides out first?`, group, foe ? game.st(foe).type : null, null, { stay: mine });
         if (pickd && pickd !== mine) {
           if (playerAtt) { e.att = pickd; e.armyA = game.armyOf(pickd)?.id; } else { e.def = pickd; e.armyB = game.armyOf(pickd)?.id; }
           if (playerAtt && e.kind === 'siege') e.def = game.bestDefender(e.city, e.att);
@@ -2523,7 +2524,9 @@ export class App {
       weather,
       place,
       siege: siegeSide !== null ? { side: siegeSide, fac: siegeSide === 1 ? R.fac : L.fac, kind: CITY[e.city]?.kind, fort: game.s.cities[e.city]?.fort || 0, wallDef: WALL_DEF } : null,
-      allowRetreat: !ov.duel && !ov.endure, // there is no withdrawing from inside a burning city
+      // there is no withdrawing from inside a burning city, nor, in Warlords, from behind one's own walls (the owner: "defender cannot retreat")
+      allowRetreat: !ov.duel && !ov.endure && (siegeSide !== 0 || !!C.scenario),
+      leaveNote: game.cutOff(e) ? CUT : '',
       multiplayer: !!game.s.lordsCfg?.online, // the campaign is single player: Manual pauses the battle (online, others are waiting: it does not)
       coop: p2 !== null && !ov.duel ? { key: p2, ...((game.s.lords?.length || 0) > 1 ? { name: 'Ally', tag: '副' } : {}) } : null, // a friend commands this army of the player's (js/coop.js)
       // chapter 1 fights with the orders alone; Manual comes in chapter 2, taught the first time it is there

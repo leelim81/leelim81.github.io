@@ -330,7 +330,7 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
 .bh-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: calc(3px * var(--k)); }
 .bh-name { font-family: var(--disp); font-size: calc(14px * var(--k)); letter-spacing: .04em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px calc(3px * var(--k)) #000; }
 .bh-name .zh { font-size: calc(18px * var(--k)); }
-.bh-name small { color: var(--gold2); font-family: var(--ui); }
+.bh-name small { color: var(--gold2); font-family: var(--ui); font-size: max(.83em, calc(11px * var(--k))); }
 .bar { position: relative; height: calc(14px * var(--k)); background: rgba(0, 0, 0, .6); border: 1px solid rgba(255, 255, 255, .18); border-radius: calc(2px * var(--k)); overflow: hidden; }
 .bar i { position: absolute; inset: 0; transform-origin: left; transition: transform .25s; }
 .bh-side.right .bar i { transform-origin: right; }
@@ -1595,7 +1595,8 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
 .vs .hunger { margin: calc(6px * var(--k)) 0 0; text-align: center; font-size: calc(13px * var(--k)); }
 .vs .hunger.bad { color: #ffb08a; } .vs .hunger.good { color: #a9d59a; }
 .vs .hunger .zh { font-size: calc(16px * var(--k)); margin-right: .35em; }
-.noway { color: #ffb08a; text-align: center; } /* no road home: Retreat is not offered, and the panel says why */
+.modal .noway { color: #ffb08a; }
+.vs .noway { text-align: center; } /* no road home: Retreat is not offered, and the panel says why */
 
 /* court: the captive's mood, nature, and what stands for or against (beside the portrait; on an upright phone below it) */
 .odetail:has(.court-adv) .por { grid-row: 1 / 3; }

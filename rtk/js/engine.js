@@ -554,6 +554,15 @@ export class Gestures {
       this.h.pinch?.(Math.exp(-e.deltaY * 0.0015), e.clientX, e.clientY);
     }, { passive: false });
     target.addEventListener('contextmenu', (e) => e.preventDefault());
+    // A finger's tap is followed by a click, which the browser sends to whatever lies under the finger by then. A tap on a
+    // town opens "Attack?" at once: its button, when it came up under the finger, was pressed by the tap that opened it,
+    // and the army set out unasked. A click that began on the field ends there.
+    let field = false;
+    window.addEventListener('pointerdown', (e) => { field = e.target === target; }, true);
+    window.addEventListener('click', (e) => {
+      if (field && e.detail && e.target !== target) { e.stopImmediatePropagation(); e.preventDefault(); }
+      field = false;
+    }, true);
   }
   down(e) {
     if (!this.enabled || e.button > 0) return; // (the right and middle buttons of a mouse do nothing)

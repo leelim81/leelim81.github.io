@@ -4684,4 +4684,6 @@ export default {
   "One ally at a time: if you accept, you decline <0>{0}</0>. You can change your answer on the Envoys page until your turn ends.": "一次只能有一個盟友：若答應，便等於回絕<0>{0}</0>。回合結束之前，可在「外交」頁更改答覆。",
   "One ally at a time: if you accept, you decline <0>{0}</0>.": "一次只能有一個盟友：若答應，便等於回絕<0>{0}</0>。",
   "The road home is cut. A retreat goes through enemy land and costs a quarter of the men.": "歸路已斷。若要撤退，須穿過敵境，並折損四分之一的兵力。",
+  "{0} leads": "由{0}領兵",
+  "{0} slips home through enemy land. Men lost on the way: {1}.": "{0}穿越敵境而歸，途中折損{1}人。",
 };
