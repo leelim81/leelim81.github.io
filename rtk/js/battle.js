@@ -318,7 +318,7 @@ export class BattleScene {
     };
     // the worn-ground map is laid into the ground's own shader when it can be (no second sheet to draw)
     this.field = new Battlefield(s, FX_X + 24, FX_Z + 14, !Env.ready);
-    const ground = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400, 1, 1), Env.ready ? groundMaterial({ tex: this.field.tex, hx: this.field.hx, hz: this.field.hz }) : gmat);
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400, 1, 1), Env.ready ? groundMaterial(this.field.wear) : gmat);
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     s.add(ground);
@@ -422,15 +422,25 @@ export class BattleScene {
     rocks.receiveShadow = true;
     s.add(rocks);
     // grass tufts
-    const tuftGeo = merge([cone(0.05, 0.32, 3, [0, 0.16, 0], [0.25, 0, 0.1]), cone(0.04, 0.26, 3, [0.07, 0.13, 0.03], [-0.2, 0, -0.3]), cone(0.04, 0.24, 3, [-0.06, 0.12, -0.04], [0.1, 0, 0.35])]);
-    const tuftMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1 });
+    // (a blade narrower than a pixel is drawn wider and as much fainter, as the arms on the ground are: js/field.js.
+    // The whole field twinkled when the camera moved. aOff: how far each corner stands from its blade's middle line.)
+    const blades = (w) => merge([cone(0.05 * w, 0.32, 3, [0, 0.16, 0], [0.25, 0, 0.1]), cone(0.04 * w, 0.26, 3, [0.07, 0.13, 0.03], [-0.2, 0, -0.3]), cone(0.04 * w, 0.24, 3, [-0.06, 0.12, -0.04], [0.1, 0, 0.35])]);
+    const tuftGeo = blades(1), line = blades(1e-6).attributes.position.array;
+    tuftGeo.setAttribute('aOff', new THREE.BufferAttribute(tuftGeo.attributes.position.array.map((x, i) => x - line[i]), 3));
+    const least = Engine.q.samples && !Engine.tileShy ? 2 : 2.8; // (pixels: with one sample a pixel nothing smooths a blade's edge)
+    const tuftMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, transparent: true });
     tuftMat.onBeforeCompile = (sh) => {
-      sh.uniforms.uWind = WIND;
-      sh.vertexShader = 'uniform float uWind;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      sh.uniforms.uWind = WIND; sh.uniforms.uTall = this.field.tall;
+      sh.vertexShader = 'uniform float uWind, uTall; attribute vec3 aOff; varying float vCover;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
         vec4 ip = instanceMatrix * vec4(0.0,0.0,0.0,1.0);
         float sway = sin(uWind * 2.5 + ip.x * 0.3 + ip.z * 0.2) * 0.25 * position.y;
-        transformed.x += sway; transformed.z += sway * 0.4;`);
+        transformed.x += sway; transformed.z += sway * 0.4;
+        float pixel = 2.0 * max(0.1, -(viewMatrix * modelMatrix * ip).z) / (projectionMatrix[1][1] * uTall);
+        float wider = max(1.0, ${(least / 2).toFixed(3)} * pixel / (0.045 * length(instanceMatrix[0].xyz)));
+        transformed += aOff * (wider - 1.0); vCover = 1.0 / wider;`);
+      sh.fragmentShader = 'varying float vCover;\n' + sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.a *= vCover;');
     };
+    tuftMat.customProgramCacheKey = () => 'tuft' + least;
     const TN = Engine.qualityName === 'low' ? 2200 : 8000;
     const tufts = new THREE.InstancedMesh(tuftGeo, tuftMat, TN);
     for (let i = 0; i < TN; i++) {
@@ -442,6 +452,7 @@ export class BattleScene {
       tufts.setColorAt(i, c.setHSL(rand(0.2, 0.27), rand(0.3, 0.45), rand(0.22, 0.34)));
     }
     tufts.receiveShadow = true;
+    tufts.renderOrder = -0.45; // (over what lies on the ground, under all else that is seen through)
     s.add(tufts);
     this._tufts = tufts;
     // distant mountains
@@ -7155,7 +7166,8 @@ export class BattleScene {
   }
 
   // The shadow map covers only what the camera is looking at, so every soldier keeps a crisp shadow up close
-  // and the whole field is still covered from far away. The centre moves in whole texels so edges do not crawl.
+  // and the whole field is still covered from far away. The centre moves in whole texels, counted along the shadow
+  // map's own two sides (they are not the field's: the sun stands at an angle to it), so edges do not crawl.
   fitShadows(c) {
     const sun = this.sun, sc = sun.shadow.camera;
     const dist = Math.hypot(c.x - c.tx, c.y - c.ty, c.z - c.tz);
@@ -7166,10 +7178,16 @@ export class BattleScene {
       sc.left = -HX; sc.right = HX; sc.top = HY; sc.bottom = -HY;
       sc.updateProjectionMatrix();
     }
-    const texel = (2 * HX) / sun.shadow.mapSize.x;
-    const cx = Math.round(c.tx / texel) * texel, cz = Math.round((c.tz - dist * 0.12) / texel) * texel;
-    sun.target.position.set(cx, 0, cz);
-    sun.position.set(cx, 0, cz).addScaledVector(this._sunDir || (this._sunDir = new THREE.Vector3()), 150);
+    const S = this._sunDir ||= new THREE.Vector3(0, 1, 0), X = this._shX ||= new THREE.Vector3(), Y = this._shY ||= new THREE.Vector3();
+    X.set(S.z, 0, -S.x); // (up crossed with the light's direction: three's lookAt)
+    if (X.lengthSq() < 1e-8) X.set(1, 0, 0); else X.normalize();
+    Y.crossVectors(S, X);
+    const tx = (2 * HX) / sun.shadow.mapSize.x, ty = (2 * HY) / sun.shadow.mapSize.y, P = this._shP ||= new THREE.Vector3();
+    P.set(c.tx, 0, c.tz - dist * 0.12);
+    const u = Math.round(P.dot(X) / tx) * tx, v = Math.round(P.dot(Y) / ty) * ty, w = P.dot(S);
+    sun.target.position.set(0, 0, 0).addScaledVector(X, u).addScaledVector(Y, v).addScaledVector(S, w);
+    sun.position.copy(sun.target.position).addScaledVector(S, 150);
+    this.field.shade(tx);
   }
 
   // Distance haze: far trees and hills fade toward the sky colour, and the air thickens with dust as the
