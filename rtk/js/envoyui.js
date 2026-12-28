@@ -13,7 +13,7 @@ import { speakerOf } from './storyui.js';
 import { Counsel, mark, danger, sees } from './adviser.js';
 import { voicesSoon } from './voices.js';
 import { goWords, nightTalk, trapTalk, letterWords, hallTalk, oathTalk, breakWords, swornWords, counsel, slayCounsel, slayTalk, slainTalk } from './envoytalk.js';
-import { open, asked, lordOf as lordId, allyOf, realm, seated, envoysOf, spyTargets, whyNotAlly, spyOdds, allyOdds, between, sent, send, breakOff, answer, agreed, callBack, jailed, slay, slayCost, upsetBy, GIFTS, WARY, COLD } from './envoys.js';
+import { open, asked, lordOf as lordId, allyOf, realm, seated, envoysOf, spyTargets, whyNotAlly, spyOdds, banded, allyOdds, between, sent, send, breakOff, answer, agreed, callBack, jailed, slay, slayCost, upsetBy, GIFTS, WARY, COLD } from './envoys.js';
 import { did, nameTags, TOP, SLAY } from './repute.js';
 import { blackSun, sunReady, rankNews } from './reputeui.js';
 import { the } from './itemname.js';
@@ -257,7 +257,7 @@ export async function askSlay(app, w) {
         <li>Every lord will be slower to trust you, and quicker to march on you.</li>
         ${hurt.length ? `<li>Righteous and kind officers lose ${SLAY.hearts} loyalty: ${names(hurt)}.</li>` : ''}
         ${away || goods ? `<li class="up">${[away && `You keep the gift: ${esc(away)}.`, goods && `You keep what ${esc(E.name)} carries.`].filter(Boolean).join(' ')}</li>` : ''}</ul></div></div>
-    ${c.was ? '' : c.king ? `<div class="sl-king">${blackSun()}<p><b>When this blade falls, you stand against the world.</b> There is no way back. Your Virtue falls to 0 for good, no lord will be your ally, and all of them join forces to bring you down.</p></div>`
+    ${c.was ? '' : c.king ? `<div class="sl-king">${blackSun()}<p>${banded(game, f) ? '<b>When this blade falls, you stand against the world.</b> There is no way back. Your Virtue falls to 0 for good, no lord will be your ally, and all of them join forces to bring you down.' : '<b>When this blade falls, you stand against the world.</b> There is no way back. Your Virtue falls to 0 for good, no lord will be your ally, and whoever brings you down has right on their side.'}</p></div>`
     : first ? `<div class="sl-king soft">${blackSun()}<p>This opens the last level of Dread. At ${TOP} you stand against the world, and there is no way back.</p></div>` : ''}
     ${V?.text ? `<div class="advb g-${V.A.grade}"><i class="adv-por" style="background-image:url(${url(V.A.id, f)})"></i><div class="adv-b"><p class="adv-h"><span>Adviser</span> <b>${esc(GEN[V.A.id].name)}</b> ${mark(V.A.int)}</p><p class="adv-say">“${esc(V.text)}”</p></div></div>` : ''}`,
   [{ label: 'Cancel', v: false, cls: 'ghost' }, { label: '<span class="zh">斬</span>Execute', v: true, cls: 'danger' }]);
@@ -323,7 +323,7 @@ export function tells(r, f) {
 export function rumour(r) {
   if (r.k === 'spy' && r.end === 'join') return `${GEN[r.to].name} has left ${lordName(r.from)} for ${lordName(r.by)}.`;
   if (r.k === 'slain') return `${lordName(r.to)} has put ${GEN[r.gen].name}, the messenger of ${lordName(r.by)}, to death.`;
-  if (r.k === 'king') return `${lordName(r.by)} stands against the world. The lords bury their old quarrels to bring this lord down.`;
+  if (r.k === 'king') return banded(game, r.by) ? `${lordName(r.by)} stands against the world. The lords bury their old quarrels to bring this lord down.` : `${lordName(r.by)} stands against the world. Nobody will ever swear an alliance with this lord again.`;
   if (r.k === 'league') return 'The Enemy of All has fallen, and the lords go their own ways again.';
   if (r.k === 'pact') return `${lordName(r.by)} and ${lordName(r.to)} are now allies.`;
   if (r.k === 'broken') return `${lordName(r.by)} has broken the alliance with ${lordName(r.to)}.`;
@@ -366,12 +366,17 @@ export async function envoyScene(app, r, f = game.s.player) {
     return app.ceremony({ kind: 'envoy', zh: '空', title: `${tn} was not there`, sub: `${en} is home${away ? ' with the gift' : ''}.`, note: 'The order is spent.', visual: vis('no', '空'), sfx: SFX.no });
   }
   if (r.k === 'king') {
-    const K = lordId(r.by), kn = esc(lordName(r.by));
+    const K = lordId(r.by), kn = esc(lordName(r.by)), all = banded(game, r.by);
+    // (`fresh`: js/envoys.js `hail`. Between players nobody is made to march, and a lord who is one himself is hunted as before)
+    const next = r.ex === f ? `Your oath to ${kn} ends here, and you may march at once.`
+      : game.repute(f).king ? (all ? `${kn} stands where you stand. The lords turn their banners on you both, and even the two of you may not swear an alliance.` : `${kn} stands where you stand, and even the two of you may not swear an alliance.`)
+        : all ? `The lords bury their old quarrels and turn every banner on ${kn}. Nobody will ever swear an alliance with them again.`
+          : `The call to arms goes out to every lord: whoever brings ${kn} down has right on their side. Nobody will ever swear an alliance with them again.`;
     seen();
     await sunReady();
-    return app.ceremony({ kind: 'name king', zh: '獨', title: `${kn} stands against the world`, sub: 'The blood of the messenger is not yet dry, and nobody dares to say that name aloud.',
+    return app.ceremony({ kind: 'name king', zh: '獨', title: `${kn} stands against the world`, sub: r.fresh ? 'The blood of the messenger is not yet dry, and nobody dares to say that name aloud.' : 'One cruelty too many. From today, nobody dares to say that name aloud.',
       visual: `<div class="cv-king">${blackSun('huge')}${por(K, r.by, 'big')}<b class="zh">獨夫</b></div>`,
-      note: `All under heaven will strike this lord down<small class="cn-more">${r.ex === f ? `Your oath to ${kn} ends here, and you may march at once.` : `The lords bury their old quarrels and turn every banner on ${kn}. Nobody will ever swear an alliance with them again.`}</small>`, sfx: [['drum', 150, { vol: 0.7 }], ['thunder', 800, { vol: 0.7 }], ['gong', 1150, { vol: 0.6 }]], delay: 0.9 });
+      note: `All under heaven will strike this lord down<small class="cn-more">${next}</small>`, sfx: [['drum', 150, { vol: 0.7 }], ['thunder', 800, { vol: 0.7 }], ['gong', 1150, { vol: 0.6 }]], delay: 0.9 });
   }
   const other = r.by === f ? r.to : r.by, me = lordId(f), L = lordId(other), ln = esc(lordName(other));
   const both = (how, zh) => pair(por(me, f, 'big'), por(L, other, 'big'), how, zh);
