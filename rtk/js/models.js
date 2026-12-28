@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { heavyFit } from './hanchar.js';
 import { officerArm } from './officerarms.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { shade } from './util.js';
@@ -619,7 +620,8 @@ export function buildGeneral(gen, fac, opts = {}) {
   const L = gen.look || {};
   const armor = L.armor || fac.color, trim = L.trim || '#c9a14a', clothC = L.cloth || shade(fac.color, -0.3);
   const skin = L.skin || '#e0b08a', hair = L.hair || '#1b1512';
-  const bd = BODY[L.body] || BODY.male;
+  const build = heavyFit(gen), standard = BODY[L.body] || BODY.male;
+  const bd = build ? {w:1.19+.39*build.girth, h:standard.h} : standard;
   const female = L.body === 'female';
   const mounted = opts.mount !== false && L.mount && L.mount !== 'none';
   const root = new THREE.Group();
@@ -654,21 +656,42 @@ export function buildGeneral(gen, fac, opts = {}) {
   const legL = leg(-1), legR = leg(1);
   const torso = new THREE.Group();
   hips.add(torso);
-  // chest
-  const chest = box(0.56 * bd.w, 0.62, 0.34, [0, 0.36, 0]);
-  {
-    const p = chest.attributes.position;
-    for (let i = 0; i < p.count; i++) {
-      if (p.getY(i) > 0.4) p.setX(i, p.getX(i) * (female ? 1.0 : 1.15));
-      if (p.getY(i) < 0.2) p.setX(i, p.getX(i) * 0.9);
+  if (build) {
+    // The lightweight fallback has no skin. Follow the same profile
+    // with a turned breastplate and fit its emblem to the front.
+    const w=.295+.206*build.girth, top=.259+.079*build.girth+.061*build.power;
+    const chest=new THREE.LatheGeometry([
+      [w*.74,.02],[w*.9,.096],[w,.22],[w*.986,.316],[w*.91,.426],
+      [w*.44+top*.53,.54],[top,.655],[.15,.721]
+    ].map(([r,y])=>new THREE.Vector2(r,y)),16);
+    const pos=chest.attributes.position;
+    for (let i=0;i<pos.count;i++) {
+      const t=(.721-pos.getY(i))/.701;
+      pos.setZ(i,pos.getZ(i)*.82+(.08+.105*build.girth)*Math.sin(t*2.55));
     }
     chest.computeVertexNormals();
+    add(torso,chest,armorM);
+    const z=w*.75+(.08+.105*build.girth)*.88;
+    add(torso,sph(.092,10,5,[0,.425,z],[-.48,0,0],[1,1,.28]),trimM);
+    add(torso,xf(new THREE.TorusGeometry(.095,.014,5,10),[0,.425,z+.01],[-.48,0,0]),trimM);
+    add(torso,cyl(w*.9,w*.82,.084,16,[0,.045,.101],[0,0,0],[1,1,.84]),armorDark);
+    add(torso,box(.145,.093,.039,[0,.045,w*.75+.1]),trimM);
+  } else {
+    const chest = box(0.56 * bd.w, 0.62, 0.34, [0, 0.36, 0]);
+    {
+      const p = chest.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        if (p.getY(i) > 0.4) p.setX(i, p.getX(i) * (female ? 1.0 : 1.15));
+        if (p.getY(i) < 0.2) p.setX(i, p.getX(i) * 0.9);
+      }
+      chest.computeVertexNormals();
+    }
+    add(torso, chest, armorM);
+    add(torso, box(0.34 * bd.w, 0.28, 0.05, [0, 0.42, 0.18]), trimM);
+    add(torso, xf(new THREE.TorusGeometry(0.06, 0.02, 5, 10), [0, 0.42, 0.21]), trimM);
+    add(torso, cyl(0.31 * bd.w, 0.3 * bd.w, 0.1, 10, [0, 0.03, 0]), trimM);
+    add(torso, box(0.18, 0.16, 0.06, [0, 0.03, 0.19]), mat('#c9a14a', { r: 0.3, m: 0.9, e: '#3a2a00', ei: 0.4 }));
   }
-  add(torso, chest, armorM);
-  add(torso, box(0.34 * bd.w, 0.28, 0.05, [0, 0.42, 0.18]), trimM);
-  add(torso, xf(new THREE.TorusGeometry(0.06, 0.02, 5, 10), [0, 0.42, 0.21]), trimM);
-  add(torso, cyl(0.31 * bd.w, 0.3 * bd.w, 0.1, 10, [0, 0.03, 0]), trimM);
-  add(torso, box(0.18, 0.16, 0.06, [0, 0.03, 0.19]), mat('#c9a14a', { r: 0.3, m: 0.9, e: '#3a2a00', ei: 0.4 }));
   // skirt plates
   for (let i = 0; i < 7; i++) {
     const a = -Math.PI * 0.75 + (i / 6) * Math.PI * 1.5;
@@ -691,6 +714,7 @@ export function buildGeneral(gen, fac, opts = {}) {
   // head
   const head = new THREE.Group();
   head.position.y = 0.84;
+  if (build) head.scale.x=build.cheek;
   torso.add(head);
   add(head, sph(0.155, 12, 10, [0, 0.16, 0.0], [0, 0, 0], [female ? 0.92 : 1, 1.12, 1]), skinM);
   const browM = mat(hair, { r: 0.6 });
@@ -806,7 +830,7 @@ export function buildGeneral(gen, fac, opts = {}) {
   // arms
   const arm = (side) => {
     const sh = new THREE.Group();
-    sh.position.set(side * 0.36 * bd.w, 0.6, 0);
+    sh.position.set(side * (build ? .393 : .36) * bd.w, .6, 0);
     torso.add(sh);
     add(sh, box(0.15 * bd.w, 0.36, 0.16, [0, -0.18, 0]), clothM);
     const fore = new THREE.Group();

@@ -12,7 +12,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SU from 'three/addons/utils/SkeletonUtils.js';
 import { buildWeapon, mat, metal, cloth, box, cyl, sph, cone, dome, xf, tube } from './models.js';
 import { shade, clamp } from './util.js';
-import { buildHan, retargetClips, heroOptions, TROOP_KIT, factionColors, addRim, auraColor } from './hanchar.js';
+import { buildHan, retargetClips, heroOptions, heavyFit, TROOP_KIT, factionColors, addRim, auraColor } from './hanchar.js';
 import { awakeLook, METALS } from './awakelook.js';
 
 const BASE = new URL('../assets/models/', import.meta.url).href;
@@ -61,7 +61,50 @@ export async function loadLibrary(onProgress = () => {}) {
   return Lib.ready;
 }
 
+// The optional KayKit set uses a shared skin. Deform a private torso
+// geometry in bind space so the next officer keeps their original shape.
+function fitAlternateBody(mesh, fit) {
+  if (!mesh.isSkinnedMesh || !/_(Body|Chest)$/.test(mesh.name)) return;
+  const geometry=mesh.geometry=mesh.geometry.clone();
+  const p=geometry.attributes.position;
+  const {girth, power}=fit;
+  for (let i=0;i<p.count;i++) {
+    const y=p.getY(i), z=p.getZ(i);
+    const k=Math.max(0,1-((y-.77)/.56)**2);
+    const swell=(.135+.435*girth)*k;
+    p.setX(i,p.getX(i)*(1+swell+.08*power));
+    p.setZ(i,z*(1+swell)+swell*.18);
+  }
+  geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();
+}
+
 const clipSet = (han) => (han ? Lib.hclips : Lib.clips);
+// Give large officers room to bring a weapon across their chest. Rotate
+// the upper arms in chest space, preserving wrist keys and bone lengths.
+// Share the adjusted tracks by build. The crowd and original clips stay intact.
+const roomyClips = new WeakMap();
+function fitArms(clip, fit) {
+  if (!fit || !clip || !clip.name.startsWith('Melee_')) return clip;
+  let versions=roomyClips.get(clip);
+  if (!versions) roomyClips.set(clip,versions=new Map());
+  if (versions.has(fit)) return versions.get(fit);
+  const ready=clip.name.startsWith('Melee_2H_Idle'), g=fit.girth;
+  const lift=ready ? .09+.36*g : .17*g;
+  const turn=ready ? .08*g : .52*g;
+  const q=new THREE.Quaternion();
+  const tracks=clip.tracks.map(track=>{
+    if (track.name!=='upperarmr.quaternion' && track.name!=='upperarml.quaternion') return track;
+    const side=track.name==='upperarmr.quaternion' ? -1 : 1;
+    const offset=new THREE.Quaternion().setFromEuler(new THREE.Euler(-lift,side*turn,0,'YXZ'));
+    const copy=track.clone(), a=copy.values;
+    for (let i=0;i<a.length;i+=4) q.fromArray(a,i).premultiply(offset).toArray(a,i);
+    return copy;
+  });
+  const adjusted=new THREE.AnimationClip(clip.name,clip.duration,tracks);
+  versions.set(fit,adjusted);
+  return adjusted;
+}
 function upperClip(name, han = false) {
   const key = (han ? 'h:' : '') + name;
   if (!Lib.upper[key]) {
@@ -488,6 +531,7 @@ export class CharRig {
     const scale = (opts.scale ?? 1.18) * 0.82 * (L.body === 'large' ? 1.1 : L.body === 'female' ? 0.95 : 1);
     const han = Lib.han && !opts.model;
     this.han = han;
+    this.fit = heavyFit(gen);
     const modelKey = han ? 'Han' : opts.model || pickModel(gen);
     this.modelKey = modelKey;
     let body, hanRes = null;
@@ -507,6 +551,7 @@ export class CharRig {
       o.castShadow = true;
       o.frustumCulled = false;
       if (HIDE.test(o.name) || OFFICER_HIDE.test(o.name)) o.visible = false;
+      if (this.fit && o.visible) fitAlternateBody(o,this.fit);
       if (modelKey === 'Ninja' && /Headband/.test(o.name) && ['bandana', 'turban'].includes(L.helm)) o.visible = true;
       if (!mats.has(o.material)) mats.set(o.material, factionMaterial(o.material, modelKey, { ...fac, color: tint }, recolorOn));
       o.material = mats.get(o.material);
@@ -634,7 +679,8 @@ export class CharRig {
   specialClip() { return this.weaponKind === 'fan' || this.weaponKind === 'staff' ? 'Ranged_Magic_Spellcasting' : 'Melee_2H_Attack_Spin'; }
 
   play(name, { once = false, fade = 0.15, dur = null, restart = false } = {}) {
-    const clip = this.mounted && !/^Death/.test(name) ? upperClip(name, this.han) : clipSet(this.han)[name];
+    const source = this.mounted && !/^Death/.test(name) ? upperClip(name, this.han) : clipSet(this.han)[name];
+    const clip = this.han ? fitArms(source,this.fit) : source;
     if (!clip) return;
     if (this.cur.name === name && !restart) return;
     let a = this.mixer.clipAction(clip);
@@ -782,6 +828,12 @@ export class CharRig {
     // no clip keys keeps whatever it was given and would spin round a little more every frame
     if (this._twB) { for (const [b, q] of this._twB) b.quaternion.copy(q); this._twB = null; }
     this.mixer.update(dt);
+    if (!this.han && this.fit) {
+      // The alternate animations provide constant shoulder offsets.
+      const width=.265+.17*this.fit.girth;
+      this.bones.upperarml.position.x=width;
+      this.bones.upperarmr.position.x=-width;
+    }
     // A single extra joint for long locks and silk ties. The roots remain
     // pinned to the head, with increasing follow-through towards the ends.
     const tail = this.bones.hairTie;

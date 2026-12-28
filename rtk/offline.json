@@ -1,4 +1,4 @@
-{ "bytes": 65973494, "files": {
+{ "bytes": 65982067, "files": {
 "assets/art/campaigns-b.webp": ["0491bc7d",216614],
 "assets/art/campaigns-shu.webp": ["c77c4171",549742],
 "assets/art/campaigns-wu.webp": ["3d306e63",562388],
@@ -354,7 +354,7 @@
 "js/battle.js": ["744be8a5",418775],
 "js/brushfx.js": ["68fe54b6",15355],
 "js/career.js": ["e30b9c67",34693],
-"js/chars.js": ["2be742a3",81373],
+"js/chars.js": ["4ced8652",83725],
 "js/citybuild.js": ["1ee48512",30435],
 "js/classes.js": ["f92b932e",12421],
 "js/command.js": ["aa184859",9697],
@@ -390,7 +390,7 @@
 "js/guests.js": ["54e5c42f",6910],
 "js/guesttalk.js": ["915848e1",7643],
 "js/hall.js": ["b00ba11e",8204],
-"js/hanchar.js": ["b4ace265",104939],
+"js/hanchar.js": ["57d16b91",109890],
 "js/hudlayout.js": ["754a5963",39857],
 "js/itemname.js": ["f44cb986",2040],
 "js/keys.js": ["5d96e3d9",4411],
@@ -401,7 +401,7 @@
 "js/main.js": ["23d6d208",9025],
 "js/mapscene.js": ["d88edd5b",79975],
 "js/materials.js": ["688bbf3f",10153],
-"js/models.js": ["36dadcb1",57672],
+"js/models.js": ["760f5413",58942],
 "js/musoudrama.js": ["f2170e19",11241],
 "js/musoufin.js": ["a6f95f06",18565],
 "js/naval.js": ["3bf8aaf8",44417],
