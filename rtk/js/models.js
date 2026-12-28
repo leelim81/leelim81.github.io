@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { officerArm } from './officerarms.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { shade } from './util.js';
 
@@ -481,20 +482,6 @@ export function buildWeapon(kind, colors) {
       add(cyl(0.024, 0.024, 0.2, 6, [0, 0.0, 0]), dark);
       break;
     }
-    case 'fan': {
-      // Feather fan. All nine quills converge at the ferrule above the
-      // grip. Batch the leaves and ribs so the fan stays at two draws.
-      const leaves = [], ribs = [cyl(.027,.021,.26,7,[0,-.042,0]),sph(.043,8,5,[0,.083,0])];
-      for (let i=-4; i<=4; i++) {
-        const a = i*.174, length = .51 - i*i*.0045;
-        const at = r => [Math.sin(a)*r,.075 + Math.cos(a)*r,0];
-        leaves.push(sph(1,7,6,at(length*.58),[0,0,-a],[.055,length*.48,.016]));
-        ribs.push(cyl(.003,.012,length*.85,5,at(length*.425),[0,0,-a],[1,1,2.1]));
-      }
-      add(merge(leaves),mat('#f6ead1',{r:.76}));
-      add(merge(ribs),accent);
-      break;
-    }
     case 'bow': {
       // Both recurved limbs meet the grip at the socket. String endpoints
       // come from the actual nocks in the same plane.
@@ -607,6 +594,8 @@ const BODY = {
   male: { w: 1, h: 1 },
   female: { w: 0.86, h: 0.95 },
   large: { w: 1.25, h: 1.04 },
+  big: { w: 1.16, h: 1.02 },
+  heavy: { w: 1.38, h: 1 },
   old: { w: 1, h: 0.97 },
   slim: { w: 0.9, h: 1.02 },
 };
@@ -833,11 +822,12 @@ export function buildGeneral(gen, fac, opts = {}) {
   };
   const armL = arm(-1), armR = arm(1);
   const wk = L.weapon || 'sword';
-  const weapon = buildWeapon(wk, { trim });
+  const makeArm = () => officerArm(gen, opts.awake ? [trim] : null) || buildWeapon(wk, { trim });
+  const weapon = makeArm();
   armR.hand.add(weapon);
   let weapon2 = null;
   if (wk === 'twin' || wk === 'chakram') {
-    weapon2 = buildWeapon(wk, { trim });
+    weapon2 = makeArm();
     armL.hand.add(weapon2);
   }
   // cape

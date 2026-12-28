@@ -6,6 +6,7 @@
 //   instance picks its frame through an instanced attribute. Falls back to models.js ArmyMesh
 //   when the library is not loaded.
 import * as THREE from 'three';
+import { officerArm, towerShield } from './officerarms.js';
 import { bakeElephant, STRIDE } from './elephant.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SU from 'three/addons/utils/SkeletonUtils.js';
@@ -207,7 +208,7 @@ export function pickModel(gen) {
   if (gen.id === 'lubu' || L.helm === 'pheasant') return 'BlackKnight';
   if (L.helm === 'scholar' || L.weapon === 'fan' || (L.weapon === 'staff' && gen.int >= 80)) return L.body === 'old' ? 'Druid' : 'Mage';
   if (L.helm === 'hood') return 'Rogue_Hooded';
-  if (L.body === 'large' && ['axe', 'club', 'mace', 'spear'].includes(L.weapon)) return 'Barbarian';
+  if (['large','big','heavy'].includes(L.body) && ['axe', 'club', 'mace', 'spear'].includes(L.weapon)) return 'Barbarian';
   if (['bandana', 'turban', 'tribal', 'topknot'].includes(L.helm)) return 'Ninja';
   return 'Knight';
 }
@@ -515,19 +516,34 @@ export class CharRig {
     body.traverse((o) => { if (o.isBone) this.bones[o.name] = o; });
     if (this.bones.head && !han) addHeadProps(this.bones.head, gen, fac, modelKey);
     this.headCenter = han ? hanRes.headCenter : headInfo(modelKey).cy;
+    // Animation family only. The visible implement is selected by officerArm.
     this.weaponKind = L.weapon || 'sword';
     const hand = this.bones.handslotr, handL = this.bones.handslotl;
     // awakened 覺醒: the weapon takes his metal, glows, and carries the ornament of his god-weapon
     const AW = opts.awake ? awakeLook(gen) : null, AM = AW ? METALS[AW.metal] || METALS.gold : null;
     const arm = () => {
-      const w = weaponFor(this.weaponKind, { trim: AM ? AM[0] : L.trim, regalia: AM });
+      const w = officerArm(gen, AM) || weaponFor(this.weaponKind, { trim: AM ? AM[0] : L.trim, regalia: AM });
       w.traverse((o) => { if (o.isMesh) o.castShadow = true; });
       if (!AW && opts.gear) glowWeapon(w, opts.gear, 0.5); // a famous weapon (js/gear.js) shines in its own colour
-      if (AW) { glowWeapon(w, AM[2]); godWeapon(w, this.weaponKind, AW.weapon, AM[0], AM[2], auraColor(gen, fac)); }
+      // Signature weapons keep their silhouette. Use their metal inlay
+      // and subdued light instead of covering the blade with generic spikes.
+      if (AW) {
+        glowWeapon(w, AM[2], w.userData.officerArm ? .7 : 1);
+        if (!w.userData.officerArm) godWeapon(w, this.weaponKind, AW.weapon, AM[0], AM[2], auraColor(gen, fac));
+      }
+      // The bow clip's long axis lies along the wrist's local Z axis.
+      if (w.name === 'bow') {
+        w.rotation.set(Math.PI/2,0,.4-Math.PI/2,'ZXY');
+        w.scale.set(1,1.27,1.36);
+      }
       if (han) w.scale.multiplyScalar(HAN_WEAPON * (AW ? 1.12 : 1));
       return w;
     };
     const w = arm();
+    this.armModel = w;
+    // The blade rolls about its own shaft without moving the grip.
+    this.poleGrip = han && ['glaive','halberd','spear','staff'].includes(this.weaponKind);
+    if (this.poleGrip) w.rotation.y = .82;
     if (this.weaponKind === 'bow' && handL) handL.add(w); else if (hand) hand.add(w);
     if ((this.weaponKind === 'twin' || this.weaponKind === 'chakram') && handL) handL.add(arm());
     this.rider = new THREE.Group();
@@ -592,39 +608,16 @@ export class CharRig {
     this.play(this.idleClip());
   }
 
-  idleClip() { return ['glaive', 'halberd', 'spear', 'staff'].includes(this.weaponKind) ? 'Melee_2H_Idle' : this.weaponKind === 'bow' ? 'Ranged_Bow_Idle' : 'Idle_A'; }
+  idleClip() { return this.kitShield ? 'Idle_A' : ['glaive', 'halberd', 'spear', 'staff'].includes(this.weaponKind) ? 'Melee_2H_Idle' : this.weaponKind === 'bow' ? 'Ranged_Bow_Idle' : 'Idle_A'; }
   // Battle kit by officer class (see js/classes.js). An Ironclad carries a great tower shield on his left arm:
   // a steel board taller than his body, rimmed in the class colour with a gilt boss, so he reads at a glance
   // as the one who walks in front and takes the blows.
   addKit(cls, color) {
     const handL = this.bones.handslotl;
     if (cls !== 'armor' || !handL || ['bow', 'twin', 'chakram'].includes(this.weaponKind)) return;
-    const g = new THREE.Group();
-    const steel = new THREE.MeshStandardMaterial({ color: 0x7d8792, metalness: 0.8, roughness: 0.35 });
-    const trim = new THREE.MeshStandardMaterial({ color: new THREE.Color(color), metalness: 0.5, roughness: 0.4, emissive: new THREE.Color(color), emissiveIntensity: 0.25 });
-    const gold = new THREE.MeshStandardMaterial({ color: 0xc9a14a, metalness: 0.9, roughness: 0.3 });
-    // Hammered octagonal shield with clipped shoulders and a raised boss.
-    const plate = new THREE.Shape();
-    plate.moveTo(0,.59);
-    for (const [x,y] of [[.24,.55],[.31,.39],[.31,-.33],[.2,-.51],[0,-.61],[-.2,-.51],[-.31,-.33],[-.31,.39],[-.24,.55]]) plate.lineTo(x,y);
-    plate.closePath();
-    const plateGeo = new THREE.ExtrudeGeometry(plate,{depth:.044,bevelSegments:1,bevelSize:.012,bevelThickness:.009});
-    const face = new THREE.Mesh(plateGeo,steel);
-    const rim = new THREE.Mesh(plateGeo,trim);
-    rim.scale.set(1.12,1.07,1);
-    rim.position.z = -0.02;
-    const band = new THREE.Mesh(new THREE.BoxGeometry(0.61, 0.045, 0.061), trim);
-    band.position.set(0, 0.32, 0.01);
-    const band2 = band.clone(); band2.position.y = -0.32;
-    const boss = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), gold);
-    boss.rotation.x = Math.PI / 2;
-    boss.position.z = 0.051;
-    const crest = new THREE.Mesh(new THREE.BoxGeometry(.263,.263,.061),trim);
-    crest.rotation.z = Math.PI/4;
-    g.add(face, rim, band, band2, crest, boss);
+    const g = towerShield(this.gen, color);
     if (this.beast) g.scale.setScalar(.78);
     g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-    g.position.set(0, -0.12, 0.08);
     handL.add(g);
     this.kitShield = g;
   }
@@ -844,6 +837,40 @@ export class CharRig {
         b.quaternion.multiply(_twQ.setFromAxisAngle(_hitAxL.copy(_hitAx).applyQuaternion(_hitQ), ang * f));
       }
     }
+    // Stabilise the shield against wrist roll. Follow the hand through
+    // strikes and let the shield fall with the arm when the officer falls.
+    if (this.kitShield && !st.dead) {
+      const shield = this.kitShield;
+      this.bones.handslotl.getWorldQuaternion(_gripQ).invert();
+      this.rider.getWorldQuaternion(_swingQ);
+      shield.quaternion.copy(_gripQ).multiply(_swingQ).multiply(_guard);
+    }
+    // The original clip has a wider chest. Fit the shaft through both
+    // palms in the ready pose and ease back to the authored attack arc.
+    const w = this.armModel;
+    if (this.poleGrip) {
+      _gripQ.setFromAxisAngle(_twAx,.82);
+      if (this.kitShield && this.cur.name === 'Idle_A') {
+        // Keep the spear on the weapon side, clear of the raised shield.
+        this.bones.handslotr.getWorldQuaternion(_swingQ).invert();
+        _support.set(-.29,.43,.86).normalize().applyQuaternion(this.rider.getWorldQuaternion(_hitQ)).applyQuaternion(_swingQ);
+        _gripQ.premultiply(_swingQ.setFromUnitVectors(_twAx,_support));
+      } else if (this.cur.name === 'Melee_2H_Idle' && !this.kitShield) {
+        const left = this.bones.handslotl.getWorldPosition(_support);
+        this.bones.handslotr.worldToLocal(left);
+        if (left.y > .25 && left.lengthSq() < 1.42) {
+          _gripQ.premultiply(_swingQ.setFromUnitVectors(_twAx,left.normalize()));
+        }
+      }
+      w.quaternion.slerp(_gripQ,1-Math.exp(-dt*26));
+    } else if (this.han && this.weaponKind === 'fan') {
+      // Present the command implement in front of the sleeve at rest.
+      // During a cast the original pointing axis stays aligned to the foe.
+      const rest = this.cur.name === 'Idle_A', bow = w.name === 'crossbow';
+      _gripQ.setFromAxisAngle(_forward,rest ? (bow ? .39 : 1.18) : 0);
+      _gripQ.multiply(_swingQ.setFromAxisAngle(_twAx,bow ? 1.42 : 1.16));
+      w.quaternion.slerp(_gripQ,1-Math.exp(-dt*18));
+    }
     if (this.beast) {
       const speed = st.gait ? this.spd ?? 0 : m*4.6;
       this.pace += (st.back ? -1 : 1)*dt*speed / (STRIDE*this.beastScale);
@@ -875,6 +902,9 @@ export class CharRig {
   }
 }
 
+const _guard = new THREE.Quaternion().setFromEuler(new THREE.Euler(-.08,.64,-.04));
+const _gripQ = new THREE.Quaternion(), _swingQ = new THREE.Quaternion();
+const _support = new THREE.Vector3(), _forward = new THREE.Vector3(0,0,1);
 const _aimT = new THREE.Vector3(), _aimH = new THREE.Vector3(), _aimF = new THREE.Vector3();
 // how fast the ground passes under a planted foot in the walk and the run at the clip's own speed, per unit of the
 // body's (or the horse's) scale, measured from the foot bones and the horse's hoof targets at contact
