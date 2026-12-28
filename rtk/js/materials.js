@@ -81,19 +81,19 @@ function worldVarying(sh) {
 }
 
 // Battlefield ground: grass with dirt/mud patches and a winding path, all in world space.
-// wear (optional): { tex, hx, hz }, a painted map of the ground's centre (half-size hx by hz) whose colour is laid
-// over the ground by its alpha, and under which grass gives way to bare earth (see field.js)
+// wear (optional): the Battlefield's `wear` (see field.js), a painted map of the ground's centre (half-size hx by hz)
+// whose colour is laid over the ground by its amount, and under which grass gives way to bare earth
 export function groundMaterial(wear = null) {
   const G = Env.tex.grass, D = Env.tex.dirt, M = Env.tex.mud;
   const mat = new THREE.MeshStandardMaterial({ map: G.diff, normalMap: G.nor, roughness: 1, metalness: 0, normalScale: new THREE.Vector2(0.9, 0.9) });
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, { tDirt: { value: D.diff }, tDirtN: { value: D.nor }, tMud: { value: M.diff }, tMudN: { value: M.nor }, tGrassN: { value: G.nor } });
-    if (wear) Object.assign(sh.uniforms, { tWear: { value: wear.tex }, uWearHalf: { value: new THREE.Vector2(wear.hx, wear.hz) } });
+    if (wear) Object.assign(sh.uniforms, { tWear: { value: wear.texs[0] }, tWear2: { value: wear.texs[1] }, uWearMix: wear.mix, uWearHalf: { value: new THREE.Vector2(wear.hx, wear.hz) } });
     worldVarying(sh);
     sh.fragmentShader = sh.fragmentShader
       .replace('#include <common>', `#include <common>
         uniform sampler2D tDirt, tDirtN, tMud, tMudN, tGrassN; varying vec3 vWP; varying vec3 vWN;
-        ${wear ? 'uniform sampler2D tWear; uniform vec2 uWearHalf;' : ''}
+        ${wear ? 'uniform sampler2D tWear, tWear2; uniform float uWearMix; uniform vec2 uWearHalf;' + wear.glsl : ''}
         ${NOISE}
         float groundMask(out float mud){
           float n = ef(vWP.xz * 0.03);
@@ -106,7 +106,7 @@ export function groundMaterial(wear = null) {
         vec2 guv = vWP.xz / 2.0;
         float mudK; float dirtK = groundMask(mudK);
         ${wear ? `vec2 wuv = vec2(vWP.x / (2.0 * uWearHalf.x) + 0.5, 0.5 - vWP.z / (2.0 * uWearHalf.y));
-        vec4 wearC = texture2D(tWear, wuv) * step(abs(vWP.x), uWearHalf.x) * step(abs(vWP.z), uWearHalf.y);
+        vec4 wearC = wearOf(mix(texture2D(tWear, wuv).rgb, texture2D(tWear2, wuv).rgb, uWearMix) * step(abs(vWP.x), uWearHalf.x) * step(abs(vWP.z), uWearHalf.y));
         dirtK = max(dirtK, wearC.a * 0.92);` : ''}
         vec4 gC = texture2D(map, guv * 1.0);
         vec4 gC2 = texture2D(map, guv * 0.27 + 0.37);

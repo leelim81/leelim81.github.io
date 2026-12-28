@@ -1,4 +1,4 @@
-{ "bytes": 66052970, "files": {
+{ "bytes": 66064189, "files": {
 "assets/art/blacksun-s.webp": ["07b9dd81",9866],
 "assets/art/blacksun.webp": ["51970219",80948],
 "assets/art/campaigns-b.webp": ["0491bc7d",216614],
@@ -356,7 +356,7 @@
 "js/awaken.js": ["2ac7d4bb",6087],
 "js/backdrop.js": ["2dd4f42a",21922],
 "js/banter.js": ["b569c08b",1354],
-"js/battle.js": ["c5388514",423431],
+"js/battle.js": ["dd56e712",425275],
 "js/battlekeys.js": ["b56d3f40",2591],
 "js/brushfx.js": ["68fe54b6",15355],
 "js/career.js": ["cc8d4b3d",41324],
@@ -383,7 +383,7 @@
 "js/envoyui.js": ["0119edc1",37142],
 "js/events.js": ["3b418cea",35604],
 "js/factionart.js": ["df53f392",6582],
-"js/field.js": ["a0b7cff6",8816],
+"js/field.js": ["eb6ebe2d",18025],
 "js/finds.js": ["a57fec82",11288],
 "js/flawless.js": ["b617aac8",4696],
 "js/formations.js": ["184b367f",6020],
@@ -408,7 +408,7 @@
 "js/lords.js": ["32a822da",84583],
 "js/main.js": ["02161263",9080],
 "js/mapscene.js": ["d88edd5b",79975],
-"js/materials.js": ["688bbf3f",10153],
+"js/materials.js": ["4d155c02",10319],
 "js/models.js": ["760f5413",58942],
 "js/musoudrama.js": ["686ac655",11274],
 "js/musoufin.js": ["f1eb46ef",18598],
