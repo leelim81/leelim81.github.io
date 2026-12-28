@@ -36,18 +36,18 @@ const progress = (p, m) => {
 // (index.html shows them anyway after a few seconds if a font cannot load).
 const fontsIn = () => bootEl.classList.add('fonts');
 // Every Latin weight is here: one left out changes font on the screen the first time a line needs it (500 Cinzel is the story cards').
-const FONT_FACES = ['64px "Ma Shan Zheng"', ...[500, 700, 900].map((w) => `${w} 22px Cinzel`), ...[400, 500, 600, 700].map((w) => `${w} 16px "Barlow Condensed"`)];
+const FONT_FACES = ['64px "Ma Shan Zheng"', '64px "Brush More"', ...[500, 700, 900].map((w) => `${w} 22px Cinzel`), ...[400, 500, 600, 700].map((w) => `${w} 16px "Barlow Condensed"`)];
 function loadFonts() {
   const fonts = document.fonts;
   if (!fonts?.load) return Promise.resolve();
-  const boot = Promise.all(FONT_FACES.map((f) => fonts.load(f, f.includes('Ma Shan') ? '三國天下魏蜀吳虎牢關' : 'THREE KINGDOMS FORCE Tap to begin'))).catch(() => {});
+  const boot = Promise.all(FONT_FACES.map((f) => fonts.load(f, /Ma Shan|Brush/.test(f) ? '三國天下魏蜀吳虎牢關' : 'THREE KINGDOMS FORCE Tap to begin'))).catch(() => {});
   return Promise.race([boot, sleep(3000)]);
 }
 // After the boot, fetch the brush-font glyphs for every Chinese character the game can show, in the
 // background, so a name or a seal never appears in a fallback font first.
 function warmGlyphs() {
-  // (the brush font lacks some traditional characters, such as 關 and 戰: those come from Noto Serif TC)
-  const go = () => { try { for (const f of ['32px "Ma Shan Zheng"', '700 32px "Noto Serif TC"']) document.fonts?.load?.(f, GLYPHS).catch(() => {}); } catch (e) { /* no font loading */ } };
+  // (the brush font lacks some traditional characters, such as 關 and 戰: those come from Brush More, tools/fonts.py)
+  const go = () => { try { for (const f of ['32px "Ma Shan Zheng"', '32px "Brush More"', '32px "Brush Hant More"']) document.fonts?.load?.(f, GLYPHS).catch(() => {}); } catch (e) { /* no font loading */ } };
   if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 1500);
   setTimeout(loadVoices, 2500); // what every officer has to say: wanted at the first battle or affair, not before
 }

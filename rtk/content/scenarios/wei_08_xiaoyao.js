@@ -712,7 +712,7 @@ export default {
       { type: 'deadline', week: 40, text: 'Year after year the army sits in the valley, because Cao Cao will not admit that Hanzhong is not worth keeping. Nobody goes home.' },
     ],
   },
-  difficulty: { easy: { enemyPower: 0.9 }, normal: { enemyPower: 1.2 }, hard: { enemyPower: 1.14 } },
+  difficulty: { easy: { enemyPower: 0.9 }, normal: { enemyPower: 1.3, storyPower: 1.2 }, hard: { enemyPower: 1.36, storyPower: 1.2 } }, // (measured with the whole path in play: docs/PROGRESSION.md 2.2)
 
   story: {
     victory: "Cao Cao has lost a valley, a cousin, and two teeth. But at the other end of the country, Hefei did not fall. In the villages south of the river, mothers say Zhang Liao's name to make their children quiet.",

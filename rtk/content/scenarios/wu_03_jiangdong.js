@@ -187,7 +187,7 @@ export default {
     ],
   },
 
-  difficulty: { easy: { enemyPower: 1 }, normal: { enemyPower: 1.15, enemyRecruit: 1 }, hard: { enemyPower: 1.42, enemyRecruit: 1.25 } },
+  difficulty: { easy: { enemyPower: 1 }, normal: { enemyPower: 1.35, storyPower: 1.15 }, hard: { enemyPower: 1.7, enemyRecruit: 1.25, storyPower: 1.42 } }, // (measured with the whole path in play: docs/PROGRESSION.md 2.2)
 
   story: {
     victory: 'Sun Ce has taken six commanderies in four years. In the villages they have stopped barring the doors when they hear his horse, and come out instead to look at him. They call him the Little Conqueror. He pretends not to like it.',

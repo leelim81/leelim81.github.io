@@ -207,7 +207,7 @@ export default {
       { type: 'deadline', after: 'jing', weeks: 13, unless: 'fan_taken', text: 'Liu Bei has waited too long. Cao Ren has gathered the armies of the north at Fancheng, and little Xinye cannot stand against them.' },
     ],
   },
-  difficulty: { easy: { enemyPower: 0.85, enemyRecruit: 0.85 }, normal: { enemyPower: 1.43, enemyRecruit: 1.1 }, hard: { enemyPower: 1.5, enemyRecruit: 1.25 } },
+  difficulty: { easy: { enemyPower: 0.85, enemyRecruit: 0.85 }, normal: { enemyPower: 1.22, enemyRecruit: 1.1 }, hard: { enemyPower: 1.34, enemyRecruit: 1.2 } }, // (measured with the whole path in play: docs/PROGRESSION.md 2.2)
 
   story: {
     victory: "Three times Liu Bei knocked at a farmer's gate, and at last the farmer came with him. Zhuge Liang was twenty-seven. He told his brother to look after the fields, for he would be home when the work was done. He never came home.",

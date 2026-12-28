@@ -828,7 +828,7 @@ export default {
       { type: 'deadline', week: 34, unless: 'rib_over', text: 'There is nobody left in Shu to carry the rice. The army goes home by the road that it came by, and Cao Cao keeps Hanzhong.' },
     ],
   },
-  difficulty: { easy: { enemyPower: 1 }, normal: { enemyPower: 1.15 }, hard: { enemyPower: 1.42 } },
+  difficulty: { easy: { enemyPower: 1 }, normal: { enemyPower: 1.42, enemyRecruit: 1.1, storyPower: 1.15 }, hard: { enemyPower: 1.55, storyPower: 1.42 } }, // (measured with the whole path in play: docs/PROGRESSION.md 2.2)
 
   story: {
     victory: 'He had run from Cao Cao at Xu, at Xiaopei, at Runan, and at Changban. At Hanzhong it was Cao Cao who turned and went home. Liu Bei was a king, at fifty-eight. None of them ever stood so high again.',

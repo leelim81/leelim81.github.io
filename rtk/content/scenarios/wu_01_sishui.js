@@ -171,10 +171,7 @@ export default {
     ],
   },
 
-  difficulty: {
-    normal: { enemyPower: 0.9, enemyRecruit: 0.8 },
-    hard: { enemyPower: 1.0, enemyRecruit: 0.9 },
-  },
+  difficulty: { easy: { enemyPower: 0.6, enemyRecruit: 0.5 }, normal: { enemyPower: 0.7, enemyRecruit: 0.5 }, hard: { enemyPower: 0.9, enemyRecruit: 0.85 } }, // (measured with the whole path in play: docs/PROGRESSION.md 2.2)
 
   story: {
     victory: 'Sun Jian rides south for home, with the Imperial Seal hidden under his cloak and his old companions around him. He was the only lord who beat Dong Zhuo, and now he is the first to leave. Behind him the alliance of Suanzao falls apart. Ahead of him, faster than he can ride, goes a messenger with a letter from Yuan Shao.',

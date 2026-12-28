@@ -620,7 +620,7 @@ export class Online {
     const res = game.applyResult(e, result);
     this.sitHome();
     app.map.refreshOwners();
-    const said = { ...(quick && { leftBy: e.defFac }), e: { kind: e.kind, city: e.city, att: e.att, def: e.def, attFac: e.attFac, defFac: e.defFac }, W: res.W, L: res.L, fate: res.fate || null, lines: res.lines.map((l) => ({ t: l.t, c: l.c || '', ...(l.name && { name: l.name }), ...(l.told && { told: true }) })), toll: res.toll, cityTaken: res.cityTaken, r: { timeout: !!result.timeout, defeated: !!result.defeated, off: !!result.off, auto: !!result.auto, sides: result.sides.map((x) => ({ troops: x?.troops ?? 0, kos: x?.kos || 0, corps: (x?.corps || []).map((c) => ({ gen: c.gen || null, troops: c.troops || 0 })) })) } };
+    const said = { ...(quick && { leftBy: e.defFac }), e: { kind: e.kind, city: e.city, att: e.att, def: e.def, attFac: e.attFac, defFac: e.defFac }, W: res.W, L: res.L, fate: res.fate || null, lines: res.lines.map((l) => ({ t: l.t, c: l.c || '', ...(l.name && { name: l.name }), ...(l.told && { told: true }) })), toll: res.toll, cityTaken: res.cityTaken, r: { timeout: !!result.timeout, defeated: !!result.defeated, off: !!result.off, auto: !!result.auto, sides: result.sides.map((x) => ({ troops: x?.troops ?? 0, kos: x?.kos || 0, ...(x?.whole && { whole: true }), corps: (x?.corps || []).map((c) => ({ gen: c.gen || null, troops: c.troops || 0 })) })) } };
     this.send({ k: 'result', res: said });
     await this.result(said, true);
     if (res.nextDefender && !s.over && game.s === s && s.cities[e.city]?.owner === e.defFac) {
@@ -638,7 +638,7 @@ export class Online {
     const pair = game.battleSides(e);
     for (const i of [0, 1]) {
       const x = r.sides[i], fair = (v, max) => (Number.isFinite(v) ? Math.max(0, Math.min(max, Math.round(v))) : 0);
-      x.troops = fair(x.troops, pair[i].troops); x.hp = fair(x.hp, Math.ceil(pair[i].hp));
+      x.troops = fair(x.troops, pair[i].troops); x.hp = fair(x.hp, Math.ceil(pair[i].hp)); if (x.whole && x.hp < Math.ceil(pair[i].hp)) delete x.whole;
       const corps = game.battleCorps(i ? e.def : e.att, e);
       x.corps = (Array.isArray(x.corps) ? x.corps : []).filter((c) => corps.some((k) => String(k.key) === String(c.key))).map((c) => { const k = corps.find((q) => String(q.key) === String(c.key)); return { ...c, key: k.key, gen: k.gen?.id ?? c.gen ?? null, troops: fair(c.troops, k.troops) }; });
     }
@@ -656,7 +656,7 @@ export class Online {
       this.settle();
       this.sitHome();
       const r = await this.battle(d);
-      if (d.lead === this.seat && r && !this.dead) this.answer(d.id, { winner: r.winner, draw: !!r.draw, timeout: !!r.timeout, defeated: !!r.defeated, ended: !!r.ended, sides: (r.sides || []).map((x) => ({ troops: x.troops, hp: x.hp, dead: !!x.dead, musou: x.musou || 0, kos: x.kos || 0, corps: x.corps })) });
+      if (d.lead === this.seat && r && !this.dead) this.answer(d.id, { winner: r.winner, draw: !!r.draw, timeout: !!r.timeout, defeated: !!r.defeated, ended: !!r.ended, sides: (r.sides || []).map((x) => ({ troops: x.troops, hp: x.hp, dead: !!x.dead, musou: x.musou || 0, kos: x.kos || 0, whole: !!x.whole, corps: x.corps })) });
     });
   }
   // who won, said to the two who fought; the others read a line

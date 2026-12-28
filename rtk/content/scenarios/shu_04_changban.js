@@ -1020,7 +1020,7 @@ export default {
       { type: 'deadline', week: 38, unless: 'supper_over', text: 'Liu Bei has waited too long. Cao Ren has mended every wall in Jing, and the people hiding in the hills above Changban no longer look for their lord.' },
     ],
   },
-  difficulty: { easy: { enemyPower: 0.9 }, normal: { enemyPower: 1 }, hard: { enemyPower: 1.145 } },
+  difficulty: { easy: { enemyPower: 0.9 }, normal: { enemyPower: 1.15, storyPower: 1 }, hard: { enemyPower: 1.25, storyPower: 1.145 } }, // (measured with the whole path in play: docs/PROGRESSION.md 2.2)
 
   story: {
     victory: 'He lost four towns that year, and an army, and his wife. He would not lose the people, and everyone had told him that it would ruin him. It was the only thing he had that Cao Cao never managed to take.',

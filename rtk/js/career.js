@@ -6,7 +6,7 @@
 //                  one level higher for every star, up to five. Treasures found on the way travel with the army too.
 //   Rank 官階      seals and badges are worth renown, and renown is a rank, Volunteer to Hegemon.
 //   Bags 錦囊      each rank opens another brocade bag (Zhuge Liang's), and one is taken into a chapter.
-//   Badges 勳章    sixty-five, for deeds in battle, at court, abroad, in the story, and with a friend (the player reads
+//   Badges 勳章    sixty-nine, for deeds in battle, at court, abroad, in the story, and with a friend (the player reads
 //                  "achievements").
 //   Met            an officer who fought on your field, spoke in a scene you heard, or served you is in the Hall of
 //                  Heroes (js/hall.js). Versus asks for none of this: every officer can be picked there from the start.
@@ -19,6 +19,7 @@ import { LESSER, STAYS } from '../content/treasures.js';
 import { deal } from './finds.js';
 import * as FULL from './data.js';
 import { START, goesOn, rankAt } from './repute.js';
+import { inDemo } from './edition.js';
 
 // ───────── seals ─────────
 export const SEALS = [
@@ -74,6 +75,14 @@ export function featDone(s, sc) {
   return !!((f.flag && s.flags?.[f.flag]) || (f.kept && s.kept?.[f.kept]) || f.battle?.some((t) => s.told?.[t]));
 }
 export const parOf = (sc) => PAR[sc?.id] || Math.round((sc?.objectives?.lose?.find((o) => o.type === 'deadline')?.week || 30) * 0.7);
+// How hard each chapter is on Normal, 1 to 5, shown on its card: from the share of runs the simulated player wins, with
+// officers from earlier chapters and without, and the share of the battles in them (docs/PROGRESSION.md 2.2).
+export const CHALLENGE = {
+  wei_01_hulao: 1, wei_02_puyang: 1, wei_03_wancheng: 2, wei_04_xiapi: 3, wei_05_guandu: 3, wei_06_chibi: 2, wei_07_tongguan: 3, wei_08_xiaoyao: 4, wei_08_fancheng: 5,
+  shu_01_taoyuan: 1, shu_02_xuzhou: 2, shu_03_longzhong: 3, shu_04_changban: 2, shu_05_luofeng: 2, shu_06_dingjun: 3, shu_07_baidi: 4, shu_08_wuzhang: 5,
+  wu_01_sishui: 1, wu_02_xiangyang: 1, wu_03_jiangdong: 2, wu_04_jiangxia: 2, wu_05_chibi: 2, wu_06_hefei: 3, wu_07_jingzhou: 4, wu_08_yiling: 5,
+};
+export const challengeOf = (sc) => CHALLENGE[sc?.id] || 3;
 /** What each seal of a chapter asks, in words. */
 export const sealAsks = (sc) => ({
   win: 'Win the chapter.',
@@ -279,6 +288,7 @@ export function noteBattle(r, { mine = 0, foe = 0, defended = false, water = fal
   if (!won) return;
   bump('wins');
   if (F.artKO) bump('finish');
+  if (me.whole) bump('whole');
   if (F.duel?.won === 0) { bump('duels'); if (F.duel.clean) bump('flawless'); }
   if (duelOnly) return;
   if (mine > 0 && foe >= mine * 1.5) bump('few');
@@ -364,6 +374,8 @@ export const BADGES = [
   { id: 'musou10', group: 'battle', tier: 0, g: '雙', zh: '勇冠三軍', name: 'Ten Musou', desc: 'Unleash a Musou 10 times.', n: 10, of: count('musou') },
   { id: 'musou100', group: 'battle', tier: 2, g: '神', zh: '蓋世無雙', name: 'A hundred Musou', desc: 'Unleash a Musou 100 times.', n: 100, of: count('musou') },
   { id: 'finish', group: 'battle', tier: 1, g: '決', zh: '一擊定勝', name: 'The last word', desc: 'Defeat 5 enemy commanders with a Musou.', n: 5, of: count('finish') },
+  { id: 'whole1', group: 'battle', tier: 0, g: '完', zh: '全身而退', name: 'Untouched', desc: 'Win a battle with your officer at full HP.', of: count('whole') },
+  { id: 'whole10', group: 'battle', tier: 2, g: '璧', zh: '白璧無瑕', name: 'Jade without a flaw', desc: 'Win 10 battles with your officer at full HP.', n: 10, of: count('whole') },
   { id: 'duel1', group: 'battle', tier: 0, g: '鬥', zh: '單騎決勝', name: 'Man to man', desc: 'Win a duel.', of: count('duels') },
   { id: 'duel10', group: 'battle', tier: 1, g: '勇', zh: '十戰十勝', name: 'Ten duels', desc: 'Win 10 duels.', n: 10, of: count('duels') },
   { id: 'flawless', group: 'battle', tier: 2, g: '無', zh: '毫髮無傷', name: 'Not a scratch', desc: 'Win a duel without taking a wound.', of: count('flawless') },
@@ -412,6 +424,31 @@ export function checkBadges() {
   for (const b of fresh) got[b.id] = Date.now();
   saveProfile();
   return fresh;
+}
+
+// ───────── the way to the next rank ─────────
+// How far off an award is, 0 (nearly there) to 1: what is left of a count, and how hard its metal says it is. One that
+// needs a second player comes after the rest.
+const farOff = (b) => (1 - badgeValue(b) / (b.n || 1)) * [0.5, 0.8, 1][b.tier] + (b.group === 'friends' ? 0.35 : 0);
+/**
+ * What to do next for the next rank, each with the renown it brings: the next chapter of `path` (then of the others), the
+ * awards nearest to hand, and the seals still missing from chapters already won.
+ *   { R (rankOf), need (renown to the next rank, 0 at the top), sum, steps: [{ k: 'chapter' | 'again', sc, seals, n } | { k: 'award', b, n }] }
+ * Steps are added until they are enough for the rank, three at least and six at most.
+ */
+export function rankSteps(path = 'wei') {
+  const R = rankOf(), need = R.next === null ? 0 : R.next - R.value, order = [path, ...['wei', 'shu', 'wu'].filter((p) => p !== path)];
+  const of = (p) => Object.values(SCENARIOS).filter((s) => s.path === p && inDemo(s.chapter, p)).sort((a, b) => a.chapter - b.chapter);
+  const seals = (sc, ids) => SEALS.filter((x) => ids.includes(x.id) && !sealsOf(sc.id)[x.id]);
+  const step = (k, sc, l) => ({ k, sc, seals: l, n: l.reduce((n, x) => n + x.renown, 0) });
+  const ahead = order.map((p) => of(p).find((s) => !sealsOf(s.id).win)).filter(Boolean).map((s) => step('chapter', s, seals(s, ['win', 'swift', 'feat'])));
+  const again = order.flatMap(of).filter((s) => sealsOf(s.id).win).map((s) => step('again', s, seals(s, ['swift', 'feat', 'hard']))).filter((x) => x.n).sort((a, b) => b.n - a.n);
+  // (an award of the story comes with its chapter, and one for seals with the seals)
+  const awards = BADGES.filter((b) => !hasBadge(b.id) && b.group !== 'story' && !b.id.startsWith('seals')).sort((a, b) => farOff(a) - farOff(b)).map((b) => ({ k: 'award', b, n: TIERS[b.tier].renown }));
+  const steps = [], queue = [ahead[0], awards[0], awards[1], again[0], awards[2], ahead[1], again[1], awards[3], ahead[2], again[2], awards[4], awards[5]].filter(Boolean);
+  let sum = 0;
+  for (const x of queue) { if (steps.length >= 6 || (steps.length >= 3 && sum >= need)) break; steps.push(x); sum += x.n; }
+  return { R, need, sum, steps };
 }
 
 // ───────── officers met ─────────

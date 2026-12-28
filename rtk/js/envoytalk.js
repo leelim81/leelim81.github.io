@@ -41,7 +41,7 @@ export const stage = (lines, left) => lines.filter(Boolean).map(([id, t, o]) => 
 // here first, so that whoever has never heard of either can follow all that they say (docs/VOICES.md, "Clear first").
 // Both stand on the stage while it is read (`show`, js/dialogue.js).
 const pick = (l) => l[Math.floor(Math.random() * l.length)];
-export const tell = (text, a, b) => ['narrator', text, a && b ? { show: [[a, 'left'], [b, 'right']] } : {}];
+export const tell = (text, a, b) => ['narrator', text, a ? { show: [[a, 'left'], ...(b ? [[b, 'right']] : [])] } : {}];
 // (`old`: the two have a scene of their own to follow, which tells what lies between them. It may be the first word they
 // have ever said to each other, or one friend to another across an old wrong: "once more" and "bad blood" are not for it)
 function nightOpening(r, old) {
@@ -162,4 +162,31 @@ export function counsel(r) {
   const worth = game.s.lords && !C.scenario ? 0.5 + (0.3 + gains(game, f, r.by).reduce((n, x) => n + x.v, 0) - (is.has('broke') ? 0.2 : 0) - 0.33) : 0.5 + (good - 0.9) * 0.12;
   const yes = reads(A, clamp(worth, 0.05, 0.95), `offer|${r.by}`) >= 0.5;
   return { A, yes, text: say(A.id, yes ? 'allyFor' : 'allyAgainst', moment(r, A.id, f, lordOf(r.by), r.by))?.[1] || '' };
+}
+
+// 斬使 A messenger who came with an offer is put to death (js/envoys.js `slay`). `w`: the offer { by, to, gen, gold, item, m }.
+const dead = (w, id, f, vs, other, who) => { const x = moment(w, id, f, vs, other, { is: only(w.m, w.gold && 'gold', w.item && 'treasure'), who }); x.holes.envoy = nameOf(w.gen); return x; };
+/** The adviser's word against it, for the card that asks: { A, text } or null. */
+export function slayCounsel(w) {
+  const f = w.to, A = adviserOf(f);
+  return A && !game.isRuler(A.id) ? { A, text: say(A.id, 'slayWarn', dead(w, A.id, f, w.gen, w.by))?.[1] || '' } : null;
+}
+/** The order in the hall, and the last words. */
+export function slayTalk(w) {
+  const E = w.gen, L = lordOf(w.to), e = nameOf(E), a = lordName(w.by), b = nameOf(L);
+  return stage([tell(pick([
+    // (兩國交兵，不斬來使: the rule that is about to be broken, in the old words)
+    `兩國交兵，不斬來使: when two states are at war, the messenger is not killed. ${e} came from ${a} with an offer of peace, and no sword. The hall falls silent.`,
+    `兩國交兵，不斬來使: when two states are at war, the messenger is not killed. Everybody in the hall knows the old rule, and ${b} is about to break it.`,
+    `兩國交兵，不斬來使, somebody says aloud: when two states are at war, the messenger is not killed. ${e} is still waiting for an answer to take home to ${a}.`,
+  ]), L, E), say(L, 'slayOrder', dead(w, L, w.to, E, w.by)), say(E, 'slayWord', dead(w, E, w.by, L, w.to))], [L]);
+}
+/** The lord who sent him learns of it. */
+export function slainTalk(r) {
+  const L = lordOf(r.by), K = lordOf(r.to), e = nameOf(r.gen), k = nameOf(K);
+  return L ? stage([tell(pick([
+    `A horse comes home without its rider. ${e} went to ${k} with an offer of alliance, and ${k} had ${e} put to death.`,
+    `There is no answer from ${k}, only news. ${e}, who carried the offer of alliance, has been put to death.`,
+    `A merchant from the other side of the border asks to be heard. ${k} has put ${e} to death, he says, before the whole hall.`,
+  ]), L, null), say(L, 'slayHear', dead(r, L, r.by, K, r.to))], [L]) : [];
 }

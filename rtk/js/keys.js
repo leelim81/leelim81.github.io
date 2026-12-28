@@ -24,7 +24,7 @@ function mark() {
 }
 
 // what a key is called on a button
-const NAMES = { Space: 'Space', Enter: 'Enter', Escape: 'Esc', Tab: 'Tab', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Equal: '+', Minus: '-' };
+const NAMES = { Space: 'Space', Enter: 'Enter', Escape: 'Esc', Tab: 'Tab', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Equal: '+', Minus: '-', Slash: '/', NumpadAdd: '+' };
 export function keyName(code) {
   if (NAMES[code]) return NAMES[code];
   if (code.startsWith('Digit')) return code.slice(5);

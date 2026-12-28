@@ -29,6 +29,7 @@ import { MOVE, BASIC, COUNTER, SPIRIT_MAX, SPIRIT_GAIN, outcome as duelOutcome, 
 import { auraColor } from './hanchar.js';
 import { portrait } from './portraits.js';
 import { gearDots, gearGlow, gearPlate } from './gear.js';
+import { RITE, flawlessRite, unhurt } from './flawless.js';
 import { CMD, portraitHTML, wireCommand, toggleCommand, closeCommand, closeCommands, commandTick, commandHolds, commandKey, showCommand, mayCommand } from './command.js';
 const _aimV = new THREE.Vector3();
 import { clamp, lerp, rand, pick, chance, angleLerp, smoothstep, makeNoise2D, el, esc, shade, SVG } from './util.js';
@@ -37,6 +38,7 @@ import { PlanView, orderPlan, orderOutlook, planBox } from './plan.js';
 import { HUNGER_MORALE } from './economy.js';
 import { applyBattleHUD, applyVersusHUD } from './hudlayout.js';
 import { keysOn, keyHeld, keyName } from './keys.js';
+import { PLAYER_KEYS, keyIndex, keyIs } from './battlekeys.js';
 import { coopMarkup, wireCoop, refreshCoop, updateCoop, coopKey, coopDeny, coopWho, COOP_SIDE } from './coop.js';
 import { versusState, versusMarkup, wireVersus, disposeVersus, refreshVersus, updateVersus, versusHold, versusKey, setTurn, vsDare, vsDareOff, vsDuelPads, vsTeam } from './versus.js';
 import { PathMark, shapePath, makeWalk, pointAt, headingAt } from './pathdraw.js';
@@ -45,6 +47,7 @@ const DEPLOY_X = 46; // the front line of each side forms up this far from the c
 const BATTLE_TIME = 180;
 const FIELD_CAP = 150; // most soldiers one side puts on the field; bigger hosts are scaled down (each man stands for several)
 const BOX_PAD = 12; // how far past its box (made once a frame) a man may be by the time someone searches it: a thrown man in a slow frame
+const HOLD_AHEAD = 3; // an army on Hold (or falling back) meets foes this far in front of its first rank and no further (heldBy)
 const AGGRO = 16; // how close a foe must come before men on the march break ranks and go for him
 // A side fields up to three armies. Each is one troop type under its own orders and forms up in a line:
 // front, middle or rear. On the march a line never passes the line ahead of it, so shields screen archers.
@@ -829,6 +832,7 @@ export class BattleScene {
       u.fl = 0;
     });
     c.depth = c.units.reduce((m, u) => Math.max(m, u.slotX), 4);
+    c.wide = c.units.reduce((m, u) => Math.max(m, Math.abs(u.slotZ)), 4);
     // bowmen in the rear ranks shoot over the heads of the ranks in front: the whole body is in bowshot together
     if (T.ranged) for (const u of c.units) u.range = T.range + Math.min(12, c.depth - u.slotX);
     c.width = c.units.reduce((m, u) => Math.max(m, Math.abs(u.slotZ)), 2) * 2;
@@ -1129,13 +1133,13 @@ export class BattleScene {
         <div class="bh-center"><div class="bh-timer">3:00</div><div class="bh-ko"><b>0</b> KO${this.versus ? ' <b class="k2">0</b>' : ''}</div></div>
         ${side(this.armies[1], 'right')}
       </div>
-      <div class="bh-orders">${this.armies[0].corps.length > 1 ? `<div class="bh-corps"><button class="cchip all" data-c="all"><b class="zh">全</b><span>All</span></button>${this.armies[0].corps.map((c, i) => `<button class="cchip${this.coop?.c === c ? ' p2' : ''}" data-c="${i}" data-tag="${coopWho(this.cfg).tag}" title="${this.coop?.c === c ? `${coopWho(this.cfg).name} commands this army` : `${LINES[c.line].name} line: ${c.T.name}`}"><b class="zh">${c.T.zh[0]}</b><span>${c.real}</span><em></em><u><i></i></u></button>`).join('')}</div>` : ''}<div class="ord-hint"></div>${ORDERS.map((o, i) => `<button class="ord" data-o="${o.id}"><span class="zh">${o.zh}</span><span class="en">${o.name}</span><em></em><kbd>${i + 1}</kbd></button>`).join('')}</div>
+      <div class="bh-orders">${this.armies[0].corps.length > 1 ? `<div class="bh-corps"><button class="cchip all" data-c="all"><b class="zh">全</b><span>All</span></button>${this.armies[0].corps.map((c, i) => `<button class="cchip${this.coop?.c === c ? ' p2' : ''}" data-c="${i}" data-tag="${coopWho(this.cfg).tag}" title="${this.coop?.c === c ? `${coopWho(this.cfg).name} commands this army` : `${LINES[c.line].name} line: ${c.T.name}`}"><b class="zh">${c.T.zh[0]}</b><span>${c.real}</span><em></em><u><i></i></u></button>`).join('')}</div>` : ''}<div class="ord-hint"></div>${ORDERS.map((o, i) => `<button class="ord" data-o="${o.id}"><span class="zh">${o.zh}</span><span class="en">${o.name}</span><em></em><kbd>${keyName(PLAYER_KEYS[0].ord[i])}</kbd></button>`).join('')}</div>
       <button class="bh-musou" disabled><span class="zh">無雙</span><span class="lbl">MUSOU</span><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/></svg><kbd>Space</kbd></button>
       <button class="bh-manual" aria-pressed="false" aria-label="Manual: lead your armies by hand"><span class="zh">行軍</span><span class="en">Manual</span><kbd>M</kbd></button>
       <div class="bh-util">
         ${this.cfg.allowRetreat !== false ? '<button class="ub wd"><span class="zh">撤退</span><span class="en">Withdraw</span><kbd>Esc</kbd></button>' : ''}
-        <button class="ub spd"><span class="zh">速</span><b>×1</b><kbd>F</kbd></button>
-        <button class="ub duel"><span class="zh">一騎討</span><span class="en">Duel</span><i class="dz"></i><kbd>D</kbd></button>
+        <button class="ub spd"><span class="zh">速</span><b>×1</b><kbd>R</kbd></button>
+        <button class="ub duel"><span class="zh">一騎討</span><span class="en">Duel</span><i class="dz"></i><kbd>F</kbd></button>
       </div>
       <div class="bh-msgs"></div>
       <canvas class="bh-map" width="200" height="112"></canvas>
@@ -1153,10 +1157,10 @@ export class BattleScene {
         <div class="dl-q">Choose your move</div>
         <div class="dl-read"></div>
         <div class="dl-btns">
-          <button data-m="strike" aria-label="Strike, scissors: beats Break"><span class="zh">斬${handHTML('strike')}</span>Strike<kbd>1</kbd></button>
-          <button data-m="guard" aria-label="Guard, stone: beats Strike"><span class="zh">守${handHTML('guard')}</span>Guard<kbd>2</kbd></button>
-          <button data-m="break" aria-label="Break, paper: beats Guard"><span class="zh">崩${handHTML('break')}</span>Break<kbd>3</kbd></button>
-          <button data-m="sig" class="sig" disabled><span class="zh"></span><b></b><small></small><kbd>4</kbd></button>
+          <button data-m="strike" aria-label="Strike, scissors: beats Break"><span class="zh">斬${handHTML('strike')}</span>Strike<kbd>A</kbd></button>
+          <button data-m="guard" aria-label="Guard, stone: beats Strike"><span class="zh">守${handHTML('guard')}</span>Guard<kbd>S</kbd></button>
+          <button data-m="break" aria-label="Break, paper: beats Guard"><span class="zh">崩${handHTML('break')}</span>Break<kbd>D</kbd></button>
+          <button data-m="sig" class="sig" disabled><span class="zh"></span><b></b><small></small><kbd>Space</kbd></button>
         </div>
         <div class="dl-tag"></div>
         <div class="dl-timer"><i></i></div>
@@ -1597,7 +1601,9 @@ export class BattleScene {
     if (!a || !c || a.G.dead) return;
     const G = a.G, same = (a.cmd || 'auto') === id;
     a.cmd = id === 'auto' ? null : id;
-    a.cmdAt = { x: G.x, z: G.z };
+    // a rider told to stand or pull back reins in at once, and the place to stand is where the horse stops
+    if (G.dash && (id === 'hold' || id === 'back')) G.dash.len = Math.min(G.dash.len, G.dash.went + 2.5);
+    a.cmdAt = { x: G.x + (G.dash ? G.dash.ux * (G.dash.len - G.dash.went) : 0), z: G.z + (G.dash ? G.dash.uz * (G.dash.len - G.dash.went) : 0) };
     G.target = null; G.retarget = 0; G.stuckT = 0;
     showCommand(this, side);
     if (quiet) return;
@@ -2375,10 +2381,12 @@ export class BattleScene {
   }
 
   // ---------------- keys (a PC: js/keys.js) ----------------
-  // 1 to 5 are the orders (the same key again, or Enter, gives the one on the card; Esc puts it away), Space is
-  // Musou, M Manual, D Duel, G the officer's own orders (then 1 to 5), F the speed, C the automatic camera, Tab the next army, and Esc Withdraw. A challenge
-  // is answered with Y or N, and in a duel 1 to 4 are the moves. The arrows move the camera and + and - bring it
-  // nearer or further (keyCamera, every frame). In Versus each player has their own keys (js/versus.js).
+  // One player has the left hand's keys of js/battlekeys.js: W Advance, E Charge, A Flank, D Hold, S Fall Back (the same
+  // key again, or Enter, gives the order on the card; Esc puts it away), 1 to 5 the officer's own orders (G the card that
+  // explains them), Space Musou, F Duel. Then M Manual, R the speed, C the automatic camera, Tab the next army, and Esc
+  // Withdraw. A challenge is taken up with F (or Y, Enter) and refused with S (or N), and in a duel A S D (or 1 2 3) are
+  // the moves and Space the signature. The arrows move the camera and + and - bring it nearer or further (keyCamera,
+  // every frame). In Versus each player has their own keys (js/versus.js).
   // Returns true when the key was used.
   onKey(code) {
     if (!this.armies || !this.hud || this.result) return false;
@@ -2387,21 +2395,22 @@ export class BattleScene {
     // the second commander's keys (0 9 8 7 6, or the number pad) are theirs whatever Player 1 has open
     if (this.p2Corps() && this.mode === 'fight' && !this.dare && coopKey(this, code)) return true;
     if (this.mode === 'fight' && !this.dare && commandKey(this, code)) return true;
-    const digit = +(/^(?:Digit|Numpad)([1-9])$/.exec(code)?.[1] || 0);
+    const P = PLAYER_KEYS[0], digit = +(/^(?:Digit|Numpad)([1-9])$/.exec(code)?.[1] || 0);
     if (this.dare) {
-      const d = code === 'KeyY' || code === 'Enter' || code === 'NumpadEnter' ? '1' : code === 'KeyN' ? '0' : null;
+      const d = keyIs(P, 'duel', code) || code === 'KeyY' || code === 'Enter' || code === 'NumpadEnter' ? '1' : code === P.ord[4] || code === 'KeyN' ? '0' : null;
       if (d === null) return false;
       this.hud.querySelector(`.dare-card [data-d="${d}"]`)?.click();
       return true;
     }
     if (this.mode === 'duel') {
-      const m = ['strike', 'guard', 'break', 'sig'][digit - 1] || (code === 'Space' ? 'sig' : null);
+      const m = ['strike', 'guard', 'break', 'sig'][digit ? digit - 1 : keyIndex(P, 'moves', code)] || (code === P.musou ? 'sig' : null);
       if (!m) return false;
       this.duelChoose(m);
       return true;
     }
     if (this.mode !== 'fight') return false;
-    if (digit && digit <= ORDERS.length) { this.tapOrder(ORDERS[digit - 1].id); return true; }
+    const o = ORDERS[keyIndex(P, 'ord', code)];
+    if (o) { this.tapOrder(o.id); return true; }
     switch (code) {
       case 'Enter': case 'NumpadEnter':
         if (!this.plan) return false;
@@ -2412,13 +2421,13 @@ export class BattleScene {
         else if (this.drawMode) this.toggleDraw(false);
         else this.hud.querySelector('.ub.wd')?.click();
         return true;
-      case 'Space': this.pressMusou(0); return true;
+      case P.musou: this.pressMusou(0); return true;
       case 'KeyM':
         if (this.cfg.manual === false) return false;
         this.toggleDraw(!this.drawMode);
         return true;
-      case 'KeyD': this.hud.querySelector('.ub.duel')?.click(); return true;
-      case 'KeyF': this.hud.querySelector('.ub.spd')?.click(); return true;
+      case P.duel: this.hud.querySelector('.ub.duel')?.click(); return true;
+      case 'KeyR': this.hud.querySelector('.ub.spd')?.click(); return true;
       case 'KeyC': Audio.sfx('click'); this.camAuto(); return true;
       case 'Tab': {
         // the next army (after the last, all of them again)
@@ -2709,8 +2718,9 @@ export class BattleScene {
     if (c.order === 'retreat' && !c.rout) {
       if (c.morale < 1.05) c.morale = Math.min(1.05, c.morale + dt * 0.06);
       c.retreatT = (c.retreatT || 0) + dt;
-      // falling back to guard a fragile officer (Strategist, Archer): the ranks form up in front of him
-      if (FRAGILE.has(a.cls) && !a.G.dead) {
+      // the computer falls back to guard a fragile officer (Strategist, Archer): the ranks form up in front of him.
+      // A player's army falls back as far as any other, and the officer goes with it (backPost)
+      if (a.ai && FRAGILE.has(a.cls) && !a.G.dead) {
         const k = Math.min(1, dt * 0.8);
         c.anchorX += (clamp(a.G.x + c.dir * (4 + c.slotMid * 0.6), -FX_X + 4, FX_X - 4) - c.anchorX) * k;
         c.anchorZ += (a.G.z - c.anchorZ) * k;
@@ -3066,7 +3076,17 @@ export class BattleScene {
     return o;
   }
 
-  nearestEnemy(u, enemy, maxR = 999, menOnly = false) {
+  // Is foe t on the ground army c holds? On Hold the line stays where it is: its men step out HOLD_AHEAD metres to meet
+  // a foe, turn on one who has come round the side or the back, and go after nobody (`more`: further, for its officer).
+  // Without this each man went for the next foe near HIM, and a holding army crept after an enemy that gave way.
+  heldBy(c, t, more = 0) {
+    const d = c.dir, w = c.wheel || 0, cs = Math.cos(w), sn = Math.sin(w), dx = t.x - c.anchorX - d * c.slotMid, dz = t.z - c.anchorZ;
+    const f = d * (dx * cs + dz * sn) + c.slotMid, side = Math.abs(dz * cs - dx * sn);
+    return f < c.depth + HOLD_AHEAD + more && f > -8 - more && side < c.wide + 6 + more;
+  }
+
+  // `within`: only a foe for whom this is true.
+  nearestEnemy(u, enemy, maxR = 999, menOnly = false, within = null) {
     let best = null, bd = maxR * maxR;
     // No man of the enemy can be in reach when even their box (made at the top of the frame, padded for what
     // they move in one) is out of it: skip the search. The answer is the same; the cost is not. Every man looks
@@ -3078,10 +3098,10 @@ export class BattleScene {
       for (const e of enemy.units) {
         if (e.dead) continue;
         const d = (e.x - u.x) ** 2 + (e.z - u.z) ** 2;
-        if (d < bd) { bd = d; best = e; }
+        if (d < bd && (!within || within(e, d))) { bd = d; best = e; }
       }
     }
-    if (!enemy.G.dead && !menOnly) {
+    if (!enemy.G.dead && !menOnly && (!within || within(enemy.G, 999))) {
       const d = (enemy.G.x - u.x) ** 2 + (enemy.G.z - u.z) ** 2;
       if (d < bd * 1.4) best = enemy.G;
     }
@@ -3107,6 +3127,14 @@ export class BattleScene {
     return best;
   }
 
+  // Whom a man of a holding army may turn on (null: anyone in reach, for bowmen and on the water): a foe on the ground it
+  // holds, or a soldier already at arm's length.
+  stand(u, c) {
+    if (c.order !== 'hold' || c.T.ranged || this.naval) return null;
+    const near = (u.range + u.rad + 1.2) ** 2;
+    return (t, d2) => d2 < near || this.heldBy(c, t);
+  }
+
   chooseTarget(u, c, menOnly = false) {
     const e = c.army.enemy;
     const o = c.order;
@@ -3123,7 +3151,7 @@ export class BattleScene {
       if (u.fl === 3 && !menOnly && this.hunts(c)) return this.nearestEnemy(u, e, 2.5) || e.G;
       return this.nearestEnemy(u, e, 999, menOnly);
     }
-    if (o === 'hold') return this.nearestEnemy(u, e, u.range > 5 ? u.range : 8, menOnly);
+    if (o === 'hold') return this.nearestEnemy(u, e, u.range > 5 ? u.range : 8, menOnly, this.stand(u, c));
     return this.nearestEnemy(u, e, u.range > 5 ? u.range * 0.8 : 3, menOnly);
   }
 
@@ -3193,7 +3221,7 @@ export class BattleScene {
       u.wait = null;
       return;
     }
-    const alt = this.nearestEnemy(u, c.army.enemy, 10, true);
+    const alt = this.nearestEnemy(u, c.army.enemy, 10, true, this.stand(u, c));
     if (alt) { u.target = alt; u.wait = null; return; }
     u.target = null;
     // told to stand their ground, they go back to their own line; otherwise they wait their turn behind the ring
@@ -3379,7 +3407,7 @@ export class BattleScene {
     if (u.post && (routing || u.target !== u.post.G)) this.dropPost(u);
     if (u.wait && (routing || u.wait.dead)) u.wait = null;
     if (u.jeering) { u.jeering = false; u.cheer = false; }
-    let gx, gz, engage = false, post = null;
+    let gx, gz, engage = false, post = null, home = false;
     const t = u.target;
     let spd = u.speed * (this.mire ? (c.T.mount ? this.mire.mount : this.mire.foot) : 1) * (c.order === 'charge' ? 1.15 : 1) * (c.order === 'retreat' ? 0.9 : 1) * (c.path?.run > 0 ? PATH_BREAK : 1) * Math.min(1, c.morale) * c.F.speed * (u.inA === 'rider' ? AURA.rider.speed : u.inA === 'armor' ? AURA.armor.speed : 1) * (u.hexed ? (c.army.cls === 'armor' ? AURA.mage.slowIron : AURA.mage.slow) : 1);
     if (routing) {
@@ -3394,6 +3422,9 @@ export class BattleScene {
       if (d <= reach) {
         engage = true;
         gx = u.x; gz = u.z;
+        // bowmen on Hold who have been jostled out of their ranks work their way back as they shoot, and bowmen told to fall
+        // back shoot over their shoulders as they go: they don't stop for whoever comes into range
+        if (c.T.ranged && (c.order === 'retreat' || (c.order === 'hold' && d > 5))) { const s = this.slotPos(u, c); if (Math.hypot(s[0] - u.x, s[1] - u.z) > 2.5) { [gx, gz] = s; home = true; } }
         const to = Math.atan2(dx, dz);
         u.yaw = turnTo(u.yaw, to, (c.T.mount ? 2.4 : 3.4) * dt);
         // must face the foe to strike; bowmen wait for the volley
@@ -3425,7 +3456,7 @@ export class BattleScene {
       [gx, gz] = this.slotPos(u, c);
     }
     let dvx = 0, dvz = 0;
-    if (!engage || post) {
+    if (!engage || post || home) {
       const dx = gx - u.x, dz = gz - u.z;
       const d = Math.hypot(dx, dz);
       if (d > (post ? 0.12 : 0.4)) {
@@ -3888,7 +3919,8 @@ export class BattleScene {
         if (a.order === 'charge' || lone || e.alive === 0) G.target = e.G.dead ? null : e.G;
         // a Rider marks a Strategist or an Archer anywhere near and rides for him
         if (rider && !e.G.dead && FRAGILE.has(e.cls) && a.order !== 'retreat' && a.order !== 'hold' && Math.hypot(e.G.x - G.x, e.G.z - G.z) < 20) G.target = e.G;
-        const near = this.nearestEnemy(G, e, a.order === 'retreat' ? 4 : 8);
+        // (while his army holds he keeps to its line as they do; told to hunt, he goes: officerByOrder)
+        const h0 = a.home, near = this.nearestEnemy(G, e, a.order === 'retreat' ? 4 : 8, false, h0.alive > 0 && h0.order === 'hold' && !this.naval ? (t) => this.heldBy(h0, t, 3) || Math.hypot(t.x - G.x, t.z - G.z) < 2.4 + (t.rad || 0.5) : null);
         if (near && (!G.target || Math.hypot(near.x - G.x, near.z - G.z) < 3)) G.target = near;
       }
       if (G.target) {
@@ -3902,6 +3934,9 @@ export class BattleScene {
           // an Ironclad's Shield Bash: with men packed in front of him he drives the shield into them
           if (a.cls === 'armor' && this.mode === 'fight' && G.bashCd <= 0 && !G.gm.mounted && this.frontCount(G, e, BASH_R - 1) >= 3) this.shieldBash(G, a);
           else if (G.cdT <= 0) this.generalAttack(G, a);
+          // (with his army holding he works his way back to its line as he fights)
+          const h1 = a.home;
+          if (h1.alive > 0 && h1.order === 'hold' && !this.naval && (G.x - h1.anchorX) * a.dir > 5) { gx = h1.anchorX + a.dir * 2; gz = G.z; engage = 'step'; }
         } else { gx = t.x; gz = t.z; }
       } else {
         // command position, by class: a Rider leads the army out in front, an Ironclad walks in its front rank,
@@ -3917,7 +3952,7 @@ export class BattleScene {
       }
     }
     let vx = 0, vz = 0;
-    if (!engage && gx !== undefined) {
+    if (engage !== true && gx !== undefined) {
       const dx = gx - G.x, dz = gz - G.z;
       const d = Math.hypot(dx, dz);
       if (d > 0.8) {
@@ -3938,8 +3973,9 @@ export class BattleScene {
         sz += (dz / d) * (rr - d);
       }
     });
-    vx += sx * 5;
-    vz += sz * 5;
+    const plant = a.cmd === 'hold' || engage === 'step' ? 2 : 5; // (told to stand firm, or at his army's line, he lets no crowd carry him off)
+    vx += sx * plant;
+    vz += sz * plant;
     const k = Math.min(1, dt * 5);
     G.vx += (vx - G.vx) * k;
     G.vz += (vz - G.vz) * k;
@@ -3999,7 +4035,7 @@ export class BattleScene {
       px = clamp(px, -FX_X + 2, FX_X - 2); pz = clamp(pz, -FX_Z + 2, FX_Z - 2);
     }
     const off = Math.hypot(px - G.x, pz - G.z);
-    if (inReach(t) && (cmd === 'hold' || off < 4 || G.pressT > 0.5)) return strike(t);
+    if (inReach(t) && (cmd === 'hold' || off < 4 || G.pressT > 0.5)) { strike(t); return cmd === 'hold' && off > 1 ? [px, pz, 'step'] : [undefined, undefined, true]; } // (standing firm: a step back to the spot between blows)
     if (off > (cmd === 'hold' ? 1.4 : 2.5)) return [px, pz, false];
     if (F && Math.hypot(G.vx, G.vz) < 0.8) face(t && !t.dead ? t : F);
     return [undefined, undefined, false];
@@ -4096,11 +4132,12 @@ export class BattleScene {
       if (!mage && cmd === 'auto' && !e.G.dead && e.cls === 'mage' && Math.hypot(e.G.x - G.x, e.G.z - G.z) < ARCHER_RANGE) G.target = e.G;
       if (!mage && !G.target && (a.alive === 0 || e.alive === 0) && !e.G.dead) G.target = e.G; // nobody else left: go after the officer
     }
-    // sent forward, they go no further than the middle of their foremost army while one stands: bow and spell work from
-    // among their own men, not out in front of them
+    // sent forward, they go no further than the middle of their foremost army while one is on its way to the enemy: bow and
+    // spell work from among their own men, not out in front of them. With the troops told to hold or fall back there is
+    // nobody to go with, and once the lines have met there is nobody to wait for: they go as far as they need to.
     const forward = (t) => {
       let lim = Infinity;
-      for (const c of a.corps) if (c.alive >= 5 && !(c.rout > 0)) lim = lim === Infinity ? d0 * c.cx : Math.max(lim, d0 * c.cx);
+      for (const c of a.corps) if (c.alive >= 5 && !(c.rout > 0) && c.order !== 'hold' && c.order !== 'retreat' && c.engaged <= Math.max(3, c.alive * 0.12)) lim = lim === Infinity ? d0 * c.cx : Math.max(lim, d0 * c.cx);
       const gx = d0 * Math.min(d0 * t.x, lim), gz = lim === Infinity || d0 * t.x < lim ? t.z : clamp(t.z, h.cz - 9, h.cz + 9);
       return Math.hypot(gx - G.x, gz - G.z) > 1.4 ? [gx, gz, false] : [undefined, undefined, false];
     };
@@ -4141,6 +4178,7 @@ export class BattleScene {
     if (cmd === 'hold') return Math.hypot(a.cmdAt.x - G.x, a.cmdAt.z - G.z) > 1.4 ? [a.cmdAt.x, a.cmdAt.z, false] : [undefined, undefined, false];
     if (h.alive <= 0) return [undefined, undefined, false];
     const back = (mage ? MAGE_BACK : ARCHER_BACK) + (cmd === 'back' ? 12 : 0);
+    if (cmd !== 'back' && h.order === 'retreat' && !a.ai) return [clamp(h.anchorX - d0 * (back * 0.7 + h.hd * 0.5), -FX_X + 2, FX_X - 2), h.anchorZ, false]; // (back with the army, to behind its new place)
     if (cmd !== 'back' && (h.order === 'retreat' || h.order === 'hold')) {
       // the army braces or falls back round him: he stays where he is unless it has left him behind
       const far = Math.hypot(h.cx - G.x, h.cz - G.z) > back + h.hd + 10;
@@ -4180,11 +4218,12 @@ export class BattleScene {
       G.breakCd = Math.min(G.breakCd, BASH_CD);
       return;
     }
-    if (G.gm.mounted && G.gm.mount?.kind !== 'elephant') {
-      // out toward his own men if he has any; else straight through the ranks waiting on him; else the thin side
+    if (G.gm.mounted && G.gm.mount?.kind !== 'elephant' && a.cmd !== 'hold') { // (told to stand firm, he whirls where he stands)
+      // told to pull back, straight back; else out toward his own men if he has any; else straight through the ranks waiting on him; else the thin side
       let ux = 0, uz = 0;
       const own = a.corps.find((c) => c.alive >= 3 && !(c.rout > 0));
-      if (own && Math.hypot(own.cx - G.x, own.cz - G.z) > 6) { ux = own.cx - G.x; uz = own.cz - G.z; }
+      if (a.cmd === 'back') ux = -a.dir;
+      else if (own && Math.hypot(own.cx - G.x, own.cz - G.z) > 6) { ux = own.cx - G.x; uz = own.cz - G.z; }
       else if (G.waitN >= 5) { ux = G.waitAx; uz = G.waitAz; }
       else { for (const p of G.ring) { ux -= p.u.x - G.x; uz -= p.u.z - G.z; } if (Math.hypot(ux, uz) < 0.5) { ux = Math.sin(G.yaw); uz = Math.cos(G.yaw); } }
       const l = Math.hypot(ux, uz) || 1;
@@ -5165,7 +5204,7 @@ export class BattleScene {
       <div class="dc-txt"><b><span class="zh">一騎討</span> ${esc(a.gen.name)} challenges you!</b>
       <span>WAR ${Math.round(a.gs.war)} · HP ${Math.round(a.G.hp)} against your WAR ${Math.round(e.gs.war)} · HP ${Math.round(e.G.hp)}. <em class="${word[0]}">${word[1]}.</em></span>
       <small>${this.outnumbers(e, a) ? 'Your army is far larger: you can laugh this off at no cost.' : 'Refuse and your troops lose heart (morale −15).'}</small></div>
-      <div class="dc-btns"><button data-d="0">Refuse<kbd>N</kbd></button><button data-d="1" class="go"><span class="zh">戰</span>Accept<kbd>Y</kbd></button></div>`;
+      <div class="dc-btns"><button data-d="0">Refuse<kbd>S</kbd></button><button data-d="1" class="go"><span class="zh">戰</span>Accept<kbd>F</kbd></button></div>`;
     card.classList.remove('hidden');
     this.hud.classList.add('daring');
     card.querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', (ev) => { ev.stopPropagation(); Audio.sfx('confirm'); this.answerDare(a, b.dataset.d === '1'); }));
@@ -6623,32 +6662,35 @@ export class BattleScene {
     this.realEvents.push({ t: info.defeated ? 1.2 : 0.3, fn: () => { Engine.timeScale = 1; } });
     const playerWon = winner === 0;
     const spectate = (this.armies[0].ai && this.armies[1].ai) || this.versus; // nobody's victory or defeat: the winner is named
+    // won by a player with the officer at full HP: a ceremony takes the stamp's place (js/flawless.js)
+    const whole = !draw && !info.withdraw && !this.armies[winner].ai && (info.whole ?? unhurt(this.armies[winner]));
+    const at = info.timeout ? 2.2 : 1.0;
     if (!draw) {
       this.say(winner, 'victory', true);
       this.soon(() => this.armies && this.say(1 - winner, 'defeat', true), 1400);
     }
-    this.realEvents.push({ t: info.timeout ? 2.2 : 1.0, fn: () => {
+    this.realEvents.push({ t: at, fn: () => {
       if (!this.armies) return;
-      if (draw) this.stamp('平手', 'DRAW');
+      if (whole) flawlessRite(this, winner);
+      else if (draw) this.stamp('平手', 'DRAW');
       else if (spectate) this.stamp('決着', `${esc(this.armies[winner].gen.name)} WINS`);
       else if (info.withdraw) this.stamp('撤退', 'WITHDRAWN', 'lose');
       else if (info.escaped) this.stamp(this.cfg.endure?.zh || '脫出', playerWon ? this.cfg.endure?.en || 'ESCAPED' : 'THEY GOT AWAY', playerWon ? 'win' : 'lose');
       else this.stamp(playerWon ? '勝利' : '敗北', playerWon ? 'VICTORY' : 'DEFEAT', playerWon ? 'win' : 'lose');
       Audio.music(playerWon || spectate ? 'victory' : 'defeat');
-      if (!draw) Audio.sfx(playerWon || this.versus ? 'victory' : 'defeat');
+      if (!draw && !whole) Audio.sfx(playerWon || this.versus ? 'victory' : 'defeat');
       if (!draw && this.armies[winner].alive > 3) Audio.sfx('cheer', { vol: 0.6 });
     } });
-    this.realEvents.push({ t: 4.2, fn: () => {
+    this.realEvents.push({ t: whole ? at + RITE : 4.2, fn: () => {
       if (!this.armies) return;
       Engine.grade.uniforms.uLetterbox.value = 0;
-      const [A, Bv] = this.armies;
       const out = {
         winner: draw ? -1 : winner, draw, feats: this.feats,
         timeout: !!info.timeout, held: !!info.held, withdraw: !!info.withdraw, defeated: !!info.defeated, retreated: !!info.retreated, escaped: !!info.escaped,
         // survivors are counted back up to campaign numbers; `troops` is the commander's own men, `corps` every army
         sides: this.tally(),
       };
-      void A; void Bv;
+      if (whole) out.sides[winner].whole = true;
       const res = this.resolve;
       this.cleanup();
       Audio.ambience(null);

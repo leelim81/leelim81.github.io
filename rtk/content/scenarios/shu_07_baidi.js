@@ -1127,7 +1127,7 @@ export default {
       { type: 'deadline', week: 48, unless: 'fire_done', text: "In the second winter, in a tent by the river, Liu Bei's cough gets worse. He dies far from home, and his brothers are not avenged." },
     ],
   },
-  difficulty: { easy: { enemyPower: 1 }, normal: { enemyPower: 1.2, enemyRecruit: 0.7 }, hard: { enemyPower: 1.31 } }, // (played, December 24: three officers at a time against the gorge and Zigui, whose men were back at 300 two weeks after each assault: lost twice in week 49)
+  difficulty: { easy: { enemyPower: 1 }, normal: { enemyPower: 1.48, enemyRecruit: 0.85, storyPower: 1.2 }, hard: { enemyPower: 1.52, enemyRecruit: 0.95, storyPower: 1.31 } }, // (measured with the whole path in play: docs/PROGRESSION.md 2.2)
 
   story: {
     victory: 'He was a seller of sandals, and then he was a great many other things, and then he was a man in a wooden house who wanted his brothers. He had asked the world for very little. It was only that he had asked it for two people in particular.',

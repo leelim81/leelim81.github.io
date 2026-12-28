@@ -203,10 +203,7 @@ export default {
   },
 
   // This chapter's own numbers per difficulty, on top of js/game.js DIFFICULTY (measured: docs/HANDOFF.md).
-  difficulty: {
-    normal: { enemyPower: 1.15, enemyRecruit: 1 },
-    hard: { enemyPower: 1.55, enemyRecruit: 1.25 },
-  },
+  difficulty: { easy: { enemyPower: 1, storyPower: 0.85 }, normal: { enemyPower: 1.68, enemyRecruit: 1.15, storyPower: 1.15 }, hard: { enemyPower: 1.85, enemyRecruit: 1.25, storyPower: 1.55 } }, // (measured with the whole path in play: docs/PROGRESSION.md 2.2)
 
   story: {
     // the first entry whose `when` holds is shown (app.js storyText)

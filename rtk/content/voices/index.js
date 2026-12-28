@@ -22,6 +22,8 @@ import nGuests from './natures_guests.js';
 import nLords from './natures_lords.js';
 import nHouses from './natures_houses.js'; // (and when a house has fallen: js/prize.js)
 import houses from './houses_own.js';
+import nSlain from './natures_slain.js'; // (and when a messenger is put to death: js/envoys.js)
+import slain from './slain_lords.js';
 import advice from './natures_advice.js';
 import affairs from './natures_affairs.js';
 import envoys from './natures_envoys.js';
@@ -31,5 +33,5 @@ export { default as BATTLE } from './natures_battle.js';
 export const PAIRS = [...pairs, ...meet];
 // (several files may hold words for one moment: they are laid together, and none hides another)
 const lay = (...books) => { const out = {}; for (const b of books) for (const [k, v] of Object.entries(b)) { const at = (out[k] ||= {}); for (const [m, l] of Object.entries(v)) at[m] = at[m] ? [...at[m], ...l] : l; } return out; };
-export const AFFAIRS = lay(affairs, envoys, advice, nGifts, nGuests, nLords, nHouses);
-export const OWN = lay(a, b, c, d, e, f, ea, eb, ec, ed, ee, ef, own, ga, gb, gc, lords, guests, houses);
+export const AFFAIRS = lay(affairs, envoys, advice, nGifts, nGuests, nLords, nHouses, nSlain);
+export const OWN = lay(a, b, c, d, e, f, ea, eb, ec, ed, ee, ef, own, ga, gb, gc, lords, guests, houses, slain);

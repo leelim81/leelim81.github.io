@@ -7,7 +7,7 @@ import { C, resolveOfficer } from './content.js';
 import { SCENARIOS } from '../content/index.js';
 import { portrait } from './portraits.js';
 import { el, esc, sleep, sealHTML, CREDIT } from './util.js';
-import { tr } from './lang.js';
+import { isChinese, tr } from './lang.js';
 import { profile, annalsOf, deedsOf, forgetPath } from './profile.js';
 
 const ROMAN = ['', 'I', 'II', 'III', 'IV', 'V'];
@@ -176,8 +176,9 @@ export async function pathEnding(app, sc, path) {
   // 2. the judgement
   if (told.judgement) {
     const J = told.judgement;
-    const n = card('judge', `<div class="pe-judge zh">${esc(J.zh)}</div>
-      <div class="pe-en">${esc(J.en)}</div>
+    const lines = [...J.zh].length > 7 ? J.zh.split('　') : [J.zh]; // (a couplet is two lines, broken at its pause)
+    const n = card('judge', `<div class="pe-judge zh" style="--n:${Math.max(...lines.map((x) => [...x].length))}">${lines.map(esc).join('<br>')}</div>
+      ${isChinese() ? '' : `<div class="pe-en">${esc(J.en)}</div>`}
       <div class="pe-text">${esc(J.text)}</div>
       <div class="cc-tap">Tap to continue</div>`);
     await sleep(900);
@@ -190,7 +191,7 @@ export async function pathEnding(app, sc, path) {
   if (annals.length) {
     await new Promise((res) => {
       const n = card('annal', `<div class="pe-head"><span class="zh">史書</span>The Annals of ${esc((path?.name || '').replace(/^Path of /, '') || 'this path')}</div>
-        <ol class="an-scroll scroll">${annals.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>
+        <ol class="an-scroll scroll">${annals.map(annalRow).join('')}</ol>
         <div class="row"><button class="btn primary">Continue</button></div>`);
       n.querySelector('.btn').addEventListener('click', () => { Audio.sfx('paper', { vol: 0.6 }); leave(n, res); });
     });
@@ -315,6 +316,13 @@ export async function openLantern(app) {
 
 // The Annals: what each path remembers (memory, choices, executions), the deeds of officers and the
 // Night Talks seen or missed. "Forget this path" clears a path.
+// An annal on the scroll: its year, and the season when the chapter names one, stand apart from its sentence. (An annal is
+// kept as one string, "219, autumn. Liu Bei was made King...": the translated string is what is taken apart here.)
+function annalRow(x) {
+  const t = tr(x), zh = isChinese();
+  const m = zh ? t.match(/^(?:\d+\. ?)?公元(\d+)年(?:，?([春夏秋冬]|[正一二三四五六七八九十]+月))?[，。](.+)$/s) || t.match(/^(\d+)()\. ?(.+)$/s) : t.match(/^(\d+)(?:, ([^.]{1,24}))?\. (.+)$/s);
+  return m ? `<li><b class="yr">${m[1]}${zh ? '年' : ''}${m[2] ? `<small>${esc(m[2])}</small>` : ''}</b><span>${esc(m[3])}</span></li>` : `<li><b class="yr"></b><span>${esc(t)}</span></li>`;
+}
 export function annalsScreen(app, paths, back) {
   const P = profile();
   const talkRows = Object.entries(P.talks).map(([id, st]) => {
@@ -333,7 +341,7 @@ export function annalsScreen(app, paths, back) {
     const list = annalsOf(p.id);
     return `<div class="an-path"><div class="ph">${sealHTML(p.zh, p.color)}${esc(p.name)}
       ${list.length ? `<button class="btn ghost forget" data-p="${p.id}">Forget this path</button>` : ''}</div>
-      ${list.length ? `<ol class="an-scroll">${list.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : '<p class="muted">Nothing written yet. Play a chapter of this path and its choices will be recorded here.</p>'}</div>`;
+      ${list.length ? `<ol class="an-scroll">${list.map(annalRow).join('')}</ol>` : '<p class="muted">Nothing written yet. Play a chapter of this path and its choices will be recorded here.</p>'}</div>`;
   }).join('');
   const m = el('div', 'annals', `<h1><span class="zh">史書</span>The Annals</h1>
     <div class="an-body scroll">${pathRows}

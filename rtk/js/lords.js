@@ -53,13 +53,14 @@ import { noteBadges } from './record.js';
 import { settle, sealDeeds, sent, allyOf } from './envoys.js';
 import { realmView, beside } from './warview.js';
 import { MAP_SIZES, lordsMap, sizeTowns, realmPicture, chooseMap } from './warmap.js';
-import { aweLine, fadeLine, nameTag, did } from './reputeui.js';
+import { crownOf, fadeLine, nameTag, did } from './reputeui.js';
 import { tells, rumour } from './envoyui.js';
 import { guestLine, guestRumour } from './guests.js';
 import { houseCard } from './prizeui.js';
 import { standWords, SURE, CUT } from './laststand.js';
 import { EDGES, townsOf } from './edges.js';
 import { battleStrip, keep, keepToll, recap } from './aftermath.js';
+import { wholeTag } from './flawless.js';
 
 /** How long a game may be: a number of weeks, or 0 for no limit (until one lord is left). */
 export const LORD_WEEKS = [8, 12, 24, 0];
@@ -137,9 +138,8 @@ export function wire(app) {
   game.on('battle', (res) => { const s = game.s; if (s?.lords && !LD.echo) keepToll(s, res.toll); });
   // a captive of the computer's who has gone over to it
   game.on('turned', (id, from, to) => { const L = game.s?.lords?.find((l) => l.fac === from); if (L && !LD.echo) keep(L, { k: 'turned', g: id, from, f: to }); });
-  // what a lord's name did while the week played out (js/repute.js): a rank lost, a neighbour who thought better of it, a gate
+  // what a lord's name did while the week played out (js/repute.js): a rank lost, a gate
   game.on('name', (x) => { const s = game.s; if (s?.lords && !LD.echo && x.to < x.from) note(s.lords[s.seat], fadeLine(x)); });
-  game.on('awe', (x) => { const s = game.s, L = s?.lords?.find((l) => l.fac === x.to); if (L && !LD.echo && L.aweWk !== s.week) { L.aweWk = s.week; note(L, `威 ${aweLine(x)}`); } });
   game.on('gate', (x) => { const L = game.s?.lords?.find((l) => l.fac === x.by); if (L && !LD.echo) note(L, `威 ${CITY[x.city].name} opens its gate: nobody inside will fight you.`); });
   // the wars that began this week (js/strategy.js): what each lord hears of them at the next council
   game.on('war', (x) => { const s = game.s; if (s?.lords && !LD.echo) (s.warLog ||= []).push(x); });
@@ -206,6 +206,9 @@ export function warLine(x, f) {
     case 'lead': return `${a} has marched on your town of ${c}, because you are the strongest lord.`;
     case 'payback': return `${a} has marched on your town of ${c}, to pay you back.`;
     case 'together': return ally ? `${a} has marched on your town of ${c}, to help their ally ${ally}.` : `${a} has marched on your town of ${c}.`;
+    case 'towns': return `${a} has marched on your town of ${c}, because you hold the most towns.`;
+    case 'dread': return `${a} has marched on your town of ${c}, because the realm has come to fear you.`;
+    case 'king': return `${a} has marched on your town of ${c}: every lord wants to bring down a Dread King.`;
     default: return `${a} has marched on your town of ${c}.`;
   }
   switch (x.why) {
@@ -215,6 +218,9 @@ export function warLine(x, f) {
     case 'lead': return `${a} has marched on ${b}, the strongest lord.`;
     case 'payback': return `${a} has marched on ${b}, to pay back an attack.`;
     case 'together': return m === f ? `Your ally ${a} has marched on ${b}, to help you.` : ally ? `${a} has marched on ${b}, to help their ally ${ally}.` : `${a} has marched on ${b}.`;
+    case 'towns': return `${a} has marched on ${b}, who holds the most towns.`;
+    case 'dread': return `${a} has marched on ${b}, whom the realm has come to fear.`;
+    case 'king': return `${a} has marched on ${b}, to bring down a Dread King.`;
     default: return `${a} has marched on ${b}.`;
   }
 }
@@ -581,7 +587,7 @@ export function coverCard(app, seat) {
         <div class="lc-por" style="background-image:url(${portrait(g, F)})"></div>
         <div class="lc-txt">
           <b class="lc-who">${who(seat)}</b>
-          <h2><span class="zh">${esc(g.zh || '')}</span>${esc(g.name)}</h2>
+          <h2><span class="zh">${esc(g.zh || '')}</span>${esc(g.name)}${crownOf(L.fac)}</h2>
           <p class="lc-when">Week ${s.week}${cfg.weeks ? ` of ${cfg.weeks}` : ''} · ${d.season} ${d.year}</p>
           ${body}
           ${away ? `<p class="lc-pass"><b>${away}</b> What is ordered now stays sealed until the week begins.</p>` : ''}
@@ -776,7 +782,7 @@ export function lordsHud(app) {
   ob.classList.toggle('many', n > 2);
   ob.querySelector('.objective-label').textContent = 'Warlords';
   const planning = s.lt?.phase === 'plan' && LD.council; // (the chip of the lord whose council is open is lit)
-  ob.querySelector('.t').innerHTML = all.map((X, i) => `<span class="ls${planning && i === s.seat ? ' on' : ''}${X.fell ? ' out' : ''}${X.cpu ? ' cpu' : ''}" style="${styleAt(i)}" title="${nameAt(i)}: ${esc(lordOf(X.fac).name)}${X.fell ? ', fallen' : ''}"><i>${X.cpu ? 'AI' : `P${i + 1}`}</i>${seals(X.fac)}<b>${game.citiesOf(X.fac).length}</b></span>`).join(n === 2 ? '<u>:</u>' : '');
+  ob.querySelector('.t').innerHTML = all.map((X, i) => `<span class="ls${planning && i === s.seat ? ' on' : ''}${X.fell ? ' out' : ''}${X.cpu ? ' cpu' : ''}" style="${styleAt(i)}" title="${nameAt(i)}: ${esc(lordOf(X.fac).name)}${X.fell ? ', fallen' : ''}"><i>${X.cpu ? 'AI' : `P${i + 1}`}</i>${seals(X.fac)}${X.fell ? '' : crownOf(X.fac)}<b>${game.citiesOf(X.fac).length}</b></span>`).join(n === 2 ? '<u>:</u>' : '');
   ob.querySelector('.wk').textContent = cfg.weeks ? `Week ${Math.min(s.week, cfg.weeks)} of ${cfg.weeks} · most towns wins`
     : `Week ${s.week} · ${n === 1 || cfg.on === 'realm' ? 'until the realm is one' : n === 2 ? 'until one lord falls' : 'until one lord stands'}`;
   // (the whole line is written here each time: this is called both as the HUD refreshes and as the phase changes)
@@ -1055,7 +1061,7 @@ export function resultCard(app, res, secs = 0) {
     const g = GEN[id], sd = res.r?.sides?.[i] || {}, w = id === res.W, f = i === 0 ? e.attFac : e.defFac;
     const fate = !w && res.fate ? { slain: 'Slain', defiant: 'Died fighting', captured: 'Captured', surrendered: 'Surrendered', fled: 'Fled' }[res.fate] || '' : '';
     return `<div class="rs-side ${w ? 'w' : 'l'}"><div class="rs-por" style="background-image:url(${portrait(g, fac(f))})"><span class="zh">${w ? '勝' : '敗'}</span></div>
-      <b>${esc(g.name)}</b><small>${esc(who(game.seatOf(f)))} · ${men(i)} troops left${sd.kos ? ` · ${sd.kos} KO` : ''}</small>${fate ? `<em>${fate}</em>` : ''}</div>`;
+      <b>${esc(g.name)}</b><small>${esc(who(game.seatOf(f)))} · ${men(i)} troops left${sd.kos ? ` · ${sd.kos} KO` : ''}</small>${fate ? `<em>${fate}</em>` : ''}${wholeTag(sd)}</div>`;
   };
   const mark = { virtue: 'Virtue', dread: 'Dread' }; // (online the card is written from what the host sent)
   const toll = battleStrip(res, LD.net ? game.s.lords[LD.net.seat]?.fac ?? null : null); // (on one device both read the same card)

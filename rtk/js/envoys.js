@@ -25,10 +25,12 @@ import { SCENARIOS } from '../content/index.js';
 import { ADJ, CITY, GEN, ITEM, gearBonus } from './game.js';
 import { nature, natureOf, bond, close, closeTo } from './persona.js';
 import { charisma } from './court.js';
+import { bloodOf, mourn } from './grudge.js';
+import { moved, isKing, SLAY } from './repute.js';
 import { maxTroops } from './troops.js';
 import { clamp, chance, pick } from './util.js';
 import { realmView, atWar, since, beside, foesOf, WAR } from './warview.js';
-import { give as hand } from './finds.js';
+import { give as hand, estate } from './finds.js';
 
 /** The gold an envoy may carry. */
 export const GIFTS = [0, 50, 100, 200];
@@ -148,6 +150,8 @@ export function whyNotAlly(g, f, o) {
   if (f === o || !standing(g, o)) return 'gone';
   const a = open(g).ally;
   if (!a || (a !== true && !a.includes(o))) return 'story';
+  if (g.repute(f).king) return 'king'; // (no lord stands beside a Dread King: js/repute.js)
+  if (g.repute(o).king) return 'dread';
   if (allyOf(g, f) === o) return 'ours';
   if (allyOf(g, f)) return 'taken';   // one ally at a time
   if (allyOf(g, o)) return 'ally';
@@ -205,7 +209,8 @@ export function spyOdds(g, d) {
   add('virtue', N.virtue, 'Your good name');
   add('dread', N.dread, N.dread < 0 ? 'Your name for cruelty' : 'Is afraid of you');
   let p = clamp(0.05 + sum(why, (x) => x.v), ...JOIN);
-  if (st.blood && g.isHuman(d.by)) { p = 0; why.length = 0; why.push({ key: 'blood', v: -1, text: `The blood of ${GEN[st.blood]?.name || 'a friend'} is on your hands` }); }
+  const dead = bloodOf(st, d.by);
+  if (dead) { p = 0; why.length = 0; why.push({ key: 'blood', v: -1, text: `The blood of ${GEN[dead]?.name || 'a friend'} is on your hands` }); }
   const guard = watcher(g, d.to);
   const q = clamp(0.5 + ((guard ? GEN[guard].int : 40) - int) / 140 + (n === 'righteous' ? 0.08 : 0), 0.15, 0.8);
   why.sort((a, b) => Math.abs(b.v) - Math.abs(a.v));
@@ -245,12 +250,17 @@ export function threat(g, f, but = null) {
 export function gains(g, f, o, W = realmView(g)) {
   const s = g.s, r = [], add = (key, v, text) => { if (Math.abs(v) >= 0.005) r.push({ key, v, text }); };
   const near = beside(g, f), next = near.includes(o), mine = Math.max(1, W.L[f]?.might || 0), his = W.L[o]?.might || 0;
+  // (one who has put a messenger to death: who would send him another?)
+  const slain = g.ledgerOf(o)?.rep?.slain || 0;
+  if (slain) add('slain', -0.25 * Math.min(2, slain), 'You have put a messenger to death');
   const T = threat(g, f, o);
   // who else he has to fear, and whether the other is fighting the same lord
   if (T) add('threat', clamp((T.r - 0.8) * 0.2, 0, 0.2), `Fears ${lordName(T.f)}`); else add('threat', -0.3, 'Has nobody else to fear');
   const both = foesOf(g, f, W, o).find((x) => atWar(g, o, x));
   if (both) add('common', 0.15, `You both fight ${lordName(both)}`);
   else { const at = foesOf(g, f, W, o).sort((a, b) => W.L[b].might - W.L[a].might)[0]; if (at && W.L[at].might > mine * 0.8) add('common', 0.08, `At war with ${lordName(at)}`); }
+  // (a Dread King stands: whoever else is against him is a friend)
+  const K = W.kings.find((x) => x !== f && x !== o); if (K) add('king', 0.22, `You both want ${lordName(K)} brought down`);
   // and could he help? A friend who stands at the enemy's back is worth more than one at the far end of the realm
   if (T && !both) { if (beside(g, T.f).includes(o)) { if (T.r > 0.8) add('back', 0.08, `You stand at ${lordName(T.f)}'s back`); } else if (!next) add('far', -0.15, 'You are too far away to help'); }
   // one lord is running away with the realm: with him, or against him?
@@ -280,6 +290,8 @@ export function allyOdds(g, d) {
   const s = g.s, why = [], add = (k, v, text) => { if (Math.abs(v) >= 0.005) why.push({ key: k, v, text }); };
   if (g.isHuman(d.to)) return null;
   const E = GEN[d.gen], a = lordOf(d.by), b = lordOf(d.to), S = asked(d.to);
+  const dead = !S && b && s.gens[b] && bloodOf(s.gens[b], d.by);
+  if (dead) return { yes: 0, why: [{ key: 'blood', v: -1, text: `The blood of ${GEN[dead]?.name || 'a friend'} is on your hands` }] };
   add('int', (E.int - 70) / 250, `${E.name}'s INT ${E.int}`);
   if (d.gold) add('gift', goldPart(d.gold), `${d.gold} gold`);
   if (d.item) add('gift', 0.1 + clamp(ITEM[d.item].stat === 'speed' ? ITEM[d.item].bonus * 40 : ITEM[d.item].bonus, 0, 12) * 0.01, ITEM[d.item].name);
@@ -404,12 +416,43 @@ export function answer(g, from, yes) {
     const was = sent(g, f, 'answer').find((d) => d.to === to);
     if (was) was.yes = y; else (s.deeds ||= []).push({ k: 'answer', by: f, to, yes: y });
   };
+  if (sent(g, f, 'answer').some((d) => d.to === from && d.kill)) return; // (the messenger is dead: there is nothing left to answer)
   if (yes === null) { s.deeds = (s.deeds || []).filter((d) => !(d.k === 'answer' && d.by === f && d.to === from)); return; }
+  if (yes && g.repute(f).king) return;
   say(from, yes);
   if (!yes) return;
   // (one ally at a time: saying yes to one is saying no to the rest, and an envoy sent to find one has no more to ask for)
   for (const o of s.offers || []) if (o.to === f && o.by !== from) say(o.by, false);
   for (const d of sent(g, f, 'envoy')) callBack(g, d);
+}
+/** What it would do to the name of the lord seated to have a messenger put to death: { virtue, dread, king, to }, `to` the scores after it. */
+export function slayCost(g) {
+  const rep = { ...g.s.rep, slain: (g.s.rep.slain || 0) + 1 }, ch = moved(rep, SLAY), to = { virtue: rep.virtue + ch.virtue, dread: rep.dread + ch.dread };
+  return { ...ch, to, king: isKing(to), was: isKing(rep) };
+}
+/** Those of the lord seated who take it worst. */
+export const upsetBy = (g) => g.gensOf(g.s.player).filter((x) => !g.isRuler(x) && ['righteous', 'kind'].includes(nature(GEN[x])));
+/**
+ * 斬使 The lord seated has the messenger of side `from` put to death, who came to offer an alliance. No custom of war
+ * allows it. The name suffers at once, and it cannot be taken back; the rest of the realm hears of it as the week
+ * begins (settle), when the officer's own lord learns why nobody came home.
+ */
+export function slay(g, from) {
+  const s = g.s, f = s.player, o = (s.offers || []).find((x) => x.to === f && x.by === from);
+  if (!o || sent(g, f, 'answer').some((d) => d.to === from && d.kill)) return { ok: false, msg: 'Nobody is waiting.' };
+  answer(g, from, false);
+  sent(g, f, 'answer').find((d) => d.to === from).kill = true;
+  const was = isKing(s.rep), upset = upsetBy(g);
+  s.rep.slain = (s.rep.slain || 0) + 1;
+  s.rep.executed = (s.rep.executed || 0) + 1;
+  const rep = g.addRep(SLAY), king = !was && isKing(s.rep);
+  for (const x of upset) s.gens[x].loyalty = Math.max(0, s.gens[x].loyalty - SLAY.hearts);
+  if (king) { // (nobody will have him now: what he said yes to is off, and whoever he sent to ask turns back)
+    for (const d of sent(g, f, 'answer')) d.yes = false;
+    for (const d of sent(g, f, 'envoy')) callBack(g, d);
+  }
+  g.emit('roster');
+  return { ok: true, gen: o.gen, by: from, gold: o.gold || 0, item: o.item || null, rep, king, upset };
 }
 /** The story needs officer `id` now (a battle it starts): if he is on an errand he turns back, and what he took comes home. */
 export function recallEnvoy(g, id) {
@@ -464,13 +507,15 @@ export function settle(g) {
   s.offers = [];
   for (const o of old) {
     // (the player asked has gone since: the computer, which minds that lord, weighs the offer as it would its own)
-    const away = !g.isHuman(o.to) && standing(g, o.to) && standing(g, o.by);
-    const yes = (deeds.some((d) => d.k === 'answer' && d.by === o.to && d.to === o.by && d.yes) || (away && chance(allyOdds(g, { ...o, k: 'envoy' }).yes))) && !barred(g, o.by, o.to);
+    const away = !g.isHuman(o.to) && standing(g, o.to) && standing(g, o.by), said = deeds.find((d) => d.k === 'answer' && d.by === o.to && d.to === o.by);
+    if (said?.kill && s.gens[o.gen]?.status === 'envoy') { putDown(g, o); continue; }
+    const yes = (said?.yes || (away && chance(allyOdds(g, { ...o, k: 'envoy' }).yes))) && !barred(g, o.by, o.to);
     if (yes) { give(g, o.to, o); ally(g, o.by, o.to, o); } else { give(g, o.by, o); chill(g, o.by, o.to); tell({ ...o, k: 'answer', yes: false }); }
   }
+  hail(g); league(g);
   const asks = deeds.filter((d) => d.k === 'envoy').sort(() => Math.random() - 0.5);
   for (const d of asks) {
-    if (barred(g, d.by, d.to)) { refund(g, d.by, d); if (allyOf(g, d.by) !== d.to) tell({ ...d, k: 'answer', yes: false, late: true }); continue; }
+    if (barred(g, d.by, d.to)) { refund(g, d.by, d); if (allyOf(g, d.by) !== d.to) tell({ ...d, k: 'answer', yes: false, late: true, dread: g.repute(d.to).king }); continue; }
     // (two lords who sent to each other in the same week have both said yes)
     const both = asks.some((x) => x.by === d.to && x.to === d.by);
     if (both) { give(g, d.by, d); ally(g, d.by, d.to, d); continue; }
@@ -480,7 +525,32 @@ export function settle(g) {
   }
   for (const d of deeds.filter((x) => x.k === 'spy').sort(() => Math.random() - 0.5)) tell(spy(g, d));
 }
-const barred = (g, a, b) => !standing(g, a) || !standing(g, b) || !!allyOf(g, a) || !!allyOf(g, b);
+const barred = (g, a, b) => !standing(g, a) || !standing(g, b) || !!allyOf(g, a) || !!allyOf(g, b) || g.repute(a).king || g.repute(b).king;
+// The messenger of offer `o` is dead, by order of the lord he was sent to: what he carried and what was his is that lord's,
+// and neither his own lord nor anybody close to him will forgive it.
+function putDown(g, o) {
+  const s = g.s, st = s.gens[o.gen], L = lordOf(o.by), got = estate(g, o.gen, o.to);
+  give(g, o.to, o);
+  Object.assign(st, { status: 'dead', captor: null, city: null, army: null, troops: 0 });
+  delete st.feign; delete st.vouched; delete st.leaving;
+  mourn(s.gens, o.gen, o.to);
+  if (L && L !== o.gen && s.gens[L]) { (s.gens[L].blood ||= {})[o.to] = o.gen; if (s.gens[L].owes === o.to) delete s.gens[L].owes; }
+  chill(g, o.by, o.to); chill(g, o.to, o.by);
+  if (s.lords) (s.wars ||= {})[`${o.to}|${o.by}`] = s.week; // (as good as a march on his towns: js/warview.js)
+  g.emit('roster');
+  g.emit('envoy', { ...o, k: 'slain', got });
+}
+// 魔王 A lord has become a Dread King since the last week began: everybody hears of it, and his ally is his ally no more.
+function hail(g) {
+  const s = g.s;
+  for (const f of Object.keys(s.facs)) {
+    const rep = s.facs[f].alive && g.repute(f).king && g.ledgerOf(f).rep;
+    if (!rep) continue;
+    const ex = allyOf(g, f);
+    if (ex && partWays(g, f, ex)) { g.setRel(f, ex, 'hostile'); g.supply(); }
+    if (!rep.hailed) { rep.hailed = s.week; g.emit('envoy', { k: 'king', by: f, to: f, ex: ex || null }); }
+  }
+}
 export const chill = (g, by, to) => { (g.s.cold ||= {})[`${by}|${to}`] = g.s.week + COLD; };
 
 /** One spy's work done, by the chances shown: what came of it, { ...d, k: 'spy', from, city, end: 'join' | 'refuse' | 'caught' | 'gone' }. */
@@ -498,7 +568,7 @@ export function spy(g, d) {
     st.city = s.cities[me.city]?.owner === d.by ? me.city : g.citiesOf(d.by)[0];
     st.loyalty = 62 + (o.why.some((w) => w.key === 'friend' && w.v > 0) ? 8 : 0);
     st.joined = 'spy';
-    delete st.owes; delete st.vouched;
+    delete st.owes; delete st.vouched; delete st.feign; delete st.leaving; // (what they swore to the old lord, or held against him, stays with him)
     if (d.item) { st.items = [...(st.items || []), d.item]; st.bonus = gearBonus(st); }
     st.troops = Math.round(Math.min(st.troops, maxTroops(T, st)) * 0.5); // (half his men follow him over the wall)
     g.emit('roster');
@@ -516,6 +586,9 @@ export function spy(g, d) {
   return { ...r, end: 'refuse' };
 }
 
+/** The officers of side `a` who sit in the jails of side `b`: an alliance between the two sends them home, and the
+ *  offer says beforehand how many there are, on both sides. */
+export const jailed = (g, a, b) => (g.citiesOf(a).length ? g.captivesOf(b).filter((id) => g.s.gens[id].faction === a) : []);
 /** Sides `a` and `b` are allies from now on. `d`: the envoy's errand that brought it about, for the telling. */
 export function ally(g, a, b, d = {}) {
   const s = g.s;
@@ -529,10 +602,8 @@ export function ally(g, a, b, d = {}) {
   }
   // and the officers each holds of the other's go home
   const home = [];
-  for (const [f, o] of [[a, b], [b, a]]) for (const id of g.captivesOf(f)) {
-    const st = s.gens[id];
-    if (st.faction !== o || !g.citiesOf(o).length) continue;
-    const cap = C.FACTIONS[o]?.capital;
+  for (const [f, o] of [[a, b], [b, a]]) for (const id of jailed(g, o, f)) {
+    const st = s.gens[id], cap = C.FACTIONS[o]?.capital;
     st.status = 'active'; st.captor = null; delete st.vouched;
     st.city = s.cities[cap]?.owner === o ? cap : g.citiesOf(o)[0];
     st.troops = Math.round(maxTroops(GEN[id], st) * 0.3);
@@ -541,6 +612,35 @@ export function ally(g, a, b, d = {}) {
   g.supply(); // (grain passes through an ally's towns)
   g.emit('roster');
   g.emit('envoy', { ...d, k: 'pact', by: d.by || a, to: d.to || b, yes: true, home });
+}
+/**
+ * 共討 The league against a Dread King (js/repute.js): while one stands, the lords the computer plays do not fight each
+ * other, and their armies cross each other's land to reach him (`s.league`, which Game.rel reads). It is no alliance by
+ * oath: it costs nobody a word, and is over with the week in which the last Dread King falls.
+ */
+export function league(g) {
+  const s = g.s; if (!s?.lords || C.scenario) return;
+  const up = Object.keys(s.facs).filter((f) => s.facs[f].alive && g.citiesOf(f).length), kings = up.filter((f) => g.repute(f).king), on = up.filter((f) => !g.isHuman(f) && !kings.includes(f));
+  const was = s.league || null, now = kings.length && on.length > 1 ? on : null;
+  if (now) {
+    s.league = now;
+    // (an army on its way against another of them goes home, and the war between the two is forgotten)
+    for (const a of [...s.armies]) if (now.includes(a.fac) && s.cities[a.dest]?.owner !== a.fac && now.includes(s.cities[a.dest]?.owner)) g.recall(a.id);
+    for (const k of Object.keys(s.wars || {})) if (k.split('|').every((f) => now.includes(f))) delete s.wars[k];
+  } else if (was) {
+    delete s.league;
+    for (const a of s.armies) if (was.includes(a.fac) && a.path.slice(a.i).some((c) => s.cities[c]?.owner && s.cities[c].owner !== a.fac && was.includes(s.cities[c].owner))) turnHome(g, a, null);
+  }
+  if (!!now !== !!was) { g.supply(); if (!now && !kings.length) g.emit('envoy', { k: 'league', by: null, to: null }); }
+}
+/** Army `a` goes home the way it came, unharmed: through the towns of `through`, or unseen past anybody's. */
+function turnHome(g, a, through) {
+  const back = g.wayHome(a);
+  if (!back) return;
+  const from = a.path[a.i], to = a.path[a.i + 1];
+  if (back.ahead) a.path = [from, ...back.nodes]; else { a.path = [to, ...back.nodes]; a.t = Math.max(0.05, 1 - a.t); }
+  a.i = 0; a.dest = back.nodes[back.nodes.length - 1]; a.away = true; if (through) a.pass = through; if (back.cut || !through) a.slip = true;
+  g.emit('army', a, 'recall');
 }
 /** The story ends the alliance of sides `f` and `o` (event action `relation`): nobody has broken a word, so nobody waits and nobody is blamed. */
 export const partWays = (g, f, o) => dissolve(g, f, o, 0, true);
@@ -552,12 +652,7 @@ export function dissolve(g, f, o, lag = 0, story = false) {
   for (const a of s.armies) {
     const x = a.fac === f ? o : a.fac === o ? f : null;
     if (!x || !a.path.slice(a.i).some((c) => s.cities[c]?.owner === x)) continue;
-    const back = g.wayHome(a);
-    if (!back) continue;
-    const from = a.path[a.i], to = a.path[a.i + 1];
-    if (back.ahead) a.path = [from, ...back.nodes]; else { a.path = [to, ...back.nodes]; a.t = Math.max(0.05, 1 - a.t); }
-    a.i = 0; a.dest = back.nodes[back.nodes.length - 1]; a.away = true; a.pass = x; if (back.cut) a.slip = true;
-    g.emit('army', a, 'recall');
+    turnHome(g, a, x);
   }
   delete s.pacts[k];
   if (story) return true;
@@ -580,11 +675,13 @@ export function dissolve(g, f, o, lag = 0, story = false) {
 /** The new week: envoys not in a prison are home again (a town of theirs that has fallen meanwhile: the nearest other). */
 export function comeHome(g) {
   const s = g.s;
+  league(g);
   for (const k of Object.keys(s.pacts || {})) if (!k.split('|').every((f) => standing(g, f))) delete s.pacts[k]; // (a house that has fallen)
   for (const id of Object.keys(s.gens)) {
     const st = s.gens[id];
     if (st.status !== 'envoy') continue;
     const own = g.citiesOf(st.faction);
+    if (own.length && s.facs[st.faction]?.alive && (s.offers || []).some((o) => o.gen === id && o.by === st.faction)) continue; // (he waits at the other court for the answer)
     if (!own.length || !s.facs[st.faction]?.alive) { st.status = 'hidden'; st.faction = null; st.city = pick(C.CITIES).id; st.troops = 10; continue; }
     st.status = 'active'; st.army = null;
     if (!own.includes(st.city)) st.city = g.nearestOwnCity(id, st.city) || own[0];
@@ -646,7 +743,7 @@ function seek(g, f) {
   if (!gen) return;
   let best = null;
   for (const o of realm(g)) {
-    if (o === f || whyNotAlly(g, f, o) || (s.offers || []).some((x) => x.to === o || x.by === f) || strands(g, f, o)) continue;
+    if (o === f || whyNotAlly(g, f, o) || bloodOf(s.gens[lordOf(f)], o) || (s.offers || []).some((x) => x.to === o || x.by === f) || strands(g, f, o)) continue;
     // (what it is worth to him, and whether the other would say yes)
     const own = 0.3 + sum(gains(g, f, o, W), (x) => x.v);
     if (own < TEMPER.want) continue;
@@ -675,4 +772,4 @@ function lure(g, f) {
   g.emit('envoy', spy(g, best.d));
 }
 /** Where an officer stands, in words, when he is away: used by his card. */
-export const awayNote = (g, id) => (g.s.gens[id]?.status === 'envoy' ? `On an errand. Back in ${CITY[g.s.gens[id].city]?.name || 'town'} with the new week.` : '');
+export const awayNote = (g, id) => ((g.s.offers || []).some((o) => o.gen === id) ? 'Waiting at the court of another lord for an answer.' : g.s.gens[id]?.status === 'envoy' ? `On an errand. Back in ${CITY[g.s.gens[id].city]?.name || 'town'} with the new week.` : '');

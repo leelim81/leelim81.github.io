@@ -49,7 +49,7 @@ function sealTex(zh) {
       }
       g.fillStyle = '#fff';
       g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.font = `${Math.round(S * 0.42)}px "Ma Shan Zheng", "Noto Serif TC", serif`;
+      g.font = `${Math.round(S * 0.42)}px "Ma Shan Zheng", "Brush More", "Brush Hant More", "Noto Serif TC", serif`;
       g.fillText(zh, C, C + S * 0.02);
       tex = new THREE.CanvasTexture(c);
       tex.colorSpace = THREE.SRGBColorSpace;
@@ -2382,7 +2382,7 @@ Object.assign(SUPERS, {
     K.cam(0, [K.tx, K.tz], 2.5, 1.12);
     K.wave(0, { cc: 0x5ab0a8, width: 13, speed: 27, h: 3.4 });
     K.spirit(0.5, 'arc', { head: 'horse', cc: 0xe8fff8, w: 0.9, R: 7 });
-    K.crescents(1.35, 3, { spread: 0.9, width: 8 });
+    K.crescents(1.35, 3, { spread: 0.7, width: 8 });
     return 2.5;
   }),
   // The ladder is taken away. Nobody below can hear, and nobody below can climb.

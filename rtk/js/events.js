@@ -491,7 +491,7 @@ export class EventSystem {
           if (!rest.tag.length) { delete rest.tag; delete rest.duel; delete rest.retreatAt; delete rest.fate; }
         }
         // whoever the story itself calls out stands fit to fight (Lu Bu, beaten in the field that same week, met the fire at Puyang on 1 HP)
-        for (const id of [rest.att, rest.def]) { const st = s.gens[id]; if (st?.status === 'active' && GEN[id]) st.hp = Math.max(st.hp, Math.round(genStats(GEN[id], st).maxhp * STAGE_HP)); }
+        for (const id of [rest.att, rest.def]) this.fit(id);
         // Gao Shun, beaten in the field the same week, met "The Formation Breakers" with 1 HP and no men: his second wind
         // blew at the first drum, over an empty field. The first time, he has gathered what he could.
         if (rest.boss && ctx?.player && ev?.id && !s.staged?.[ev.id]) {
@@ -567,12 +567,15 @@ export class EventSystem {
   // A battle the story starts (action `fight`): { att, def, road: [cityA, cityB], sup: { officerId: [supporters] } }.
   // It is a field battle on that road between two officers wherever they stand, with the armies named in `sup`
   // (none when left out). The battle_start events that match it give the rest (endure, hunt, title, ...).
+  /** An officer the story itself calls out stands fit to fight. */
+  fit(id) { const st = game.s.gens[id]; if (st?.status === 'active' && GEN[id]) st.hp = Math.max(st.hp, Math.round(genStats(GEN[id], st).maxhp * STAGE_HP)); }
   startFight(a) {
     const s = game.s;
     if (!s || s.over || game.pending) return;
     recallEnvoy(game, a.att); recallEnvoy(game, a.def);
     const ok = (id) => s.gens[id]?.status === 'active';
     if (!ok(a.att) || !ok(a.def)) return;
+    for (const id of [a.att, a.def]) this.fit(id); // (Zhou Tai met Zhao Yun on 1 HP of 1711, and Gan Ning rode after Huang Zu on 1)
     const sup = {};
     // supIn: only supporters standing in the same city as their officer come (the men aboard the fleet with Cao Cao)
     const near = (x, id) => !a.supIn || (s.gens[x].city && s.gens[x].city === s.gens[id]?.city && !s.gens[x].army);

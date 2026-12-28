@@ -9,7 +9,8 @@ export const AFFAIR = new Set(['reward', 'envy', 'train', 'levelup', 'banquet', 
 export const TALK = new Set(['spyGo', 'spyAsk', 'spyHear', 'spyPitch', 'spyJoin', 'spyNo', 'spyCall', 'spyTrap', 'spyCaught', 'spyLetter', 'spyLost',
   'allyGo', 'allyAsk', 'allyHear', 'allyPitch', 'allyFor', 'allyAgainst', 'allyYes', 'allyNo', 'allyEnd', 'allyHurt',
   'leave', 'robbed', 'plea', 'bring', 'hostHear', 'guestFor', 'guestAgainst', 'take', 'turnAway', 'condemn', 'taken', 'sentOff', 'lastWord',
-  'houseLost', 'houseWon']); // (who changes sides alone: js/defect.js)
+  'houseLost', 'houseWon', // (who changes sides alone: js/defect.js)
+  'slayWarn', 'slayOrder', 'slayWord', 'slayHear']); // (a messenger put to death: js/envoys.js)
 // (the adviser, js/adviser.js: before an errand, a word with a captive, a march, or a battle, by how it looks to them)
 export const ADVICE = new Set(['advGood', 'advEven', 'advPoor']);
 export const COURT = new Set(['mood', 'refuse', 'join', 'last', 'thanks', 'plea', 'spyCell']);

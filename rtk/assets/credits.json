@@ -413,7 +413,9 @@
   "license": "SIL OFL 1.1",
   "source": "https://fonts.google.com/specimen/Yuji+Boku",
   "files": [
-   "assets/fonts/brushhant.woff2"
+   "assets/fonts/brushhant.woff2",
+   "assets/fonts/brushmore.woff2",
+   "assets/fonts/brushpair.woff2"
   ]
  },
  {

@@ -18,6 +18,7 @@ import { allyOf, lordOf, needed, house, open, chill } from './envoys.js';
 import { give, estate, steal, isRare } from './finds.js';
 import { maxTroops } from './troops.js';
 import { chance, pick, clamp } from './util.js';
+import { bloodOf, mourn } from './grudge.js';
 import { did } from './repute.js';
 import { the } from './itemname.js';
 
@@ -45,9 +46,9 @@ function reason(g, id) {
 }
 const near = (g, a, b) => g.citiesOf(a).some((c) => (ADJ[c] || []).some((n) => g.s.cities[n].owner === b));
 /** The lord he asks next, or null: rather a strong one, a neighbour, one he has a friend with, or a player. */
-function nextLord(g, id) {
+export function nextLord(g, id) {
   const s = g.s, st = s.gens[id], P = st.plea, all = Object.keys(s.facs).filter((f) => s.facs[f].alive && lordOf(f) && GEN[lordOf(f)] && g.citiesOf(f).length);
-  const l = all.filter((f) => f !== P.from && !P.tried.includes(f) && allyOf(g, P.from) !== f && bond(id, lordOf(f)) !== 'grudge' && !(st.blood && g.isHuman(f))
+  const l = all.filter((f) => f !== P.from && !P.tried.includes(f) && allyOf(g, P.from) !== f && bond(id, lordOf(f)) !== 'grudge' && !bloodOf(st, f)
     && (!C.scenario || g.isHuman(f) || g.hostile(P.from, f)));
   const w = l.map((f) => {
     const L = lordOf(f), towns = g.citiesOf(f).length;
@@ -65,7 +66,7 @@ export function walkOut(g, id, x = {}) {
   const took = !x.fall && chance(THIEF[nature(GEN[id])] ?? 0.2) ? steal(g, id, from) : null;
   if (!x.fall) g.removeArmy(id);
   Object.assign(st, { status: 'guest', faction: null, captor: null, troops: 10, plea: { to: null, from, why, dead: x.dead || null, stole: took?.item || null, of: took?.of || null, tried: [], wk: s.week } });
-  delete st.leaving; delete st.vouched; delete st.joined;
+  delete st.leaving; delete st.vouched; delete st.joined; delete st.feign;
   if (from && g.isHuman(from) && !x.fall) g.emit('drama', { kind: 'left', id, why, dead: x.dead || null, stole: st.plea.stole, of: st.plea.of, faction: from });
   ask(g, id);
   g.emit('roster');
@@ -103,7 +104,7 @@ function hide(g, id) {
 function settle(g, id, f) {
   const s = g.s, st = s.gens[id], P = st.plea, L = lordOf(f), mate = friendAt(g, id, f) || (close(id, L) ? L : null);
   if (P.stole && g.ledgerOf(f) && st.items.includes(P.stole)) { refit(id, st, st.items.filter((i) => i !== P.stole)); give(g, f, P.stole); }
-  if (P.false) { st.feign = 2 + Math.floor(Math.random() * 3); }
+  if (P.false && g.isHuman(f)) st.feign = 2 + Math.floor(Math.random() * 3); else delete st.feign;
   st.prevFaction = P.from; st.status = 'active'; st.faction = f; st.joined = 'guest'; st.turns = (st.turns || 0) + 1;
   if (s.cities[st.city]?.owner !== f) st.city = g.citiesOf(f)[0];
   st.loyalty = clamp(60 + (mate ? 10 : 0) + (st.owes === f ? 10 : 0) + (P.dead ? 6 : 0) - (st.turns > 1 ? 8 : 0), 30, 90);
@@ -116,6 +117,7 @@ function die(g, id, f) {
   const st = g.s.gens[id], got = estate(g, id, f);
   Object.assign(st, { status: 'dead', faction: null, captor: null, city: null });
   delete st.plea; delete st.feign;
+  mourn(g.s.gens, id, f);
   return got;
 }
 
@@ -157,7 +159,6 @@ export function answerGuest(g, id, how) {
   }
   const from = P.from, got = die(g, id, f);
   st.news = { from, to: f, how, stole: null };
-  for (const x of closeTo(id)) if (s.gens[x] && s.gens[x].status !== 'dead') { s.gens[x].blood = id; delete s.gens[x].owes; }
   // (he came unarmed, and asked for mercy: the upright and the gentle do not like it)
   for (const x of g.gensOf(f)) if (!g.isRuler(x) && ['righteous', 'kind'].includes(nature(GEN[x]))) s.gens[x].loyalty = Math.max(0, s.gens[x].loyalty - 5);
   s.rep.executed = (s.rep.executed || 0) + 1;

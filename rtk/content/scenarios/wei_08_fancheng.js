@@ -214,7 +214,7 @@ export default {
   // lost the chapter two times in three (Fan refilled behind Guan Yu) and that answer pulled the average down; with
   // it mended, 1.25 gave a Musou player 68% and a good one 91% (600 runs, random answers). 1.3, whose story battles
   // were all fought live, gives 60% and 87%. The target is a coin flip and two in three; 1.35 is not measured live.
-  difficulty: { hard: { enemyPower: 1.3 } },
+  difficulty: { easy: { enemyPower: 1.1, storyPower: 0.85 }, normal: { enemyPower: 2.2, ai: 1.4, enemyRecruit: 2, storyPower: 1 }, hard: { enemyPower: 2.4, ai: 1.5, enemyRecruit: 2.1, storyPower: 1.3 } }, // (measured with the whole path in play: docs/PROGRESSION.md 2.2)
   // Alliances (js/envoys.js) are new in this chapter: Sun Quan can be asked from the letter (`the_capital`) to the white robes.
   envoys: { ally: { wu: { from: 'wu_asked', until: 'white_robes', base: 0.4, gain: 'Lü Meng would cross the river two weeks sooner.',
     where: { en: 'Jianye', zh: '建業' },

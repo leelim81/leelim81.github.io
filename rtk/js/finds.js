@@ -14,6 +14,7 @@ import { C } from './content.js';
 import { GEN, CITY, ITEM, gearBonus, refit } from './game.js';
 import { GREAT, KINDS, LESSER, STAYS } from '../content/treasures.js';
 import { the } from './itemname.js';
+import { bloodOf } from './grudge.js';
 import { chance, pick } from './util.js';
 
 const LESS = Object.fromEntries(LESSER.map((x) => [x.id, x]));
@@ -159,8 +160,8 @@ export function lordsSearch(g, f) {
       if (isRare(i)) g.emit('log', id ? `${GEN[id].name} of ${C.FACTIONS[f].name} now has ${the(ITEM[i].name)}, found at ${CITY[c].name}.` : `${C.FACTIONS[f].name} has found ${the(ITEM[i].name)} at ${CITY[c].name}.`, '', f);
     } else if (what === 'officer' && l.officers.length) {
       const id = pick(l.officers), st = s.gens[id];
-      if (st.blood) continue;
-      st.status = 'active'; st.faction = f; st.city = c; st.loyalty = 70; st.troops = Math.round(g.maxTroops(id) * 0.5); delete st.exile;
+      if (bloodOf(st, f)) continue;
+      st.status = 'active'; st.faction = f; st.city = c; st.loyalty = 70; st.troops = Math.round(g.maxTroops(id) * 0.5); delete st.exile; delete st.feign; delete st.leaving;
       g.emit('log', `${GEN[id].name} has entered the service of ${C.FACTIONS[f].name} at ${CITY[c].name}.`, '', f);
     }
   }

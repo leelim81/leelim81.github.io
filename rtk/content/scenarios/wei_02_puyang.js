@@ -178,14 +178,7 @@ export default {
   // 7 Dec 2026). The barred Puyang roads give the player seven weeks to gather, which made Normal a sure win,
   // so Normal and Hard enemies hit a little harder and refill faster here. Sim win (tap player / good player):
   // Easy 100/100, Normal about 90/96, Hard about 35/48 (it was 29/50 before the roads were barred).
-  difficulty: {
-    normal: { enemyPower: 1, enemyRecruit: 1 },
-    // (December 16: 1.35 left the second chapter the hardest of the path on Hard, 29% for a Musou player and 48% for a
-    // good one. 1.28 gives 51% and 68%, the target of a coin flip and two in three; 600 runs each.)
-    // (Later that day, with the computer side marching in columns and a wounded officer counting for less in a quick
-    // result, 1.28 gave 62% and 77%. 1.36 gives 50% and 66%; 300 runs each. Faster refill moves this chapter little.)
-    hard: { enemyPower: 1.36, enemyRecruit: 1.5 },
-  },
+  difficulty: { normal: { enemyPower: 1.2, storyPower: 1 }, hard: { enemyPower: 1.38, enemyRecruit: 1.5 } }, // (measured with the whole path in play: docs/PROGRESSION.md 2.2)
 
   story: {
     victory: "Yanzhou is Cao Cao's again. It has cost him a year of war and hunger, and the people of Xu will not forget what he did to them. Lu Bu rides east, to beg for shelter with Liu Bei. Cao Cao has learned how quickly a man can lose his home while he is away taking revenge.",

@@ -45,7 +45,7 @@ function brushTex(zh) {
     if (g?.getImageData) {
       const draw = (q) => {
         q.textAlign = 'center'; q.textBaseline = 'middle';
-        q.font = `${Math.round(S * 0.74)}px "Ma Shan Zheng", "Noto Serif TC", serif`;
+        q.font = `${Math.round(S * 0.74)}px "Ma Shan Zheng", "Brush More", "Brush Hant More", "Noto Serif TC", serif`;
         q.fillText(zh, S / 2, S * 0.52);
       };
       g.fillStyle = '#000'; g.fillRect(0, 0, S, S);
