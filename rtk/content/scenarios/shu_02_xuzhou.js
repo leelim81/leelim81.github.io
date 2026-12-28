@@ -230,7 +230,7 @@ export default {
       { type: 'deadline', week: 46, text: 'The years have gone by, and other men have used them better. There is no place left on the map for a lord without a town.' },
     ],
   },
-  difficulty: { easy: { enemyPower: 0.95 }, normal: { enemyPower: 1.08 }, hard: { enemyPower: 1.12 } },
+  difficulty: { easy: { enemyPower: 0.95 }, normal: { enemyPower: 1.08 }, hard: { enemyPower: 1.2, storyPower: 1.12 } }, // (measured with the whole path in play: docs/PROGRESSION.md 2.2)
 
   story: {
     victory: 'Liu Bei was given Xu, and lost it, and won it back, and lost it again. He is forty years old, and he has nothing at all. But Cao Cao once told him that there were only two heroes in the world, and that he was one of them.',
@@ -1224,7 +1224,7 @@ export default {
     again('dash_again', 'dash_fight', DASH_FIGHT),
     {
       id: 'dash_battle', trigger: 'battle_start', once: false, when: { ...DASH, flag: 'dash_fight' },
-      actions: [{ do: 'battle', endure: 90, hunt: true, hero: MAN, foePower: 1.3, time: 'night', place: 'camp', weather: 'embers', loseFate: 'fled', title: 'Torches on Eight Sides', titleZh: '八面火光', music: 'battle',
+      actions: [{ do: 'battle', endure: 90, hunt: true, hero: MAN, foePower: 1.2, time: 'night', place: 'camp', weather: 'embers', loseFate: 'fled', title: 'Torches on Eight Sides', titleZh: '八面火光', music: 'battle',
         held: { gen: 0.5, zh: '匹馬北走', en: 'ONE HORSE, GOING NORTH', zh1: '走', done: 'He is through', line: 'There is a gap on the north side, and Liu Bei is in it. He looks back once. There is nobody behind him.', log: 'Liu Bei broke out of the ring of torches.',
           msg: '<b>This battle cannot be won.</b> Keep Liu Bei alive until a gap opens in the torches.' } }],
     },

@@ -19,6 +19,7 @@ import { esc } from './util.js';
 import { ORDERS } from './battle.js';
 import { vsDuelPads } from './versus.js';
 import { fight, lordsBattleConfig } from './lords.js';
+import { unhurt } from './flawless.js';
 import { read } from './netstate.js';
 
 const SNAP = 200, HOLD = 25000, GONE = 12000, LATE = 2500;
@@ -144,7 +145,7 @@ export class NetBattle {
       leaveDuel: (go) => { if (bs.mode === 'duel') this.say('dend'); go(); },
       startRout: (go, c) => { go(c); this.say('rout', { s: c.army.side, i: c.i }); },
       endRout: (go, c) => { go(c); this.say('rally', { s: c.army.side, i: c.i }); },
-      finish: (go, w, info = {}) => { if (!bs.result) { this.ending = true; this.say('end', { w, i: { ...info }, hp: bs.armies.map((a) => r2(a.G.hp)) }); } go(w, info); },
+      finish: (go, w, info = {}) => { if (!bs.result) { this.ending = true; info = { ...info, whole: w >= 0 && unhurt(bs.armies[w]) }; this.say('end', { w, i: info, hp: bs.armies.map((a) => r2(a.G.hp)) }); } go(w, info); },
     });
   }
   lead1() {

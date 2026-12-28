@@ -94,6 +94,30 @@
 .rung:not(.on):not(.past) .rk { background: #17212b; color: var(--muted); border-color: rgba(214, 196, 150, .25); box-shadow: none; }
 .rung:not(.on):not(.past) .rt b { color: var(--muted); }
 
+.rung.next { border-color: rgba(214, 176, 90, .5); border-style: dashed; }
+/* the way to the next rank: what to do, and what it brings */
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(calc(330px * var(--k)), 100%), 1fr)); gap: calc(8px * var(--k)); }
+.step { display: flex; align-items: center; gap: calc(12px * var(--k)); min-width: 0; min-height: calc(58px * var(--k)); padding: calc(8px * var(--k)) calc(12px * var(--k)); box-sizing: border-box; text-align: left; font: inherit; color: var(--paper); background: linear-gradient(100deg, #22201ccc, #131c26cc); border: 1px solid rgba(214, 176, 90, .34); }
+.step .bt b { color: var(--gold2); }
+.step .medal { filter: none; }
+.step .ask { display: flex; align-items: center; gap: calc(7px * var(--k)); min-width: 0; margin-top: calc(2px * var(--k)); }
+.step .ask .sl { font-size: calc(12px * var(--k)); }
+.step .ask small { flex: 1; min-width: 0; color: #cdbf9f; }
+.step .ask u { text-decoration: none; color: var(--good); font-size: calc(12px * var(--k)); font-variant-numeric: tabular-nums; }
+.step .gain { flex: none; min-width: calc(44px * var(--k)); padding: calc(4px * var(--k)) calc(7px * var(--k)); box-sizing: border-box; text-align: center; font: 700 calc(18px * var(--k)) var(--disp); color: #ffe08a; background: #0007; border: 1px solid rgba(214, 176, 90, .45); }
+.step.ch { cursor: default; }
+button.step.ch { cursor: pointer; }
+button.step.ch:hover, button.step.ch:focus-visible { border-color: #ffe08a; }
+.step .play { flex: none; align-self: stretch; display: flex; align-items: center; margin: calc(-8px * var(--k)) calc(-12px * var(--k)) calc(-8px * var(--k)) 0; padding: 0 calc(14px * var(--k)); font: 700 calc(14px * var(--k)) var(--disp); letter-spacing: .06em; color: #ffeede; background: linear-gradient(180deg, #a8281e, #6e1512); }
+.steps + .rec-note { margin: calc(9px * var(--k)) 0 0; }
+.earn { display: flex; flex-wrap: wrap; gap: calc(6px * var(--k)); }
+.earn > span { display: inline-flex; align-items: center; gap: calc(7px * var(--k)); padding: calc(4px * var(--k)) calc(10px * var(--k)) calc(4px * var(--k)) calc(5px * var(--k)); background: #0d161fb8; border: 1px solid rgba(214, 196, 150, .16); font-size: calc(13px * var(--k)); }
+.earn .sl { font-size: calc(14px * var(--k)); }
+.earn b { font-weight: 600; color: var(--paper); }
+.earn u { text-decoration: none; font-weight: 700; color: var(--good); }
+.earn .medal { width: calc(24px * var(--k)); height: calc(24px * var(--k)); }
+.earn .medal b { font-weight: 400; font-size: calc(12px * var(--k)); color: var(--m2); }
+
 /* ---- goals: before a chapter, and while it is played ---- */
 .goals { display: flex; flex-direction: column; gap: calc(5px * var(--k)); margin: calc(8px * var(--k)) 0; }
 .goal { display: flex; align-items: center; gap: calc(8px * var(--k)); font-size: calc(14px * var(--k)); line-height: 1.25; color: #d9ceb4; text-align: left; }
@@ -102,6 +126,15 @@
 .goal.on em { color: var(--good); }
 .goal.gone { opacity: .55; }
 .goals.now { margin: calc(12px * var(--k)) 0; padding: calc(10px * var(--k)); background: #0006; border: 1px solid rgba(214, 176, 90, .22); }
+/* how hard the chapter is, on its card; and, after a defeat, the offer of weaker enemies */
+.chintro .eyebrow { display: flex; align-items: center; flex-wrap: wrap; row-gap: calc(4px * var(--k)); }
+.chintro .lvl { display: inline-flex; align-items: center; gap: calc(4px * var(--k)); margin-left: auto; padding-left: 1em; }
+.chintro .lvl em { margin-right: calc(4px * var(--k)); font-style: normal; }
+.chintro .lvl i { width: calc(9px * var(--k)); height: calc(9px * var(--k)); transform: rotate(45deg); margin: 0 calc(2px * var(--k)); border: 1px solid rgba(226, 190, 110, .6); }
+.chintro .lvl i.on { background: linear-gradient(135deg, #ffe7a8, #c8862e); border-color: #ffe7a8; box-shadow: 0 0 calc(5px * var(--k)) rgba(255, 196, 90, .45); }
+.set-row.ease b { font-weight: 400; }
+.set-row.ease small { display: block; margin-top: calc(2px * var(--k)); font-size: calc(13px * var(--k)); line-height: 1.3; color: var(--muted); }
+.ending .set-row.ease { width: 100%; max-width: calc(460px * var(--k)); margin-top: calc(14px * var(--k)); padding: calc(8px * var(--k)) calc(14px * var(--k)); text-align: left; background: #0007; border: 1px solid rgba(214, 176, 90, .28); animation: fadein 1.2s 1.8s both; }
 /* the objective on the map: tap it for the goals; two small seals say how they stand */
 .mh-obj:not(.lords) { pointer-events: auto; cursor: pointer; }
 .mh-obj .gs { position: absolute; right: calc(8px * var(--k)); bottom: calc(5px * var(--k)); display: flex; gap: calc(4px * var(--k)); }
@@ -183,6 +216,8 @@
 .badgepop .bt small { color: var(--muted); letter-spacing: .06em; }
 .badgepop .bt b { font-size: calc(17px * var(--k)); }
 .badgepop .bt em { font-style: normal; color: #cdbf9f; font-size: calc(13px * var(--k)); line-height: 1.25; }
+.rankpop .rk { height: calc(46px * var(--k)); }
+.rankpop .bt em { display: flex; flex-wrap: wrap; gap: calc(5px * var(--k)); margin-top: calc(3px * var(--k)); }
 .badgepop.leaving { opacity: 0; translate: -50% -40%; transition: opacity .4s, translate .4s; }
 @keyframes popin { from { translate: -50% -130%; opacity: 0; } }
 
@@ -197,6 +232,11 @@
   .record { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto minmax(0, 1fr); }
   .record > .hall-top, .record > .rec-body { grid-column: 1 / 3; }
   .record > .rec-rank .nx > small { display: none; }
+  .set-row.ease small { font-size: calc(12px * var(--k)); }
+  .chintro .set-row.ease small { display: none; }
+  .chintro .set-row.ease > div:first-child { white-space: nowrap; }
+  .chintro .chapter-preview:has(.ease:not([hidden])) .preview-art { width: 17%; }
+  .chintro .chapter-preview:has(.ease:not([hidden])) .set-rows { justify-content: space-between; }
   .chintro .goals { flex-flow: row wrap; gap: calc(3px * var(--k)) calc(16px * var(--k)); margin: calc(4px * var(--k)) 0; }
   .chintro .goal { font-size: calc(13px * var(--k)); }
   .chintro .goal .sl { font-size: calc(12px * var(--k)); }

@@ -13,6 +13,7 @@
 import { Audio } from './audio.js';
 import { clamp, esc } from './util.js';
 import { keyName } from './keys.js';
+import { PLAYER_KEYS, keyIndex } from './battlekeys.js';
 
 /** Player 2's colour: jade, unlike any kingdom's banner. */
 export const COOP_SIDE = { name: 'Player 2', zh: '副', color: '#2f9d6c', color2: '#c4f3dc' };
@@ -21,10 +22,9 @@ export const COOP_SIDE = { name: 'Player 2', zh: '副', color: '#2f9d6c', color2
  * the players have names of their own, so the one who helps is the "Ally" (tag 副): `cfg.coop.name`, `cfg.coop.tag`.
  */
 export const coopWho = (cfg) => ({ name: cfg?.coop?.name || COOP_SIDE.name, tag: cfg?.coop?.tag || 'P2' });
-// The second player's keys are the Versus pad's: Advance under 0 and Fall Back under 6, or the number pad's 1 to 5.
-// Listed in the order of the orders: Advance, Charge, Flank, Hold, Fall Back.
-export const COOP_KEYS = ['Digit0', 'Digit9', 'Digit8', 'Digit7', 'Digit6'];
-const NUMPAD = { Numpad1: 0, Numpad2: 1, Numpad3: 2, Numpad4: 3, Numpad5: 4 };
+// The second player's keys are the ones they have in Versus (js/battlekeys.js): I J K L and O, or the number pad. Not
+// the arrows, which move Player 1's camera here.
+const KEYS = PLAYER_KEYS[1];
 
 /** Which of a side's armies a second player may take: any but the commander's own first body. */
 export function coopChoices(corps) {
@@ -35,7 +35,7 @@ export function coopChoices(corps) {
 export function coopMarkup(bs, K) {
   const c = bs.coop.c, { name: who, tag } = coopWho(bs.cfg);
   const name = c.leader ? esc(c.leader.name) : esc(c.T.name);
-  const ord = K.ORDERS.map((o, i) => `<button class="cord" data-o="${o.id}" aria-label="${who}: ${o.name}"><span class="zh">${o.zh}</span><span class="en">${o.name}</span><em></em><kbd>${keyName(COOP_KEYS[i])}</kbd></button>`);
+  const ord = K.ORDERS.map((o, i) => `<button class="cord" data-o="${o.id}" aria-label="${who}: ${o.name}"><span class="zh">${o.zh}</span><span class="en">${o.name}</span><em></em><kbd>${keyName(KEYS.ord[i])}</kbd></button>`);
   return `<div class="co-pad" style="--fc:${COOP_SIDE.color};--fc2:${COOP_SIDE.color2}" role="group" aria-label="${who}">
       <div class="co-cap"><b${tag === 'P2' ? '' : ' class="zh"'}>${tag}</b><span class="nm"><i class="zh">${c.T.zh[0]}</i>${name}</span><span class="men"></span><em></em></div>
       ${ord.reverse().join('')}
@@ -126,7 +126,7 @@ export function updateCoop(bs) {
 export function coopKey(bs, code) {
   const P = bs.coop;
   if (!P?.K) return false;
-  const i = COOP_KEYS.indexOf(code) >= 0 ? COOP_KEYS.indexOf(code) : NUMPAD[code] ?? -1;
+  const i = /^Arrow|^Slash/.test(code) ? -1 : keyIndex(KEYS, 'ord', code);
   if (i < 0) return false;
   const o = P.K.ORDERS[i].id;
   flash(P.els?.ord.find((b) => b.dataset.o === o));

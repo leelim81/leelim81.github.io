@@ -110,7 +110,7 @@ function sealTex(zh) {
         g.beginPath(); g.moveTo(C + Math.cos(a) * C * r0, C + Math.sin(a) * C * r0); g.lineTo(C + Math.cos(a) * C * 0.93, C + Math.sin(a) * C * 0.93); g.stroke();
       }
       g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.font = `${Math.round(S * 0.44)}px "Ma Shan Zheng", "Noto Serif TC", serif`;
+      g.font = `${Math.round(S * 0.44)}px "Ma Shan Zheng", "Brush More", "Brush Hant More", "Noto Serif TC", serif`;
       g.fillText(zh, C, C + S * 0.02);
       tex = new THREE.CanvasTexture(c);
       tex.colorSpace = THREE.SRGBColorSpace;

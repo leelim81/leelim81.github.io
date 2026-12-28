@@ -173,7 +173,7 @@ export default {
 
   // (Wu brings seventeen officers to nine towns, and none of the great ones can be taken: Wei's garrisons need the
   // weight. The story battles set it off again with `foePower`)
-  difficulty: { easy: { enemyPower: 1.0 }, normal: { enemyPower: 1.2, enemyRecruit: 1 }, hard: { enemyPower: 1.45, enemyRecruit: 1.25 } },
+  difficulty: { easy: { enemyPower: 1 }, normal: { enemyPower: 1.48, ai: 1.2, storyPower: 1.2 }, hard: { enemyPower: 1.85, enemyRecruit: 1.25, storyPower: 1.45 } }, // (measured with the whole path in play: docs/PROGRESSION.md 2.2)
 
   story: {
     victory: "Sun Quan never took Hefei. The war has cost him two captains, three hundred men whose names he knows by heart, and Lu Su. But Cao Cao has gone home, and the river is still Wu's. And Gan Ning and Ling Tong, who once could not sit at one table, now sit side by side.",

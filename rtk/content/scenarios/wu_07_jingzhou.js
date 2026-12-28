@@ -206,7 +206,7 @@ export default {
       { type: 'deadline', week: 24, unless: 'guan_taken', text: 'The snow has melted in the gorges, and Liu Bei\'s army is coming down them. The door that Lü Meng looked at for so long is shut again.' },
     ],
   },
-  difficulty: { easy: { enemyPower: 0.85, enemyRecruit: 0.85 }, normal: { enemyPower: 1.15, enemyRecruit: 1.1 }, hard: { enemyPower: 1.37, enemyRecruit: 1.38 } },
+  difficulty: { easy: { enemyPower: 0.8, enemyRecruit: 0.8 }, normal: { enemyPower: 1.12, enemyRecruit: 1.1 }, hard: { enemyPower: 1.32, enemyRecruit: 1.38 } }, // (measured with the whole path in play: docs/PROGRESSION.md 2.2)
 
   story: {
     victory: "All of Jing is Wu's, from the gorges to the lakes. Guan Yu is dead, and so is Lü Meng, who beat him. Lü Meng had read every book there was on how to win a land like this. What it costs was written there too, and he had marked the page.",

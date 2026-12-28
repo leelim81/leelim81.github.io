@@ -1011,6 +1011,19 @@ const SFX = {
     if (!smp('gong', h, { vol: 0.5 * o.vol, rate: 1.12, dest: o.dest, wet: 0.3, dur: 2.6, rel: 0.7 })) gong(h, o.dest, { freq: 98, dur: 4, vol: 0.4 * o.vol });
     // no duck: the sting plays over the start of the victory theme, which should swell with it
   },
+  // A battle won without a wound (js/flawless.js): a drum roll that gathers, a run up two octaves, gong and cymbals on
+  // the top note, and the whole army shouting three times.
+  flawless(t, o) {
+    const sc = scale(60, YU), h = t + 0.78;
+    for (let i = 0, d = 0; i < 9; i++, d += 0.13 - i * 0.009) SFX.drum(t + d, { ...o, vol: (0.3 + i * 0.06) * o.vol, rate: 1.05 + i * 0.03, dur: 0.25 });
+    for (let k = 0; k <= 13; k++) pluck(t + 0.1 + k * 0.05, sc(k), o.dest, { vol: (0.1 + k * 0.013) * o.vol, pan: o.pan + (k / 13 - 0.5) * 0.8, wet: 0.4 });
+    SFX.drum(h, { ...o, vol: o.vol, rate: 0.85 });
+    cymbal(h, o.dest, { vol: 0.36 * o.vol, dur: 2.8 });
+    if (!smp('gong', h, { vol: 0.6 * o.vol, rate: 1.05, dest: o.dest, wet: 0.35, dur: 3, rel: 0.8 })) gong(h, o.dest, { freq: 98, dur: 4.5, vol: 0.45 * o.vol });
+    [10, 12, 14].forEach((d, i) => pluck(h + i * 0.03, sc(d), o.dest, { vol: 0.22 * o.vol, pan: o.pan + (i - 1) * 0.3, wet: 0.5, bend: i === 2 ? 'vib' : undefined }));
+    [0.75, 1.3, 1.85].forEach((dt, i) => SFX.drill(h + dt, { ...o, vol: (0.75 + i * 0.12) * o.vol, rate: 1 + i * 0.03 }));
+    SFX.cheer(h + 2.25, { ...o, vol: 0.8 * o.vol });
+  },
   // Battle or city lost. Two slow drum beats, a low gong and a falling zither figure (A G D, which sits in
   // the D minor of the defeat theme). No buzzy sustained tones.
   defeat(t, o) {
@@ -1246,7 +1259,7 @@ function play(name, t, o) {
 // A burst of soldier contacts must not consume the slots for an officer or a command.
 // Use the same time windows when rendering a replay offline.
 const LIMIT_MS = {
-  victory: 7000, defeat: 7000, capture: 1200, week: 2500, levelUp: 115, ready: 500,
+  victory: 7000, flawless: 7000, defeat: 7000, capture: 1200, week: 2500, levelUp: 115, ready: 500,
   hit: 42, clash: 49, slash: 42, arrow: 61, arrowhit: 53, step: 74, glance: 82,
   charge: 710, cheer: 630, horse: 490, gallop: 290, cry: 550, die: 375, lamellar: 110,
   drum: 82, horn: 720, gong: 880, fire: 215, thunder: 215, roar: 420, boom: 152,
@@ -1256,7 +1269,7 @@ const LIMIT_MS = {
 };
 const BACKGROUND = new Set(['hit', 'clash', 'slash', 'arrow', 'arrowhit', 'step', 'glance', 'die', 'lamellar', 'cry', 'horse']);
 const FOREGROUND = new Set(['signature', 'twinCall', 'finishingHit', 'duelParry', 'duelBreak', 'duelGuard', 'duelHit', 'brace', 'evade',
-  'dThrust', 'dSweep', 'dChop', 'dHook', 'dButt', 'dPierce', 'ready', 'alert', 'confirm', 'victory', 'defeat', 'chapter', 'capture']);
+  'dThrust', 'dSweep', 'dChop', 'dHook', 'dButt', 'dPierce', 'ready', 'alert', 'confirm', 'victory', 'flawless', 'defeat', 'chapter', 'capture']);
 function scheduler() {
   const last = new Map(), crowd = [], misc = [];
   return (name, now) => {
@@ -1279,7 +1292,7 @@ const MIX = {
   gong: .81, horn: .88, drum: .82, roar: .86, dragon: .91, heaven: .87, sting: .87,
   duelHit: .93, duelBreak: .91, dPierce: .72, dChop: .82, dThrust: .89, dButt: .88,
   dSweep: .94, hammer: .84, stamp: .88, woodblock: .85, paper: .75, clink: .81,
-  capture: .67, victory: .61, defeat: .85, week: .66, weekTap: .87, levelup: .86,
+  capture: .67, victory: .61, flawless: .61, defeat: .85, week: .66, weekTap: .87, levelup: .86,
   ready: 1.32, levelUp: 1.12, blade: .91, miss: .86, tick: .91,
 };
 const SAMPLE_VOL = {

@@ -135,9 +135,7 @@ export default {
   // (December 16, after the computer side learned to march in columns and to leave a hopeless fight alone, and a
   // wounded officer came to count for less in a quick result: refill 1.5 left Hard at 58% and 74%. Refill 2 gives
   // 53% and 68%; 300 runs each.)
-  difficulty: {
-    hard: { enemyPower: 1.4, enemyRecruit: 2 },
-  },
+  difficulty: { easy: { enemyPower: 0.75 }, normal: { enemyPower: 0.9 }, hard: { enemyPower: 1.4, enemyRecruit: 2 } }, // (measured with the whole path in play: docs/PROGRESSION.md 2.2)
 
   story: {
     victory: "Luoyang is taken, but only ashes remain. Dong Zhuo has fled west to Chang'an with the Emperor, and the lords of the Coalition already look at one another as enemies. Standing in the ruins, Cao Cao understands: no oath will save the Han. The realm will belong to whoever is strong enough to put it back together.",

@@ -175,7 +175,7 @@ export default {
 
   // Hard: the ambushes on the road home are where the chapter is won or lost; a stronger enemy makes them a coin flip
   // for a player who only taps Musou (measured: see HANDOFF).
-  difficulty: { hard: { enemyPower: 1.6 } }, // (December 23: 1.3 was won 39 times in 40; 1.6 gives about three in four)
+  difficulty: { normal: { enemyPower: 1.25, storyPower: 1 }, hard: { enemyPower: 1.36 } }, // (measured with the whole path in play: docs/PROGRESSION.md 2.2)
   objectives: {
     text: 'Catch Liu Bei, take the fleet down the river to Wulin, and when the fire comes, bring Cao Cao home to Jiangling before the end of week 24.',
     win: [

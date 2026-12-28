@@ -118,12 +118,17 @@ export function mergeCouncils(base, sent, tell = null) {
   for (const { seat, ops, sealed, deeds } of list) {
     // whoever was close to an officer put to death remembers whose order it was (Game.actExecute), whomever they serve
     const fac = base.lords?.[seat]?.fac, slain = (id) => typeof id === 'string' && !!fac && (base.gens?.[id]?.captor === fac || (base.gens?.[id]?.status === 'guest' && base.gens[id].plea?.to === fac));
-    const blood = new Set((ops || []).filter((op) => Array.isArray(op[0]) && op[0].length === 3 && op[0][0] === 'gens' && op[0][2] === 'blood' && slain(op[1])).map((op) => op[0][1]));
+    // (the memory is kept lord by lord, js/grudge.js: a lord writes his own name and nobody else's, and only over somebody he held)
+    const mourners = [];
     const mine = (ops || []).filter((op) => {
       const [p, v] = op;
       if (!Array.isArray(p)) return false;
       const k = p[0];
-      if (k === 'gens' && p.length === 3 && blood.has(p[1]) && (p[2] === 'blood' || (p[2] === 'owes' && op.length === 1))) return !!base.gens?.[p[1]];
+      if (k === 'gens' && p[2] === 'blood') {
+        const dead = p.length === 3 ? v?.[fac] : p[3] === fac && p.length === 4 ? v : null;
+        if (slain(dead) && base.gens?.[p[1]]) mourners.push([p[1], dead]);
+        return false;
+      }
       if (FIXED.has(k)) return false;
       if (LEDGER.includes(k)) return seat === 0;
       if (k === 'lords') return p[1] === seat && p.length > 2 && p[2] !== 'fac' && p[2] !== 'fell' && p[2] !== 'out';
@@ -132,6 +137,7 @@ export function mergeCouncils(base, sent, tell = null) {
       return true;
     });
     patch(o, mine);
+    for (const [x, dead] of mourners) { const st = o.gens?.[x]; if (!st) continue; (st.blood ||= {})[fac] = dead; if (st.owes === fac) delete st.owes; }
     for (const [p, v] of mine) if (p[0] === 'gens' && p[2] === 'faction' && v === o.lords?.[seat]?.fac) {
       if (took.has(p[1])) lost.push([took.get(p[1]), p[1], seat]);
       took.set(p[1], seat);
@@ -174,7 +180,7 @@ function errands(deeds, o, seat, base, gone) {
     const one = d.k === 'answer' ? `answer ${d.to}` : d.k;
     if (once.has(one)) continue;
     const x = { k: d.k, by: L.fac, to: d.to };
-    if (d.k === 'answer') { if (!o.facs?.[d.to]) continue; x.yes = d.yes === true; } else if (d.k === 'break') { if (!o.facs?.[d.to]) continue; } else if (d.k === 'spy' || d.k === 'envoy') {
+    if (d.k === 'answer') { if (!o.facs?.[d.to]) continue; x.yes = d.yes === true && d.kill !== true; if (d.kill === true && (base.offers || []).some((y) => y.to === L.fac && y.by === d.to)) x.kill = true; } else if (d.k === 'break') { if (!o.facs?.[d.to]) continue; } else if (d.k === 'spy' || d.k === 'envoy') {
       if (!has(o.gens || {}, d.gen) || o.gens[d.gen].faction !== L.fac || o.gens[d.gen].status !== 'active' || !(d.k === 'spy' ? has(o.gens, d.to) : o.facs?.[d.to])) continue;
       x.gen = d.gen;
       x.gold = GOLD.includes(d.gold) ? d.gold : 0;

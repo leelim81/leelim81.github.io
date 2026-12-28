@@ -11,6 +11,7 @@ import { lordOf, needed } from './envoys.js';
 import { hoards, holders, give, strew, isRare } from './finds.js';
 import { maxTroops } from './troops.js';
 import { did } from './repute.js';
+import { bloodOf } from './grudge.js';
 import { the } from './itemname.js';
 
 /** The storehouses of a small house and of a great one; the name that mercy brings. */
@@ -30,7 +31,7 @@ function officerOf(g, f, by) {
   const s = g.s;
   return Object.keys(s.gens).filter((id) => {
     const st = s.gens[id];
-    if (id === lordOf(f) || st.blood || GEN[id].steadfast || GEN[id].find === 'story' || (C.scenario && (needed(g, id) || g.storyOfficer(id)))) return false;
+    if (id === lordOf(f) || bloodOf(st, by) || GEN[id].steadfast || GEN[id].find === 'story' || (C.scenario && (needed(g, id) || g.storyOfficer(id)))) return false;
     return (st.status === 'hidden' && st.exile === f) || (st.status === 'captive' && st.captor === by && st.faction === f);
   }).sort((a, b) => gift(b) - gift(a))[0] || null;
 }

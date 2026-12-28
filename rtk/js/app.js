@@ -6,14 +6,14 @@ import { classBadge, classInfo, CLASSES } from './classes.js';
 import { gearSeals, gearDots, gearLines, gearMark, gearBonusText, gearOf, gearEffects, gearGoodFor, warText } from './gear.js';
 import { treasury, giveTo, takeFor } from './gearui.js';
 import { Audio } from './audio.js';
-import { game, Game, CITY, GEN, ITEM, fac, DAY_SEC, ADJ, difficultyFor, WALL_DEF, DRILL, LORDS_SLOT } from './game.js';
+import { game, Game, CITY, GEN, ITEM, fac, DAY_SEC, ADJ, difficultyFor, foePowerOf, WALL_DEF, DRILL, LORDS_SLOT } from './game.js';
 import { FACTIONS } from './data.js';
 import { C, useScenario, useConquest, useWarlordsMap } from './content.js';
 import { indexContent } from './game.js';
 import { EventSystem, encounterCtx, battleEndCtx } from './events.js';
 import { Tutorial } from './tutorial.js';
 import { SCENARIOS as REG } from '../content/index.js';
-import { deedsOf } from './profile.js';
+import { deedsOf, profile } from './profile.js';
 import { conversation, warmDialogue } from './dialogue.js';
 import { vistaClass, vistaHTML, airHTML } from './vistas.js';
 import { chapterCard, choiceCard, teaserCard, pathEnding, showLantern, nightInvitation, visitLantern, annalsScreen, speakerOf } from './storyui.js';
@@ -26,6 +26,8 @@ import { recordScreen, rankPlaque, sealsHTML, goalsHTML, goalsNow, goalSeals, ha
 import { versusModes } from './versusmode.js';
 import { lordsHere, lordsEncounter, lordsHud, lordsDrama, lordsCanPick, resumeLords, lordTag, lordsMap, lordsSaveMenu, lordsSession } from './lords.js';
 import { coopChoices } from './coop.js';
+import { wholeTag } from './flawless.js';
+import { setbackWords } from './setback.js';
 import { afterCard, battleStrip, captiveTip } from './aftermath.js';
 import { Counsel, tone, sees, adviserOf, mark, steady } from './adviser.js';
 import { siegeChance } from './strategy.js';
@@ -92,6 +94,7 @@ import { loadVoices, voicesSoon } from './voices.js';
 import { releaseRep, executeRep, captiveLine, warnLine, oddsWord, lordLine, desertLine, homeLine, betrayLine, battleMood, intercedeLine, afterPleaLine, counselLine } from './court.js';
 import { wireName, namePlate, drawPlate, nameBar, namePanel, rankNews, nameOrderScene, weekTags, nameTag, nameTags, did } from './reputeui.js';
 import { natureOf, closeTo, bondWord } from './persona.js';
+import { bloodOf, caughtBy, sparedBy } from './grudge.js';
 import { el, esc, sleep, pick, clamp, countTo, countDown, leave, SVG, sealHTML, setSeal, CREDIT } from './util.js';
 import { toX, toZ } from './geo.js';
 import { placeFor } from './backdrop.js';
@@ -145,9 +148,13 @@ function markCleared(id) {
   try { const p = progress(); p[id] = 'cleared'; localStorage.setItem('rtk.progress', JSON.stringify(p)); } catch (e) { /* ignore */ }
 }
 // the chapter's own numbers for this setting (call after useScenario)
-function applyDifficulty(d) {
-  game.difficulty = difficultyFor(d);
+function applyDifficulty(d, eased) {
+  game.difficulty = difficultyFor(d, eased);
 }
+// After a defeat, on Easy and Normal: enemies a little weaker, if the player wants it. Offered, never done unasked;
+// everything a chapter can earn still counts.
+const mayEase = (sc, d) => d !== 'hard' && !!profile().losses[sc?.id];
+const easeRow = (on) => `<div class="set-row ease"><div><b>Weaker enemies</b><small>Their blows are 10% lighter. Seals still count.</small></div><div class="seg easeopt"><button data-e="1" class="${on ? 'on' : ''}">On</button><button data-e="0" class="${on ? '' : 'on'}">Off</button></div></div>`;
 const TIMES_BY_SEASON = { Spring: ['day', 'dawn', 'day'], Summer: ['day', 'day', 'dusk'], Autumn: ['dusk', 'day', 'dawn'], Winter: ['storm', 'day', 'dawn'] };
 
 
@@ -755,20 +762,24 @@ export class App {
     this.path = sc.path; // (Back, and the Chronicle after the chapter, show the path it is on)
     warmDialogue();
     this.clearLayer();
-    const i = sc.chapter - 1;
+    const i = sc.chapter - 1, lvl = Career.challengeOf(sc);
+    if (!mayEase(sc)) this.eased = false;
     const box = el('div', 'chintro', `<div class="chapter-preview"><div class="preview-art">${scenePaint(i, sc.path)}</div>
-      <div class="panel modal"><div class="eyebrow">Chapter ${sc.chapter} &nbsp; / &nbsp; ${sc.year} AD</div>
+      <div class="panel modal"><div class="eyebrow">Chapter ${sc.chapter} &nbsp; / &nbsp; ${sc.year} AD<span class="lvl" role="img" aria-label="Challenge: ${lvl} of 5"><em>Challenge</em>${[1, 2, 3, 4, 5].map((n) => `<i class="${n <= lvl ? 'on' : ''}"></i>`).join('')}</span></div>
       <h2><span class="zh">${esc(sc.zh)}</span>${esc(sc.title)}</h2>
       <p>${esc(sc.blurb)}</p>
       <p style="color:var(--gold2)"><b>Objective</b> · ${esc(sc.objectives.text)}</p>
       ${goalsHTML(sc)}
       <div class="set-rows"><div class="set-row">Difficulty<div class="seg diff">${['easy', 'normal', 'hard'].map((d) => `<button data-d="${d}" class="${d === this.difficulty ? 'on' : ''}">${d}</button>`).join('')}</div></div>
-      <div class="set-row">Tutorial<div class="seg tutopt"><button data-t="1" class="${this.tutorialOn ? 'on' : ''}">On</button><button data-t="0" class="${this.tutorialOn ? '' : 'on'}">Off</button></div></div></div>
+      <div class="set-row">Tutorial<div class="seg tutopt"><button data-t="1" class="${this.tutorialOn ? 'on' : ''}">On</button><button data-t="0" class="${this.tutorialOn ? '' : 'on'}">Off</button></div></div>${profile().losses[sc.id] ? easeRow(this.eased) : ''}</div>
       <div class="row"><button class="btn ghost back">Back</button><button class="btn primary go"><span class="zh">出陣</span>Begin</button></div></div></div>`);
     box.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:auto;padding:calc(16px * var(--k));background:rgba(0,0,0,.45)';
     Audio.music('intro');
     this.layer.appendChild(box);
-    box.querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', () => { this.difficulty = b.dataset.d; box.querySelectorAll('[data-d]').forEach((x) => x.classList.toggle('on', x === b)); Audio.sfx('click'); }));
+    box.querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', () => { this.difficulty = b.dataset.d; box.querySelectorAll('[data-d]').forEach((x) => x.classList.toggle('on', x === b)); easeSeen(); Audio.sfx('click'); }));
+    const easeSeen = () => { const r = box.querySelector('.ease'); if (r) r.hidden = !mayEase(sc, this.difficulty); };
+    easeSeen();
+    this.bindEase(box);
     box.querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => { this.tutorialOn = b.dataset.t === '1'; box.querySelectorAll('[data-t]').forEach((x) => x.classList.toggle('on', x === b)); Audio.sfx('click'); }));
     box.querySelector('.back').addEventListener('click', () => { Audio.sfx('cancel'); Audio.music('title'); this.chapterSelect(); });
     // (with veterans, treasures, or a brocade bag to take along: the Preparations screen first)
@@ -778,6 +789,11 @@ export class App {
       const bags = await prepScreen(this, sc);
       if (bags) this.startChapter(sc, bags); else this.chapterIntro(sc);
     });
+  }
+
+  // the weaker enemies of a chapter once lost: its two buttons, on the chapter's card and on the defeat
+  bindEase(box) {
+    box.querySelectorAll('[data-e]').forEach((b) => b.addEventListener('click', () => { this.eased = b.dataset.e === '1'; box.querySelectorAll('[data-e]').forEach((x) => x.classList.toggle('on', x === b)); Audio.sfx('click'); }));
   }
 
   async startChapter(sc, bags = []) {
@@ -792,7 +808,8 @@ export class App {
     game.s.difficulty = this.difficulty;
     game.s.tutorial = this.tutorialOn;
     game.s.orders = 3;
-    applyDifficulty(this.difficulty);
+    game.s.eased = !!this.eased && mayEase(sc, this.difficulty);
+    applyDifficulty(this.difficulty, game.s.eased);
     game.s.objective = sc.objectives.text;
     this.map.loadContent();
     this.map.refreshOwners();
@@ -844,7 +861,8 @@ export class App {
     if (!s.lords) this.difficulty = s.difficulty || 'normal'; // (Try Again stands on the difficulty this game was played at)
     Career.relist(s, C, ITEM);
     Career.see(game.gensOf(game.s.player), game.s);
-    applyDifficulty(s.difficulty || 'normal');
+    applyDifficulty(s.difficulty || 'normal', !!s.eased);
+    this.eased = !!s.eased;
     if (!s.lords) this.tutorialOn = !!s.tutorial;
     this.hold = false;
     this.map.loadContent();
@@ -1114,9 +1132,14 @@ export class App {
   objectives() {
     return this.ask('<span class="zh">目標</span>Objectives', `<p>${esc(game.s.objective || '')}</p>${goalsNow(game.s, C.scenario)}${(C.scenario?.objectives?.lose || []).filter(loseListed).map((o) => `<p style="color:var(--muted);font-size:calc(15px * var(--k))">Defeat if: ${esc(loseLine(o))}</p>`).join('')}`, [{ label: 'Close', v: 1, cls: 'primary' }]);
   }
-  goBack(week) {
+  goBack(week, ease) {
     const raw = takeBack(game.s, week);
-    if (raw) { this.loadGame(raw); this.toast(`Back in week ${week}.`); }
+    if (!raw) return;
+    const eased = ease ?? !!game.s.eased;
+    this.loadGame(raw);
+    game.s.eased = this.eased = eased;
+    applyDifficulty(game.s.difficulty || 'normal', eased);
+    this.toast(`Back in week ${week}.`);
   }
   // the weeks this run can be taken up again from, with what stood then
   earlierWeeks(list) {
@@ -1441,7 +1464,7 @@ export class App {
     const N = natureOf(g), pl = game.s.player;
     const ties = closeTo(id).filter((x) => game.s.gens[x] && game.s.gens[x].status !== 'dead').slice(0, 3).map((x) => `${esc(GEN[x].name)} (${bondWord(id, x)})`);
     const deeds = deedsOf(id).slice(0, 4);
-    const mem = [st.blood && GEN[st.blood] ? `Swore to avenge ${esc(GEN[st.blood].name)} on you` : '', st.owes === pl && !mine ? 'Owes you a debt' : '', st.betrayed === pl ? 'Broke an oath to you' : '', !mine && st.spared ? `Released by you ${st.spared}×` : ''].filter(Boolean);
+    const mem = [...Object.entries(st.blood || {}).filter(([f, x]) => GEN[x] && game.lord(f)).sort(([f]) => (f === pl ? -1 : 1)).slice(0, 2).map(([f, x]) => (f === pl ? `Swore to avenge ${esc(GEN[x].name)} on you` : `Swore to avenge ${esc(GEN[x].name)} on ${esc(game.lord(f).name)}`)), st.owes === pl && !mine ? 'Owes you a debt' : '', st.betrayed === pl ? 'Broke an oath to you' : '', !mine && sparedBy(st, pl) ? `Released by you ${sparedBy(st, pl)}×` : ''].filter(Boolean);
     // what they carry can be handed to somebody else here, and another treasure given to them (js/gearui.js)
     const deal = mine && lordsCanPick() && !game.s.over, stays = deal && gearOf(st).length ? game.gearStays(id) : '';
     const more = deal && game.treasures().some((x) => x.id !== id);
@@ -1508,7 +1531,7 @@ export class App {
     for (const id of gens) {
       const card = this.ocard(id, () => this.officer(id));
       const st = game.st(id);
-      const where = st.city ? CITY[st.city].name : 'marching';
+      const where = st.city ? CITY[st.city].name : 'On the march';
       card.querySelector('.nm').innerHTML = `${esc(GEN[id].name)}<br><small style="font-weight:400;color:#ccc">${esc(where)}</small>`;
       card.querySelector('.nm').style.bottom = 'calc(16px * var(--k))';
       g1.appendChild(card);
@@ -1635,7 +1658,12 @@ export class App {
           return;
         }
         if (b.dataset.trade) { say(game.actTrade(b.dataset.trade)); return; }
-        if (b.dataset.ev) { say(envoysPress(b)); return; }
+        if (b.dataset.ev) {
+          busy = true;
+          m.inert = b.dataset.ev === 'slay'; // (the scene in the hall stands over this page)
+          try { const r = await envoysPress(this, b); if (r) say(r); } finally { m.inert = false; busy = false; }
+          return;
+        }
         const order = active[b.dataset.action];
         if (!order || order.disabled) return;
         const {key:a, target:id} = order;
@@ -2518,7 +2546,7 @@ export class App {
     const p = this.battle.start({
       sides: [
         { gen: L.gen, fac: L.fac, troops: ov.duel ? 0 : L.troops, type: L.type, hp: L.hp, state: L.state, ai: false, musou: game.s.bags?.includes('spirit') ? 50 : undefined, power: ov.myPower ?? 1, hungry: game.starving(L.gen.id, e), tag: ov.tag, form: L.form, drill: L.state?.drilled ? DRILL : 1, corps: several ? myCorps : undefined },
-        { gen: R.gen, fac: R.fac, troops: ov.duel ? 0 : enemyTroops, type: R.type, hp: R.hp, state: R.state, ai: true, power: (R.fac.id === game.s.player ? 1 : game.difficulty?.enemyPower ?? 1) * (ov.foePower ?? 1), hungry: game.starving(R.gen.id, e), form: R.form, scouted: R.scouted, drill: R.state?.drilled ? DRILL : 1, corps: several ? fielded.map(({ real, ...c }) => c) : undefined },
+        { gen: R.gen, fac: R.fac, troops: ov.duel ? 0 : enemyTroops, type: R.type, hp: R.hp, state: R.state, ai: true, power: (R.fac.id === game.s.player ? 1 : foePowerOf(game.difficulty, e)) * (ov.foePower ?? 1), hungry: game.starving(R.gen.id, e), form: R.form, scouted: R.scouted, drill: R.state?.drilled ? DRILL : 1, corps: several ? fielded.map(({ real, ...c }) => c) : undefined },
       ],
       time,
       weather,
@@ -2547,7 +2575,7 @@ export class App {
       aiSkill: game.difficulty?.ai ?? 1,
       talk: { local: C.scenario?.banter, year: game.s.year, season: game.date().season, with: (x, f) => game.st(x)?.status === 'active' && game.st(x).faction === f },
       repMood: R.fac.id !== game.s.player && game.s.rep ? battleMood(game.s.rep, game.st(R.gen.id), game.s.player) : null,
-      avenge: GEN[game.st(R.gen.id)?.blood]?.name || null,
+      avenge: GEN[bloodOf(game.st(R.gen.id), L.fac.id)]?.name || null,
       fear: R.fac.id !== game.s.player ? game.repute().fear : 0, // (their men have heard of the player's Dread: js/repute.js)
     });
     await Promise.race([loadVoices(), sleep(4000)]);
@@ -2591,6 +2619,13 @@ export class App {
     return { winner, sides, timeout: r.timeout, withdraw: r.withdraw || r.retreated, defeated: r.defeated, escaped: r.escaped && r.winner === 0, raw: r };
   }
 
+  /** The adviser, after the third attack on one town has failed (js/setback.js). */
+  setbackBox(x) {
+    const A = adviserOf(x.f), [head, say] = setbackWords(x, (id) => GEN[id].name, (c) => CITY[c].name);
+    const words = `<p class="sb-n">${esc(head)}</p><p class="adv-say">“${esc(say)}”</p>`;
+    return A ? `<div class="advb rs-advice g-${A.grade}"><i class="adv-por" style="background-image:url(${portrait(GEN[A.id], fac(x.f))})"></i><div class="adv-b"><p class="adv-h"><span>Adviser</span> <b>${esc(GEN[A.id].name)}</b></p>${words}</div></div>` : `<div class="advb rs-advice"><div class="adv-b">${words}</div></div>`;
+  }
+
   showResults(res, playerAtt) {
     return new Promise((done) => {
       const p = game.s.player;
@@ -2606,7 +2641,7 @@ export class App {
         const out = !w && res.escaped; // the officer who broke out of an escape lost the field, not himself
         const checked = w && res.escaped && res.held; // a stand that held: the side that came for him did not win
         return `<div class="rs-side ${(w && !checked) || out ? 'w' : 'l'}"><div class="rs-por" style="background-image:url(${portrait(g, fac(i === 0 ? res.e.attFac : res.e.defFac))})"><span class="zh">${out ? res.held?.zh1 || '脫' : w && !checked ? '勝' : '敗'}</span></div>
-          <b>${esc(them.map((x) => GEN[x].name).join(', '))}</b>${ch ? '' : `<small>${sd.troops ?? Math.round(st?.troops || 0)} troops left${sd.kos ? ` · ${sd.kos} KO` : ''}</small>`}${fate ? `<em${out ? ' class="ok"' : ''}>${fate}</em>` : ''}</div>`;
+          <b>${esc(them.map((x) => GEN[x].name).join(', '))}</b>${ch ? '' : `<small>${sd.troops ?? Math.round(st?.troops || 0)} troops left${sd.kos ? ` · ${sd.kos} KO` : ''}</small>`}${fate ? `<em${out ? ' class="ok"' : ''}>${fate}</em>` : ''}${wholeTag(sd)}</div>`;
       };
       const toll = battleStrip(res, p) + captiveTip(this, res, p); // (who was taken, who was killed, who got away: js/aftermath.js)
       const vs = res.e ? `<div class="rs-vs">${(playerAtt ? [card(res.e.att, 0), card(res.e.def, 1)] : [card(res.e.def, 1), card(res.e.att, 0)]).join('<i>VS</i>')}</div>` : '';
@@ -2614,6 +2649,7 @@ export class App {
         <h2 style="justify-content:center">${res.escaped ? `Victory: ${esc(res.held?.done || 'Escaped')}` : won ? 'Victory' : 'Defeat'}</h2>
         ${vs}
         <div class="lines">${toll}${res.escaped ? `<div class="goal" style="--i:0"><b>Objective met:</b> ${esc(goalMet(res.held))}</div>` : ''}${lines}</div>
+        ${res.setback ? this.setbackBox(res.setback) : ''}
         ${res.met?.length ? `<div class="rs-met"><b>Met for the first time</b> · ${res.met.slice(0, 3).map((id) => esc(GEN[id].name)).join(', ')}${res.met.length > 3 ? ` +${res.met.length - 3}` : ''}</div>` : ''}
         <div class="row" style="justify-content:center"><button class="btn primary">Continue</button></div>`, `results${lines || toll || res.escaped ? '' : ' bare'}`);
       Audio.sfx(won ? 'victory' : 'defeat'); // skipped by the audio engine if the battle scene has just played it
@@ -2675,15 +2711,17 @@ export class App {
       ${sc ? `<p style="font-size:calc(15px * var(--k));letter-spacing:.2em;color:var(--gold2)">${kind === 'victory' ? 'CHAPTER COMPLETE' : 'CHAPTER FAILED'} · ${esc(sc.title.toUpperCase())}</p>` : ''}
       <p>${esc(text)}</p>
       <div class="end-stats"><span><b>${game.s.week}</b>weeks</span><span><b>${st.battles}</b>battles</span><span><b>${st.wins}</b>won</span><span><b>${st.captured}</b>captured</span></div>
+      ${kind !== 'victory' && mayEase(sc, this.difficulty) ? easeRow(this.eased) : ''}
       <div class="row">${back ? `<button class="btn primary" data-a="back">Back to Week ${back}</button>` : ''}${kind !== 'victory' && sc ? `<button class="btn${back ? '' : ' primary'}" data-a="retry">${back ? 'Start Over' : 'Try Again'}</button>` : ''}${kind === 'victory' && (sc?.story?.teaser || sc?.finale) ? '<button class="btn primary" data-a="next">Continue</button>' : `<button class="btn${kind !== 'victory' && sc ? '' : ' primary'}" data-a="title">Return to Title</button>`}</div>`);
     this.layer.appendChild(e);
+    this.bindEase(e);
     const city = sc ? (sc.ending?.[kind]?.city || (kind === 'victory' ? winCity : sc.camera?.city)) : C.FACTIONS[p].capital;
     if (city && CITY[city]) this.map.flyToCity(city, 90, 3);
     const a = await new Promise((r) => e.querySelectorAll('[data-a]').forEach((b) => b.addEventListener('click', () => r(b.dataset.a))));
     Audio.sfx('confirm');
     this.map.clearTokens();
     this.dropNotes();
-    if (a === 'back') { const w = back; e.remove(); this.goBack(w); }
+    if (a === 'back') { const w = back; e.remove(); this.goBack(w, this.eased); }
     else if (a === 'retry' && sc) this.chapterIntro(sc);
     else if (a === 'next') {
       // the Storyteller's teaser, then the next chapter's couplet, then the Chronicle where it now waits

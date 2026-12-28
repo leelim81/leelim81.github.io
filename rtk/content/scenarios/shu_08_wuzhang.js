@@ -1222,7 +1222,7 @@ export default {
       { type: 'deadline', week: 38, unless: 'statue_over', text: 'Zhuge Liang dies at his desk, in the autumn, with a great many papers in front of him. The top one is about the price of rice.' },
     ],
   },
-  difficulty: { easy: { enemyPower: 0.8 }, normal: { enemyPower: 1.05, ai: 1.25, enemyRecruit: 1.25 }, hard: { enemyPower: 1.12, ai: 1.6, enemyRecruit: 1.5 } },
+  difficulty: { easy: { enemyPower: 0.9, storyPower: 0.8 }, normal: { enemyPower: 1.5, ai: 1.25, enemyRecruit: 1.25, storyPower: 1.05 }, hard: { enemyPower: 1.6, ai: 1.6, enemyRecruit: 1.5, storyPower: 1.12 } }, // (measured with the whole path in play: docs/PROGRESSION.md 2.2)
 
   story: {
     victory: "Zhuge Liang did not get to Chang'an. Everybody knows that he did not. If anybody asks you who won, in the end, it was a family called Sima, and nobody has ever put up a temple to them. There are two hundred to him.",

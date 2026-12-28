@@ -12,8 +12,10 @@ import { noteBadges } from './record.js';
 import { speakerOf } from './storyui.js';
 import { Counsel, mark, danger, sees } from './adviser.js';
 import { voicesSoon } from './voices.js';
-import { goWords, nightTalk, trapTalk, letterWords, hallTalk, oathTalk, breakWords, swornWords, counsel } from './envoytalk.js';
-import { open, asked, lordOf as lordId, allyOf, realm, seated, envoysOf, spyTargets, whyNotAlly, spyOdds, allyOdds, between, sent, send, breakOff, answer, agreed, callBack, GIFTS, WARY, COLD } from './envoys.js';
+import { goWords, nightTalk, trapTalk, letterWords, hallTalk, oathTalk, breakWords, swornWords, counsel, slayCounsel, slayTalk, slainTalk } from './envoytalk.js';
+import { open, asked, lordOf as lordId, allyOf, realm, seated, envoysOf, spyTargets, whyNotAlly, spyOdds, allyOdds, between, sent, send, breakOff, answer, agreed, callBack, jailed, slay, slayCost, upsetBy, GIFTS, WARY, COLD } from './envoys.js';
+import { did, nameTags, TOP, SLAY } from './repute.js';
+import { crown, crownOf, rankNews } from './reputeui.js';
 import { the } from './itemname.js';
 
 const side = (f) => C.FACTIONS[f] || asked(f)?.off || fac(f);
@@ -49,7 +51,7 @@ const waiting = () => (game.s.offers || []).filter((o) => o.to === game.s.player
 /** Something on it that waits for a word from the player: an offer not yet answered. */
 export const envoysWaiting = () => waiting().filter((o) => !sent(game, game.s.player, 'answer').some((d) => d.to === o.by)).length;
 
-const NOBODY = { story: 'Not now', taken: 'You have an ally', ours: 'You are allies', ally: 'They have an ally', cold: 'They have just refused', gone: 'Nobody to ask', two: 'Only two lords left on the map' };
+const NOBODY = { story: 'Not now', taken: 'You have an ally', ours: 'You are allies', ally: 'They have an ally', cold: 'They have just refused', gone: 'Nobody to ask', king: 'No lord will be your ally', dread: 'Only a Dread King is left to ask', two: 'Only two lords left on the map' };
 /** Who can be asked for an alliance, and why not when nobody can. */
 function askable() {
   const f = game.s.player, all = open(game).ally, who = all === true ? realm(game).filter((o) => o !== f) : all || [];
@@ -74,14 +76,15 @@ export function envoysPage() {
   const mate = allyOf(game, f);
   if (mate && !C.scenario && !sent(game, f, 'break').length) add('break', '絕', 'Break the alliance', `${lordName(mate)} may strike a full week before you can. Your good name suffers.`, 'No order', '');
   let rows = '';
-  const row = (id, side, text, btns = '', how = '') => { rows += `<div class="ev-row${how && ` said-${how}`}"><img src="${url(id, side)}" alt=""><p>${text}</p>${btns ? `<span class="ev-btns">${btns}</span>` : ''}</div>`; };
+  const row = (id, side, text, btns = '', how = '', more = '') => { rows += `<div class="ev-row${how && ` said-${how}`}"><img src="${url(id, side)}" alt=""><div class="ev-t"><p>${text}</p>${more}</div>${btns ? `<span class="ev-btns">${btns}</span>` : ''}</div>`; };
   waiting().forEach((w) => {
     const said = sent(game, f, 'answer').find((d) => d.to === w.by), btn = (k, name, cls = '') => `<button class="${cls}" data-ev="${k}" data-of="${esc(w.by)}">${name}</button>`;
-    if (!said) { row(lordId(w.by), w.by, `<b>${esc(lordName(w.by))}</b> offers an alliance${gift(w) ? ` and ${esc(gift(w))}` : ''}.`, btn('no', 'Decline') + btn('yes', 'Accept', 'main')); return; }
+    if (!said) { row(lordId(w.by), w.by, `<b>${esc(lordName(w.by))}</b> offers an alliance${gift(w) ? ` and ${esc(gift(w))}` : ''}.`, btn('slay', 'Execute the messenger', 'slay') + btn('no', 'Decline') + (game.repute(f).king ? '' : btn('yes', 'Accept', 'main')), '', homeLine(w.by)); return; }
+    if (said.kill) { row(lordId(w.by), w.by, `<b>${esc(GEN[w.gen].name)}</b>, the messenger of <b>${esc(lordName(w.by))}</b>, is dead by your order. They hear of it when your turn ends.`, '', 'slain'); return; }
     // (an offer that has its answer is no longer a question: the row says what was answered, and when it counts)
     row(lordId(w.by), w.by, !said.yes ? `You declined the alliance with <b>${esc(lordName(w.by))}</b>. They hear of it when your turn ends.`
       : gift(w) ? `You accepted the alliance with <b>${esc(lordName(w.by))}</b>. It begins when your turn ends, and ${esc(gift(w))} comes with it.`
-        : `You accepted the alliance with <b>${esc(lordName(w.by))}</b>. It begins when your turn ends.`, btn('redo', 'Change answer'), said.yes ? 'yes' : 'no');
+        : `You accepted the alliance with <b>${esc(lordName(w.by))}</b>. It begins when your turn ends.`, btn('redo', 'Change answer'), said.yes ? 'yes' : 'no', said.yes ? homeLine(w.by) : '');
   });
   if (mate) { const wk = s.pacts?.[f < mate ? `${f}|${mate}` : `${mate}|${f}`]?.wk; row(lordId(mate), mate, `Allied with <b>${esc(lordName(mate))}</b>${wk ? ` since week ${wk}` : ''}.`); }
   (s.deeds || []).forEach((d, i) => {
@@ -91,9 +94,10 @@ export function envoysPage() {
   });
   return { rows: rows ? `<div class="ev-rows">${rows}</div>` : '', decrees };
 }
-/** A button in one of the page's rows. Returns the receipt, as the other affairs do. */
-export function envoysPress(b) {
+/** A button in one of the page's rows. Returns the receipt, as the other affairs do (or null: he thought better of it). */
+export async function envoysPress(app, b) {
   const s = game.s, f = s.player, k = b.dataset.ev, of = b.dataset.of;
+  if (k === 'slay') { const w = waiting().find((o) => o.by === of); return w && (await askSlay(app, w)) ? slayScene(app, w) : null; }
   if (k === 'back') {
     const d = s.deeds?.[+b.dataset.i];
     if (!d || !callBack(game, d)) return { ok: false, msg: 'Too late.' };
@@ -174,6 +178,7 @@ export async function planEnvoy(app, k) {
           html = box(o.yes, { vs: T?.id, other: d.to, who: lordName(d.to) }, bar([['yes', a, 'accepts', K.put(o.yes)], ['no', 100 - a, 'refuses']]) + chips(o.why)) + (asked(d.to)?.gain ? `<p class="ev-gain">${esc(asked(d.to).gain)}</p>` : C.scenario || seated(game, d.to) ? '' : `<p class="ev-gain">${esc(lordName(d.to))} cannot win the game. As your ally, they march on the others and not on you.</p>`);
           note = back;
         } else html = `<p class="ev-note big">${esc(lordName(d.to))} is a player, and answers in the next council. ${back}</p>`;
+        html += homeLine(d.to);
       }
       $('.ev-odds').innerHTML = html;
       $('.row .ev-note').innerHTML = note;
@@ -225,6 +230,51 @@ export async function askBreak(app) {
   return ok ? breakOff(game, o) : null;
 }
 
+// 換俘 whom an alliance with side `o` would bring home, on both sides, with how many they are
+function exchange(o) {
+  const f = game.s.player, mine = jailed(game, f, o), theirs = jailed(game, o, f);
+  const half = (ids, how, title, none) => `<div class="xc-h ${how}${ids.length ? '' : ' none'}"><b class="n">${ids.length}</b><span><small>${title}</small><em>${ids.length ? names(ids) : none}</em></span></div>`;
+  return `<div class="ev-xc"><i class="zh">囚</i>${half(mine, 'mine', 'Your officers who come home', 'Nobody in their jail')}${half(theirs, 'theirs', 'Their officers who go home', 'Nobody in your jail')}</div>`;
+}
+// the same in a line, for the Envoys page and the planner
+function homeLine(o) {
+  const f = game.s.player, a = jailed(game, f, o).length, b = jailed(game, o, f).length;
+  return a || b ? `<small class="ev-home">Prisoners who go home: ${a} of yours, ${b} of theirs.</small>` : '';
+}
+
+// 斬使 the messenger who waits for the answer to offer `w` is to die: what it costs, and what it makes of the lord who does it
+const names = (ids) => (ids.length < 4 ? list(ids) : `${list(ids.slice(0, 3))} and ${ids.length - 3} more`);
+/** Ask before a messenger is put to death: true for yes. */
+export async function askSlay(app, w) {
+  await voicesSoon();
+  const f = game.s.player, c = slayCost(game), E = GEN[w.gen], ln = esc(lordName(w.by)), hurt = upsetBy(game), V = slayCounsel(w), first = !game.s.rep.slain, away = gift(w);
+  const goods = game.st(w.gen).items?.length;
+  return app.ask('<span class="zh">斬</span>Execute the messenger?', `<div class="ev-offer slay">${por(w.gen, w.by)}<div>
+      <p class="sl-law"><b class="zh">兩國交兵，不斬來使</b> <span>When two states are at war, the messenger is not killed.</span></p>
+      <p><b>${esc(E.name)}</b> came to you with an offer of peace. If you give this order, nobody can take it back.</p>
+      <p class="sl-tags">${nameTags(['dread', 'virtue'].filter((k) => c[k]).map((k) => did(k, `${c[k] > 0 ? '+' : '−'}${Math.abs(c[k])}`, c[k] < 0)))}</p>
+      <ul class="sl-what"><li>${ln} will never forgive you, and will never be your ally.</li>
+        <li>Every lord will be slower to trust you, and quicker to march on you.</li>
+        ${hurt.length ? `<li>Righteous and kind officers lose ${SLAY.hearts} loyalty: ${names(hurt)}.</li>` : ''}
+        ${away || goods ? `<li class="up">${[away && `You keep the gift: ${esc(away)}.`, goods && `You keep what ${esc(E.name)} carries.`].filter(Boolean).join(' ')}</li>` : ''}</ul></div></div>
+    ${c.was ? '' : c.king ? `<div class="sl-king">${crown()}<p><b>This makes you a Dread King.</b> There is no way back. Your Virtue falls to 0 for good, no lord will be your ally, and every computer lord joins against you.</p></div>`
+    : first ? `<div class="sl-king soft">${crown()}<p>This opens the last level of Dread. At ${TOP} you become a Dread King, and there is no way back.</p></div>` : ''}
+    ${V?.text ? `<div class="advb g-${V.A.grade}"><i class="adv-por" style="background-image:url(${url(V.A.id, f)})"></i><div class="adv-b"><p class="adv-h"><span>Adviser</span> <b>${esc(GEN[V.A.id].name)}</b> ${mark(V.A.int)}</p><p class="adv-say">“${esc(V.text)}”</p></div></div>` : ''}`,
+  [{ label: 'Cancel', v: false, cls: 'ghost' }, { label: '<span class="zh">斬</span>Execute', v: true, cls: 'danger' }]);
+}
+/** The order is given: the hall, the last words, and what comes of it. Resolves to the receipt. */
+export async function slayScene(app, w) {
+  const f = game.s.player, E = GEN[w.gen], en = esc(E.name), talk = slayTalk(w), r = slay(game, w.by);
+  if (!r.ok) return r;
+  Audio.sfx('gong', { vol: 0.5 });
+  await hall(app, { lines: talk }, f, w);
+  await app.ceremony({ kind: 'envoy bad', zh: '斬', title: `${en} is put to death`, sub: `${esc(lordName(w.by))} hears of it when your turn ends.`, visual: pair(por(lordId(f), f, 'big'), por(w.gen, w.by, 'big'), 'no', '斬'),
+    name: ['dread', 'virtue'].filter((k) => r.rep[k]).map((k) => did(k, `${r.rep[k] > 0 ? '+' : '−'}${Math.abs(r.rep[k])}`, r.rep[k] < 0)),
+    note: r.upset.length ? `Righteous and kind officers lose ${SLAY.hearts} loyalty.` : 'Nobody in the hall says a word.', sfx: SFX.jail });
+  await rankNews(app); // (what it has made of him is told at once)
+  return { ok: true, msg: `${E.name} is put to death. ${lordName(w.by)} hears of it when your turn ends.` };
+}
+
 // ---------------------------------------------------------------------------------------------------------------
 // the scenes
 export const pair = (a, b, how, zh) => `<div class="cv-envoy ${how}">${a}<span class="ev-way"><b class="zh">${zh}</b></span>${b}</div>`;
@@ -262,6 +312,9 @@ export function tells(r, f) {
   }
   if (r.k === 'offer') return to ? { scene: true } : null;
   if (r.k === 'answer') return by ? { scene: true } : null;
+  if (r.k === 'slain') return by ? { scene: true } : to ? null : { line: `${B} has put to death the messenger of ${A}, who came to offer an alliance.` };
+  if (r.k === 'king') return !by ? { scene: true } : r.ex ? { line: `${lordName(r.ex)} is your ally no more: nobody stands beside a Dread King.` } : null;
+  if (r.k === 'league') return { line: 'No Dread King is left. The computer lords go their own ways again.' };
   if (r.k === 'pact') return by || to ? { scene: true } : { line: `${A} and ${B} are now allies.` };
   if (r.k === 'broken') return to ? { scene: true } : { line: by ? `The alliance with ${B} is over. Your armies may march on them from week ${r.week}.` : `${A} has broken the alliance with ${B}.` };
   return null;
@@ -269,6 +322,9 @@ export function tells(r, f) {
 /** What everyone on the map hears of it, for the feed. */
 export function rumour(r) {
   if (r.k === 'spy' && r.end === 'join') return `${GEN[r.to].name} has left ${lordName(r.from)} for ${lordName(r.by)}.`;
+  if (r.k === 'slain') return `${lordName(r.to)} has put ${GEN[r.gen].name}, the messenger of ${lordName(r.by)}, to death.`;
+  if (r.k === 'king') return `${lordName(r.by)} is now a Dread King. The computer lords join against them, and leave each other alone.`;
+  if (r.k === 'league') return 'No Dread King is left. The computer lords go their own ways again.';
   if (r.k === 'pact') return `${lordName(r.by)} and ${lordName(r.to)} are now allies.`;
   if (r.k === 'broken') return `${lordName(r.by)} has broken the alliance with ${lordName(r.to)}.`;
   return '';
@@ -309,27 +365,46 @@ export async function envoyScene(app, r, f = game.s.player) {
       note: `${r.gold ? `${r.gold} gold is spent.` : 'Nothing is lost.'}${r.item ? ` You still have ${esc(the(ITEM[r.item].name))}.` : ''} ${tn} will hear nobody of yours for ${WARY} weeks.`, sfx: SFX.no });
     return app.ceremony({ kind: 'envoy', zh: '空', title: `${tn} was not there`, sub: `${en} is home${away ? ' with the gift' : ''}.`, note: 'The order is spent.', visual: vis('no', '空'), sfx: SFX.no });
   }
+  if (r.k === 'king') {
+    const K = lordId(r.by), kn = esc(lordName(r.by));
+    seen();
+    return app.ceremony({ kind: 'name king', zh: '魔', title: `${kn} is a Dread King`, sub: 'A messenger is dead, and nobody in the realm will speak that name aloud.',
+      visual: `<div class="cv-king"><i class="ck-ray"></i>${crown('huge')}${por(K, r.by, 'big')}<b class="zh">魔王</b></div>`,
+      note: `Every computer lord marches on ${kn}` + `<small class="cn-more">${r.ex === f ? 'Your alliance is over, and you may march on them now.' : `They leave each other alone until ${kn} falls, and no lord may be an ally of ${kn}.`}</small>`, sfx: [['drum', 150, { vol: 0.7 }], ['thunder', 800, { vol: 0.7 }], ['gong', 1150, { vol: 0.6 }]], delay: 0.9 });
+  }
   const other = r.by === f ? r.to : r.by, me = lordId(f), L = lordId(other), ln = esc(lordName(other));
   const both = (how, zh) => pair(por(me, f, 'big'), por(L, other, 'big'), how, zh);
+  if (r.k === 'slain') {
+    seen();
+    const lines = slainTalk(r);
+    if (lines.length) await hall(app, { lines }, f, r);
+    return app.ceremony({ kind: 'envoy bad', zh: '斬', title: `${ln} had your messenger put to death`, sub: `${en} carried your offer of alliance.`, visual: pair(por(r.gen, r.by, 'big'), por(L, other, 'big'), 'broken', '斬'),
+      note: `${ln} can never be your ally.${away ? ` The gift is lost: ${esc(away)}.` : ''}`, sfx: SFX.jail });
+  }
   if (r.k === 'offer') {
     if (!waiting().some((o) => o.by === r.by)) return undefined;
     Audio.sfx('horn', { vol: 0.5 });
     const talk = hallTalk(r);
     seen(talk.met);
     await hall(app, talk, f, r);
-    const V = counsel(r), other = agreed(game, f);
+    const V = counsel(r), other = agreed(game, f), king = game.repute(f).king;
+    for (;;) {
     const yes = await app.ask('<span class="zh">盟</span>An offer of alliance', `<div class="ev-offer">${por(r.gen, r.by)}<div>
         <p><b>${ln}</b> offers an alliance. No war between you, prisoners go home, and either army may cross the other's land.${away ? ` With it comes a gift: <b>${esc(away)}</b>.` : ''}${r.foe ? ` ${ln} fears <b>${esc(lordName(r.foe))}</b>.` : ''}</p>
+        ${exchange(r.by)}
         ${V ? `<div class="advb g-${V.A.grade}"><i class="adv-por" style="background-image:url(${url(V.A.id, f)})"></i><div class="adv-b"><p class="adv-h"><span>Adviser</span> <b>${esc(GEN[V.A.id].name)}</b> ${mark(V.A.int)}</p>
           ${V.text ? `<p class="adv-say">“${esc(V.text)}”</p>` : ''}<div class="adv-odds"><span class="${V.yes ? 'good' : 'bad'}">${V.yes ? 'Advises you to accept' : 'Advises you to decline'}</span></div></div></div>` : ''}
-        <p class="ev-cost">${other ? `One ally at a time: if you accept, you decline <b>${esc(lordName(other))}</b>. ` : ''}You can change your answer on the Envoys page until your turn ends.</p></div></div>`, [{ label: 'Decline', v: false, cls: 'ghost' }, { label: 'Accept', v: true, cls: 'primary' }]);
-    answer(game, r.by, yes);
-    return undefined;
+        <p class="ev-cost">${king ? 'You are a Dread King, and may have no ally.' : `${other ? `One ally at a time: if you accept, you decline <b>${esc(lordName(other))}</b>. ` : ''}You can change your answer on the Envoys page until your turn ends.`}</p></div></div>`,
+      [{ label: '<span class="zh">斬</span>Execute the messenger', v: 'slay', cls: 'danger' }, { label: 'Decline', v: false, cls: 'ghost' }, ...(king ? [] : [{ label: 'Accept', v: true, cls: 'primary' }])]);
+      if (yes !== 'slay') { answer(game, r.by, !!yes); return undefined; }
+      const w = waiting().find((o) => o.by === r.by);
+      if (w && (await askSlay(app, w))) { await slayScene(app, w); return undefined; }
+    }
   }
   if (r.k === 'answer') {
     if (!r.late) { const talk = hallTalk(r); seen(talk.met); await hall(app, talk, r.to, r); }
-    return app.ceremony({ kind: 'envoy', zh: '拒', title: r.late ? `${ln} has another ally` : `${ln} declines`, sub: `${en} is home${away ? ' with the gift' : ''}.`, visual: both('no', '拒'),
-      note: r.late ? 'The order is spent.' : `Ask again in ${COLD} weeks.`, sfx: SFX.no });
+    return app.ceremony({ kind: 'envoy', zh: '拒', title: r.dread ? `${ln} is a Dread King now` : r.late ? `${ln} has another ally` : `${ln} declines`, sub: `${en} is home${away ? ' with the gift' : ''}.`, visual: both('no', '拒'),
+      note: r.dread ? 'No lord may be their ally.' : r.late ? 'The order is spent.' : `Ask again in ${COLD} weeks.`, sfx: SFX.no });
   }
   if (r.k === 'pact') {
     const talk = r.by === f && E ? hallTalk(r) : null, oath = oathTalk(r, f);

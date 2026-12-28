@@ -42,6 +42,7 @@ import { DEMO } from './edition.js';
 import { fullGameCard } from './demo.js';
 import { bump, see } from './career.js';
 import { noteBadges } from './record.js';
+import { wholeTag } from './flawless.js';
 import { mark } from './adviser.js';
 import { onlineOn, onlineScreen } from './onlineui.js';
 
@@ -728,8 +729,9 @@ function resultScreen(app, r, gens, w, over) {
          <span class="nm"><i class="zh">${esc(gens[s][0].zh || '')}</i>${esc(gens[s][0].name)}</span>
          <span class="ln">${sd.dead ? 'Fell on the field' : `HP ${sd.hp ?? 0}`} · ${sd.men ?? sd.troops ?? 0} men left</span>
          <span class="ln">${sd.kos ?? 0} cut down</span>`;
+    const hale = wholeTag(sd);
     return `<div class="vsr-side${s === w ? ' won' : ''}${N > 1 ? ' team' : ''}" style="${sideStyle(s)}">
-        <b class="who">Player ${s + 1}</b>${body}
+        <b class="who">Player ${s + 1}</b>${body}${hale}
         <span class="tally">${series ? S.wins[s] : VS.score[s]}</span>
       </div>`;
   };

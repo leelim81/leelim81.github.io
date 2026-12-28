@@ -4,6 +4,7 @@
 // false oath, a friend in the player's camp, blood), and the player's reputation.
 import { nature, bond, face, isTyrant } from './persona.js';
 import { voice, hasOwn } from './voices.js';
+import { bloodOf, caughtBy } from './grudge.js';
 
 // Charisma (魅力) is not in the base officer data; key figures are set by hand, everyone else is derived.
 const CHA = {
@@ -17,7 +18,9 @@ export const REP0 = { virtue: 20, dread: 0, executed: 0, released: 0, fooled: 0 
 
 export function repTitle(rep) {
   const { virtue: v, dread: d } = rep;
-  if (d >= 60 && v < 30) return { zh: '暴君', en: 'Tyrant', note: 'Feared and hated. Captives prefer death; few serve you sincerely.' };
+  if (d >= 100) return { zh: '魔王', en: 'Dread King', note: 'No lord will be your ally, and every one of them wants you gone.' };
+  if (d >= 80) return { zh: '暴君', en: 'Tyrant', note: 'Feared and hated. Captives prefer death; few serve you sincerely.' };
+  if (d >= 60 && v < 30) return { zh: '冷血', en: 'Ruthless Lord', note: 'Nobody expects mercy from you, and few serve you gladly.' };
   if (d >= 35 && v >= 45) return { zh: '霸王', en: 'Iron-Willed Hegemon', note: 'Respected and feared in equal measure.' };
   if (d >= 35) return { zh: '梟雄', en: 'Feared Warlord', note: 'Enemies waver before you, but captives may fight to the death.' };
   if (v >= 60) return { zh: '仁君', en: 'Benevolent Lord', note: 'Your mercy is famed. Officers trust you; some foes surrender.' };
@@ -614,11 +617,11 @@ export function executeRep(c, opts = {}) {
 
 // Reputation for the battle banter of an enemy officer facing the player.
 export function battleMood(rep, st, playerFac) {
-  if (st?.blood) return 'avenge';
+  if (bloodOf(st, playerFac)) return 'avenge';
   if (st?.betrayed === playerFac) return 'mockFool';
   if (st?.owes === playerFac) return 'grateful';
   if (rep.dread >= 40 && rep.dread >= rep.virtue - 10) return 'fear';
-  if (st?.caught >= 1) return 'again';
+  if (caughtBy(st, playerFac)) return 'again';
   if (rep.virtue >= 45) return 'respect';
   if (rep.fooled >= 2) return 'mockGullible';
   return null;

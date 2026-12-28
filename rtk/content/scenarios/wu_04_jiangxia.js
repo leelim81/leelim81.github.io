@@ -191,7 +191,7 @@ export default {
     ],
   },
 
-  difficulty: { easy: { enemyPower: 1.0 }, normal: { enemyPower: 1.2, enemyRecruit: 1.05 }, hard: { enemyPower: 1.5, enemyRecruit: 1.4 } },
+  difficulty: { easy: { enemyPower: 1 }, normal: { enemyPower: 1.5, enemyRecruit: 1.05, storyPower: 1.2 }, hard: { enemyPower: 1.8, enemyRecruit: 1.4, storyPower: 1.5 } }, // (measured with the whole path in play: docs/PROGRESSION.md 2.2)
 
   story: {
     victory: 'On the bank at Xiakou Sun Quan sets out three cups of wine: for his father, his brother, and Ling Cao, who always took the first boat. Huang Zu is dead, and the door of the river is shut. Sun Quan does not know yet how soon he will need it.',
@@ -840,11 +840,11 @@ export default {
     { id: 'chase_again_old', trigger: 'week', once: false, when: { flag: 'chase_fight', choice: { chase: 1 } }, actions: [CHASE_OLD] },
     {
       id: 'chase_battle', trigger: 'battle_start', once: false, when: { att: 'ganning', def: 'huangzu', flag: 'chase_fight', kind: 'field' },
-      actions: [{ do: 'battle', hero: BELLS, foePower: 0.75, fate: 'slain', loseFate: 'fled', time: 'dusk', place: 'fields', title: 'The East Gate of Xiakou', titleZh: '夏口追擊', music: 'duel' }],
+      actions: [{ do: 'battle', hero: BELLS, foePower: 0.75, fate: 'captured', loseFate: 'fled', time: 'dusk', place: 'fields', title: 'The East Gate of Xiakou', titleZh: '夏口追擊', music: 'duel' }],
     },
     {
       id: 'chase_battle_old', trigger: 'battle_start', once: false, when: { att: 'huanggai', def: 'huangzu', flag: 'chase_fight', kind: 'field' },
-      actions: [{ do: 'battle', hero: AGAIN, foePower: 0.75, fate: 'slain', loseFate: 'fled', time: 'dusk', place: 'fields', title: 'The East Gate of Xiakou', titleZh: '夏口追擊', music: 'duel' }],
+      actions: [{ do: 'battle', hero: AGAIN, foePower: 0.75, fate: 'captured', loseFate: 'fled', time: 'dusk', place: 'fields', title: 'The East Gate of Xiakou', titleZh: '夏口追擊', music: 'duel' }],
     },
     {
       id: 'chase_won_bells', trigger: 'battle_end', when: { kind: 'field', att: 'ganning', def: 'huangzu', flag: 'chase_fight', winnerSide: 'player' },

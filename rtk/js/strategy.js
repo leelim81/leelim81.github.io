@@ -40,6 +40,7 @@ export const MIND = {
   weigh: 1.5,                // how much the chance counts against the worth of a town
   hold: 0.55,                // the worth left in a town it could not hold
   minor: 0.25,               // how far a lord who mostly defends is feared, before his boldness is added
+  far: 6,                    // the towns on a march against a Dread King through the land of friends, both ends counted
   aimWeeks: 3,               // how long it keeps gathering for one town before it thinks again
 };
 /** For the tools: `watch.why(f, town, reason, chance)` hears why a town was left alone. */
@@ -245,7 +246,13 @@ export function councilOfWar(g, f, F, aggr) {
   const mine = sum(g.gensOf(f), (id) => g.power(id));
   const aim = s.aiAim?.[f];
   const plans = [];
-  const targets = [...new Set(V.own.flatMap((c) => ADJ[c].filter((n) => g.mayStrike(f, s.cities[n].owner) && g.roadOpen(c, n, f))))];
+  // (with a Dread King about, his towns too that lie beyond the land of friends: js/envoys.js `league`)
+  const far = {};
+  if (W?.kings.length) for (const t of W.kings.filter((o) => g.mayStrike(f, o)).flatMap((o) => g.citiesOf(o))) for (const c of V.own) {
+    if (ADJ[t].includes(c)) continue;
+    const p = g.path(c, t, f); if (p && p.length <= MIND.far && p.slice(0, -1).every((n) => g.friendly(s.cities[n].owner, f))) (far[t] ||= []).push(c);
+  }
+  const targets = [...new Set(Object.keys(far).concat(V.own.flatMap((c) => ADJ[c].filter((n) => g.mayStrike(f, s.cities[n].owner) && g.roadOpen(c, n, f)))))];
   const might = {}; // the whole strength of a lord, for how the war with him would go
   for (const t of targets) {
     if (s.armies.some((a) => a.fac === f && a.dest === t)) continue;
@@ -254,7 +261,7 @@ export function councilOfWar(g, f, F, aggr) {
     const o = s.cities[t].owner, human = g.isHuman(o);
     // (Warlords: the players have two weeks to look about them before a computer lord comes)
     if (B.free && human && s.week < 3) continue;
-    const from = ADJ[t].filter((c) => s.cities[c].owner === f && g.roadOpen(c, t, f));
+    const from = ADJ[t].filter((c) => s.cities[c].owner === f && g.roadOpen(c, t, f)).concat(far[t] || []);
     const inside = g.gensIn(t);
     // (all in only when it cannot well fail: the town marched on is then no danger to the one left behind)
     const dp = g.cityPower(t), poolOf = (best) => from.map((c) => [c, spare(g, f, F, V, c, null, best)]).filter(([, l]) => l.length);
@@ -286,13 +293,11 @@ export function councilOfWar(g, f, F, aggr) {
     if (!best) { watch.why?.(f, t, pools.length ? 'too-few' : 'nobody'); plans.push({ t, o, best: null, score: 0, v: worth(g, f, V, t), from }); continue; }
     // a chapter's opening weeks: the player's towns are left a little longer (as before)
     const plain = wary ? Math.max(B.ask, 0.8) : B.ask * (!B.free && human && s.week < 5 ? 1.25 : 1);
-    // (and nobody marches lightly on a lord they dread: js/repute.js)
-    const want = clamp(plain + (W && !wary ? nerve(g, f, o, W) : 0), 0.25, 0.95);
-    const ask = human && inside.length ? Math.min(0.97, want * (1 + g.repute(o).awe)) : want;
+    // (and the sooner on a lord who is dreaded: js/repute.js. In Warlords `nerve` has that already)
+    const N = g.repute(o), ask = clamp(plain * (W ? 1 : 1 - N.draw * 0.25) + (W && !wary ? nerve(g, f, o, W) : 0), 0.25, 0.95);
     // (a few rehearsals find the column, and four times as many say whether to trust it: a lucky few sent men up to a
     // gate that they turned back from)
     if (inside.length && best.take >= ask && best.take < 1) best = { send: best.send, ...siegeChance(g, best.send, t, ROLLS * 4) };
-    if (best.take < ask && best.take >= want) g.emit('awe', { by: f, to: o, city: t });
     if (inside.length && best.take < ask) { watch.why?.(f, t, wary ? 'turned-back' : 'poor-chance', best.take); plans.push({ t, o, best, score: 0, v: worth(g, f, V, t), from }); continue; }
     const sent = sum(best.send, (id) => g.power(id));
     // could it be held against the other neighbours of that town, with what is left?
@@ -300,11 +305,11 @@ export function councilOfWar(g, f, F, aggr) {
     const hold = clamp(MIND.hold + (1 - MIND.hold) * best.left / Math.max(1, Math.max(0, ...Object.values(others)) * B.guard), MIND.hold, 1);
     const upper = o ? clamp(0.75 + 0.25 * mine / Math.max(1, (might[o] ??= sum(g.gensOf(o), (id) => g.power(id)))), 0.8, 1.3) : 1;
     // (what the whole realm makes of a war with this lord: one war at a time, the busy, the leader, an ally's enemy)
-    const war = W ? appetite(g, f, o, W, mate) : null;
-    const focus = (aim?.t === t ? 1.25 : !W && aim?.o && aim.o === o ? 1.1 : 1) * (war?.k ?? 1);
+    const war = W ? appetite(g, f, o, W, mate, t) : null;
+    const focus = (aim?.t === t ? 1.25 : !W && aim?.o && aim.o === o ? 1.1 : 1) * (war?.k ?? 1 + N.draw);
     const cost = 1 - 0.3 * (1 - best.left / Math.max(1, sent));
     const v = worth(g, f, V, t);
-    plans.push({ t, o, best, v, from, why: !inside.length ? 'empty' : war?.why || (weak || dp < sent * 0.6 || sum(inside, (id) => s.gens[id].troops) < 0.4 * sum(inside, (id) => g.maxTroops(id)) ? 'weak' : null), score: v * Math.pow(best.take, MIND.weigh) * hold * upper * focus * cost * rand(0.95, 1.05) });
+    plans.push({ t, o, best, v, from, why: war?.why === 'king' ? 'king' : !inside.length ? 'empty' : war?.why || (weak || dp < sent * 0.6 || sum(inside, (id) => s.gens[id].troops) < 0.4 * sum(inside, (id) => g.maxTroops(id)) ? 'weak' : null), score: v * Math.pow(best.take, MIND.weigh) * hold * upper * focus * cost * rand(0.95, 1.05) });
   }
   plans.sort((a, b) => b.score - a.score);
   let launched = 0, begun = null; // (the lord a new war has begun with, in this council)
@@ -313,7 +318,7 @@ export function councilOfWar(g, f, F, aggr) {
     if (launched >= B.plans) { watch.why?.(f, p.t, 'enough'); continue; }
     if (p.best.send.some((id) => used.has(id) || s.gens[id].army)) { watch.why?.(f, p.t, 'men-used'); continue; }
     const fresh = W && p.o && !atWar(g, f, p.o);
-    if (fresh && begun && begun !== p.o) { watch.why?.(f, p.t, 'one-war'); continue; }
+    if (fresh && begun && begun !== p.o && p.why !== 'king') { watch.why?.(f, p.t, 'one-war'); continue; }
     if (go(p.best.send, p.t, g.gensIn(p.t).length ? 'attack' : 'take').length) {
       launched++;
       if (fresh) { begun = p.o; g.emit('war', { by: f, to: p.o, city: p.t, why: p.why }); }
@@ -333,7 +338,7 @@ export function councilOfWar(g, f, F, aggr) {
           const men = V.own.flatMap((x) => { const r = x === c ? [c] : road(x, c); return r && r.length <= 3 ? free(x, x === c ? p.t : null) : []; });
           const send = [...new Set(men)].sort((a, b) => g.power(b) - g.power(a)).slice(0, B.send);
           if (!send.length || (g.gensIn(p.t).length && send.length < 2) || sum(send, (id) => g.power(id)) < g.cityPower(p.t) * 0.7) continue;
-          const r = siegeChance(g, send, p.t, 6), score = r.take >= B.ask + (W ? nerve(g, f, p.o, W) : 0) ? p.v * r.take * (W ? appetite(g, f, p.o, W, mate).k : 1) : 0;
+          const r = siegeChance(g, send, p.t, 6), score = r.take >= B.ask + (W ? nerve(g, f, p.o, W) : 0) ? p.v * r.take * (W ? appetite(g, f, p.o, W, mate, p.t).k : 1) : 0;
           if (score && (!best || score > best.score)) best = { t: p.t, o: p.o, c, score };
         }
       }

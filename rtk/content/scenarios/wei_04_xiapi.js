@@ -184,14 +184,7 @@ export default {
 
   // This chapter's own numbers per difficulty, on top of js/game.js DIFFICULTY. See docs/HANDOFF.md for the
   // measured win rates (tools/sim-chapter.mjs) and the story battles (tools/campaign-battles.cjs).
-  difficulty: {
-    normal: { enemyPower: 1.15, enemyRecruit: 1.1 },
-    // (December 16: 1.4 gave a Musou player 44% and a good one 71%; 1.37 gives 50% and 70%.)
-    // (Later that day, with the computer side marching in columns and a wounded officer counting for less in a quick
-    // result, 1.37 gave 73% and 89%. Back at 1.4, where the story battles were fought live, with garrisons that
-    // refill 2.6 times as fast: 50% and 73%; 300 runs each.)
-    hard: { enemyPower: 1.4, enemyRecruit: 2.6 },
-  },
+  difficulty: { normal: { enemyPower: 1.25, enemyRecruit: 1.1, storyPower: 1.15 }, hard: { enemyPower: 1.38, enemyRecruit: 2.6 } }, // (measured with the whole path in play: docs/PROGRESSION.md 2.2)
 
   story: {
     // the first entry whose `when` holds is shown (app.js storyText)

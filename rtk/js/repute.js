@@ -4,22 +4,44 @@
 // promises is what happens. docs/GDD.md 6.13 has the table and the reasons.
 //
 //   Virtue is given: grain, loyalty, talent, allies, and the wounded who find their way home.
-//   Dread is taken: taxes, levies, walls, drill, and enemies who would rather not. It costs hearts, and it fades.
+//   Dread is taken: taxes, levies, walls, drill, and men who go into battle afraid. It costs hearts, it fades, and it
+//   draws the other lords: the more a name is feared, the sooner they march on it (js/warview.js).
+//
+// 魔王 Dread has a fifth rank, at 100: the Dread King. Only a lord who has had a messenger put to death (`rep.slain`,
+// js/envoys.js `slay`) can come to it, and nobody comes back from it: Virtue is 0 for good, no lord will be their ally,
+// and every computer lord turns on them. There may be more than one.
 //
 // A lord the computer leads has no name of this kind (Game.repute gives them NOBODY).
 
 export const STEPS = [20, 40, 60, 80];
+export const TOP = 100; // the Dread King
 export const SIDES = { virtue: { zh: '仁', name: 'Virtue' }, dread: { zh: '威', name: 'Dread' } };
-export const rankAt = (v) => STEPS.filter((x) => (v || 0) >= x).length;
+export const rankAt = (v, side) => STEPS.filter((x) => (v || 0) >= x).length + (side === 'dread' && v >= TOP ? 1 : 0);
 /** The score at which the next rank comes, or null at the top. */
 export const nextAt = (v) => STEPS.find((x) => (v || 0) < x) ?? null;
+/** What the realm calls each level of Dread, by rank. */
+export const LEVELS = [
+  { zh: '無威', name: 'Not feared' }, { zh: '威嚴', name: 'Stern' }, { zh: '可畏', name: 'Feared' },
+  { zh: '冷血', name: 'Ruthless' }, { zh: '暴君', name: 'Tyrant' }, { zh: '魔王', name: 'Dread King' },
+];
+export const levelOf = (rep) => LEVELS[rankAt(rep?.dread, 'dread')];
+export const isKing = (rep) => (rep?.dread || 0) >= TOP;
+/** What `d` = { virtue, dread } comes to for the name `rep`: the change to each, within the rules above. */
+export function moved(rep, d) {
+  const v = rep?.virtue || 0, w = rep?.dread || 0, to = (x, n, top) => Math.max(0, Math.min(top, x + Math.round(n || 0)));
+  if (isKing(rep)) return { virtue: 0, dread: 0 }; // (there is no way back)
+  const dread = to(w, d.dread, rep?.slain ? TOP : Math.max(w, TOP - 1));
+  return { virtue: dread >= TOP ? -v : to(v, d.virtue, 100) - v, dread: dread - w };
+}
 
 // for each rank
 const V = { harvest: 0.05, medal: 3, feast: 1, search: 0.06, volunteers: 0.1, ally: 0.03, home: 0.05 };
-const D = { tax: 0.05, levy: 0.1, walls: 0.1, drill: 0.08, strain: 1, hush: 0.25, fear: 0.04, awe: 0.05, gates: 0.05 };
+const D = { tax: 0.05, levy: 0.1, walls: 0.1, drill: 0.08, strain: 1, hush: 0.25, fear: 0.04, draw: 0.1, gates: 0.05 };
+/** Where the loyalty of a Dread King's officers rests: nobody loves them, and nobody dares to leave. */
+const COWED = 35;
 
 /** Where the loyalty of a player's officers comes to rest: it moves a point a week towards this. */
-export const restAt = (rep) => Math.max(20, Math.min(90, 50 + (rep?.virtue || 0) * 0.35 - Math.max(0, (rep?.dread || 0) - 30) * 0.3));
+export const restAt = (rep) => (isKing(rep) ? COWED : Math.max(20, Math.min(90, 50 + (rep?.virtue || 0) * 0.35 - Math.max(0, (rep?.dread || 0) - 30) * 0.3)));
 
 /** What is left of a name when the next chapter of the path begins: half of what was earned (or lost) in this one. */
 export const START = { virtue: 20, dread: 0 };
@@ -27,7 +49,7 @@ export const goesOn = (rep) => ({ virtue: START.virtue + Math.round(((rep?.virtu
 
 /** What a name is worth in each affair. `rep`: { virtue, dread }, or nothing for a side without one. */
 export function powers(rep) {
-  const v = rankAt(rep?.virtue), d = rankAt(rep?.dread), out = { v, d };
+  const v = rankAt(rep?.virtue), d = rankAt(rep?.dread, 'dread'), out = { v, d, king: isKing(rep) };
   for (const k in V) out[k] = V[k] * v;
   for (const k in D) out[k] = D[k] * d;
   out.cheer = out.feast - d; // (a banquet under a dreaded lord: they drink with one eye on the door)
@@ -56,8 +78,8 @@ export function effects(side, n) {
     { zh: '練', name: 'Drill', text: `+${x('drill')}% XP, −${k.strain * r} loyalty` },
     { zh: '戰', name: 'Battles', text: `enemy morale −${x('fear')}%` },
     { zh: '關', name: 'Gates', text: `open if you outnumber them ${Math.round(1 / (k.gates * r))} to 1` },
-    { zh: '界', name: 'Neighbours', text: 'think twice before they attack' },
     { zh: '宴', name: 'Banquets', text: `−${r} loyalty for each guest`, bad: true },
+    { zh: '敵', name: 'Other lords', text: r > STEPS.length ? 'all of them turn on you' : `march on you ${x('draw')}% more readily`, bad: true },
   ];
 }
 
@@ -81,3 +103,5 @@ export function swing(p, parts, roll = Math.random()) {
 /** Two orders that shape the name itself: one of each a week. */
 export const RELIEF = { food: 40, virtue: 5, dread: -3 };
 export const LAW = { dread: 8, virtue: -3 };
+/** And what no lord does: a messenger put to death (js/envoys.js `slay`). `hearts`: what it costs with every righteous and kind officer. */
+export const SLAY = { dread: 40, virtue: -20, hearts: 10 };

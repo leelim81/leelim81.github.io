@@ -178,7 +178,7 @@ export default {
       { type: 'deadline', week: 36, unless: 'wall_over', text: 'Cao Pi has grown tired of waiting to see whether Wu or Shu is left. The north is over the river by all three roads, and there is nobody to meet it.' },
     ],
   },
-  difficulty: { easy: { enemyPower: 0.9 }, normal: { enemyPower: 1.04 }, hard: { enemyPower: 0.96 } },
+  difficulty: { easy: { enemyPower: 0.85 }, normal: { enemyPower: 1.19, storyPower: 1.04 }, hard: { enemyPower: 1.24, ai: 1.12, storyPower: 1.1 } }, // (measured with the whole path in play: docs/PROGRESSION.md 2.2)
 
   story: {
     victory: "There are three thrones now, and one of them is Wu's. It cost three generations of one family, and nearly all of their friends. Wu was the last of the three to have a crown, and it will be the last to lose it.",

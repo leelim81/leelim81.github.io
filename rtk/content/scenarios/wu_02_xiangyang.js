@@ -147,7 +147,7 @@ export default {
   },
 
   // (Sun Jian and Sun Ce both ride, and neither can be taken: Jing needs the weight)
-  difficulty: { easy: { enemyPower: 1.05 }, normal: { enemyPower: 1.25, enemyRecruit: 1.15 }, hard: { enemyPower: 1.6, enemyRecruit: 1.6 } },
+  difficulty: { easy: { enemyPower: 1.05 }, normal: { enemyPower: 1.5, enemyRecruit: 1.15, storyPower: 1.25 }, hard: { enemyPower: 1.85, enemyRecruit: 1.6, storyPower: 1.6 } }, // (measured with the whole path in play: docs/PROGRESSION.md 2.2)
 
   story: {
     victory: "A white cart carries Sun Jian's body down to the river, and Sun Quan walks beside its wheel. On both banks the soldiers take off their helmets, his own and the enemy's. Sun Ce is sixteen. His father has left him a few old generals, a thousand soldiers, and the Imperial Seal in a box.",

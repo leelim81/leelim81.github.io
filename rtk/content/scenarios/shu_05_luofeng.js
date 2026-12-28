@@ -1122,7 +1122,7 @@ export default {
       { type: 'deadline', week: 36, unless: [{ flag: 'machao_here', owner: { luo: 'player', mianzhu: 'player' } }], text: 'Cao Cao has taken Hanzhong, and Liu Zhang, in terror, has opened his gates to him. Liu Bei will never have the second half of the plan.' },
     ],
   },
-  difficulty: { easy: { enemyPower: 0.85 }, normal: { enemyPower: 1.35 }, hard: { enemyPower: 1.65 } },
+  difficulty: { easy: { enemyPower: 1, storyPower: 0.85 }, normal: { enemyPower: 1.5, storyPower: 1.35 }, hard: { enemyPower: 1.75, storyPower: 1.65 } }, // (measured with the whole path in play: docs/PROGRESSION.md 2.2)
 
   story: {
     victory: 'He had been running for thirty years, and he had come to the end of the road, and it was a city. He had taken it from a cousin who had never done him any harm. He never told anybody that it was a happy day.',

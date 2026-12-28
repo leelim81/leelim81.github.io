@@ -7,11 +7,12 @@
 //   one player   a card under the portrait, with what each order does; the clock stops while it is open, as it does
 //                for an order to the troops
 //   two players  a row of five buttons under each portrait, and nothing stops
-// Keys: G, then 1 to 5; in Versus A and L, then the player's own five order keys.
+// Keys (js/battlekeys.js): 1 to 5 give the order at once, and G opens the card that says what each one does; the second
+// player of two has 6 to 0, and H.
 import { Audio } from './audio.js';
 import { esc } from './util.js';
 import { keyName } from './keys.js';
-import { VS_KEYS } from './versus.js';
+import { PLAYER_KEYS, keyIndex } from './battlekeys.js';
 
 const foeOf = (a) => esc(a.enemy.gen.name);
 export const CMDS = [
@@ -40,8 +41,8 @@ export const commands = (bs, a) => !a.ai && !bs.cfg.duelOnly && (bs.versus ? bs.
 /** The portrait in the bar: a button for a side that a player leads, with the order in force on its foot. */
 export function portraitHTML(bs, a, url) {
   if (!commands(bs, a)) return `<div class="bh-por" style="background-image:url(${url})"></div>`;
-  const key = bs.versus ? VS_KEYS[bs.cfg.solo === undefined ? a.side : 0].cmd : 'KeyG';
-  return `<button type="button" class="bh-por ocmd-open" aria-haspopup="true" aria-expanded="false" aria-label="${esc(a.gen.name)}: officer's orders" style="background-image:url(${url})"><span class="ocmd-now">Auto</span><kbd>${keyName(key)}</kbd></button>`;
+  const keys = PLAYER_KEYS[bs.versus && bs.cfg.solo === undefined ? a.side : 0].cmdAll;
+  return `<button type="button" class="bh-por ocmd-open" aria-haspopup="true" aria-expanded="false" aria-label="${esc(a.gen.name)}: officer's orders" style="background-image:url(${url})"><span class="ocmd-now">Auto</span><kbd>${keys}</kbd></button>`;
 }
 
 export function wireCommand(bs) {
@@ -68,7 +69,7 @@ export function toggleCommand(bs, side) {
 function openCommand(bs, side) {
   const a = bs.armies[side], por = bs.hudEls.sides[side].querySelector('.ocmd-open'), row = !!bs.versus, now = a.cmd || 'auto';
   bs.endPlan();
-  const keys = row ? VS_KEYS[bs.cfg.solo === undefined ? side : 0].ord : null;
+  const keys = PLAYER_KEYS[row && bs.cfg.solo === undefined ? side : 0].cmd;
   const box = document.createElement('div');
   box.className = `ocmd ${row ? 'row' : 'card'} s${side}`;
   box.setAttribute('role', 'group');
@@ -77,7 +78,7 @@ function openCommand(bs, side) {
   box.innerHTML = `${row ? '' : `<div class="ocmd-h"><span><b>${esc(a.gen.name)}</b>: officer's orders</span><button type="button" class="ocmd-x" aria-label="Close">✕</button></div>`}
     ${CMDS.map((c, i) => `<button type="button" class="ocmd-b${c.id === now ? ' on' : ''}" data-c="${c.id}" aria-pressed="${c.id === now}"><i class="zh">${c.zh}</i>${row
     ? `<span>${c.short}</span><kbd>${keyName(keys[i])}</kbd>`
-    : `<span><b>${c.name(a)}</b><small>${c.how(a)}</small></span><kbd>${i + 1}</kbd>`}</button>`).join('')}`;
+    : `<span><b>${c.name(a)}</b><small>${c.how(a)}</small></span><kbd>${keyName(keys[i])}</kbd>`}</button>`).join('')}`;
   for (const b of box.querySelectorAll('.ocmd-b')) press(bs, b, () => { bs.commandOfficer(side, b.dataset.c); closeCommand(bs, side); });
   const x = box.querySelector('.ocmd-x');
   if (x) press(bs, x, () => { Audio.sfx('close'); closeCommand(bs, side); });
@@ -108,7 +109,7 @@ function place(bs, side) {
     const h = O.box.offsetHeight;
     for (const n of bs.hud.querySelectorAll(`.vs-pause.p${side + 1}, .vs-duel.p${side + 1}, .vs-team.p${side + 1}`)) {
       const q = n.getBoundingClientRect();
-      if (q.height && q.top < top + h && q.bottom > r.bottom && q.top < r.bottom + 40 * k) top = Math.max(top, q.bottom + 6 * k);
+      if (q.height && q.top < top + h && q.bottom > r.bottom && q.bottom + 6 * k + h < H.top + H.height * 0.62) top = Math.max(top, q.bottom + 6 * k);
     }
   }
   st.top = `${Math.round(top - H.top)}px`;
@@ -149,13 +150,12 @@ export function showCommand(bs, side) {
   m.textContent = c.zh;
 }
 
-/** A key pressed while a panel is open, or the key that opens it. True when it was used. One player's battle. */
+/** The officer's keys in one player's battle: 1 to 5 give the order, with the card open or not; G opens and closes it. */
 export function commandKey(bs, code) {
-  const open = !!bs.ocmd?.[0];
-  if (code === 'KeyG') return toggleCommand(bs, 0);
+  const P = PLAYER_KEYS[0], open = !!bs.ocmd?.[0], n = keyIndex(P, 'cmd', code);
+  if (code === P.open) return toggleCommand(bs, 0);
+  if (n >= 0) { if (mayCommand(bs, 0)) { bs.commandOfficer(0, CMDS[n].id); closeCommand(bs, 0); } return true; }
   if (!open) return false;
-  const n = +(/^(?:Digit|Numpad)([1-5])$/.exec(code)?.[1] || 0);
-  if (n) { bs.commandOfficer(0, CMDS[n - 1].id); closeCommand(bs, 0); return true; }
   if (code === 'Escape' || code === 'Enter' || code === 'NumpadEnter') { Audio.sfx('close'); closeCommand(bs, 0); return true; }
   closeCommand(bs, 0); // (any other key: the card goes, and the key does what it always does)
   return false;

@@ -164,7 +164,7 @@ export default {
     ],
   },
 
-  difficulty: { easy: { enemyPower: 0.95 }, normal: { enemyPower: 1.15, enemyRecruit: 1 }, hard: { enemyPower: 1.35, enemyRecruit: 1.25 } },
+  difficulty: { easy: { enemyPower: 0.95 }, normal: { enemyPower: 1.35, enemyRecruit: 1.05, storyPower: 1.15 }, hard: { enemyPower: 1.55, enemyRecruit: 1.25, storyPower: 1.35 } }, // (measured with the whole path in play: docs/PROGRESSION.md 2.2)
 
   story: {
     victory: "Wu has the river, and Cao Cao will never again come down it without looking at the wind. But a boat brings Zhou Yu's body home to Chaisang. Somewhere a zither is playing, and nobody turns his head now at the wrong note.",

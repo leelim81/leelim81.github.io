@@ -25,24 +25,12 @@
 import { Audio } from './audio.js';
 import { clamp, esc } from './util.js';
 import { keysOn, keyName } from './keys.js';
+import { PLAYER_KEYS, keyIndex, keyIs } from './battlekeys.js';
 import { portrait } from './portraits.js';
 import { MOVE, SPIRIT_MAX, signatureOf, handHTML } from './duel.js';
-import { toggleCommand, closeCommand, CMDS } from './command.js';
+import { toggleCommand, closeCommand, mayCommand, CMDS } from './command.js';
 
-// The keys mirror each other as the pads do (js/hudlayout.js): each player's Advance is under the little finger of
-// the hand at their own end of the keyboard, and their Musou under the thumb or the edge of that hand. Listed in
-// the order of the orders: Advance, Charge, Flank, Hold, Fall Back.
-// Above them, the row of letters: the challenge to a duel, and a team's three officers. Below that row, A and L open
-// the officer's own orders (js/command.js), and the order keys choose among them. A challenge is answered
-// with the first two order keys (accept, refuse), and in a duel the first three are Strike, Guard and Break and
-// the Musou key is the signature move.
-export const VS_KEYS = [
-  { ord: ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'], musou: 'Space', duel: 'KeyQ', cmd: 'KeyA', team: ['KeyW', 'KeyE', 'KeyR'] },
-  { ord: ['Digit0', 'Digit9', 'Digit8', 'Digit7', 'Digit6'], musou: 'Enter', duel: 'KeyP', cmd: 'KeyL', team: ['KeyO', 'KeyI', 'KeyU'] },
-];
 const DUEL_MOVES = ['strike', 'guard', 'break'];
-// the second player may sit at the number pad instead (1 to 5, in the order of the orders, and its Enter)
-const NUMPAD = { Numpad1: 0, Numpad2: 1, Numpad3: 2, Numpad4: 3, Numpad5: 4 };
 // a phone standing up (faint), an arrow, and the phone lying on its side
 const TURN_ICON = '<svg viewBox="0 0 96 96" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="14" y="10" width="30" height="54" rx="5" opacity=".35"/><rect x="34" y="56" width="54" height="30" rx="5"/><path d="M54 16c14 2 24 12 26 26"/><path d="M72 36l8 7 7-9"/></svg>';
 const ASK_MS = 5000; // how long one player's wish to pause waits for the other's
@@ -154,7 +142,7 @@ export const vsWho = (bs, s) => bs.cfg?.names?.[s] || `Player ${s + 1}`;
 /** The pads, the pause buttons and the cards, as HUD markup. */
 export function versusMarkup(bs, K) {
   const pad = (a) => {
-    const s = a.side, keys = VS_KEYS[bs.cfg.solo === undefined ? s : 0], who = vsWho(bs, s);
+    const s = a.side, keys = PLAYER_KEYS[bs.cfg.solo === undefined ? s : 0], who = vsWho(bs, s);
     return `<div class="vs-pad p${s + 1}" style="--fc:${a.fac.color};--fc2:${a.fac.color2 || '#fff'}">
         ${K.ORDERS.map((o, i) => `<button class="vord" data-o="${o.id}" aria-label="${who}: ${o.name}"><span class="zh">${o.zh}</span><span class="en">${o.name}</span><em></em><kbd>${keyName(keys.ord[i])}</kbd></button>`).join('')}
         <button class="vs-musou" disabled aria-label="${who}: Musou"><span class="zh">無雙</span><span class="lbl">MUSOU</span><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/></svg><kbd>${keyName(keys.musou)}</kbd></button>
@@ -163,7 +151,7 @@ export function versusMarkup(bs, K) {
       <button class="vs-duel p${s + 1}" style="--fc:${a.fac.color};--fc2:${a.fac.color2 || '#fff'}" aria-label="${who}: challenge to a duel"><span class="zh">一騎討</span><span class="en">Duel</span><u></u><kbd>${keyName(keys.duel)}</kbd></button>
       ${a.tag ? `<div class="vs-team p${s + 1}" style="--fc:${a.fac.color};--fc2:${a.fac.color2 || '#fff'}">${a.tag.map((t, i) => `<button class="vs-chip" data-i="${i}" aria-label="${who}: ${esc(t.gen.name)}"><span class="p" style="background-image:url(${portrait(t.gen, a.fac, !!t.gs.awake)})"></span><i><b></b></i><u></u><kbd>${keyName(keys.team[i])}</kbd></button>`).join('')}</div>` : ''}
       <div class="vs-dl p${s + 1}" style="--fc:${a.fac.color};--fc2:${a.fac.color2 || '#fff'}">
-        ${DUEL_MOVES.map((m, i) => `<button class="vmove" data-m="${m}" aria-label="${who}: ${MOVE[m].en}, ${MOVE[m].sign}"><span class="zh">${MOVE[m].zh}${handHTML(m)}</span><span class="en">${MOVE[m].en}</span><kbd>${keyName(keys.ord[i])}</kbd></button>`).join('')}
+        ${DUEL_MOVES.map((m, i) => `<button class="vmove" data-m="${m}" aria-label="${who}: ${MOVE[m].en}, ${MOVE[m].sign}"><span class="zh">${MOVE[m].zh}${handHTML(m)}</span><span class="en">${MOVE[m].en}</span><kbd>${keyName(keys.moves[i])}</kbd></button>`).join('')}
         <button class="vs-sig" data-m="sig" disabled aria-label="${who}: signature move"><span class="zh"></span><span class="lbl"></span><kbd>${keyName(keys.musou)}</kbd></button>
         <div class="vs-dl-note"></div>
       </div>
@@ -287,14 +275,14 @@ export function pause(bs, why = '') {
   const legend = keys
     ? `<table class="vs-legend">
         <tr><th></th><th style="color:${bs.armies[0].fac.color2}">${vsWho(bs, 0)}</th><th style="color:${bs.armies[1].fac.color2}">${vsWho(bs, 1)}</th></tr>
-        ${V.K.ORDERS.map((o, i) => `<tr><td>${o.zh} ${o.name}</td><td><kbd>${keyName(VS_KEYS[0].ord[i])}</kbd></td><td><kbd>${keyName(VS_KEYS[1].ord[i])}</kbd></td></tr>`).join('')}
-        <tr><td>無雙 Musou</td><td><kbd>${keyName(VS_KEYS[0].musou)}</kbd></td><td><kbd>${keyName(VS_KEYS[1].musou)}</kbd></td></tr>
-        <tr><td>將令 Officer's orders</td><td><kbd>${keyName(VS_KEYS[0].cmd)}</kbd></td><td><kbd>${keyName(VS_KEYS[1].cmd)}</kbd></td></tr>
-        <tr><td>一騎討 Duel</td><td><kbd>${keyName(VS_KEYS[0].duel)}</kbd></td><td><kbd>${keyName(VS_KEYS[1].duel)}</kbd></td></tr>
-        ${bs.armies.some((a) => a.tag) ? `<tr><td>Call in an officer</td><td>${VS_KEYS[0].team.map((k) => `<kbd>${keyName(k)}</kbd>`).join(' ')}</td><td>${VS_KEYS[1].team.map((k) => `<kbd>${keyName(k)}</kbd>`).join(' ')}</td></tr>` : ''}
+        ${V.K.ORDERS.map((o, i) => `<tr><td>${o.zh} ${o.name}</td><td><kbd>${keyName(PLAYER_KEYS[0].ord[i])}</kbd></td><td><kbd>${keyName(PLAYER_KEYS[1].ord[i])}</kbd></td></tr>`).join('')}
+        <tr><td>無雙 Musou</td><td><kbd>${keyName(PLAYER_KEYS[0].musou)}</kbd></td><td><kbd>${keyName(PLAYER_KEYS[1].musou)}</kbd></td></tr>
+        <tr><td>將令 Officer's orders</td><td><kbd>${PLAYER_KEYS[0].cmdAll}</kbd></td><td><kbd>${PLAYER_KEYS[1].cmdAll}</kbd></td></tr>
+        <tr><td>一騎討 Duel</td><td><kbd>${keyName(PLAYER_KEYS[0].duel)}</kbd></td><td><kbd>${keyName(PLAYER_KEYS[1].duel)}</kbd></td></tr>
+        ${bs.armies.some((a) => a.tag) ? `<tr><td>Call in an officer</td><td>${PLAYER_KEYS[0].team.map((k) => `<kbd>${keyName(k)}</kbd>`).join(' ')}</td><td>${PLAYER_KEYS[1].team.map((k) => `<kbd>${keyName(k)}</kbd>`).join(' ')}</td></tr>` : ''}
         <tr><td>Pause</td><td colspan="2"><kbd>Esc</kbd></td></tr>
       </table>
-      <p class="vs-tip">${vsWho(bs, 1)} can also use the number pad: <kbd>1</kbd> to <kbd>5</kbd> for the orders and its <kbd>Enter</kbd> for Musou.</p>`
+      <p class="vs-tip">${vsWho(bs, 1)} can also use the arrows for the orders, with <kbd>/</kbd> to Charge, or the number pad.</p>`
     : `<p class="vs-tip">Each player has a pad in their own corner: five orders and 無雙 Musou. Under each portrait: pause, 一騎討 Duel${bs.armies.some((a) => a.tag) ? ', and the team (press an officer to call him in)' : ''}. To pause, both players press their pause buttons.</p><p class="vs-tip">Press your officer's portrait to give the officer an order.</p>`;
   V.card.innerHTML = `<div class="panel modal">
       <h2><span class="zh">暫停</span>Paused</h2>
@@ -478,14 +466,14 @@ function answer(bs, accept) {
 export function vsDare(bs, a, o = {}) {
   const V = bs.vs;
   if (!V?.els) return;
-  const e = a.enemy, E = V.els[e.side], keys = VS_KEYS[bs.cfg.solo === undefined ? e.side : 0];
+  const e = a.enemy, E = V.els[e.side], keys = PLAYER_KEYS[bs.cfg.solo === undefined ? e.side : 0];
   const odds = clamp(0.5 + (e.gs.war - a.gs.war) / 40 + (e.G.hp / e.G.maxhp - a.G.hp / a.G.maxhp) * 0.35, 0.1, 0.9);
   const word = odds >= 0.62 ? ['good', 'The duel favours you'] : odds <= 0.38 ? ['bad', 'The duel favours them'] : ['even', 'An even match'];
   E.dare.innerHTML = `<div class="vd-por" style="background-image:url(${portrait(a.gen, a.fac, !!a.gs?.awake)})"></div>
     <div class="vd-txt"><b><span class="zh">一騎討</span> ${esc(a.gen.name)} challenges ${esc(e.gen.name)}!</b>
       <span>WAR ${Math.round(a.gs.war)} · HP ${Math.ceil(a.G.hp)} against WAR ${Math.round(e.gs.war)} · HP ${Math.ceil(e.G.hp)}. <em class="${word[0]}">${word[1]}.</em></span>
       <small>${o.free ? 'Your army is far larger: refuse at no cost.' : 'Refuse, and your men lose heart.'}</small></div>
-    <div class="vd-btns"><button type="button" data-d="1" class="go"><span class="zh">戰</span>Accept<kbd>${keyName(keys.ord[0])}</kbd></button><button type="button" data-d="0">Refuse<kbd>${keyName(keys.ord[1])}</kbd></button></div>
+    <div class="vd-btns"><button type="button" data-d="1" class="go"><span class="zh">戰</span>Accept<kbd>${keyName(keys.duel)}</kbd></button><button type="button" data-d="0">Refuse<kbd>${keyName(keys.ord[4])}</kbd></button></div>
     <i class="vd-time"><u></u></i>`;
   E.dare.classList.remove('hidden');
   E._dareBar = E.dare.querySelector('.vd-time u');
@@ -552,36 +540,39 @@ export function versusKey(bs, code) {
   }
   if (V.count > 0) return false;
   const K = V.K;
-  // which of a player's order keys this is (the second player's number pad counts too), or -1
   // (online one player has the whole keyboard: the first player's keys, or the second's)
-  const mine = (s) => solo === undefined || s === solo, sets = (s) => (solo === undefined ? [VS_KEYS[s]] : VS_KEYS);
-  const ordKey = (s) => { if (!mine(s)) return -1; for (const K1 of sets(s)) { const i = K1.ord.indexOf(code); if (i >= 0) return i; } return (s === 1 || solo !== undefined) && code in NUMPAD ? NUMPAD[code] : -1; };
-  const musouKey = (s) => mine(s) && (sets(s).some((K1) => code === K1.musou) || ((s === 1 || solo !== undefined) && code === 'NumpadEnter'));
+  const mine = (s) => solo === undefined || s === solo, sets = (s) => (!mine(s) ? [] : solo === undefined ? [PLAYER_KEYS[s]] : PLAYER_KEYS);
+  const which = (s, kind) => { for (const P of sets(s)) { const i = keyIndex(P, kind, code); if (i >= 0) return i; } return -1; };
+  const is = (s, kind) => sets(s).some((P) => keyIs(P, kind, code));
   if (bs.dare) {
-    // a challenge: the player it is put to answers with their first two order keys
-    const s = 1 - bs.dare.side, i = ordKey(s);
-    if (i !== 0 && i !== 1) return false;
-    answer(bs, i === 0);
+    // a challenge: the player it is put to takes it up with the Duel key, or falls back from it
+    const s = 1 - bs.dare.side, yes = is(s, 'duel');
+    if (!yes && which(s, 'ord') !== 4) return false;
+    answer(bs, yes);
     return true;
   }
   if (bs.mode === 'duel') {
     if (!V.dl) return false;
     for (let s = 0; s < 2; s++) {
-      const i = ordKey(s);
-      if (i >= 0 && i < DUEL_MOVES.length) { flash(V.els[s].moves[i]); bs.duelChoose(DUEL_MOVES[i], s); return true; }
-      if (musouKey(s)) { flash(V.els[s].sig); bs.duelChoose('sig', s); return true; }
+      const i = which(s, 'moves');
+      if (i >= 0) { flash(V.els[s].moves[i]); bs.duelChoose(DUEL_MOVES[i], s); return true; }
+      if (is(s, 'musou')) { flash(V.els[s].sig); bs.duelChoose('sig', s); return true; }
     }
     return false;
   }
   for (let s = 0; s < 2; s++) {
-    const i = ordKey(s);
-    if (i >= 0 && bs.ocmd?.[s]) { bs.commandOfficer(s, CMDS[i].id); closeCommand(bs, s); return true; }
-    if (mine(s) && sets(s).some((K1) => code === K1.cmd)) return toggleCommand(bs, s);
+    const i = which(s, 'ord'), c = which(s, 'cmd'), t = which(s, 'team');
+    if (c >= 0) {
+      if (!mayCommand(bs, s)) return true;
+      flash(bs.hudEls.sides[s].querySelector('.ocmd-open'));
+      bs.commandOfficer(s, CMDS[c].id); closeCommand(bs, s);
+      return true;
+    }
+    if (is(s, 'open')) return toggleCommand(bs, s);
     if (i >= 0) { flash(V.els[s].ord[i]); bs.vsOrder(s, K.ORDERS[i].id); return true; }
-    if (musouKey(s)) { flash(V.els[s].musou); bs.pressMusou(s); return true; }
-    if (mine(s) && sets(s).some((K1) => code === K1.duel)) { flash(V.els[s].duel); bs.requestDuel(s); return true; }
-    const t = VS_KEYS[s].team.indexOf(code);
-    if (t >= 0 && mine(s) && bs.armies[s].tag?.[t]) { flash(V.els[s].chips[t]); bs.vsSwap(s, t); return true; }
+    if (is(s, 'musou')) { flash(V.els[s].musou); bs.pressMusou(s); return true; }
+    if (is(s, 'duel')) { flash(V.els[s].duel); bs.requestDuel(s); return true; }
+    if (t >= 0 && bs.armies[s].tag?.[t]) { flash(V.els[s].chips[t]); bs.vsSwap(s, t); return true; }
   }
   return false;
 }

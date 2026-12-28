@@ -140,7 +140,7 @@ export default {
       { type: 'deadline', week: 30, notFlag: 'turbans_done', text: 'The Yellow Turbans have been beaten, but by other men. The three brothers go home to Zhuo, and Liu Bei sits down to make sandals again.' },
     ],
   },
-  difficulty: { easy: { enemyPower: 0.7 }, normal: { enemyPower: 1.0 }, hard: { enemyPower: 1.12 } },
+  difficulty: { easy: { enemyPower: 0.7 }, normal: { enemyPower: 1 }, hard: { enemyPower: 1.18, storyPower: 1.12 } }, // (measured with the whole path in play: docs/PROGRESSION.md 2.2)
 
   story: {
     victory: 'Eighteen great lords brought their armies to Hulao Gate. But what people talked about afterwards was three brothers, whom nobody had ever heard of, and how they fought Lu Bu.',

@@ -3,14 +3,21 @@
 //   then    the same tag falls like a seal into the scene as the order is carried out, the battle ends, a week turns;
 //   always  the plate on the map, 仁 45 威 12, which jumps when the name changes and opens the panel;
 //   seldom  a scene of its own when a new rank is reached.
-import { game, CITY, GEN, fac } from './game.js';
-import { SIDES, STEPS, rankAt, nextAt, effects, restAt, nameTag, nameTags, did } from './repute.js';
+// 魔王 A Dread King (js/repute.js) wears a crown: on the plate, on the score of the lords at the table, and on every card
+// that shows him, so that he and everybody else know it (`crown`).
+import { game, CITY } from './game.js';
+import { SIDES, STEPS, LEVELS, TOP, rankAt, nextAt, effects, restAt, levelOf, isKing, nameTag, nameTags, did } from './repute.js';
+import { C } from './content.js';
 import { repTitle } from './court.js';
 import { Audio } from './audio.js';
 import { esc } from './util.js';
 
 const scenesOn = () => { try { return localStorage.getItem('rtk.ceremonies') !== '0'; } catch { return true; } };
-const pips = (side, v, lit = -1) => `<span class="nm-pips ${side}" style="--v:${Math.min(100, v)}%">${STEPS.map((x, i) => `<i class="${v >= x ? 'on' : ''}${i + 1 === lit ? ' new' : ''}" style="left:${x}%"></i>`).join('')}</span>`;
+/** 魔王 The crown of a Dread King: horns, a band, and one red stone. */
+export const crown = (cls = '') => `<svg class="dkc ${cls}" viewBox="0 0 40 32" role="img" aria-label="Dread King"><path class="h" d="M7 21C1 16 0 8 3 1c1 6 4 9 9 10l3 10zM33 21c6-5 7-13 4-20-1 6-4 9-9 10l-3 10z"/><path class="c" d="M8 26 11 9l5 7 4-12 4 12 5-7 3 17z"/><path class="b" d="M7 25h26v5H7z"/><path class="j" d="m20 14 3 4-3 4-3-4z"/></svg>`;
+/** The same, for the lord of side `f`, or nothing if he is no Dread King. */
+export const crownOf = (f, cls = '') => (f && game.s && game.repute(f).king ? crown(cls) : '');
+const pips = (side, v, lit = -1) => `<span class="nm-pips ${side}" style="--v:${Math.min(100, v)}%">${(side === 'dread' ? [...STEPS, TOP] : STEPS).map((x, i) => `<i class="${v >= x ? 'on' : ''}${i + 1 === lit ? ' new' : ''}" style="left:${x}%"></i>`).join('')}</span>`;
 
 /** The plate on the map's top bar. */
 export const namePlate = () => ['virtue', 'dread'].map((k) => `<span class="nm-p ${k}"><b class="zh">${SIDES[k].zh}</b><em></em></span>`).join('');
@@ -18,13 +25,16 @@ export const namePlate = () => ['virtue', 'dread'].map((k) => `<span class="nm-p
 export function drawPlate(box) {
   const rep = game.s?.rep;
   if (!box || !rep) return;
-  box.setAttribute('aria-label', `Virtue ${rep.virtue} · Dread ${rep.dread}`);
+  const king = isKing(rep), lv = levelOf(rep);
+  box.setAttribute('aria-label', rankAt(rep.dread, 'dread') ? `Virtue ${rep.virtue} · Dread ${rep.dread}, ${lv.name}` : `Virtue ${rep.virtue} · Dread ${rep.dread}`);
+  box.classList.toggle('king', king);
   for (const k of ['virtue', 'dread']) {
     const p = box.querySelector('.' + k), was = p.dataset.v, now = String(rep[k] || 0), seat = String(game.s.seat ?? '');
     if (was === now && p.dataset.seat === seat) continue;
     p.dataset.v = now;
     p.querySelector('em').textContent = now;
     p.classList.toggle('none', !rankAt(rep[k]));
+    if (k === 'dread') p.querySelector('b').innerHTML = king ? crown() : SIDES.dread.zh;
     if (was !== undefined && p.dataset.seat === seat && Math.abs(now - was) > 1) {
       const by = now - was, f = document.createElement('u');
       f.textContent = `${by > 0 ? '+' : '−'}${Math.abs(by)}`;
@@ -49,21 +59,27 @@ export function nameBar() {
 
 const HOW = {
   virtue: 'Grows when you free captives, feed the people, and choose mercy. Breaking an alliance costs 10.',
-  dread: 'Grows when you execute captives and enforce the law. It fades by 1 each week.',
+  dread: 'Grows when you execute captives or a messenger, and when you enforce the law. It fades by 1 each week.',
 };
 /** What the name does now, and what the next rank of each brings. */
 export function namePanel(app) {
-  const r = game.s.rep, t = repTitle(r);
+  const r = game.s.rep, t = repTitle(r), king = isKing(r);
   const col = (k) => {
-    const v = r[k] || 0, n = rankAt(v), next = nextAt(v);
+    const v = r[k] || 0, n = rankAt(v, k), next = nextAt(v), dread = k === 'dread';
     return `<section class="nm-col ${k}"><h3><b class="zh">${SIDES[k].zh}</b>${SIDES[k].name}<em>${v}</em></h3>${pips(k, v)}
-      <p class="nm-rank"><span>${n ? `Rank ${n} of 4` : 'No rank yet'}</span>${next ? `<span>${next - v} more for rank ${n + 1}</span>` : ''}</p>
-      <ul class="${n ? '' : 'off'}">${effects(k, n).map((e) => `<li class="${e.bad ? 'bad' : ''}"><b class="zh">${e.zh}</b><span>${e.name}</span><em>${esc(e.text)}</em></li>`).join('')}</ul>
-      <p class="nm-how">${HOW[k]}</p></section>`;
+      <p class="nm-rank"><span>${dread ? `<b class="zh">${LEVELS[n].zh}</b> ${LEVELS[n].name}` : n ? `Rank ${n} of 4` : king ? '' : 'No rank yet'}</span>${next && !king ? `<span>${dread ? `${next - v} more to be ${LEVELS[n + 1].name}` : `${next - v} more for rank ${n + 1}`}</span>` : dread && r.slain && !king ? `<span>${TOP - v} more to be ${LEVELS[5].name}</span>` : ''}</p>
+      <ul class="${n ? '' : 'off'}">${(king && !dread ? [] : effects(k, n)).map((e) => `<li class="${e.bad ? 'bad' : ''}"><b class="zh">${e.zh}</b><span>${e.name}</span><em>${esc(e.text)}</em></li>`).join('')}</ul>
+      <p class="nm-how">${king ? (dread ? 'It will never change again.' : 'A Dread King has none, and can never have any.') : HOW[k]}</p></section>`;
   };
-  const m = app.modal(`<h2><span class="zh">名</span>Your name</h2>
-    <p class="nm-title"><b><span class="zh">${t.zh}</span> ${esc(t.en)}</b> ${esc(t.note)} <span>Your officers' loyalty settles at <b>${Math.round(restAt(r))}</b>.</span> <span>Each rank adds as much again.</span></p>
-    <div class="nm-cols scroll">${col('virtue')}${col('dread')}</div>
+  // 威 the five levels by name, what being feared brings on, and how the last one opens
+  const at = rankAt(r.dread, 'dread'), ladder = `<section class="nm-lad"><h3><b class="zh">威</b>Levels of Dread</h3><ol>${LEVELS.slice(1).map((l, i) => `<li class="${i + 1 < at ? 'past' : i + 1 === at ? 'on' : ''}${i === 4 ? ' top' : ''}">${i === 4 ? crown() : ''}<b class="zh">${l.zh}</b><span>${l.name}</span><em>${i === 4 ? TOP : STEPS[i]}</em></li>`).join('')}</ol>
+    <p><b>The more you are feared, the more other lords march on you.</b> ${king ? 'You are a Dread King for good: every computer lord joins against you, and no lord will be your ally.'
+    : C.scenario ? 'The last level can only be reached in Warlords.'
+      : r.slain ? 'You have put a messenger to death, so the last level is open to you. Nobody comes back from it: Virtue falls to 0 for good, no lord will be your ally, and every computer lord joins against you.'
+        : 'The last level opens only if you put to death a messenger who offers you an alliance. Nobody comes back from it: Virtue falls to 0 for good, no lord will be your ally, and every computer lord joins against you.'}</p></section>`;
+  const m = app.modal(`<h2><span class="zh">名</span>Your name${king ? crown('big') : ''}</h2>
+    <p class="nm-title"><b><span class="zh">${t.zh}</span> ${esc(t.en)}</b> ${esc(t.note)} <span>Your officers' loyalty settles at <b>${Math.round(restAt(r))}</b>.</span> ${king ? '' : '<span>Each rank adds as much again.</span>'}</p>
+    <div class="nm-cols scroll">${ladder}${col('virtue')}${col('dread')}</div>
     <div class="row"><button class="btn primary">Close</button></div>`, 'namep', { dismiss: true });
   m.querySelector('.row .btn').addEventListener('click', () => { Audio.sfx('click'); m.close(); });
   app.tutorial?.signal('name');
@@ -72,26 +88,44 @@ export function namePanel(app) {
 
 /** A new rank: the seal, what grows, and the title the realm now gives the player. */
 export function rankScene(app, x) {
+  if (x.side === 'dread' && x.to > STEPS.length) return kingScene(app);
   const S = SIDES[x.side], now = effects(x.side, x.to), t = repTitle(game.s.rep);
   return app.ceremony({
-    kind: `name ${x.side}`, zh: S.zh, title: x.side === 'virtue' ? `Your Virtue reaches rank ${x.to}` : `Your Dread reaches rank ${x.to}`,
-    sub: x.side === 'virtue' ? 'Even people you have never met speak of your kindness.' : 'People lower their voices when your banner goes by.',
+    kind: `name ${x.side}`, zh: S.zh, title: x.side === 'virtue' ? `Your Virtue reaches rank ${x.to}` : `Your Dread grows: ${LEVELS[x.to].name}`,
+    sub: x.side === 'virtue' ? 'Even people you have never met speak of your kindness.' : FEARED[x.to],
     visual: `<div class="cv-name ${x.side}"><i class="cn-ring"></i><b class="zh">${S.zh}</b>${pips(x.side, game.s.rep[x.side], x.to)}</div>
       <ul class="cn-list">${now.map((e, i) => `<li class="${e.bad ? 'bad' : ''}" style="--i:${i}"><b class="zh">${e.zh}</b><span>${e.name}</span><em>${esc(e.text)}</em></li>`).join('')}</ul>`,
-    note: `<span class="zh">${t.zh}</span> ${esc(t.en)}`,
+    note: x.side === 'dread' ? `<span class="zh">${LEVELS[x.to].zh}</span> ${LEVELS[x.to].name}<small class="cn-more">${x.to === STEPS.length && !C.scenario ? 'One level is left, and only a messenger\'s death opens it. Other lords already march on you more readily.' : 'Other lords will march on you more readily.'}</small>` : `<span class="zh">${t.zh}</span> ${esc(t.en)}`,
     sfx: x.side === 'virtue' ? [['heaven', 500, { vol: 0.6 }], ['cheer', 1100, { vol: 0.5 }]] : [['drum', 300, { vol: 0.6 }], ['gong', 700, { vol: 0.6 }], ['thunder', 900, { vol: 0.5 }]],
     delay: 0.9,
   });
 }
+// what is said of a lord at each level of Dread
+const FEARED = ['', 'People lower their voices when your banner goes by.', 'In the towns around, a crying child falls silent at your name.', 'Nobody asks you for mercy any more. They have heard the answer.', 'Whole streets close their shutters when you ride past.'];
+/** 魔王 The last level of Dread: there is no way back from it. */
+export function kingScene(app) {
+  const now = effects('dread', 5);
+  return app.ceremony({
+    kind: 'name king', zh: '魔', title: 'You are a Dread King', sub: 'The drums stop. From today, nobody in the realm says your name aloud.',
+    visual: `<div class="cv-king"><i class="ck-ray"></i><i class="ck-smoke"></i>${crown('huge')}<b class="zh">魔王</b></div>
+      <ul class="cn-list">${now.map((e, i) => `<li class="${e.bad ? 'bad' : ''}" style="--i:${i}"><b class="zh">${e.zh}</b><span>${e.name}</span><em>${esc(e.text)}</em></li>`).join('')}</ul>`,
+    note: 'There is no way back<small class="cn-more">Your Virtue is 0 for good. No lord will be your ally, and every computer lord joins against you.</small>',
+    sfx: [['drum', 150, { vol: 0.7 }], ['drum', 620, { vol: 0.8 }], ['thunder', 900, { vol: 0.8 }], ['gong', 1250, { vol: 0.7 }], ['sting', 1500, { vol: 0.5 }]],
+    delay: 1.1,
+  });
+}
+
 /** The ranks reached since the last time anyone looked, each with its scene (or a note, for a player who wants no ceremonies). */
 export async function rankNews(app) {
   while (app.nameDue?.length) {
     const x = app.nameDue.shift();
-    if (rankAt(game.s?.rep?.[x.side]) < x.to) continue;
+    if (rankAt(game.s?.rep?.[x.side], x.side) < x.to) continue;
     if (scenesOn()) await rankScene(app, x);
-    else app.toast(`${nameTag(did(x.side, `Rank ${x.to}`))} ${x.side === 'virtue' ? 'Your Virtue has grown.' : 'Your Dread has grown.'}`, 3600);
+    else app.toast(rose(x), 3600);
   }
 }
+const mark = (x) => (x.side === 'dread' ? LEVELS[x.to].name : `Rank ${x.to}`);
+const rose = (x) => `${nameTag(did(x.side, mark(x)))} ${x.side === 'virtue' ? 'Your Virtue has grown.' : 'Your Dread has grown.'}`;
 
 /** The scene of the two orders that shape the name: 賑 and 法. */
 export function nameOrderScene(app, r) {
@@ -112,18 +146,11 @@ export function nameOrderScene(app, r) {
 export function wireName(app) {
   game.on('name', (x) => {
     drawPlate(app.hud?.querySelector('.mh-name'));
-    if (x.to < x.from) { if (!game.s.lords) app.toast(`${nameTag(did(x.side, `Rank ${x.to}`, true))} ${fadeLine(x)}`, 4200); return; }
+    if (x.to < x.from) { if (!game.s.lords) app.toast(`${nameTag(did(x.side, mark(x), true))} ${fadeLine(x)}`, 4200); return; }
     if (x.to === x.from) return;
-    if (!x.first) { app.toast(`${nameTag(did(x.side, `Rank ${x.to}`))} ${x.side === 'virtue' ? 'Your Virtue has grown.' : 'Your Dread has grown.'}`, 3600); return; }
+    if (!x.first) { app.toast(rose(x), 3600); return; }
     (app.nameDue ||= []).push({ side: x.side, to: x.to });
     app.queue(() => rankNews(app));
-  });
-  game.on('awe', (x) => {
-    const s = game.s;
-    if (s.lords || x.to !== s.player || (app.aweOf === s && app.aweWeek === s.week)) return; // (once a week is news enough; a game taken up again is another `s`)
-    app.aweOf = s; app.aweWeek = s.week;
-    app.toast(`${nameTag(did('dread', 'Feared'))} ${esc(aweLine(x))}`, 4600);
-    app.feed(aweLine(x), x.by);
   });
   game.on('gate', (x) => {
     if (game.s.lords || x.by !== game.s.player) return;
@@ -131,7 +158,6 @@ export function wireName(app) {
     app.toast(`${nameTag(did('dread', 'The gate opens'))} <span>Nobody in ${esc(CITY[x.city].name)} will fight you.</span>`, 4600);
   });
 }
-export const aweLine = (x) => `${fac(x.by).name} thought of attacking ${CITY[x.city].name}, but fears you too much.`;
 export const fadeLine = (x) => (x.side === 'dread' ? 'They are beginning to forget to fear you.' : 'Your good name has suffered.');
 /** The week's income by the name, as tags: [] when it brings nothing. */
 export const weekTags = (n) => [n?.food > 0 && did('virtue', `+${n.food} food`), n?.gold > 0 && did('dread', `+${n.gold} gold`)].filter(Boolean);

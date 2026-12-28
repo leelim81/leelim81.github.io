@@ -47,7 +47,7 @@ function markup(s) {
     if (attr || v == null) { if (!attr && !whole) was = ''; return v; }
     const latin = isLatin(k), twin = !whole && latin !== wasLatin && was && same(v, was);
     // (or it opens with the same word, and says more: 回馬槍, then RETURNING SPEAR! · 2-HIT COMBO)
-    const w = was.trim(), opens = !twin && !whole && latin && !wasLatin && w.length > 1 && isHan(w) && v.startsWith(w) && /^[\s！!，·：（(]/.test(v.slice(w.length));
+    const w = was.trim(), opens = !twin && !whole && latin && !wasLatin && isHan(w) && v.startsWith(w) && (w.length > 1 ? /^[\s！!，·：（(]/ : /^，/).test(v.slice(w.length)); // (one character alone may be a badge: 吳 is a town only where a comma follows, 吳，進攻？)
     was = v; wasLatin = latin;
     return twin ? '' : opens ? v.slice(w.length).replace(/^[\s！!，·：]+/, ' ') : v;
   });
