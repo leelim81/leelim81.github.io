@@ -29,7 +29,7 @@ import { MOVE, BASIC, COUNTER, SPIRIT_MAX, SPIRIT_GAIN, outcome as duelOutcome, 
 import { auraColor } from './hanchar.js';
 import { portrait } from './portraits.js';
 import { gearDots, gearGlow, gearPlate } from './gear.js';
-import { flawlessRite, unhurt } from './flawless.js';
+import { flawlessRite, unhurt, wound } from './flawless.js';
 import { CMD, portraitHTML, wireCommand, toggleCommand, closeCommand, closeCommands, commandTick, commandHolds, commandKey, showCommand, mayCommand } from './command.js';
 const _aimV = new THREE.Vector3();
 import { clamp, lerp, rand, pick, chance, angleLerp, smoothstep, makeNoise2D, el, esc, shade, SVG } from './util.js';
@@ -3608,7 +3608,7 @@ export class BattleScene {
         dmg = Math.min(dmg, Math.max(0, t.maxhp * MOB_CAP * (e.cls === 'armor' ? ARMOR_MOB : 1) - t.mob));
         t.mob += dmg;
       }
-      t.hp -= dmg;
+      wound(t, dmg);
       t.hitT = 1;
       // a blow from an officer or a special makes him reel back from it (the rig lays the recoil on his spine);
       // the many small blows of a mob do not, or he would shake the whole fight
@@ -3722,7 +3722,7 @@ export class BattleScene {
     const T = army.tag;
     if (!T || idx === army.tagIdx || T[idx].out) return false;
     const cur = T[army.tagIdx];
-    cur.hp = army.G.hp;
+    cur.hp = army.G.hp; cur.hurt = army.G.hurt;
     const nxt = T[idx];
     const old = army.G.gm;
     const gm = this.buildOfficer(nxt.gen, army.fac, nxt.gs);
@@ -3742,7 +3742,7 @@ export class BattleScene {
     battleBust(army.gen);
     army.gs = nxt.gs;
     this.setClass(army);
-    army.G.hp = nxt.hp;
+    army.G.hp = nxt.hp; army.G.hurt = !!nxt.hurt;
     army.G.maxhp = nxt.gs.maxhp;
     this.stillOfficer(army.G); // (the charge or the spin was the other one's)
     army.tagIdx = idx;
@@ -5857,7 +5857,7 @@ export class BattleScene {
       const fatal = LG.hp - dmg <= 0;
       // a blow that ends the duel outright (not a tag partner stepping in, nor a scripted retreat)
       const ends = fatal && this.cfg.retreatAt?.side !== l && !(lose.tag && lose.tag.some((t, k) => k !== lose.tagIdx && !t.out));
-      LG.hp -= dmg;
+      wound(LG, dmg);
       LG.hitT = 1;
       const big = label === 'break' || label === 'sig';
       // the way the blow travels along the field (a rider who has passed the foe strikes back the other way)
@@ -5945,7 +5945,7 @@ export class BattleScene {
       if (LG.dead || WG.dead) return;
       const d = Math.max(0, Math.min(dmg, LG.hp - 1));
       carry += dmg - d;
-      LG.hp -= d;
+      wound(LG, d);
       LG.hitT = 1;
       const dir = -S[w], hy = chest(LG), c = new THREE.Color(col || colOf(arm[w]));
       this.fx.slash(LG.x - dir * 0.15, hy + rand(-0.2, 0.4), LG.z, WG.yaw + rand(-0.4, 0.4), 1.25, c.clone().multiplyScalar(1.6), Math.PI * 0.85, 0.24, tilt || rand(-0.9, 0.9));
@@ -5969,7 +5969,7 @@ export class BattleScene {
       if (LG.dead || WG.dead) return;
       const d = Math.max(0, Math.min(dmg, LG.hp - 1));
       carry += dmg - d;
-      LG.hp -= d;
+      wound(LG, d);
       LG.hitT = 1;
       const wc = col || colOf(arm[w]);
       this.duelTechFx(T.fx, WG, LG, wc, false);
@@ -6146,7 +6146,7 @@ export class BattleScene {
       at(ti + hold, () => {
         if (A.G.dead || Bv.G.dead) return;
         const had = arm.map((a) => a.G.hp / (a.G.maxhp || 1));
-        A.G.hp -= d[0]; Bv.G.hp -= d[1];
+        wound(A.G, d[0]); wound(Bv.G, d[1]);
         if (big) { spirit(0, 0); spirit(1, 0); } else { spirit(0, (A.spirit || 0) + SPIRIT_GAIN.clash); spirit(1, (Bv.spirit || 0) + SPIRIT_GAIN.clash); }
         this.renderSpirit();
         const x = (A.G.x + Bv.G.x) / 2, z = (A.G.z + Bv.G.z) / 2, y = (chest(A.G) + chest(Bv.G)) / 2;
@@ -6676,7 +6676,7 @@ export class BattleScene {
     this.realEvents.push({ t: info.defeated ? 1.2 : 0.3, fn: () => { Engine.timeScale = 1; } });
     const playerWon = winner === 0;
     const spectate = (this.armies[0].ai && this.armies[1].ai) || this.versus; // nobody's victory or defeat: the winner is named
-    // won by a player with the officer at full HP: a ceremony takes the stamp's place (js/flawless.js)
+    // won by a player whose officer took no damage: a ceremony takes the stamp's place (js/flawless.js)
     // (getting away is no victory in the field: the stamp says ESCAPED)
     const whole = !draw && !info.withdraw && !info.escaped && !this.armies[winner].ai && (info.whole ?? unhurt(this.armies[winner]));
     const at = info.timeout ? 2.2 : 1.0;

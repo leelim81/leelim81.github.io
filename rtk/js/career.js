@@ -340,7 +340,7 @@ export function noteBattle(r, { mine = 0, foe = 0, defended = false, water = fal
 /**
  * An errand to another house has ended, as told to side `f` of this player (js/envoyui.js): what is worth remembering of
  * it. `great`: the officer who came over is one of the best of the age. `met`: the two had a history, and spoke of it.
- * `who`: the lord the alliance is with.
+ * `who`: the lord the alliance is with (or both of them, when two players at one device have sworn it).
  */
 export function noteEnvoy(r, f, { met = false, great = false, home = 0, who = null } = {}) {
   if (met) bump('oldfaces');
@@ -353,7 +353,7 @@ export function noteEnvoy(r, f, { met = false, great = false, home = 0, who = nu
     }
     if (r.end === 'caught' && !r.slips && r.from === f) bump('trapped');
   }
-  if (r.k === 'pact') { bump('pacts'); if (who) bump(`pact_${who}`); if (home) bump('homecomings'); }
+  if (r.k === 'pact') { bump('pacts'); for (const w of [].concat(who || [])) bump(`pact_${w}`); if (home) bump('homecomings'); }
 }
 /** The week begins for side `f`: how long its alliance has stood. */
 export function noteWeek(s, f) {
@@ -412,11 +412,11 @@ export const BADGES = [
   { id: 'musou10', group: 'battle', tier: 0, g: '雙', zh: '勇冠三軍', name: 'Ten Musou', desc: 'Unleash a Musou 10 times.', n: 10, of: count('musou') },
   { id: 'musou100', group: 'battle', tier: 2, g: '神', zh: '蓋世無雙', name: 'A hundred Musou', desc: 'Unleash a Musou 100 times.', n: 100, of: count('musou') },
   { id: 'finish', group: 'battle', tier: 1, g: '決', zh: '一擊定勝', name: 'The last word', desc: 'Defeat 5 enemy commanders with a Musou.', n: 5, of: count('finish') },
-  { id: 'whole1', group: 'battle', tier: 0, g: '完', zh: '全身而退', name: 'Untouched', desc: 'Win a battle with your officer at full HP.', of: count('whole') },
-  { id: 'whole5', group: 'battle', tier: 1, g: '刃', zh: '遊刃有餘', name: 'The blade stays keen', desc: 'Win 5 battles with your officer at full HP.', n: 5, of: count('whole') },
-  { id: 'whole10', group: 'battle', tier: 2, g: '璧', zh: '白璧無瑕', name: 'Jade without a flaw', desc: 'Win 10 battles with your officer at full HP.', n: 10, of: count('whole') },
-  { id: 'whole25', group: 'battle', tier: 2, g: '甲', zh: '刀槍不入', name: 'Proof against every blade', desc: 'Win 25 battles with your officer at full HP.', n: 25, of: count('whole') },
-  { id: 'whole50', group: 'battle', tier: 2, g: '冠', zh: '天下無敵', name: 'Unrivalled under heaven', desc: 'Win 50 battles with your officer at full HP.', n: 50, of: count('whole') },
+  { id: 'whole1', group: 'battle', tier: 0, g: '完', zh: '全身而退', name: 'Untouched', desc: 'Win a battle without your officer taking any damage.', of: count('whole') },
+  { id: 'whole5', group: 'battle', tier: 1, g: '刃', zh: '遊刃有餘', name: 'The blade stays keen', desc: 'Win 5 battles without your officer taking any damage.', n: 5, of: count('whole') },
+  { id: 'whole10', group: 'battle', tier: 2, g: '璧', zh: '白璧無瑕', name: 'Jade without a flaw', desc: 'Win 10 battles without your officer taking any damage.', n: 10, of: count('whole') },
+  { id: 'whole25', group: 'battle', tier: 2, g: '甲', zh: '刀槍不入', name: 'Proof against every blade', desc: 'Win 25 battles without your officer taking any damage.', n: 25, of: count('whole') },
+  { id: 'whole50', group: 'battle', tier: 2, g: '冠', zh: '天下無敵', name: 'Unrivalled under heaven', desc: 'Win 50 battles without your officer taking any damage.', n: 50, of: count('whole') },
   { id: 'duel1', group: 'battle', tier: 0, g: '鬥', zh: '單騎決勝', name: 'Man to man', desc: 'Win a duel.', of: count('duels') },
   { id: 'duel10', group: 'battle', tier: 1, g: '勇', zh: '十戰十勝', name: 'Ten duels', desc: 'Win 10 duels.', n: 10, of: count('duels') },
   { id: 'flawless', group: 'battle', tier: 2, g: '無', zh: '毫髮無傷', name: 'Not a scratch', desc: 'Win a duel without taking a wound.', of: count('flawless') },

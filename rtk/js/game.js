@@ -106,7 +106,7 @@ const AI_LOYAL = 70; // where the loyalty of a computer lord's officers settles 
 const DEATH = 0.07, DARING = { fierce: 1.4, proud: 1.3, righteous: 1.2, steady: 1, kind: 0.9, cunning: 0.7, fickle: 0.6, craven: 0.4 }, LAST = 0.6;
 const FIND_ITEM = 0.45, FIND_MARKET = 0.6, FIND_AGAIN = 0.2; // a search of a town with a treasure in it: the chance, at a market, and what each search in vain adds
 export const GIFT = { plain: 6, rare: 10 }; // the loyalty a treasure from the treasury brings, the first time it is given out
-const WHOLE_XP = 40, WHOLE_GOLD = 30; // for an officer who wins on the field at full HP, and their lord (js/flawless.js)
+const WHOLE_XP = 40, WHOLE_GOLD = 30; // for an officer who wins on the field without taking damage, and their lord (js/flawless.js)
 const REWARD_LOYALTY = 15; // a medal's own worth, before the lord's name
 const NO_ORDERS = () => ({ ok: false, msg: 'No orders left this week.' });
 const NO_GOLD = (n) => ({ ok: false, msg: `Not enough gold: that costs ${n}.` });
@@ -1197,7 +1197,7 @@ class Game {
         }
       }
     });
-    // won on the field with the officer at full HP (js/flawless.js): he learns more from such a day, and his lord has the gold
+    // won on the field, and the officer took no damage (js/flawless.js): he learns more from such a day, and his lord has the gold
     const hale = r.sides.findIndex((x) => x?.whole);
     if (hale >= 0) {
       const G = this.wholeGain(e, hale, r.champ?.side === hale ? r.champ.ids : undefined);
@@ -1205,7 +1205,7 @@ class Game {
       G.ids.forEach((x, i) => {
         const l0 = s.gens[x].lv, xp = G.learns.includes(x) ? G.xp : 0, gold = i ? 0 : G.gold;
         if (xp) this.addXp(x, xp);
-        if (xp || gold) lines.push({ t: xp && gold ? `${GEN[x].name} won at full HP: +${xp} XP, +${gold} gold.` : xp ? `${GEN[x].name} won at full HP: +${xp} XP.` : `${GEN[x].name} won at full HP: +${gold} gold.`, c: 'good' });
+        if (xp || gold) lines.push({ t: xp && gold ? `${GEN[x].name} won unhurt: +${xp} XP, +${gold} gold.` : xp ? `${GEN[x].name} won unhurt: +${xp} XP.` : `${GEN[x].name} won unhurt: +${gold} gold.`, c: 'good' });
         if (s.gens[x].lv > l0) lines.push({ t: `${GEN[x].name} reached level ${s.gens[x].lv}!`, c: 'lvup' });
       });
     }

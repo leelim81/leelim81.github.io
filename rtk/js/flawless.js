@@ -1,7 +1,10 @@
-// Flawless victory (完勝): a battle won with the winning officer at full HP ends in a ceremony instead of the plain
+// Flawless victory (完勝): a battle won by an officer who took no damage in it ends in a ceremony instead of the plain
 // 勝利 stamp. A crimson war banner unrolls across the field behind the officer's portrait, gold rays turn, petals fall,
 // fireworks go up over the officer, and the troops shout three times.
-//   unhurt(a)        is this army's officer (in a team: every one of them) at full HP?
+//   wound(G, d)      officer G loses d of their health. Every blow, burn, and duel goes through here, for this rule asks
+//                    whether anything touched them, not what health they are left with: healing hides nothing, and an
+//                    officer who came wounded and was not touched has it too (the owner's rule, December 29).
+//   unhurt(a)        has this army's officer (in a team: every one of them) taken no damage?
 //   flawlessRite()   shows it. battle.js finish() calls it where the stamp would have fallen, and the battle ends when it is
 //                    tapped away (or Space, Enter, or Esc). It does not go by itself: the owner asked for that. Only in
 //                    a battle between two devices (cfg.solo) it does, after ALONE seconds, for the others are waiting.
@@ -20,11 +23,8 @@ const ALONE = 7; // between two devices: it closes itself after so many seconds
 // (its two characters are a font of their own, 2 KB: fetched now, so they never change shape on the banner)
 globalThis.document?.fonts?.load?.("40px 'Brush Pair'", '完勝').catch(() => {});
 
-const full = (hp, max) => max > 0 && hp >= max - 0.5;
-export function unhurt(a) {
-  if (!a || a.G.dead || !full(a.G.hp, a.G.maxhp)) return false;
-  return !a.tag || a.tag.every((t, i) => i === a.tagIdx || (!t.out && full(t.hp, t.gs.maxhp)));
-}
+export function wound(G, d) { if (d > 0) { G.hp -= d; G.hurt = true; } }
+export const unhurt = (a) => !!a && !a.G.dead && !a.G.hurt && (!a.tag || a.tag.every((t, i) => i === a.tagIdx || (!t.out && !t.hurt)));
 
 /** The ribbon on a result card, for a side that won unhurt. */
 export const wholeTag = (sd) => (sd?.whole ? '<span class="rs-whole"><i class="zh">完勝</i>Flawless</span>' : '');
@@ -69,7 +69,7 @@ function spoils({ xp = 0, gold = 0, count = null } = {}) {
 
 /** The ceremony for `side`. `gain`: { xp, gold, count } as above. `done` is called once, when it is tapped away. */
 export function flawlessRite(bs, side, gain, done) {
-  const a = bs.armies[side], still = REDUCED_MOTION(), g = a.gen, max = Math.round(a.G.maxhp);
+  const a = bs.armies[side], still = REDUCED_MOTION(), g = a.gen;
   const petals = still ? '' : Array.from({ length: 22 }, (_, i) => {
     const r = (lo, hi) => (lo + Math.random() * (hi - lo)).toFixed(2);
     return `<i class="${i % 3 ? '' : 'r'}" style="--x:${r(0, 100)};--d:${r(0, 1.3)}s;--t:${r(1.9, 3.1)}s;--s:${r(0.7, 1.5)};--w:${r(-9, 9)}vw;--r:${r(180, 900)}deg"></i>`;
@@ -82,8 +82,8 @@ export function flawlessRite(bs, side, gain, done) {
       <div class="fl-txt">
         <div class="zh"><span>完</span><span>勝</span></div>
         <div class="en">Flawless victory</div>
-        <div class="fl-who">${a.tag ? 'Every officer of the team is at full HP' : `${esc(g.name)} wins at full HP`}</div>
-        <div class="fl-hp"><b></b><span>${max} / ${max}</span></div>
+        <div class="fl-who">${a.tag ? 'Nobody in the team was hurt' : `${esc(g.name)} was never hurt`}</div>
+        <div class="fl-hp"><b></b><span>Damage taken: 0</span></div>
       </div>
     </div>
     <div class="fl-foot">${spoils(gain)}<div class="cc-tap fl-tap">Tap to continue</div></div>

@@ -25,7 +25,7 @@ import { startOffline } from './offline.js';
 import { offlineChip, offlineRow } from './offlineui.js';
 import { recordScreen, rankPlaque, sealsHTML, goalsHTML, goalsNow, goalSeals, hasPrep, prepScreen, meritsScreen, noteBadges, showBadges, dropBadges, tellSteam, chapterOnSteam } from './record.js';
 import { versusModes } from './versusmode.js';
-import { lordsHere, lordsEncounter, lordsHud, lordsDrama, lordsCanPick, resumeLords, lordTag, lordsMap, lordsSaveMenu, lordsSession } from './lords.js';
+import { lordsHere, councilsHere, lordsEncounter, lordsHud, lordsDrama, lordsCanPick, resumeLords, lordTag, lordsMap, lordsSaveMenu, lordsSession } from './lords.js';
 import { coopChoices } from './coop.js';
 import { wholeTag } from './flawless.js';
 import { setbackWords } from './setback.js';
@@ -258,7 +258,7 @@ export class App {
     game.on('found', () => Career.bump('found'));
     game.on('treasure', () => Career.bump('treasures'));
     game.on('goal', () => this.newGoal()); // the towns it asked for are taken, or one it holds is lost
-    game.on('log', (m, cls, f) => this.feed(m, f));
+    game.on('log', (m, cls, f) => { if (cls !== 'watch' || !councilsHere()) this.feed(m, f); }); // ('watch': whoever still holds council reads it there)
     wireName(this);
     game.on('city', (c, old, nw, by, info = {}) => {
       map.refreshOwners();
@@ -300,7 +300,7 @@ export class App {
     game.on('envoy', (r) => { // (how an errand ended; in Warlords each lord hears it at their own council, js/lords.js)
       if (game.s.lords) return;
       const t = tells(r, game.s.player), said = rumour(r);
-      if (said) this.feed(said, r.by);
+      if (said && !t?.scene) this.feed(said, r.by); // (told once: a scene needs no line beside it)
       if (t?.scene) this.queue(() => this.drama({ kind: 'envoy', ...r }));
     });
     game.on('guest', (r) => { // (an officer who left one lord has asked another for a place; in Warlords: js/lords.js)
