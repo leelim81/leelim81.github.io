@@ -669,7 +669,13 @@ export function roundConfig() {
   return versusMatch({ teams, lv: r.lv, field: S.field, holder: S.holder, plans: S.plans, extra });
 }
 
+let fighting = false; // (one battle at a time, however often its button was pressed)
 async function fight(app) {
+  if (fighting) return;
+  fighting = true;
+  try { await fightOn(app); } catch (e) { fighting = false; throw e; }
+}
+async function fightOn(app) {
   const S = VS.series;
   if (!S) { versusScreen(app, VS.home); return; }
   const gens = [team(0), team(1)];
@@ -691,6 +697,7 @@ async function fight(app) {
   await Engine.warm?.(app.battle);
   await app.fade(false);
   const r = await p;
+  fighting = false; // (the next one may be asked for as soon as the result is seen)
   await app.fade(true);
   // back behind the title's cover: the map scene idles there, as it does on the title screen
   Engine.setScene(app.map);

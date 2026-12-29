@@ -95,6 +95,7 @@ import { releaseRep, executeRep, captiveLine, warnLine, oddsWord, lordLine, dese
 import { wireName, namePlate, drawPlate, nameBar, namePanel, rankNews, nameOrderScene, weekTags, nameTag, nameTags, did } from './reputeui.js';
 import { natureOf, closeTo, bondWord } from './persona.js';
 import { bloodOf, caughtBy, sparedBy } from './grudge.js';
+import { WITHIN } from './onepress.js';
 import { el, esc, sleep, pick, clamp, countTo, countDown, leave, SVG, sealHTML, setSeal, CREDIT } from './util.js';
 import { toX, toZ } from './geo.js';
 import { placeFor } from './backdrop.js';
@@ -937,7 +938,7 @@ export class App {
     return new Promise((res) => {
       const n = el('div', 'narr' + (scene ? ` scenic ${scene} ${vistaClass(scene)}` : ''), `${scene ? vistaHTML(scene) + airHTML(scene) : ''}<div class="line"></div><button class="btn ghost skip" data-kc="Esc">Skip ›</button>`);
       this.layer.appendChild(n);
-      let i = 0, done = false, timer = null;
+      let i = 0, done = false, timer = null, since = -1e4;
       const line = n.querySelector('.line');
       const finish = () => { if (done) return; done = true; clearTimeout(timer); n.remove(); res(); };
       const next = () => {
@@ -945,7 +946,7 @@ export class App {
         line.style.animation = 'none';
         void line.offsetWidth;
         line.style.animation = '';
-        line.textContent = lines[i++];
+        line.textContent = lines[i++]; since = performance.now();
         if (i === 1 && !this.storyClacked && C.scenario) { this.storyClacked = true; Audio.sfx('woodblock'); } // the Storyteller's first word of a chapter
         else Audio.sfx(i === 1 ? 'gong' : 'drum', { vol: 0.5 });
         const ms = Math.max(4200, 1600 + line.textContent.length * (isChinese() ? 140 : 58)); // a long line stays long enough to be read
@@ -957,7 +958,7 @@ export class App {
         }, at = i;
         timer = setTimeout(turn, ms);
       };
-      n.addEventListener('click', (e) => { if (e.target.classList.contains('skip')) return; clearTimeout(timer); next(); });
+      n.addEventListener('click', (e) => { if (e.target.classList.contains('skip') || performance.now() - since < WITHIN) return; clearTimeout(timer); next(); });
       n.querySelector('.skip').addEventListener('click', finish);
       next();
     });
@@ -2676,6 +2677,7 @@ export class App {
         f.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .45s;z-index:40';
         document.body.appendChild(f);
       }
+      f.style.pointerEvents = on ? 'auto' : 'none'; // (a curtain on its way down takes the presses: the button that brought it is not pressed twice)
       if (on && this.dark) { res(); return; } // (dark already: a battle draws its own curtain as it ends)
       this.dark = false; const nth = this.fades = (this.fades || 0) + 1;
       requestAnimationFrame(() => { if (nth === this.fades) f.style.opacity = on ? 1 : 0; });
