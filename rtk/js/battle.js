@@ -63,7 +63,7 @@ const corpsCap = (c) => Math.round((TROOPS[c.type]?.maxCount || 100) * (c.over >
 export const ORDERS = [
   { id: 'advance', zh: '前進', name: 'Advance', desc: 'Engage the nearest foes' },
   { id: 'charge', zh: '突擊', name: 'Charge', desc: 'Rush the enemy officer' },
-  { id: 'flank', zh: '迂回', name: 'Flank', desc: 'Wings circle wide to strike the rear; riders hunt a weak officer' },
+  { id: 'flank', zh: '迂迴', name: 'Flank', desc: 'Wings circle wide to strike the rear; riders hunt a weak officer' },
   { id: 'hold', zh: '待機', name: 'Hold', desc: 'Keep formation, defend' },
   { id: 'retreat', zh: '後退', name: 'Fall Back', desc: 'Pull back and guard officer' },
 ];

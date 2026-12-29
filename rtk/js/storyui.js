@@ -223,7 +223,7 @@ export async function pathEnding(app, sc, path) {
     ${CREDIT.by}
     <p>An original strategy game.</p>
     <p>Story after Luo Guanzhong, and the Records of Chen Shou.</p>
-    <p>The title painting, chapter illustrations, portraits and dialogue scenes were created with generative AI.</p>
+    <p>The title painting, chapter illustrations, portraits and dialogue scenes began as generative-AI (ChatGPT) images that were hand-painted over and edited by the developer.</p>
     <p>Built with three.js. Online play uses Google's Firebase kit. Fonts: Cinzel, Barlow Condensed, Ma Shan Zheng, Yuji Boku, LXGW WenKai, Noto Serif, and Noto Sans.</p>
     ${kinds.map((k) => `<h3>${esc(k[0].toUpperCase() + k.slice(1))} assets</h3>${by(k).map((a) => `<p>${esc(a.name)}<small>${esc(a.author || '')} · ${esc(a.license || '')}</small></p>`).join('')}`).join('')}
     <h3>And you</h3>

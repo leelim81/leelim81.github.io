@@ -982,7 +982,7 @@ export class App {
       <div class="scroll credits" style="max-height:60vh">
         ${CREDIT.by}
         <p><b>Three Kingdoms Force</b> is an original strategy game. Its people and story come from Luo Guanzhong's 14th-century novel <i>Romance of the Three Kingdoms</i>.</p>
-        <p>The title painting, chapter illustrations, portraits and dialogue scenes were created with generative AI. The council theme, <i>Lanterns at Dusk</i>, plays live using synthesised instruments.</p>
+        <p>The title painting, chapter illustrations, portraits and dialogue scenes began as generative-AI (ChatGPT) images that were hand-painted over and edited by the developer. The council theme, <i>Lanterns at Dusk</i>, plays live using synthesised instruments.</p>
         <p>Built with <b>three.js</b> (MIT). Online play uses Google's <b>Firebase</b> kit (Apache 2.0). Cinzel, Barlow Condensed, Ma Shan Zheng, Yuji Boku, LXGW WenKai, Noto Serif, and Noto Sans are distributed under the SIL Open Font License. The table of simplified characters comes from OpenCC (Apache License 2.0).</p>
         <div class="cr-list"></div>
         ${CREDIT.owner}

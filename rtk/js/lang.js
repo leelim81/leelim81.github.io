@@ -23,7 +23,10 @@ export const isChinese = () => lang !== 'en';
 // (一騎討 is the Japanese name of a duel, an ornament in the English game; mainland print has quotation marks of its own)
 const MARKS = { '「': '“', '」': '”', '『': '‘', '』': '’' };
 const native = (s) => (s.includes('一騎討') ? s.replaceAll('一騎討', '單挑') : s);
-const fit = (s) => { const t = native(s); return simp ? simp(t).replace(/[「」『』]/g, (c) => MARKS[c]) : t; };
+// Taiwan writes the aspect particle as 著 (看著). The book keeps 着 so Simplified conversion is unchanged:
+// 著 is not in the T2S table, and would otherwise leak into Simplified. Apply 著 only on the Traditional path.
+const hant = (s) => (s.includes('着') ? s.replaceAll('着', '著') : s);
+const fit = (s) => { const t = native(s); return simp ? simp(t).replace(/[「」『』]/g, (c) => MARKS[c]) : hant(t); };
 
 // One string of the game in the language of the player. `html`: it may hold markup.
 const seen = new Map();

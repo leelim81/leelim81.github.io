@@ -95,7 +95,7 @@ export default {
     // the pass, in the gap between the river bend and the mountains
     { id: 'tongguan', name: 'Tong Pass', zh: '潼關', lon: 110.3, lat: 34.25, size: 2, kind: 'gate', role: 'gate', owner: 'mateng', fort: 4 },
     // the way round: the ford north of the river, and the sandbanks where the Wei runs into it
-    { id: 'puban', name: 'Puban Ford', zh: '蒲阪津', lon: 110.9, lat: 35.15, size: 1, kind: 'camp', role: 'ford', owner: null, fort: 0 },
+    { id: 'puban', name: 'Puban Ford', zh: '蒲坂津', lon: 110.9, lat: 35.15, size: 1, kind: 'camp', role: 'ford', owner: null, fort: 0 },
     { id: 'weikou', name: 'Wei Mouth', zh: '渭口', lon: 109.8, lat: 35.0, size: 1, kind: 'camp', role: 'camp', owner: 'mateng', fort: 0 },
     // the camps of the west, and the old capital behind them
     { id: 'weinan', name: 'Weinan', zh: '渭南', lon: 109.45, lat: 34.2, size: 2, kind: 'camp', role: 'granary', owner: 'hansui', fort: 1, farm: 3 },

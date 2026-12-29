@@ -302,7 +302,7 @@ export default {
   "I swore one oath in this camp, in my own blood, and I am the only man here who has kept it. You will not get a second.": "我在這營裡歃過血，立過一次誓，守住它的只有我一個。你們休想再聽第二次。",
   "Yan Liang! Wen Chou! Search him!": "顏良！文醜！給我搜！",
   "Yuan Shao, have you gone mad? That is the only general you have!": "本初，你瘋了不成？你手上會打仗的，就這一個！",
-  "Close up, my tigers. We have come through worse gates than this one.": "靠攏，我的老虎們。比這更難過的門，咱們也過來了。",
+  "Close up, my tigers. We have come through worse gates than this one.": "靠攏，我的虎士們。比這更難過的門，咱們也過來了。",
   "On the south road": "踏上南路",
   "Sun Jian is out of the lords' camp and on the south road.": "孫堅衝出諸侯大營，踏上南歸之路。",
   "Sun Jian cut his way out of the camp at Suanzao.": "孫堅殺出酸棗大營。",

@@ -255,7 +255,7 @@ export default {
   "Men come down the north road through <0>Dangyang</0>: Cao Ren's garrisons fill up. Take the town, and they stop.": "援兵由北路經<0>當陽</0>南下：曹仁各部守軍得到補充。拿下此城，援兵即斷。",
   "We came only to congratulate you, Commander. If you should find that you do not want Nan Commandery, I might look in on it.": "備只是來向都督道賀。都督若是不想要南郡，備倒可以順路去看看。",
   "It is in my hand, Lord Liu. I have only to shut the fingers.": "南郡已在瑜掌中，劉皇叔。合上手指就是了。",
-  "Cao Ren is a hard man to shut one's hand on. What if he does not come out?": "曹仁扎手，怕不好握。他要是不出城呢？",
+  "Cao Ren is a hard man to shut one's hand on. What if he does not come out?": "曹仁難纏，怕是不好對付。他要是不出城呢？",
   "If I cannot take it, then help yourselves!": "我若取不下來，任憑你們去取！",
   "Lu Su heard that, and so did I. How generous.": "子敬聽見了，亮也聽見了。都督真是大方。",
   "You ought not to have said it, Zhou Yu.": "公瑾，這話不該說。",

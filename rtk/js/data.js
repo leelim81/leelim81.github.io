@@ -805,7 +805,7 @@ export const ITEMS = [
   { id: 'qinggang', name: 'Qinggang Sword', zh: '青釭劍', stat: 'war', bonus: 7, desc: 'Cuts through iron as if it were mud.' },
   { id: 'yitian', name: 'Yitian Sword', zh: '倚天劍', stat: 'war', bonus: 7, desc: "Twin of the Qinggang, kept at the hegemon's side." },
   { id: 'sevenstar', name: 'Seven Star Sword', zh: '七星寶刀', stat: 'war', bonus: 5, desc: "A jewelled blade once meant for the tyrant's heart." },
-  { id: 'hexmark', name: 'Hex Mark Sword', zh: '呪紋劍', stat: 'war', bonus: 6, desc: 'Etched with runes that hum before every kill.' },
+  { id: 'hexmark', name: 'Hex Mark Sword', zh: '咒紋劍', stat: 'war', bonus: 6, desc: 'Etched with runes that hum before every kill.' },
   { id: 'twinswords', name: 'Twin Swords', zh: '雌雄一對劍', stat: 'lead', bonus: 5, desc: 'Paired blades of a benevolent lord; men rally to them.' },
   { id: 'artofwar', name: "Sun Tzu's Art of War", zh: '孫子兵法', stat: 'lead', bonus: 10, desc: 'Know the enemy and know yourself.' },
   { id: 'imperialseal', name: 'Imperial Seal', zh: '傳國玉璽', stat: 'lead', bonus: 8, desc: 'The jade seal of the Han. Whoever holds it, heaven favours.' },
