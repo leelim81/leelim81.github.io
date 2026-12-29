@@ -65,9 +65,13 @@ export function nameBar() {
 const HOW = {
   virtue: 'Grows when you free captives, feed the people, and choose mercy. Breaking an alliance costs 10.',
   dread: 'Grows when you execute captives or a messenger, and when you enforce the law. It fades by 1 each week.',
-  // (nobody sends the player of a chapter a messenger he could put to death: js/envoys.js `courting`)
-  story: 'Grows when you execute captives and enforce the law. It fades by 1 each week.',
 };
+// (a chapter has no alliances and no messengers: js/envoys.js)
+const STORY = {
+  virtue: 'Grows when you free captives, feed the people, and choose mercy.',
+  dread: 'Grows when you execute captives and enforce the law. It fades by 1 each week.',
+};
+const worth = (side, n) => effects(side, n).filter((e) => !(C.scenario && e.zh === '盟'));
 /** What the name does now, and what the next rank of each brings. */
 export function namePanel(app) {
   const r = game.s.rep, t = repTitle(r), king = isKing(r);
@@ -75,8 +79,8 @@ export function namePanel(app) {
     const v = r[k] || 0, n = rankAt(v, k), next = nextAt(v), dread = k === 'dread';
     return `<section class="nm-col ${k}"><h3><b class="zh">${SIDES[k].zh}</b>${SIDES[k].name}<em>${v}</em></h3>${pips(k, v)}
       <p class="nm-rank"><span>${dread ? `<b class="zh">${LEVELS[n].zh}</b> ${LEVELS[n].name}` : n ? `Rank ${n} of 4` : king ? '' : 'No rank yet'}</span>${next && !king ? `<span>${dread ? `${next - v} more to be ${LEVELS[n + 1].name}` : `${next - v} more for rank ${n + 1}`}</span>` : dread && r.slain && !king ? `<span>${TOP - v} more to be ${LEVELS[5].name}</span>` : ''}</p>
-      <ul class="${n ? '' : 'off'}">${(king && !dread ? [] : effects(k, n)).map((e) => `<li class="${e.bad ? 'bad' : ''}"><b class="zh">${e.zh}</b><span>${e.name}</span><em>${esc(e.text)}</em></li>`).join('')}</ul>
-      <p class="nm-how">${king ? (dread ? 'It will never change again.' : 'The Enemy of All has none, and can never have any.') : HOW[k === 'dread' && C.scenario ? 'story' : k]}</p></section>`;
+      <ul class="${n ? '' : 'off'}">${(king && !dread ? [] : worth(k, n)).map((e) => `<li class="${e.bad ? 'bad' : ''}"><b class="zh">${e.zh}</b><span>${e.name}</span><em>${esc(e.text)}</em></li>`).join('')}</ul>
+      <p class="nm-how">${king ? (dread ? 'It will never change again.' : 'The Enemy of All has none, and can never have any.') : (C.scenario ? STORY : HOW)[k]}</p></section>`;
   };
   // 威 the five levels by name, what being feared brings on, and how the last one opens
   const all = banded(game, game.s.player), at = rankAt(r.dread, 'dread'), ladder = `<section class="nm-lad"><h3><b class="zh">威</b>Levels of Dread</h3><ol>${LEVELS.slice(1).map((l, i) => `<li class="${i + 1 < at ? 'past' : i + 1 === at ? 'on' : ''}${i === 4 ? ' top' : ''}">${i === 4 ? blackSun() : ''}<b class="zh">${l.zh}</b><span>${l.name}</span><em>${i === 4 ? TOP : STEPS[i]}</em></li>`).join('')}</ol>
@@ -98,7 +102,7 @@ export function namePanel(app) {
 /** A new rank: the seal, what grows, and the title the realm now gives the player. */
 export function rankScene(app, x) {
   if (x.side === 'dread' && x.to > STEPS.length) return kingScene(app);
-  const S = SIDES[x.side], now = effects(x.side, x.to), t = repTitle(game.s.rep);
+  const S = SIDES[x.side], now = worth(x.side, x.to), t = repTitle(game.s.rep);
   return app.ceremony({
     kind: `name ${x.side}`, zh: S.zh, title: x.side === 'virtue' ? `Your Virtue reaches rank ${x.to}` : `Your Dread grows: ${LEVELS[x.to].name}`,
     sub: x.side === 'virtue' ? 'Even people you have never met speak of your kindness.' : FEARED[x.to],

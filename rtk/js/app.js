@@ -22,7 +22,7 @@ import { keepMoment, backWeek, takeBack, moments } from './rewind.js';
 import * as Career from './career.js';
 import { startOffline } from './offline.js';
 import { offlineChip, offlineRow } from './offlineui.js';
-import { recordScreen, rankPlaque, sealsHTML, goalsHTML, goalsNow, goalSeals, hasPrep, prepScreen, meritsScreen, noteBadges, showBadges, dropBadges } from './record.js';
+import { recordScreen, rankPlaque, sealsHTML, goalsHTML, goalsNow, goalSeals, hasPrep, prepScreen, meritsScreen, noteBadges, showBadges, dropBadges, tellSteam, chapterOnSteam } from './record.js';
 import { versusModes } from './versusmode.js';
 import { lordsHere, lordsEncounter, lordsHud, lordsDrama, lordsCanPick, resumeLords, lordTag, lordsMap, lordsSaveMenu, lordsSession } from './lords.js';
 import { coopChoices } from './coop.js';
@@ -100,7 +100,8 @@ import { toX, toZ } from './geo.js';
 import { placeFor } from './backdrop.js';
 import { proposals, signed, searchText } from './council.js';
 import { roleId, REWARD_GOLD, BANQUET_GOLD, TRADE } from './economy.js';
-import { DESKTOP, DEMO, inDemo, achieve } from './edition.js';
+import { DESKTOP, DEMO, inDemo } from './edition.js';
+import { watchWindow, onDesk } from './deskwin.js';
 import { fullGameCard } from './demo.js';
 import { the } from './itemname.js';
 
@@ -299,8 +300,6 @@ export class App {
       const t = tells(r, game.s.player), said = rumour(r);
       if (said) this.feed(said, r.by);
       if (t?.scene) this.queue(() => this.drama({ kind: 'envoy', ...r }));
-      const ev = r.k === 'pact' ? this.events.trigger('pact', { with: r.by === game.s.player ? r.to : r.by }) : null; // (what the new ally does for the chapter)
-      if (ev?.matched) this.queue(ev.present);
     });
     game.on('guest', (r) => { // (an officer who left one lord has asked another for a place; in Warlords: js/lords.js)
       if (game.s.lords) return;
@@ -375,7 +374,9 @@ export class App {
     game.autosave = () => { if (game.s.lords) game.save(); else this.saveSoon(); };
     Career.tidyAnnals();
     if (Career.settleOld(progress())) Career.checkBadges(); // (chapters won before careers were kept: their seals and badges, without a parade)
+    tellSteam(Object.keys(progress()).map((id) => SCENARIOS[id]).filter(Boolean));
     Engine.onFrame((dt, rawDt) => this.frame(rawDt));
+    watchWindow({ online: () => !!(lordsSession.net || game.s?.lordsCfg?.online), shown: () => this.mode !== 'title' && !this.battle.vs?.paused });
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && game.s && !game.s.over && (this.mode === 'map' || this.mode === 'battle')) this.save();
     });
@@ -396,6 +397,7 @@ export class App {
       if (era !== this.era) return; // (what was being told was called off meanwhile: see abandon)
     }
     this.running = false;
+    if (this.mode === 'map' && game.s) this.updateHud(true); // (a goal that waited for its scene)
     if (this.saveDue && this.mode === 'map' && game.s && !game.s.over && !game.pending) this.saveSoon();
     noteBadges();
   }
@@ -1072,7 +1074,9 @@ export class App {
     this.hud.querySelector('.d').textContent = `${d.season} ${d.year}`;
     const ob = this.hud.querySelector('.mh-obj');
     ob.style.display = game.s.objective ? '' : 'none';
-    ob.querySelector('.t').textContent = game.s.objective || '';
+    // (while scenes still wait to be told, the box keeps the old goal: the new one gave away how they end)
+    const gt = ob.querySelector('.t');
+    if (game.s.lords || this.goalNew || !gt.textContent || !(this.running || this.tasks.length)) gt.textContent = game.s.objective || '';
     const dl = game.deadline(); // (the limit that counts now: a chapter can bring it forward, as Fan does when the city is given up)
     ob.querySelector('.wk').textContent = dl ? `Week ${game.s.week} of ${dl.week}` : '';
     const gs = game.s.lords ? '' : goalSeals(game.s, C.scenario), gb = ob.querySelector('.gs');
@@ -2546,6 +2550,7 @@ export class App {
     Engine.tintTarget.setRGB(1, 1, 1);
     Engine.tint.setRGB(1, 1, 1);
     const p = this.battle.start({
+      curtain: () => this.fade(true),
       sides: [
         { gen: L.gen, fac: L.fac, troops: ov.duel ? 0 : L.troops, type: L.type, hp: L.hp, state: L.state, ai: false, musou: game.s.bags?.includes('spirit') ? 50 : undefined, power: ov.myPower ?? 1, hungry: game.starving(L.gen.id, e), tag: ov.tag, form: L.form, drill: L.state?.drilled ? DRILL : 1, corps: several ? myCorps : undefined },
         { gen: R.gen, fac: R.fac, troops: ov.duel ? 0 : enemyTroops, type: R.type, hp: R.hp, state: R.state, ai: true, power: (R.fac.id === game.s.player ? 1 : foePowerOf(game.difficulty, e)) * (ov.foePower ?? 1), hungry: game.starving(R.gen.id, e), form: R.form, scouted: R.scouted, drill: R.state?.drilled ? DRILL : 1, corps: several ? fielded.map(({ real, ...c }) => c) : undefined },
@@ -2671,8 +2676,10 @@ export class App {
         f.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;transition:opacity .45s;z-index:40';
         document.body.appendChild(f);
       }
-      requestAnimationFrame(() => { f.style.opacity = on ? 1 : 0; });
-      setTimeout(res, 480);
+      if (on && this.dark) { res(); return; } // (dark already: a battle draws its own curtain as it ends)
+      this.dark = false; const nth = this.fades = (this.fades || 0) + 1;
+      requestAnimationFrame(() => { if (nth === this.fades) f.style.opacity = on ? 1 : 0; });
+      setTimeout(() => { if (nth === this.fades) this.dark = on; res(); }, 480);
     });
   }
 
@@ -2693,8 +2700,7 @@ export class App {
     Game.deleteSave('auto');
     if (kind === 'victory' && sc) {
       markCleared(sc.id);
-      achieve(sc.path === 'wei' ? `CHAPTER_${sc.chapter}` : `${sc.path.toUpperCase()}_${sc.chapter}`); // (Steam achievements on the PC app: js/edition.js)
-      if (sc.finale) achieve(`PATH_OF_${sc.path.toUpperCase()}`);
+      chapterOnSteam(sc); // (Steam achievements on the PC app: js/edition.js)
     }
     dropBadges();
     const merits = kind === 'victory' && sc ? Career.chapterWon(game, sc) : null;
@@ -2764,7 +2770,7 @@ export class App {
       <div class="set-row">Sound${seg('m', Audio.muted ? '1' : '0', [['0', 'On'], ['1', 'Off']])}</div>
       <div class="set-row">Field guide${guideLink()}</div>
       </div></div>
-      <div class="set-foot"><p class="set-note">Some graphics changes need a reload. Less camera shake also softens the flashes of light.${Engine.chip ? `<span class="set-chip"><span>Graphics chip:</span> <span>${esc(chipShort(Engine.chip))}</span></span>` : ''}</p><button class="btn primary">Done</button></div>`, 'settings', { dismiss: true });
+      <div class="set-foot"><p class="set-note">Some graphics changes need a reload. Less camera shake also softens the flashes of light.${chipShort(Engine.chip || '') ? `<span class="set-chip"><span>Graphics chip:</span> <span>${esc(chipShort(Engine.chip))}</span></span>` : ''}</p><button class="btn primary">Done</button></div>`, 'settings', { dismiss: true });
     // the language changes at once: what is showing is built again in it, and Settings opened over it
     m.querySelector('.lang-set').appendChild(langRow(() => {
       if (this.running || (this.mode !== 'map' && this.mode !== 'title')) return; // (something is being told or fought: it goes on, and what comes next is in the new words)
@@ -2789,6 +2795,10 @@ export class App {
     pick1('h', (v) => { setHaptics(v === '1'); Audio.sfx('click'); Engine.haptic(20); });
     pick1('m', (v) => Audio.setMuted(v === '1'));
     pick1('fs', (v) => { pc?.setFullscreen(v === '1'); Audio.sfx('click'); });
+    const unhear = onDesk((w) => { // (F11 and Alt+Enter while this is open)
+      if (!m.isConnected) { unhear(); return; }
+      m.querySelectorAll('[data-fs]').forEach((x) => { const on = (x.dataset.fs === '1') === w.fullscreen; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
+    });
     // the gold fill of a volume slider follows its thumb (--p in .vol, css)
     const fill = (r) => r.style.setProperty('--p', `${Math.round(+r.value * 100)}%`);
     m.querySelectorAll('input.vol').forEach(fill);
@@ -2802,6 +2812,8 @@ export class App {
 const guideLink = () => `<a class="guide-link" href="docs/field-guide${isChinese() ? '-' + currentLang() : ''}.pdf" target="_blank" rel="noopener"><span class="zh">兵法</span>&nbsp;Open PDF</a>`;
 
 export function toggleFullscreen() {
+  const pc = globalThis.desktop; // (the PC app: the window itself. The page's own full screen would end with Esc, which is a key of the game)
+  if (pc) { pc.setFullscreen(!pc.isFullscreen()); return; }
   const d = document;
   if (!d.fullscreenElement && !d.webkitFullscreenElement) {
     const r = d.documentElement;

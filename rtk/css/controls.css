@@ -340,7 +340,7 @@ html.keys .vs-dare .vd-btns button kbd { left: auto; right: calc(4px * var(--k))
 /* and a very short one: the seats keep the names and drop a line */
 @media (orientation: landscape) and (max-height: 360px) { .vsu-pick .ln.st { display: none; } }
 
-.vsr { display: grid; place-items: center; overflow-y: auto; }
+.vsr { display: grid; place-items: center; overflow: hidden auto; }
 .vsr-in { width: min(720px * var(--k), 100%); display: flex; flex-direction: column; align-items: center; gap: calc(8px * var(--k)); }
 .vsr h1 { margin: 0; font-family: var(--disp); letter-spacing: .18em; text-transform: uppercase; text-align: center; font-size: clamp(20px * var(--k), 4vw, 34px * var(--k)); text-shadow: 0 2px calc(10px * var(--k)) #000; }
 .vsr h1 { color: var(--paper); }
@@ -805,7 +805,7 @@ p.lc-news { padding: 0; }
 .modal.vs.lplan .row { flex-wrap: wrap; } /* (the last defenders, who may leave it to an auto battle: how many are left, on a line of its own over the buttons, and in sight wherever they are) */
 .modal.vs.lplan .lp-trap, .modal.vs.lplan .lp-told { flex: 1 0 100%; margin: 0; color: #ffb08a; text-align: center; text-wrap: balance; }
 @media (orientation: portrait) and (max-width: 699px) { .modal.vs.lplan:has(.lp-trap) .sd .por { width: calc(58px * var(--k)); } } /* (an upright phone: smaller pictures leave room for it) */
-@media (max-height: 480px) and (min-width: 700px) and (orientation: landscape) { .modal.vs.lplan .lp-trap, .modal.vs.lplan .lp-told { text-align: right; } } /* (where the buttons stand to the right) */
+@media (max-height: 660px) and (min-width: 700px) and (orientation: landscape) { .modal.vs.lplan .lp-trap, .modal.vs.lplan .lp-told { text-align: right; } } /* (where the buttons stand to the right) */
 .modal .noway { text-wrap: balance; }
 .lp-trap b, .lp-told b { white-space: nowrap; }
 .lp-lead { margin-top: calc(6px * var(--k)); }
@@ -956,7 +956,7 @@ b.up { color: #ffd873; }
 /* the treasury, and what an officer may take up (js/gearui.js): one treasure to a row, with who carries it at the end */
 .modal.gearp { width: min(620px * var(--k), 100%); overflow: hidden; }
 .modal.gearp > * { flex: none; }
-.modal.gearp > .grs { flex: 0 1 auto; min-height: 0; overflow-y: auto; display: grid; gap: calc(6px * var(--k)); padding: calc(3px * var(--k)); }
+.modal.gearp > .grs { flex: 0 1 auto; min-height: 0; overflow: hidden auto; display: grid; gap: calc(6px * var(--k)); padding: calc(3px * var(--k)); }
 .gr { display: flex; align-items: center; gap: calc(10px * var(--k)); min-height: calc(56px * var(--k)); padding: calc(5px * var(--k)) calc(8px * var(--k)) calc(5px * var(--k)) calc(10px * var(--k)); text-align: left; font-size: calc(15px * var(--k)); line-height: 1.2; border: 1px solid rgba(233, 182, 76, .34); border-radius: calc(4px * var(--k)); background: linear-gradient(90deg, rgba(233, 182, 76, .13), rgba(233, 182, 76, .03)); transition: transform .12s, filter .15s, border-color .15s; }
 .gr:active { transform: scale(.985); filter: brightness(1.2); }
 .gr:disabled { opacity: .55; }
@@ -1006,7 +1006,7 @@ b.up { color: #ffd873; }
    beside the picture, each side's armies under its officer (yours left, theirs right), then the formations, the adviser,
    and the buttons. (With three armies a side the foldable hid the formations under the buttons, and the desktop hid the
    enemy's armies.) A duel keeps its large pictures. */
-@media (min-width: 700px) and (min-height: 481px) and (min-aspect-ratio: 4/5) {
+@media (min-width: 700px) and (min-height: 661px) and (min-aspect-ratio: 4/5) {
   .modal.vs:has(.oob, .lp-lead) { width: min(960px * var(--k), 100%); padding-block: calc(14px * var(--k)); }
   .vs:has(.oob, .lp-lead) .sides { --por: min(104px * var(--k), 13vh); grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
   .vs:has(.oob, .lp-lead) .sd { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto 1fr; gap: calc(3px * var(--k)) calc(14px * var(--k)); align-items: start; align-content: start; text-align: left; }
@@ -1024,9 +1024,17 @@ b.up { color: #ffd873; }
   .vs:has(.oob, .lp-lead) .forms .fm .zh { font-size: calc(22px * var(--k)); white-space: nowrap; }
   .vs:has(.oob, .lp-lead) .advb { margin-block: calc(7px * var(--k)) 0; padding-block: calc(6px * var(--k)); }
   .vs:has(.oob, .lp-lead) .edges { margin-top: calc(7px * var(--k)); }
-  .vs:has(.oob, .lp-lead) .row { bottom: calc(-14px * var(--k)); margin: calc(2px * var(--k)) calc(-18px * var(--k)) calc(-14px * var(--k)); padding-block: calc(8px * var(--k)) calc(12px * var(--k)); }
+  .vs:has(.oob, .lp-lead) .row { bottom: calc(-14px * var(--k)); margin-block: calc(2px * var(--k)) calc(-14px * var(--k)); padding-block: calc(8px * var(--k)) calc(12px * var(--k)); } /* (its sides are as wide as the panel's padding, css/style.css: a wider row put a scroll bar along the foot of the panel) */
+  /* (a tutorial's line under the adviser: the rest closes up by its height, or the match-ups it speaks of go under the buttons) */
+  .vs:has(.oob, .lp-lead):has(.fmlesson) .title2 { margin-bottom: calc(2px * var(--k)); }
+  .vs:has(.oob, .lp-lead):has(.fmlesson) .oob { margin-top: calc(4px * var(--k)); }
+  .vs:has(.oob, .lp-lead):has(.fmlesson) .forms { margin-top: calc(5px * var(--k)); }
+  .vs:has(.oob, .lp-lead):has(.fmlesson) .forms .fm { min-height: calc(40px * var(--k)); padding-block: calc(2px * var(--k)); }
+  .vs:has(.oob, .lp-lead) .fmlesson { margin-top: calc(4px * var(--k)); padding-block: calc(3px * var(--k)); }
 }
-@media (max-height: 480px), (orientation: portrait), (max-width: 699px) {
+/* (a tablet held upright, three armies a side and a tutorial's line: a slightly smaller picture, or the panel scrolls by a few pixels) */
+@media (min-width: 700px) and (max-aspect-ratio: 4/5) { .modal.vs:has(.fmlesson, .row.four) .sd .por { width: min(170px * var(--k), 26vw, 15.5vh); } }
+@media (max-height: 660px), (orientation: portrait), (max-width: 699px) {
   .vs .sides > .sd > .gears, .vs .sides > .sd:last-child > .gears { grid-column: 1 / -1; }
   .vs .gears { gap: calc(3px * var(--k)); margin-top: calc(3px * var(--k)); }
   .vs .sides:has(.gears) { align-items: start; }
@@ -1056,7 +1064,7 @@ html.keys .bhud button.bh-por kbd { left: auto; right: calc(-5px * var(--k)); to
 .ocmd-b.on > i.zh { color: #2a1606; background: linear-gradient(180deg, #ffe9a6, #d9a441); }
 .ocmd-b:active { background: rgba(232, 201, 138, .24); }
 /* one player: a card, with what each order does */
-.ocmd.card { width: min(300px * var(--k), 100% - 24px * var(--k)); overflow-y: auto; display: flex; flex-direction: column; gap: calc(3px * var(--k)); padding: calc(6px * var(--k)); }
+.ocmd.card { width: min(300px * var(--k), 100% - 24px * var(--k)); overflow: hidden auto; display: flex; flex-direction: column; gap: calc(3px * var(--k)); padding: calc(6px * var(--k)); }
 .ocmd-h { display: flex; align-items: center; justify-content: space-between; gap: calc(8px * var(--k)); padding-left: calc(6px * var(--k)); font-size: calc(12px * var(--k)); color: var(--muted); }
 .ocmd-h b { font-family: var(--disp); font-size: calc(14px * var(--k)); color: var(--gold2); }
 .ocmd-x { position: relative; flex: none; width: calc(28px * var(--k)); height: calc(26px * var(--k)); border-radius: calc(4px * var(--k)); font-size: calc(13px * var(--k)); color: var(--muted); background: rgba(255, 255, 255, .06); }

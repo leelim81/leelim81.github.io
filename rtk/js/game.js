@@ -15,7 +15,7 @@ import { HELD } from '../content/treasures.js';
 import { the } from './itemname.js';
 import { noteMarch } from './warview.js';
 import { marched, setback, overcome } from './setback.js';
-import { settle as settleDeeds, comeHome, lordsCourt, boldness, allyOf } from './envoys.js';
+import { settle as settleDeeds, comeHome, lordsCourt, boldness, allyOf, unswear } from './envoys.js';
 import { powers, NOBODY, rankAt, restAt, swing, did, moved, isKing, TOP, RELIEF, LAW, renamed } from './repute.js';
 import { roleOf, roleId, cityStart, devCap, foodOf, goldOf, recruitOf, plunder, buildCost, UPKEEP, FIELD_UPKEEP, HUNGER_DESERT, CUT_DESERT, CONSCRIPT_GOLD, LEVY_SHARE, REWARD_GOLD, BANQUET_GOLD, TRADE, START_RES, HUNGER_POWER } from './economy.js';
 
@@ -115,8 +115,9 @@ const SAVE_PREFIX = 'rtk.save.';
 // before them. False when the browser will not keep it at all (js/app.js says so).
 const keep = (key, json) => {
   Game.refused = false;
-  try { localStorage.setItem(key, json); return true; } catch (e) { /* full, or refused */ }
-  try { localStorage.removeItem('rtk.back'); localStorage.setItem(key, json); return true; } catch (e) { Game.refused = true; return false; }
+  const flush = () => globalThis.desktop?.flush?.(); // (the PC app writes it to the disk at once: desktop/main.cjs)
+  try { localStorage.setItem(key, json); flush(); return true; } catch (e) { /* full, or refused */ }
+  try { localStorage.removeItem('rtk.back'); localStorage.setItem(key, json); flush(); return true; } catch (e) { Game.refused = true; return false; }
 };
 
 export function gearBonus(st) {
@@ -240,6 +241,7 @@ class Game {
     s.v = 5;
     this.blocking = false;
     this.pending = null;
+    if (s.scenario) unswear(this);
     this.supply(true);
     for (const L of [s, ...(s.lords || [])]) { L.gifted ||= []; L.sought ||= {}; }
     if (!s.finds) deal(this, true); // (a game saved before the towns had treasures of their own)

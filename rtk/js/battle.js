@@ -6696,7 +6696,6 @@ export class BattleScene {
     } });
     this.realEvents.push({ t: whole ? at + RITE : 4.2, fn: () => {
       if (!this.armies) return;
-      Engine.grade.uniforms.uLetterbox.value = 0;
       const out = {
         winner: draw ? -1 : winner, draw, feats: this.feats,
         timeout: !!info.timeout, held: !!info.held, withdraw: !!info.withdraw, defeated: !!info.defeated, retreated: !!info.retreated, escaped: !!info.escaped,
@@ -6704,11 +6703,23 @@ export class BattleScene {
         sides: this.tally(),
       };
       if (whole) out.sides[winner].whole = true;
+      this.leave(out);
+    } });
+  }
+
+  // The field is left with `out`. The screen goes dark first (cfg.curtain), with the winners still on the field: taken away
+  // before that, they were seen to vanish, and an empty field faded out.
+  leave(out) {
+    const on = this.armies;
+    const go = () => {
+      if (!on || this.armies !== on) return; // (dropped in the meantime: App.abandon)
       const res = this.resolve;
+      Engine.grade.uniforms.uLetterbox.value = 0;
       this.cleanup();
       Audio.ambience(null);
       res?.(out);
-    } });
+    };
+    if (this.cfg.curtain) this.cfg.curtain().then(go, go); else go();
   }
 
   // Versus: the match is called off from the pause card. Nobody wins, and it ends there and then.
@@ -6717,11 +6728,7 @@ export class BattleScene {
     this.result = { winner: -1, ended: true };
     this.mode = 'end';
     this._move?.end?.(true);
-    Engine.grade.uniforms.uLetterbox.value = 0;
-    const res = this.resolve, sides = this.tally(); // (on the campaign map it is settled from here: js/lords.js)
-    this.cleanup();
-    Audio.ambience(null);
-    res?.({ winner: -1, ended: true, sides });
+    this.leave({ winner: -1, ended: true, sides: this.tally() }); // (on the campaign map it is settled from here: js/lords.js)
   }
 
   // The battle is dropped where it stands, and whoever waits for its outcome is never told (App.abandon).

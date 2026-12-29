@@ -686,7 +686,7 @@ async function fight(app) {
   Engine.tintTarget.setRGB(1, 1, 1);
   Engine.tint.setRGB(1, 1, 1);
   Engine.covered = false; // the title covers the canvas; a battle is drawn on it
-  const p = app.battle.start(roundConfig());
+  const p = app.battle.start({ ...roundConfig(), curtain: () => app.fade(true) });
   await Promise.race([loadVoices(), sleep(4000)]);
   await Engine.warm?.(app.battle);
   await app.fade(false);

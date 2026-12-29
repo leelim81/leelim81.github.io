@@ -1033,7 +1033,7 @@ export async function fight(app, e, order, net = null) {
   Engine.setScene(app.battle);
   Engine.tintTarget.setRGB(1, 1, 1);
   Engine.tint.setRGB(1, 1, 1);
-  const p = app.battle.start(cfg);
+  const p = app.battle.start({ ...cfg, curtain: () => app.fade(true) });
   net?.begin(app.battle);
   await Promise.race([loadVoices(), sleep(4000)]);
   await Engine.warm?.(app.battle);

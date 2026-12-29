@@ -340,9 +340,9 @@ export function noteBattle(r, { mine = 0, foe = 0, defended = false, water = fal
 /**
  * An errand to another house has ended, as told to side `f` of this player (js/envoyui.js): what is worth remembering of
  * it. `great`: the officer who came over is one of the best of the age. `met`: the two had a history, and spoke of it.
- * `path`: the path whose chapter this is (none in Warlords).
+ * `who`: the lord the alliance is with.
  */
-export function noteEnvoy(r, f, { met = false, great = false, home = 0, path = null } = {}) {
+export function noteEnvoy(r, f, { met = false, great = false, home = 0, who = null } = {}) {
   if (met) bump('oldfaces');
   if (r.k === 'spy') {
     if (r.end === 'join' && r.by === f) {
@@ -353,7 +353,7 @@ export function noteEnvoy(r, f, { met = false, great = false, home = 0, path = n
     }
     if (r.end === 'caught' && !r.slips && r.from === f) bump('trapped');
   }
-  if (r.k === 'pact') { bump('pacts'); if (path) bump(`pact_${path}`); if (home) bump('homecomings'); }
+  if (r.k === 'pact') { bump('pacts'); if (who) bump(`pact_${who}`); if (home) bump('homecomings'); }
 }
 /** The week begins for side `f`: how long its alliance has stood. */
 export function noteWeek(s, f) {
@@ -364,7 +364,6 @@ export function noteTown(s, old, f) {
   const h = s.hold || {}, his = h[`${old}|${f}`] || 0;
   if (his > s.day && his > (h[`${f}|${old}`] || 0)) bump('repaid');
 }
-const paths = (k) => () => ['wei', 'shu', 'wu'].filter((p) => tally(`${k}_${p}`)).length;
 const flag = (f) => () => (profile().memory[f] ? 1 : 0);
 const count = (k) => () => tally(k);
 const cleared = (path) => () => (Object.values(SCENARIOS).some((s) => s.path === path && s.finale && sealsOf(s.id).win) ? 1 : 0);
@@ -442,11 +441,11 @@ export const BADGES = [
   { id: 'spygreat', group: 'envoy', tier: 2, g: '木', zh: '良禽擇木', name: 'The bird picks its tree', desc: 'Win over an enemy officer with WAR or INT of 90 or more.', of: count('spygreat') },
   { id: 'trap1', group: 'envoy', tier: 0, g: '捕', zh: '夜擒細作', name: 'Lamps at midnight', desc: 'Catch an envoy who came by night to win over one of your officers.', of: count('trapped') },
   { id: 'faces', group: 'envoy', tier: 1, g: '故', zh: '故人相逢', name: 'Old acquaintances', desc: 'Send an envoy to somebody from their own past, and hear the two talk.', of: count('oldfaces') },
-  { id: 'ally1', group: 'envoy', tier: 0, g: '盟', zh: '歃血為盟', name: 'Sworn allies', desc: 'Make an alliance with another lord.', of: count('pacts') },
-  { id: 'allyhome', group: 'envoy', tier: 1, g: '璧', zh: '完璧歸趙', name: 'The jade comes home', desc: 'Bring an officer home from prison by making an alliance.', of: count('homecomings') },
-  { id: 'allylong', group: 'envoy', tier: 1, g: '信', zh: '言而有信', name: 'A word kept', desc: 'Stay allied with the same lord for 8 weeks.', n: 8, of: count('pactweeks') },
-  { id: 'repaid', group: 'envoy', tier: 1, g: '直', zh: '以直報怨', name: 'Paid in full', desc: 'Take a town from a lord who broke your alliance, before they can march on you.', of: count('repaid') },
-  { id: 'ally3', group: 'envoy', tier: 2, g: '縱', zh: '合縱連橫', name: 'Three paths, three oaths', desc: 'Make an alliance in the last chapter of each path.', n: 3, of: paths('pact') },
+  { id: 'ally1', group: 'envoy', tier: 0, g: '盟', zh: '歃血為盟', name: 'Sworn allies', desc: 'Make an alliance with another lord in Warlords.', of: count('pacts') },
+  { id: 'allyhome', group: 'envoy', tier: 1, g: '璧', zh: '完璧歸趙', name: 'The jade comes home', desc: 'Bring an officer home from prison by making an alliance in Warlords.', of: count('homecomings') },
+  { id: 'allylong', group: 'envoy', tier: 1, g: '信', zh: '言而有信', name: 'A word kept', desc: 'Stay allied with the same lord for 8 weeks in Warlords.', n: 8, of: count('pactweeks') },
+  { id: 'repaid', group: 'envoy', tier: 1, g: '直', zh: '以直報怨', name: 'Paid in full', desc: 'In Warlords, take a town from a lord who broke your alliance, before they can march on you.', of: count('repaid') },
+  { id: 'ally3', group: 'envoy', tier: 2, g: '縱', zh: '合縱連橫', name: 'Friends on every side', desc: 'Make alliances with 5 different lords in Warlords.', n: 5, of: () => Object.keys(profile().tally).filter((k) => k.startsWith('pact_')).length },
 
   { id: 'versus1', group: 'friends', tier: 0, g: '敵', zh: '棋逢敵手', name: 'A worthy rival', desc: 'Finish a Versus battle against a friend.', of: count('versus') },
   { id: 'coop1', group: 'friends', tier: 0, g: '友', zh: '並肩作戰', name: 'Side by side', desc: 'Win a campaign battle with a second player.', of: count('coop') },
