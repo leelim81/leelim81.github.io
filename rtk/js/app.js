@@ -2745,6 +2745,8 @@ export class App {
       if (demoEnd) { this.title(); await fullGameCard(this, 'The demo ends here. Thank you for playing.'); return; }
       this.title();
       this.chapterSelect();
+      const m = this.layer.querySelector('.chronicle'); // (a tap too many on the story's last card is not the choice of a chapter)
+      if (m) { m.inert = true; setTimeout(() => { m.inert = false; }, 700); }
     } else this.title();
   }
 

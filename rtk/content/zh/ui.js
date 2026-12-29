@@ -651,6 +651,7 @@ export default {
   "Week {0} · Day {1}": "第{0}週 · 第{1}日",
   "Council": "軍議",
   "Toggle Fullscreen": "切換全螢幕",
+  "Your saves from the old address are here. Use them in place of the game on this device?": "舊網址的存檔已經送到。要用它取代這部裝置上的進度嗎？",
   "Quit to Title": "返回標題",
   "Resume": "繼續遊戲",
   "Night Talk · Ready": "夜話 · 可前往",

@@ -15,6 +15,8 @@ import { DEFAULT_SCENARIO } from '../content/index.js';
 import { sleep } from './util.js';
 import { setLang, startLang, langRow, currentLang } from './lang.js';
 import { installTips } from './tips.js';
+import { onePress } from './onepress.js';
+import { bringSaves } from './handover.js';
 import { installUiScale } from './uiscale.js';
 import { installKeys, screenKey } from './keys.js';
 import { appKey, topOf, watchHints, hintKeys } from './appkeys.js';
@@ -23,6 +25,7 @@ import { loadVoices } from './voices.js';
 
 // text and controls grow on large screens (foldables, tablets, desktop) before anything is drawn
 installUiScale();
+onePress();
 
 const bootEl = document.getElementById('boot');
 const bar = bootEl.querySelector('.boot-bar i');
@@ -76,6 +79,7 @@ async function main() {
   // the language first: from here on every word enters the page in it (js/lang.js)
   const fontsReady = loadFonts();
   await setLang(startLang(), { keep: false }).catch((e) => console.warn('language', e)); // (the book did not arrive: English)
+  if (await bringSaves()) return; // (from the game's old address: the page loads again with them)
   wordmark();
   fontsReady.then(fontsIn);
   progress(0.02, 'Grinding ink…');
