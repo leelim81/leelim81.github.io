@@ -12,7 +12,7 @@ import { noteBadges } from './record.js';
 import { speakerOf } from './storyui.js';
 import { Counsel, mark, danger, sees } from './adviser.js';
 import { voicesSoon } from './voices.js';
-import { goWords, nightTalk, trapTalk, letterWords, hallTalk, oathTalk, breakWords, swornWords, counsel, slayCounsel, slayTalk, slainTalk } from './envoytalk.js';
+import { goWords, nightTalk, trapTalk, letterWords, hallTalk, oathTalk, breakWords, swornWords, refusedWords, counsel, slayCounsel, slayTalk, slainTalk } from './envoytalk.js';
 import { open, lordOf as lordId, allyOf, realm, seated, envoysOf, spyTargets, whyNotAlly, spyOdds, banded, allyOdds, between, sent, send, breakOff, answer, agreed, callBack, jailed, slay, slayCost, upsetBy, GIFTS, WARY, COLD } from './envoys.js';
 import { did, nameTags, TOP, SLAY } from './repute.js';
 import { blackSun, sunReady, rankNews } from './reputeui.js';
@@ -67,7 +67,7 @@ export function envoysPage() {
     sent(game, f, 'spy').length ? 'One spy a week' : orders || go || (spyTargets(game, f).length ? '' : 'Nobody within reach'));
   if (o.ally) {
     const A = askable();
-    if (!allyOf(game, f)) add('envoy', '盟', 'Offer an alliance', 'No war between you, and prisoners go home. Your armies may cross each other\'s land.', '1 order · gift optional', sent(game, f, 'envoy').length ? 'An envoy is on the road' : agreed(game, f) ? 'You accepted an alliance' : A.why || orders || go);
+    if (!allyOf(game, f)) add('envoy', '盟', 'Offer an alliance', 'No war between you, and prisoners go home. Your armies may cross each other\'s land.', '1 order · gift optional', sent(game, f, 'envoy').length ? 'An envoy is on the road' : agreed(game, f) ? 'One ally at a time' : A.why || orders || go);
   }
   const mate = allyOf(game, f);
   if (mate && !sent(game, f, 'break').length) add('break', '絕', 'Break the alliance', `${lordName(mate)} may strike a full week before you can. Your good name suffers.`, 'No order', '');
@@ -102,7 +102,8 @@ export async function envoysPress(app, b) {
   if (k === 'redo') { answer(game, of, null); return { ok: true, msg: `${lordName(of)} waits for your answer.` }; }
   const back = k === 'yes' && sent(game, f, 'envoy')[0];
   answer(game, of, k === 'yes');
-  return { ok: true, msg: k !== 'yes' ? `You declined the alliance with ${lordName(of)}.` : back ? `Agreed. ${GEN[back.gen].name} has no other lord to ask, and turns back at the gate.` : `Agreed. The alliance with ${lordName(of)} begins when your turn ends.` };
+  // (the row says what was answered, and when it counts: this line says what it doesn't)
+  return { ok: true, msg: back ? `${GEN[back.gen].name} has no other lord to ask, and turns back at the gate.` : 'You can change your answer until your turn ends.' };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -326,6 +327,18 @@ export function rumour(r) {
   if (r.k === 'broken') return `${lordName(r.by)} has broken the alliance with ${lordName(r.to)}.`;
   return '';
 }
+const pactNote = (r) => `Neither may march on the other. Roads are open to both.${r.home?.length ? ` Home from prison: ${list(r.home)}.` : ''}`;
+/** 盟 Two players at one device are allies: told to the whole table, once, as the week begins (js/lords.js). */
+export async function pactCard(app, r) {
+  await voicesSoon();
+  if (!game.s || game.s.over) return null;
+  const A = lordId(r.by), B = lordId(r.to), oath = oathTalk(r, r.by), home = (f) => (r.home || []).some((id) => game.s.gens[id]?.faction === f);
+  Career.noteEnvoy(r, r.by, { met: !!oath, home: +(home(r.by) || home(r.to)), who: [B, A] });
+  noteBadges();
+  return app.ceremony({ kind: 'envoy', zh: '盟', title: `${esc(lordName(r.by))} and ${esc(lordName(r.to))} are allies`, sub: 'Sworn before both houses.',
+    visual: pair(por(A, r.by, 'big'), por(B, r.to, 'big'), 'pact', '盟'), note: pactNote(r),
+    quote: oath ? quotes(oath.lines, oath.lines.map(([id]) => (id === A ? r.by : r.to))) : quotes(swornWords(r), r.to), sfx: SFX.pact });
+}
 /**
  * The scene of `r` for side `f`, whose court is open: what was said (js/envoytalk.js, on the painted stage), then what
  * came of it.
@@ -405,16 +418,17 @@ export async function envoyScene(app, r, f = game.s.player) {
     }
   }
   if (r.k === 'answer') {
-    if (!r.late) { const talk = hallTalk(r); seen(talk.met); await hall(app, talk, r.to, r); }
+    // (`shared`: the hall was seen on this device last week, when the offer came. Only the answer is new)
+    if (!r.late && !r.shared) { const talk = hallTalk(r); seen(talk.met); await hall(app, talk, r.to, r); }
     return app.ceremony({ kind: 'envoy', zh: '拒', title: r.dread ? `${ln} stands against the world now` : r.late ? `${ln} has another ally` : `${ln} declines`, sub: `${en} is home${away ? ' with the gift' : ''}.`, visual: both('no', '拒'),
-      note: r.dread ? 'No lord may be their ally.' : r.late ? 'The order is spent.' : `Ask again in ${COLD} weeks.`, sfx: SFX.no });
+      note: r.dread ? 'No lord may be their ally.' : r.late ? 'The order is spent.' : `Ask again in ${COLD} weeks.`, quote: r.shared && !r.late ? quotes(refusedWords(r), r.to) : null, sfx: SFX.no });
   }
   if (r.k === 'pact') {
     const talk = r.by === f && E ? hallTalk(r) : null, oath = oathTalk(r, f);
     seen(!!talk?.met || !!oath);
     if (talk) await hall(app, talk, r.to, r);
     return app.ceremony({ kind: 'envoy', zh: '盟', title: `You and ${ln} are allies`, sub: r.by === f && away ? `${esc(away)} given.` : 'Sworn before both houses.', visual: both('pact', '盟'),
-      note: `Neither may march on the other. Roads are open to both.${r.home?.length ? ` Home from prison: ${list(r.home)}.` : ''}`,
+      note: pactNote(r),
       quote: oath ? quotes(oath.lines, oath.lines.map(([id]) => (id === me ? f : other))) : talk ? null : quotes(swornWords(r), r.to), sfx: SFX.pact });
   }
   if (r.k === 'broken') { seen(); return app.ceremony({ kind: 'envoy bad', zh: '絕', title: `${ln} breaks the alliance`, sub: 'Armies on each other\'s land have gone home.', visual: both('broken', '絕'),

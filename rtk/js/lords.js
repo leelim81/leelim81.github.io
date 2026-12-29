@@ -54,7 +54,7 @@ import { settle, sealDeeds, sent, allyOf } from './envoys.js';
 import { realmView, beside } from './warview.js';
 import { MAP_SIZES, lordsMap, sizeTowns, realmPicture, chooseMap } from './warmap.js';
 import { blackSunOf, sunReady, fadeLine, nameTag, did } from './reputeui.js';
-import { tells, rumour } from './envoyui.js';
+import { tells, rumour, pactCard } from './envoyui.js';
 import { guestLine, guestRumour } from './guests.js';
 import { houseCard } from './prizeui.js';
 import { standWords, SURE, CUT } from './laststand.js';
@@ -110,6 +110,8 @@ export function lordTag(f) {
 }
 /** The sides that are played on this device: the player's in a chapter, every player's lord in Warlords, online only one's own. */
 export const lordsHere = () => (game.s?.lords ? (LD.net ? [game.s.lords[LD.net.seat]] : game.s.lords.filter((L) => !L.cpu)).map((L) => L?.fac) : [game.s?.player]);
+/** Does anybody at this device still hold council, and read the news there? */
+export const councilsHere = () => !!game.s?.lords && (LD.net ? [game.s.lords[LD.net.seat]] : game.s.lords).some((L) => L && !L.cpu && !L.fell);
 /** May the map be picked now? Only by the lord whose council is open. */
 export const lordsCanPick = () => !game.s?.lords || (LD.council && game.s.lt?.phase === 'plan');
 
@@ -154,25 +156,29 @@ export function wire(app) {
     LD.app.hold = true;
     if (LD.net) LD.net.week(); else LD.app.queue(() => council(LD.app));
   });
-  // how an errand ended (js/envoys.js): a scene at the council of each lord it concerns, a line of news for the rest
+  // how an errand ended (js/envoys.js): a scene at the council of each lord it concerns, a line of news for the rest.
+  // Everybody hears of it once and in one place: the feed on the map is for players who have no council any more
+  // ('watch', js/app.js), and what two players at one device have sworn is told to the table at once, not at both councils.
   game.on('envoy', (r) => {
     const s = game.s;
     if (!s?.lords || LD.echo) return;
+    const said = rumour(r), shared = !LD.net && !!r.by && !!r.to && r.by !== r.to && game.isHuman(r.by) && game.isHuman(r.to);
+    if (r.k === 'pact' && shared) { LD.app.queue(() => pactCard(LD.app, r)); return; }
     for (const L of s.lords) {
-      const t = !L.fell && tells(r, L.fac);
-      if (t?.scene) (L.inbox ||= []).push({ kind: 'envoy', ...r });
-      if (t?.line) note(L, t.line);
+      if (L.fell) continue;
+      const t = tells(r, L.fac), line = t ? t.line : r.by !== L.fac && r.to !== L.fac && said;
+      if (t?.scene) (L.inbox ||= []).push({ kind: 'envoy', ...r, ...(shared ? { shared } : {}) });
+      if (line) note(L, line);
     }
-    const said = rumour(r);
-    if (said) game.emit('log', said, '', r.by);
+    if (said) game.emit('log', said, 'watch', r.by);
   });
   // an officer who left one lord has asked another for a place (js/defect.js)
   game.on('guest', (r) => {
     const s = game.s;
     if (!s?.lords || LD.echo) return;
-    for (const L of s.lords) { const t = !L.fell && guestLine(r, L.fac); if (t) note(L, t); }
     const said = guestRumour(r);
-    if (said) game.emit('log', said, '', r.to);
+    for (const L of s.lords) { const t = !L.fell && (guestLine(r, L.fac) || (r.to !== L.fac && said)); if (t) note(L, t); }
+    if (said) game.emit('log', said, 'watch', r.to);
   });
   // a house that is not at the table has lost its last town to a player: everybody hears it at once (the prize: js/prizeui.js)
   game.on('fall', (f, by, c) => {

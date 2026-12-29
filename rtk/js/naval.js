@@ -24,6 +24,7 @@ import { capGlint } from './materials.js';
 import { Audio } from './audio.js';
 import { Mass, tint } from './backdrop.js';
 import { TROOPS } from './troops.js';
+import { wound } from './flawless.js';
 
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -695,7 +696,7 @@ export class Naval {
           }
         }
         const G = a.G;
-        if (!G.dead && G.deck === d && bs.mode === 'fight') G.hp = Math.max(1, G.hp - G.maxhp * 0.0055 * d.burn * dt);
+        if (!G.dead && G.deck === d && bs.mode === 'fight') wound(G, Math.min(G.hp - 1, G.maxhp * 0.0055 * d.burn * dt));
       }
       if (d.c && d.c.alive > 0 && bs.mode === 'fight') d.c.morale -= dt * 0.012 * d.burn;
       // the fire crosses to ships alongside, and runs along the chains
