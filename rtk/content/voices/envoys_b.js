@@ -459,7 +459,7 @@ export default {
     spyAsk: [
       "I'm Guan Ping, {who}. I haven't come to fight. I had a speech ready, and I've forgotten how it begins. May I just tell you why I'm here?|在下關平，{who}。我不是來動手的。原本備了一番話，如今偏把開頭忘了。我直說來意，可好？",
       "@vs:guanyu Father, it's only me. They've sent me to ask you to come over to our side. I told them that nobody could persuade you. May I try?|父親，是孩兒。他們差我來勸您過去。我說過，誰也勸不動您的。……容孩兒試一試，可好？",
-      "@vs:xingcai Xingcai, I saw your light. I knew that you'd be awake, and counting something. May I come in? I want to ask you to leave with me.|星彩，我見你窗裡有燈，想你必是沒睡，又在數什麼。可以進來麼？我想請你跟我一起走。",
+      "@vs:xingcai Xingyue, I saw your light. I knew that you'd be awake, and counting something. May I come in? I want to ask you to leave with me.|星月，我見你窗裡有燈，想你必是沒睡，又在數什麼。可以進來麼？我想請你跟我一起走。",
       "@vslord:hanxuan,!vs:hanxuan My father says that Han Xuan's officers are much better than Han Xuan, {who}. I rode all night, because I wanted to meet one. May I sit?|家父常說，韓玄手下的人，個個比韓玄強。{who}，我連夜趕來，就是想見一見你。可容我坐下？",
       "@vs:zhangfei Third Uncle, it's Ping. I've come to ask you... no, no wine, please! If I drink with you, I'll never remember what I came to ask.|三叔，是平兒。我來是想求您……不，酒先別倒！跟您一喝，我準忘了來求什麼。",
       "@vs:pangde,lord:liubei/guanyu,year>=219 We fought thirty bouts at Fan, General Pang, and you never once laughed at me for being young. I liked you for it. So I've come to talk.|龐將軍，樊城陣前，你我戰過三十合，你一次也沒笑我年輕。我心裡敬你，所以有句話想來問你。",
@@ -651,7 +651,7 @@ export default {
       "Nobody let me in, {lord}, so don't blame your servants. I broke the bolt on the garden door to get to your officer. I'll pay for it.|沒有人替我開門，{lord}不必責罰下人。園門的門閂是我弄斷的，為了進來見你的將官。我賠。",
       "@vslord:caocao,year>=209 Yes, I'm Zhang Fei's daughter, Lord Cao. No, I'm not going to shout. You can tell your guards to take their hands off their ears.|不錯，張飛是我父親，曹公。放心，我不喊。叫各位把捂着耳朵的手放下吧。",
     ],
-    spyLetter: ["{lord}: I've left you. I asked for warm cloaks for the night watch three times, and nobody heard me. Please give them some. Zhang Xingcai.|{lord}：我走了。守夜的弟兄缺斗篷，我說過三回，沒人聽見。請給他們吧。張星彩。"],
+    spyLetter: ["{lord}: I've left you. I asked for warm cloaks for the night watch three times, and nobody heard me. Please give them some. Zhang Xingyue.|{lord}：我走了。守夜的弟兄缺斗篷，我說過三回，沒人聽見。請給他們吧。張星月。"],
   },
 
   // ───────── He has a page on everyone ─────────

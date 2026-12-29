@@ -1071,7 +1071,7 @@ export default {
       style: 'fierce',
       start: ['I am Lu Bu\'s daughter. I ride my own horse!'],
       idle: ['I was not born to be the price of an army!'],
-      duelStart: ['Lu Lingqi. My father taught me this, {foe}. Tell me if he taught me well.'],
+      duelStart: ['Lu Hongying. My father taught me this, {foe}. Tell me if he taught me well.'],
       duelWin: ['Tell them the bride sends her regards.'],
     },
     caoxing: {

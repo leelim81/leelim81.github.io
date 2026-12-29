@@ -40,7 +40,7 @@ import { lordsMap } from './warmap.js';
 import * as FULL from './data.js';
 import { DEMO } from './edition.js';
 import { fullGameCard } from './demo.js';
-import { bump, see } from './career.js';
+import { bump, see, flawlessCount, noteFlawless } from './career.js';
 import { noteBadges } from './record.js';
 import { wholeTag } from './flawless.js';
 import { mark } from './adviser.js';
@@ -692,7 +692,7 @@ async function fightOn(app) {
   Engine.tintTarget.setRGB(1, 1, 1);
   Engine.tint.setRGB(1, 1, 1);
   Engine.covered = false; // the title covers the canvas; a battle is drawn on it
-  const p = app.battle.start({ ...roundConfig(), curtain: () => app.fade(true) });
+  const p = app.battle.start({ ...roundConfig(), flawless: () => ({ count: flawlessCount() }), curtain: () => app.fade(true) });
   await Promise.race([loadVoices(), sleep(4000)]);
   await Engine.warm?.(app.battle);
   await app.fade(false);
@@ -714,6 +714,7 @@ async function fightOn(app) {
     if (w >= 0) S.wins[w]++;
     const over = w >= 0 && S.wins[w] >= need();
     if (over) VS.score[w]++;
+    noteFlawless(r);
     if (over) { bump('versus'); see(VS.picks.flat().filter(Boolean)); }
     noteBadges();
     resultScreen(app, r, gens, w, over);

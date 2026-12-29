@@ -19,12 +19,21 @@ export const SIDES = { virtue: { zh: '仁', name: 'Virtue' }, dread: { zh: '威'
 export const rankAt = (v, side) => STEPS.filter((x) => (v || 0) >= x).length + (side === 'dread' && v >= TOP ? 1 : 0);
 /** The score at which the next rank comes, or null at the top. */
 export const nextAt = (v) => STEPS.find((x) => (v || 0) < x) ?? null;
-/** What the realm calls each level of Dread, by rank. */
-export const LEVELS = [
-  { zh: '無威', name: 'Not feared' }, { zh: '威嚴', name: 'Stern' }, { zh: '可畏', name: 'Feared' },
-  { zh: '冷血', name: 'Ruthless' }, { zh: '暴君', name: 'Tyrant' }, { zh: '獨夫', name: 'Enemy of All' },
-];
-export const levelOf = (rep) => LEVELS[rankAt(rep?.dread, 'dread')];
+/**
+ * What the realm calls each level of the two, by rank. The ends face each other: 歸心, from the last line of Cao Cao's
+ * Short Song (周公吐哺，天下歸心, "all under heaven gives its heart"), and 獨夫, the ruler whom everybody has left.
+ */
+export const LEVELS = {
+  virtue: [
+    { zh: '失信', name: 'Distrusted' }, { zh: '誠信', name: 'Honest' }, { zh: '賢明', name: 'Just' },
+    { zh: '仁厚', name: 'Benevolent' }, { zh: '歸心', name: 'Beloved of All' },
+  ],
+  dread: [
+    { zh: '無威', name: 'Not feared' }, { zh: '威嚴', name: 'Stern' }, { zh: '可畏', name: 'Feared' },
+    { zh: '冷血', name: 'Ruthless' }, { zh: '暴君', name: 'Tyrant' }, { zh: '獨夫', name: 'Enemy of All' },
+  ],
+};
+export const levelOf = (rep, side = 'dread') => LEVELS[side][rankAt(rep?.[side], side)];
 export const isKing = (rep) => (rep?.dread || 0) >= TOP;
 /** What `d` = { virtue, dread } comes to for the name `rep`: the change to each, within the rules above. */
 export function moved(rep, d) {
@@ -90,6 +99,13 @@ export function effects(side, n) {
 export const renamed = (t) => (typeof t !== 'string' ? t : t.replace(/: every lord wants to bring down a Dread King\.$/, '. The call to arms is one line long: all under heaven shall strike you down.')
   .replace(/^No Dread King is left\. The computer lords go their own ways again\.$/, 'The Enemy of All has fallen, and the lords go their own ways again.')
   .replace(/\ba Dread King\b/g, 'the Enemy of All'));
+
+/**
+ * The words of a save, with two daughters under the names they have since December 29: history never wrote down what Lü Bu's
+ * daughter and Zhang Fei's were called, and the names they had here before were another company's. (Their ids stay as they were,
+ * `lulingqi` and `xingcai`: saves, voices, and pictures go by them.)
+ */
+export const newNames = (t) => t.replace(/\bLu Lingqi\b/g, 'Lu Hongying').replace(/\b(?:Zhang )?Xingcai\b/g, 'Zhang Xingyue');
 
 /** What a side of the name did, for the eye: { side, text, bad } (`bad`: something lost, drawn with a broken edge). Every screen that shows one draws it with nameTag. */
 export const did = (side, text, bad = false) => ({ side, text, bad });

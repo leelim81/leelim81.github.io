@@ -413,7 +413,10 @@ export const BADGES = [
   { id: 'musou100', group: 'battle', tier: 2, g: '神', zh: '蓋世無雙', name: 'A hundred Musou', desc: 'Unleash a Musou 100 times.', n: 100, of: count('musou') },
   { id: 'finish', group: 'battle', tier: 1, g: '決', zh: '一擊定勝', name: 'The last word', desc: 'Defeat 5 enemy commanders with a Musou.', n: 5, of: count('finish') },
   { id: 'whole1', group: 'battle', tier: 0, g: '完', zh: '全身而退', name: 'Untouched', desc: 'Win a battle with your officer at full HP.', of: count('whole') },
+  { id: 'whole5', group: 'battle', tier: 1, g: '刃', zh: '遊刃有餘', name: 'The blade stays keen', desc: 'Win 5 battles with your officer at full HP.', n: 5, of: count('whole') },
   { id: 'whole10', group: 'battle', tier: 2, g: '璧', zh: '白璧無瑕', name: 'Jade without a flaw', desc: 'Win 10 battles with your officer at full HP.', n: 10, of: count('whole') },
+  { id: 'whole25', group: 'battle', tier: 2, g: '甲', zh: '刀槍不入', name: 'Proof against every blade', desc: 'Win 25 battles with your officer at full HP.', n: 25, of: count('whole') },
+  { id: 'whole50', group: 'battle', tier: 2, g: '冠', zh: '天下無敵', name: 'Unrivalled under heaven', desc: 'Win 50 battles with your officer at full HP.', n: 50, of: count('whole') },
   { id: 'duel1', group: 'battle', tier: 0, g: '鬥', zh: '單騎決勝', name: 'Man to man', desc: 'Win a duel.', of: count('duels') },
   { id: 'duel10', group: 'battle', tier: 1, g: '勇', zh: '十戰十勝', name: 'Ten duels', desc: 'Win 10 duels.', n: 10, of: count('duels') },
   { id: 'flawless', group: 'battle', tier: 2, g: '無', zh: '毫髮無傷', name: 'Not a scratch', desc: 'Win a duel without taking a wound.', of: count('flawless') },
@@ -451,6 +454,13 @@ export const BADGES = [
   { id: 'coop1', group: 'friends', tier: 0, g: '友', zh: '並肩作戰', name: 'Side by side', desc: 'Win a campaign battle with a second player.', of: count('coop') },
   { id: 'lords1', group: 'friends', tier: 1, g: '鹿', zh: '逐鹿中原', name: 'Lord of the realm', desc: 'Play a game of Warlords to its end.', of: count('lords') },
 ];
+/** The flawless victory just won, for its banner (js/flawless.js): `n`, how many it makes; `won`, the award that comes with it; `next`, the one after. */
+export function flawlessCount() {
+  const n = tally('whole') + 1, L = BADGES.filter((b) => /^whole\d/.test(b.id));
+  return { n, won: L.find((b) => (b.n || 1) === n && !hasBadge(b.id)), next: L.find((b) => (b.n || 1) > n) };
+}
+/** One won between two players (js/versusmode.js, js/lords.js): the report `r` of a battle. `solo`: the side this device played, when it was one. */
+export function noteFlawless(r, solo) { if (r?.sides?.[r.winner]?.whole && (solo ?? r.winner) === r.winner) bump('whole'); }
 export const badgeValue = (b) => Math.min(b.n || 1, b.of() || 0);
 export const hasBadge = (id) => !!profile().badges[id];
 /** When it was earned (milliseconds), or 0. */

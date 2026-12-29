@@ -48,7 +48,7 @@ import { Counsel } from './adviser.js';
 import { isChinese, currentLang } from './lang.js';
 import { VS_SIDES } from './versus.js';
 import { keysOn, keyName, screenKeys } from './keys.js';
-import { see, bump } from './career.js';
+import { see, bump, flawlessCount, noteFlawless } from './career.js';
 import { noteBadges } from './record.js';
 import { settle, sealDeeds, sent, allyOf } from './envoys.js';
 import { realmView, beside } from './warview.js';
@@ -1019,6 +1019,8 @@ export function lordsBattleConfig(app, e, order, field = app.fieldOf(e)) {
     time: field.time, weather: field.weather, place: field.place, flood: field.flood,
     siege: e.kind === 'siege' ? { side: holder, fac: pair[1].fac, kind: CITY[e.city]?.kind, fort: game.s.cities[e.city]?.fort || 0, wallDef: WALL_DEF } : null,
     title: null,
+    // won unhurt: what the banner says it brings (and, on a device of one's own, the way to the next award only when it is one's own victory)
+    flawless(side) { return { ...game.wholeGain(e, order[side]), count: (this.solo ?? side) === side ? flawlessCount() : null }; },
   };
 }
 // (`net`: js/netbattle.js, when the two players are on two devices)
@@ -1040,6 +1042,7 @@ export async function fight(app, e, order, net = null) {
   await net?.ready(); // (the other device may still be loading)
   await app.fade(false);
   const r = await p;
+  noteFlawless(r, cfg.solo);
   await app.fade(true);
   Engine.setScene(app.map);
   app.applySeason(true);
@@ -1050,6 +1053,7 @@ export async function fight(app, e, order, net = null) {
   Audio.music('map');
   Audio.ambience('map');
   await app.fade(false);
+  noteBadges();
   return r;
 }
 
