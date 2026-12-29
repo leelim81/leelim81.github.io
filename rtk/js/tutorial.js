@@ -170,9 +170,9 @@ export class Tutorial {
     let shown = false, seat = false;
     const place = () => {
       if (!this.bubble || this.cur !== st) return;
-      // a bubble about the map steps aside while a sheet or a scene covers it, and comes back when that closes
+      // a bubble about the map steps aside while a sheet, a scene, or the curtain before a battle covers it, and comes back when that goes
       const onMap = !st.guide && this.app.mode === 'map';
-      let covered = onMap && this.app.modalDepth > 0 && !this.inModal(st.target);
+      let covered = onMap && (this.app.veiled || (this.app.modalDepth > 0 && !this.inModal(st.target)));
       // and it waits its turn behind the notes already on screen (they stay about three seconds)
       if (onMap && !covered && !shown) { if (this.app.toasts.children.length && performance.now() - born < 9000) covered = true; else shown = seat = true; }
       // (a duel takes the armies' buttons off the screen: a lesson about one of them waits until it is over)

@@ -8,7 +8,8 @@
 //   盟 Alliance    an officer goes to another lord with an offer. While it stands neither side marches on the other,
 //                  each may pass through the other's towns, and both send home the officers they hold of the other's.
 //                  A lord has one ally at a time. Whoever breaks it may not march on the other until the other has had
-//                  a week to strike first (`s.hold`), and is trusted less from then on.
+//                  a week to strike first (`s.hold`), and is trusted less from then on. Nothing else stands between them:
+//                  from the next council both may offer or accept a new one, with each other or with anybody else.
 //
 // The campaign has no alliances: who stands with whom there is the story's to say, and an oath of the player's own would
 // pull it out of shape. It has espionage where a chapter opens it (`envoys` in the chapter, see `open`).
@@ -307,8 +308,9 @@ export function allyOdds(g, d) {
     add('virtue', g.repute(d.by).ally, 'Trusts your good name');
     add('dread', N.dread, N.dread < 0 ? 'Shrinks from your name' : 'Dares not refuse you');
   }
+  // (once or five times, it weighs the same: a lord who has broken his word finds it harder to be believed, never impossible)
   const n = s.broke?.[d.by] || 0;
-  if (n) add('broke', -0.2 * n, n > 1 ? `You have broken ${n} alliances` : 'You have broken an alliance');
+  if (n) add('broke', -0.2, n > 1 ? `You have broken ${n} alliances` : 'You have broken an alliance');
   why.sort((x, y) => Math.abs(y.v) - Math.abs(x.v));
   return { yes: clamp(firm(clamp(0.3 + sum(why, (x) => x.v), 0, 1)), ...PACT), why };
 }
@@ -664,7 +666,6 @@ export function dissolve(g, f, o, lag = 0, quiet = false) {
   const until = Math.floor(s.day / 7 + 1e-6) * 7 + lag + HOLD;
   (s.hold ||= {})[`${f}|${o}`] = until;
   (s.broke ||= {})[f] = (s.broke[f] || 0) + 1;
-  chill(g, f, o); chill(g, o, f);
   const L = g.isHuman(f) ? g.ledgerOf(f) : null;
   if (L) {
     g.eachSeat(() => { if (s.player === f) g.addRep({ virtue: -10 }); }); // (through addRep, so that the lord hears of a rank lost)
@@ -744,10 +745,12 @@ function seek(g, f) {
   const gen = envoysOf(g, f).sort((a, b) => GEN[b].int - GEN[a].int)[0];
   if (!gen) return;
   let best = null;
+  const lately = (a, b) => (s.hold?.[`${a}|${b}`] ?? -99) > s.day - 14; // (a broke with b within the last three weeks)
   for (const o of realm(g)) {
+    if (lately(f, o)) continue; // (he has only now had enough of them)
     if (o === f || whyNotAlly(g, f, o) || bloodOf(s.gens[lordOf(f)], o) || (s.offers || []).some((x) => x.to === o || x.by === f) || strands(g, f, o)) continue;
     // (what it is worth to him, and whether the other would say yes)
-    const own = 0.3 + sum(gains(g, f, o, W), (x) => x.v);
+    const own = 0.3 + sum(gains(g, f, o, W), (x) => x.v) - (lately(o, f) ? 0.2 : 0); // (they broke with him: he needs a good reason to be the one who asks)
     if (own < TEMPER.want) continue;
     const d = { by: f, gen, to: o, gold: TEMPER.gold, item: null }, O = allyOdds(g, d), v = own * (O ? O.yes : 0.6);
     if ((!O || O.yes > 0.3) && (!best || v > best.v)) best = { d, v, O };

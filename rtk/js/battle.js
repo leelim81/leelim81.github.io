@@ -29,7 +29,7 @@ import { MOVE, BASIC, COUNTER, SPIRIT_MAX, SPIRIT_GAIN, outcome as duelOutcome, 
 import { auraColor } from './hanchar.js';
 import { portrait } from './portraits.js';
 import { gearDots, gearGlow, gearPlate } from './gear.js';
-import { RITE, flawlessRite, unhurt } from './flawless.js';
+import { flawlessRite, unhurt } from './flawless.js';
 import { CMD, portraitHTML, wireCommand, toggleCommand, closeCommand, closeCommands, commandTick, commandHolds, commandKey, showCommand, mayCommand } from './command.js';
 const _aimV = new THREE.Vector3();
 import { clamp, lerp, rand, pick, chance, angleLerp, smoothstep, makeNoise2D, el, esc, shade, SVG } from './util.js';
@@ -534,6 +534,7 @@ export class BattleScene {
     this._musouOrd = [0, 0];
     this.events = [];
     this.realEvents = [];
+    this.rite = null; // the flawless banner is up: this takes it away (js/flawless.js)
     this.slowmo = 0;
     this.speedUp = false;
     this._musouSignalled = false;
@@ -2401,6 +2402,7 @@ export class BattleScene {
   // every frame). In Versus each player has their own keys (js/versus.js).
   // Returns true when the key was used.
   onKey(code) {
+    if (this.rite && this.armies && /^(?:Space|Enter|NumpadEnter|Escape)$/.test(code)) { this.rite(); return true; } // (js/flawless.js)
     if (!this.armies || !this.hud || this.result) return false;
     if (this.versus) return versusKey(this, code);
     if (this.armies[0].ai || this.coachHold) return false; // watching, or being shown where to tap
@@ -6678,23 +6680,7 @@ export class BattleScene {
     // (getting away is no victory in the field: the stamp says ESCAPED)
     const whole = !draw && !info.withdraw && !info.escaped && !this.armies[winner].ai && (info.whole ?? unhurt(this.armies[winner]));
     const at = info.timeout ? 2.2 : 1.0;
-    if (!draw) {
-      this.say(winner, 'victory', true);
-      this.soon(() => this.armies && this.say(1 - winner, 'defeat', true), 1400);
-    }
-    this.realEvents.push({ t: at, fn: () => {
-      if (!this.armies) return;
-      if (whole) flawlessRite(this, winner);
-      else if (draw) this.stamp('平手', 'DRAW');
-      else if (spectate) this.stamp('決着', `${esc(this.armies[winner].gen.name)} WINS`);
-      else if (info.withdraw) this.stamp('撤退', 'WITHDRAWN', 'lose');
-      else if (info.escaped) this.stamp(this.cfg.endure?.zh || '脫出', playerWon ? this.cfg.endure?.en || 'ESCAPED' : 'THEY GOT AWAY', playerWon ? 'win' : 'lose');
-      else this.stamp(playerWon ? '勝利' : '敗北', playerWon ? 'VICTORY' : 'DEFEAT', playerWon ? 'win' : 'lose');
-      Audio.music(playerWon || spectate ? 'victory' : 'defeat');
-      if (!draw && !whole) Audio.sfx(playerWon || this.versus ? 'victory' : 'defeat');
-      if (!draw && this.armies[winner].alive > 3) Audio.sfx('cheer', { vol: 0.6 });
-    } });
-    this.realEvents.push({ t: whole ? at + RITE : 4.2, fn: () => {
+    const over = () => {
       if (!this.armies) return;
       const out = {
         winner: draw ? -1 : winner, draw, feats: this.feats,
@@ -6704,7 +6690,24 @@ export class BattleScene {
       };
       if (whole) out.sides[winner].whole = true;
       this.leave(out);
+    };
+    if (!draw) {
+      this.say(winner, 'victory', true);
+      this.soon(() => this.armies && this.say(1 - winner, 'defeat', true), 1400);
+    }
+    this.realEvents.push({ t: at, fn: () => {
+      if (!this.armies) return;
+      if (whole) flawlessRite(this, winner, this.cfg.flawless?.(winner), over); // (it ends the battle when it is tapped away)
+      else if (draw) this.stamp('平手', 'DRAW');
+      else if (spectate) this.stamp('決着', `${esc(this.armies[winner].gen.name)} WINS`);
+      else if (info.withdraw) this.stamp('撤退', 'WITHDRAWN', 'lose');
+      else if (info.escaped) this.stamp(this.cfg.endure?.zh || '脫出', playerWon ? this.cfg.endure?.en || 'ESCAPED' : 'THEY GOT AWAY', playerWon ? 'win' : 'lose');
+      else this.stamp(playerWon ? '勝利' : '敗北', playerWon ? 'VICTORY' : 'DEFEAT', playerWon ? 'win' : 'lose');
+      Audio.music(playerWon || spectate ? 'victory' : 'defeat');
+      if (!draw && !whole) Audio.sfx(playerWon || this.versus ? 'victory' : 'defeat');
+      if (!draw && this.armies[winner].alive > 3) Audio.sfx('cheer', { vol: 0.6 });
     } });
+    if (!whole) this.realEvents.push({ t: 4.2, fn: over });
   }
 
   // The field is left with `out`. The screen goes dark first (cfg.curtain), with the winners still on the field: taken away

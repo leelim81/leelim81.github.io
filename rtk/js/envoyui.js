@@ -222,7 +222,8 @@ export async function askBreak(app) {
   const f = game.s.player, o = allyOf(game, f);
   if (!o) return null;
   const ok = await app.ask(`Break the alliance with ${esc(lordName(o))}?`, `<p>It ends as this week begins. <b>${esc(lordName(o))}</b> may march on you from the next council. Your armies may march on theirs a week after that.</p>
-    <p class="ev-cost">Virtue −10. Righteous and kind officers lose 5 loyalty. Every lord will trust you less.</p>`, [{ label: 'Keep it', v: false, cls: 'ghost' }, { label: 'Break it', v: true, cls: 'primary' }]);
+    <p class="ev-cost">Virtue −10. Righteous and kind officers lose 5 loyalty. Every lord will trust you less.</p>
+    <p>From the next council you may ally again, with <b>${esc(lordName(o))}</b> or with any other lord.</p>`, [{ label: 'Keep it', v: false, cls: 'ghost' }, { label: 'Break it', v: true, cls: 'primary' }]);
   return ok ? breakOff(game, o) : null;
 }
 
@@ -417,6 +418,6 @@ export async function envoyScene(app, r, f = game.s.player) {
       quote: oath ? quotes(oath.lines, oath.lines.map(([id]) => (id === me ? f : other))) : talk ? null : quotes(swornWords(r), r.to), sfx: SFX.pact });
   }
   if (r.k === 'broken') { seen(); return app.ceremony({ kind: 'envoy bad', zh: '絕', title: `${ln} breaks the alliance`, sub: 'Armies on each other\'s land have gone home.', visual: both('broken', '絕'),
-    note: `You may march on them now. They cannot march on you before week ${r.week}.`, quote: quotes(breakWords(r), [r.by, r.to]), sfx: SFX.broken }); }
+    note: `You may march on them now. They cannot march on you before week ${r.week}. You are free to ally again, with them or with others.`, quote: quotes(breakWords(r), [r.by, r.to]), sfx: SFX.broken }); }
   return undefined;
 }

@@ -579,17 +579,18 @@ button.repbar { width: 100%; text-align: left; border: 0; border-bottom: var(--l
 .mh-name.king .nm-p.dread { border-color: #ff7a5c; background: linear-gradient(100deg, #5d100bee, #1c0709ee); box-shadow: 0 0 calc(14px * var(--k)) #ff3b2088; }
 .mh-name.king .nm-p.dread b { width: calc(25px * var(--k)); background: none; } .mh-name.king .nm-p.virtue { opacity: .6; }
 /* the levels of Dread, by name */
-.nm-lad { grid-column: 1 / -1; --nm: #ff8a6b; border: 1px solid #ff8a6b52; border-radius: calc(6px * var(--k)); background: linear-gradient(90deg, #3a100c99, #0b111766 70%); padding: calc(9px * var(--k)) calc(12px * var(--k)); }
+.nm-lad { grid-column: 1 / -1; --nm: #ff8a6b; --nl: #3a100c99; border: 1px solid color-mix(in srgb, var(--nm) 32%, transparent); border-radius: calc(6px * var(--k)); background: linear-gradient(90deg, var(--nl), #0b111766 70%); padding: calc(9px * var(--k)) calc(12px * var(--k)); }
+.nm-lad.virtue { --nm: #8fd39a; --nl: #16382a99; } .nm-lad.virtue ol { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .nm-lad h3 { display: none; }
 .nm-lad ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(0, 1.45fr); gap: calc(6px * var(--k)); }
 .nm-lad li { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 calc(6px * var(--k)); padding: calc(4px * var(--k)) calc(4px * var(--k)) calc(5px * var(--k)); border-bottom: calc(3px * var(--k)) solid #ffffff2b; color: var(--muted); font-size: calc(13px * var(--k)); line-height: 1.15; text-align: center; }
 .nm-lad li b { font-weight: 400; font-size: calc(18px * var(--k)); } .nm-lad li em { font: 700 calc(12px * var(--k)) var(--disp); color: var(--muted); }
-.nm-lad li.past { border-color: #ff8a6b88; color: #d9b8ab; }
-.nm-lad li.on { border-color: var(--nm); background: linear-gradient(0deg, #ff8a6b33, transparent); color: var(--paper); } .nm-lad li.on b { color: var(--nm); } .nm-lad li.on em { color: var(--paper); }
+.nm-lad li.past { border-color: color-mix(in srgb, var(--nm) 53%, transparent); color: color-mix(in srgb, var(--nm) 25%, #cfc8bd); }
+.nm-lad li.on { border-color: var(--nm); background: linear-gradient(0deg, color-mix(in srgb, var(--nm) 20%, transparent), transparent); color: var(--paper); } .nm-lad li.on b { color: var(--nm); } .nm-lad li.on em { color: var(--paper); }
 .nm-lad li.top { color: #ffb48f; } .nm-lad li.top b { color: #ff8a6b; }
 .nm-lad p { margin: calc(7px * var(--k)) 0 0; font-size: calc(13px * var(--k)); line-height: 1.32; color: #cfd3d2; } .nm-lad p b { color: #ffb48f; }
 .nm-rank .zh { color: var(--nm); font-weight: 400; font-size: 1.25em; }
-@media (max-width: 600px) { .nm-lad ol { grid-template-columns: repeat(6, minmax(0, 1fr)); } .nm-lad li { grid-column: span 2; font-size: calc(12px * var(--k)); } .nm-lad li b { flex: 1 0 100%; } .nm-lad li:nth-child(4) { grid-column: span 3; } .nm-lad li.top { grid-column: span 3; } .nm-lad li.top b { flex: none; } }
+@media (max-width: 600px) { .nm-lad ol { grid-template-columns: repeat(6, minmax(0, 1fr)); } .nm-lad li { grid-column: span 2; font-size: calc(12px * var(--k)); } .nm-lad li b { flex: 1 0 100%; } .nm-lad.dread li:nth-child(4) { grid-column: span 3; } .nm-lad li.top { grid-column: span 3; } .nm-lad li.top b { flex: none; } }
 @media (max-height: 480px) { .nm-lad { padding-block: calc(5px * var(--k)); } .nm-lad p { margin-top: calc(4px * var(--k)); font-size: calc(12px * var(--k)); } }
 .cn-more { display: block; margin-top: calc(3px * var(--k)); font-size: calc(13px * var(--k)); line-height: 1.3; color: #cfd3d2; }
 /* 獨夫 the scene of a lord who stands against the world: the sky goes dark, and the black sun rises with him in it */

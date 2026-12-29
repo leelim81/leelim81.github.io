@@ -23,6 +23,7 @@ export function repTitle(rep) {
   if (d >= 60 && v < 30) return { zh: '冷血', en: 'Ruthless Lord', note: 'Nobody expects mercy from you, and few serve you gladly.' };
   if (d >= 35 && v >= 45) return { zh: '霸王', en: 'Iron-Willed Hegemon', note: 'Respected and feared in equal measure.' };
   if (d >= 35) return { zh: '梟雄', en: 'Feared Warlord', note: 'Enemies waver before you, but captives may fight to the death.' };
+  if (v >= 80) return { zh: '歸心', en: 'Beloved of All', note: 'Hearts turn to you from every corner of the realm. Some foes surrender.' };
   if (v >= 60) return { zh: '仁君', en: 'Benevolent Lord', note: 'Your mercy is famed. Officers trust you; some foes surrender.' };
   if (v >= 40) return { zh: '明主', en: 'Just Ruler', note: 'Known as fair. Talent is drawn to you.' };
   return { zh: '新興', en: 'Rising Lord', note: 'The realm has yet to take your measure.' };

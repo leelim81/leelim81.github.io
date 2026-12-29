@@ -8,6 +8,8 @@
 //     badges: { id: when }, tally: { what: how many }, losses: { chapter: n },
 //     bag: [ids last taken], settled: 1 }           (the career: js/career.js)
 // Works without localStorage (node tools, private browsing): it then lives in memory only.
+import { newNames } from './repute.js';
+
 const KEY = 'rtk.profile';
 let cache = null;
 const store = () => { try { return globalThis.localStorage || null; } catch (e) { return null; } };
@@ -19,7 +21,7 @@ function blank() {
 export function profile() {
   if (cache) return cache;
   let p = null;
-  try { p = JSON.parse(store()?.getItem(KEY) || 'null'); } catch (e) { p = null; }
+  try { p = JSON.parse(newNames(store()?.getItem(KEY) || 'null')); } catch (e) { p = null; }
   cache = { ...blank(), ...(p && typeof p === 'object' ? p : {}) };
   for (const k of Object.keys(blank()).filter((x) => x !== 'v')) if (!cache[k] || typeof cache[k] !== 'object') cache[k] = {};
   return cache;

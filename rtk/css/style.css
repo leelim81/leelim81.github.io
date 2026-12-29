@@ -418,15 +418,16 @@ input[type=range] { width: calc(160px * var(--k)); accent-color: var(--gold); }
 @keyframes stamp { 0% { opacity: 0; transform: translate(-50%, -50%) scale(2.4) } 12% { opacity: 1; transform: translate(-50%, -50%) scale(1) } 80% { opacity: 1; transform: translate(-50%, -50%) scale(1.03) } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.06) } }
 /* a battle won with the officer at full HP (js/flawless.js): a war banner unrolls behind the portrait and the title */
 .bhud.flaw > :not(.bh-flaw) { opacity: 0; transition: opacity .3s; pointer-events: none; }
-.bh-flaw { position: absolute; inset: 0; z-index: 12; overflow: hidden; pointer-events: none; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 50%, rgba(10, 5, 2, .12) 0 30%, rgba(8, 4, 2, .72) 100%); animation: flIn .3s both; }
-.fl-rays { position: absolute; left: 50%; top: 50%; width: 130vmax; height: 130vmax; margin: -65vmax 0 0 -65vmax; background: center / 100% 100% no-repeat; animation: flSpin 26s linear infinite; }
-.fl-band { position: absolute; left: 0; right: 0; top: 50%; height: calc(var(--flh) + 26px * var(--k)); transform: translateY(-50%); background:
+.bh-flaw { position: absolute; inset: 0; z-index: 12; overflow: hidden; pointer-events: auto; user-select: none; -webkit-user-select: none; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 50%, rgba(10, 5, 2, .12) 0 30%, rgba(8, 4, 2, .72) 100%); animation: flIn .3s both; }
+.fl-rays { position: absolute; left: 50%; top: calc(50% - var(--flup)); width: 130vmax; height: 130vmax; margin: -65vmax 0 0 -65vmax; background: center / 100% 100% no-repeat; animation: flSpin 26s linear infinite; }
+.fl-band { position: absolute; left: 0; right: 0; top: calc(50% - var(--flup)); height: calc(var(--flh) + 26px * var(--k)); transform: translateY(-50%); background:
     linear-gradient(90deg, rgba(20, 6, 4, .55), transparent 18% 82%, rgba(20, 6, 4, .55)),
     repeating-linear-gradient(45deg, rgba(255, 214, 120, .05) 0 calc(2px * var(--k)), transparent calc(2px * var(--k)) calc(14px * var(--k))),
     linear-gradient(180deg, #7d1512, #b3251c 45%, #7d1512);
   border-block: calc(3px * var(--k)) solid #e9c063; box-shadow: 0 0 0 calc(5px * var(--k)) rgba(60, 10, 8, .9), 0 0 0 calc(6px * var(--k)) rgba(233, 192, 99, .6), 0 calc(14px * var(--k)) calc(46px * var(--k)) rgba(0, 0, 0, .6); animation: flRoll .5s .05s cubic-bezier(.2, .8, .2, 1) both; }
-.bh-flaw { --flh: min(232px * var(--k), 58vh); }
-.fl-row { position: relative; display: flex; align-items: center; justify-content: center; gap: calc(26px * var(--k)); max-width: 94vw; height: var(--flh); }
+.bh-flaw { --flh: min(232px * var(--k), 58vh); --flup: 5vh; } /* (--flup: how far above the middle the banner hangs, to leave room for what it brought) */
+.bh-flaw.ready { cursor: pointer; }
+.fl-row { position: relative; margin-bottom: calc(2 * var(--flup)); display: flex; align-items: center; justify-content: center; gap: calc(26px * var(--k)); max-width: 94vw; height: var(--flh); }
 .fl-por { flex: none; height: calc(100% + 30px * var(--k)); aspect-ratio: 4 / 5; border-radius: calc(8px * var(--k)); background: var(--fc) center 12% / cover no-repeat; border: calc(3px * var(--k)) solid #f3d27c; box-shadow: 0 0 0 calc(4px * var(--k)) rgba(70, 14, 10, .9), 0 0 calc(44px * var(--k)) rgba(255, 206, 104, .75), 0 calc(14px * var(--k)) calc(30px * var(--k)) rgba(0, 0, 0, .55); animation: flPor .45s .2s cubic-bezier(.2, 1.3, .4, 1) both; }
 .fl-txt { min-width: 0; text-align: center; }
 /* (one brush for both characters: --zh has 完 in one face and 勝 in another; simplified 胜 is in the brush of that script) */
@@ -439,6 +440,15 @@ html:not([lang='zh-Hans']) :is(.fl-txt, .rs-whole) .zh { font-family: 'Brush Pai
 .fl-hp { position: relative; height: calc(18px * var(--k)); margin: calc(8px * var(--k)) auto 0; max-width: calc(280px * var(--k)); border-radius: calc(9px * var(--k)); background: rgba(20, 8, 4, .75); border: 1px solid rgba(255, 226, 150, .7); overflow: hidden; animation: flUp .4s 1.25s both; }
 .fl-hp b { position: absolute; inset: 0; background: linear-gradient(180deg, #a5f08f, #3fa544); transform-origin: left; animation: flFill .7s 1.35s cubic-bezier(.3, .7, .3, 1) both; }
 .fl-hp span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: calc(12px * var(--k)); font-weight: 700; color: #fff; text-shadow: 0 1px calc(2px * var(--k)) #000, 0 0 calc(3px * var(--k)) #000; }
+.fl-foot { position: absolute; left: 0; right: 0; top: calc(50% - var(--flup) + var(--flh) / 2 + 27px * var(--k)); display: flex; flex-direction: column; align-items: center; gap: calc(9px * var(--k)); padding: 0 calc(12px * var(--k)); }
+.fl-got { display: flex; flex-wrap: wrap; justify-content: center; gap: calc(7px * var(--k)) calc(10px * var(--k)); }
+.fl-c { display: inline-flex; align-items: center; gap: calc(7px * var(--k)); height: calc(32px * var(--k)); padding: 0 calc(13px * var(--k)) 0 calc(4px * var(--k)); border-radius: calc(16px * var(--k)); background: linear-gradient(180deg, rgba(56, 20, 10, .94), rgba(24, 8, 4, .94)); border: 1px solid #e9c063; color: #ffe9ad; font-size: calc(15px * var(--k)); line-height: 1; white-space: nowrap; box-shadow: 0 calc(3px * var(--k)) calc(12px * var(--k)) rgba(0, 0, 0, .5); animation: flUp .4s 1.6s both; }
+.fl-c + .fl-c { animation-delay: 1.8s; }
+.fl-c + .fl-c + .fl-c { animation-delay: 2s; }
+.fl-c > i { display: grid; place-items: center; width: calc(24px * var(--k)); height: calc(24px * var(--k)); border-radius: 50%; font-style: normal; font-size: calc(14px * var(--k)); color: #3a1c04; background: radial-gradient(circle at 36% 30%, #fff0b8, #e9b64c 55%, #a9701c); }
+.fl-c .medal { width: calc(26px * var(--k)); height: calc(26px * var(--k)); filter: none; }
+.fl-c .medal b { font-size: calc(13px * var(--k)); }
+.fl-tap { color: #ffe9ad; text-shadow: 0 1px calc(4px * var(--k)) #000, 0 0 calc(10px * var(--k)) #000; }
 .fl-petals i { position: absolute; left: calc(var(--x) * 1%); top: -4vh; width: calc(11px * var(--k) * var(--s)); height: calc(7px * var(--k) * var(--s)); border-radius: 80% 10% 80% 20%; background: #ffd878; opacity: 0; animation: flPetal var(--t) var(--d) linear infinite; }
 .fl-petals i.r { background: #ff9c8c; }
 .bh-flaw.team .fl-txt .zh { font-size: calc(var(--flh) * .46); }
