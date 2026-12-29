@@ -7,6 +7,7 @@ import { speakerOf } from './storyui.js';
 import { partOf } from './persona.js';
 import { Engine, REDUCED_MOTION } from './engine.js';
 import { el, esc } from './util.js';
+import { WITHIN } from './onepress.js';
 import { rigBust, duskBust } from './portraits.js';
 
 import { cast, loadPainting as load } from './paintings.js';
@@ -153,7 +154,7 @@ export function conversation(app, lines, place, opts = {}) {
   }
 
   return new Promise(resolve => {
-    let index = 0, anim = 0, full = '', done = false;
+    let index = 0, anim = 0, full = '', done = false, since = -1e4; // (`since`: when this line began, or was tapped whole)
     function finish() {
       if (done) return;
       done = true;
@@ -173,7 +174,9 @@ export function conversation(app, lines, place, opts = {}) {
     }
     function next() {
       if (done) return;
-      if (anim) return reveal();
+      if (anim) { since = performance.now(); return reveal(); }
+      if (performance.now() - since < WITHIN) return; // (the second half of a double tap: the line has not been seen yet)
+      since = performance.now();
       if (index >= lines.length) return finish();
       const [id, text, line = {}] = lines[index++];
       const g = speakerOf(id);
