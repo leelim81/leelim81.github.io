@@ -29,8 +29,9 @@ export const tileShy = (name) => /adreno|qualcomm|snapdragon|microsoft sq\d/i.te
 export function chipShort(name) {
   const api = /direct3d ?(\d+)|d3d(\d+)/i.exec(name), via = api ? `Direct3D ${api[1] || api[2]}` : /metal/i.test(name) ? 'Metal' : /vulkan/i.test(name) ? 'Vulkan' : /opengl/i.test(name) ? 'OpenGL' : '';
   const parts = /^ANGLE \((.*)\)$/.exec(name)?.[1].split(', ');
-  const s = (parts ? parts[1] || parts[0] : name).replace(/^ANGLE Metal Renderer: /, '').replace(/\((TM|R)\)/gi, '').replace(/\(0x[0-9a-f]+\)/gi, '').replace(/ ?(Direct3D|OpenGL|Vulkan).*$/i, '').replace(/^Qualcomm\s+/i, '').replace(/\s+/g, ' ').trim();
-  return s ? s.slice(0, 48) + (via ? ` (${via})` : '') : '';
+  // (over Vulkan, as on some Linux PCs, the chip stands in brackets after the version: "Vulkan 1.3.0 (AMD Radeon ... (0x1435))")
+  const said = parts ? parts[1] || parts[0] : name, s = (/^Vulkan [\d.]+ \((.*)\)$/.exec(said)?.[1] || said).replace(/^ANGLE Metal Renderer: /, '').replace(/\((TM|R)\)/gi, '').replace(/\(0x[0-9a-f]+\)/gi, '').replace(/ ?(Direct3D|OpenGL|Vulkan).*$/i, '').replace(/^Qualcomm\s+/i, '').replace(/\s+/g, ' ').trim();
+  return s ? s.slice(0, 48).trim() + (via ? ` (${via})` : '') : '';
 }
 
 // Cleans the 3D picture before the bloom: a value that is not a finite number becomes one (+Inf to the cap) and the rest

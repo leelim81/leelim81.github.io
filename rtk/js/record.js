@@ -2,7 +2,7 @@
 // (awards, chapter seals, ranks; from the title menu, the Chronicle, and the menu of a game under way), the goals named before a chapter and kept on its objective sheet, the Preparations screen
 // that shows who and what comes along, the Merits screen after a victory, and the medal that slides in when a badge
 // is earned. The rules are in js/career.js; nothing here decides anything.
-import { achieve } from './edition.js';
+import { DESKTOP, achieve } from './edition.js';
 import { el, esc, clamp, sealHTML } from './util.js';
 import { portrait, NEUTRAL } from './portraits.js';
 import { allOfficers } from './hall.js';
@@ -226,6 +226,17 @@ const waiting = [];
 let up = null, since = 0;
 /** Look for badges now earned, and show each as soon as nothing else is being told (App.frame calls showBadges). */
 const onSteam = (b) => achieve(`BADGE_${b.id.toUpperCase()}`);
+/** Everything already earned, told to Steam again as the PC app starts: a chapter or an award won while Steam was not
+ *  running, or before the game asked it, would never reach the player's page there. (What Steam has, it is not told twice.) */
+export function tellSteam(chapters) {
+  if (!DESKTOP) return;
+  chapters.forEach(chapterOnSteam);
+  Career.BADGES.filter((b) => Career.hasBadge(b.id)).forEach(onSteam);
+}
+export function chapterOnSteam(sc) {
+  achieve(sc.path === 'wei' ? `CHAPTER_${sc.chapter}` : `${sc.path.toUpperCase()}_${sc.chapter}`);
+  if (sc.finale) achieve(`PATH_OF_${sc.path.toUpperCase()}`);
+}
 export function noteBadges() {
   const was = rankOf().n, got = Career.checkBadges();
   got.forEach(onSteam);

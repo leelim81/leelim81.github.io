@@ -282,6 +282,8 @@ button.step.ch:hover, button.step.ch:focus-visible { border-color: #ffe08a; }
 @media (prefers-reduced-motion: reduce) { .vet, .vstars i.new, .mr-seal.new .sl, .mr-rank .rbar i, .badgepop, .rankplaque { animation: none; } }
 
 /* ---- the fight panel's fourth button ("Auto all", from the second fight in a row at one place) ---- */
-/* (two by two on every screen: one above the other they covered the match-up line on an upright phone) */
+/* (two by two where the panel or its right half is narrow: one above the other they covered the match-up line on an upright phone) */
 .modal.vs .row.four { grid-template-columns: 1fr 1fr; }
+/* (in one line where there is the width: two lines of them lay over the match-ups on a tablet, the foldable, and a PC) */
+@media (min-width: 700px) and (min-height: 661px) { .modal.vs .row.four { grid-template-columns: repeat(4, minmax(0, calc(196px * var(--k)))); justify-content: center; } }
 .vs .row.four .btn { padding-left: calc(9px * var(--k)); padding-right: calc(9px * var(--k)); min-width: 0; white-space: nowrap; font-size: calc(14px * var(--k)); letter-spacing: .04em; }

@@ -6,12 +6,12 @@ import { C } from './content.js';
 import { game, CITY, ITEM } from './game.js';
 import { voice, exchange, hasOwn } from './voices.js';
 import { speakerOf } from './storyui.js';
-import { asked, lordOf, gains, REASONS } from './envoys.js';
+import { lordOf, gains, REASONS } from './envoys.js';
 import { adviserOf, reads } from './adviser.js';
 import { clamp } from './util.js';
 
 export const nameOf = (id) => speakerOf(id)?.name || '';
-export const lordName = (f) => nameOf(lordOf(f)) || C.FACTIONS[f]?.name || asked(f)?.off?.name || '';
+export const lordName = (f) => nameOf(lordOf(f)) || C.FACTIONS[f]?.name || '';
 const active = (id, f) => { const st = game.s.gens[id]; return !!st && (st.status === 'active' || st.status === 'envoy') && st.faction === f; };
 
 /**
@@ -119,10 +119,10 @@ const speaker = (f) => { const A = adviserOf(f); return A && A.int >= 60 && !gam
 export function hallTalk(r) {
   const E = r.gen, a = r.by, b = r.to, L = lordOf(b), m = r.m, open = r.k === 'offer';
   const xe = moment(r, E, a, L, b, { is: only(m, r.gold && 'gold', r.item && 'treasure') }), xl = moment(r, L, b, E, a);
-  const old = meet(E, L, 'ally', xe, xl), mine = old ? null : told(b, E), met = !!old || past(m, E, 'allyAsk', xe, L, 'allyHear', xl);
-  const mineOpens = !!mine && mine[0][0] === 'narrator', left = open || r.to === game.s.player ? L : E;
-  const lines = old || mine || [say(E, 'allyAsk', xe), say(L, 'allyHear', xl)];
-  if (!mineOpens) lines.unshift(tell(hallOpening(r, L, old), left, left === L ? E : L));
+  const old = meet(E, L, 'ally', xe, xl), met = !!old || past(m, E, 'allyAsk', xe, L, 'allyHear', xl);
+  const left = open || r.to === game.s.player ? L : E;
+  const lines = old || [say(E, 'allyAsk', xe), say(L, 'allyHear', xl)];
+  lines.unshift(tell(hallOpening(r, L, old), left, left === L ? E : L));
   lines.push(say(E, 'allyPitch', moment(r, E, a, L, b, { is: [m?.why || 'plain'] })));
   if (!open) {
     // (his cleverest officer mostly sees it as he does, and now and then has to be overruled)
@@ -131,11 +131,6 @@ export function hallTalk(r) {
     lines.push(say(L, r.yes ? 'allyYes' : 'allyNo', moment(r, L, b, E, a, { who: lordName(a) })));
   }
   return { lines: stage(lines, r.k === 'offer' || r.to === game.s.player ? [L] : [E]), met };
-}
-// A chapter's own opening for the hall of side `f` (`talk` in its `envoys.ally`): [['envoy' | officer, words], ...]
-function told(f, E) {
-  const T = (asked(f)?.talk || []).filter((t) => !t.some(([, x]) => x.includes(nameOf(E)))); // (not the one that speaks of him)
-  return T.length ? T[Math.floor(Math.random() * T.length)].map(([id, t]) => [id === 'envoy' ? E : id, t]) : null;
 }
 /** The two lords as they swear, if they have a past to speak of: { lines } or null. */
 export function oathTalk(r, f) {
@@ -159,7 +154,7 @@ export function counsel(r) {
   if (!A || game.isRuler(A.id)) return null;
   const good = (is.has('foe') ? 2 : 0) + (is.has('near') ? 1 : 0) + (is.has('strong') ? 1 : 0) + (r.item || r.gold ? 0.5 : 0) - (is.has('lead') ? 2 : 0) - (is.has('broke') ? 2 : 0) - (is.has('bad') ? 0.5 : 0);
   // (Warlords: the same judgment a computer's lord would make in this seat, js/envoys.js gains)
-  const worth = game.s.lords && !C.scenario ? 0.5 + (0.3 + gains(game, f, r.by).reduce((n, x) => n + x.v, 0) - (is.has('broke') ? 0.2 : 0) - 0.33) : 0.5 + (good - 0.9) * 0.12;
+  const worth = game.s.lords ? 0.5 + (0.3 + gains(game, f, r.by).reduce((n, x) => n + x.v, 0) - (is.has('broke') ? 0.2 : 0) - 0.33) : 0.5 + (good - 0.9) * 0.12;
   const yes = reads(A, clamp(worth, 0.05, 0.95), `offer|${r.by}`) >= 0.5;
   return { A, yes, text: say(A.id, yes ? 'allyFor' : 'allyAgainst', moment(r, A.id, f, lordOf(r.by), r.by))?.[1] || '' };
 }

@@ -157,17 +157,8 @@ export default {
     { id: 'commandsword', name: 'Sword of Command', zh: '尚方寶劍', stat: 'lead', bonus: 6, desc: 'Sun Quan\'s own sword. "Inside the palace, I give the orders. Outside it, you do." It has never been out of the scabbard.' }],
   treasury: [],
 
-  // The Envoys page (js/envoys.js): officers of Shu can be won over, and Cao Pi can be asked for an alliance from
-  // Zhao Zi's embassy (`king`) to the fire. Wei ends it itself when it comes by three roads.
-  envoys: { spy: { not: ['guanxing', 'zhangbao2', 'maliang', 'chengji', 'zhanghe', 'caozhen'] }, ally: { wei: { from: 'king_over', until: 'fire_done', base: 0.4,
-    where: { en: 'Luoyang', zh: '洛陽' },
-    talk: [ // (how the hall opens; the plea, the adviser, and the answer follow: js/envoytalk.js)
-      [['caopi', 'And how many men has the King of Wu who can answer me like this?'], ['envoy', 'Of the really clever ones, eighty or ninety, Your Majesty. My sort come by the cartload. We measure them with a bushel.']],
-      [['caopi', 'Does your King read at all, out there on his river?'], ['envoy', 'Ten thousand ships, Your Majesty, and a book open in whichever one he is on. He reads for the use of it, and leaves fine phrases to others.']],
-      [['caopi', 'I could march on the south tomorrow morning. Tell me why I should not.'], ['envoy', 'A great country has armies to send, and a small one has walls. Liu Bei is looking at ours now, Your Majesty, from seven hundred li of tents.']],
-    ],
-    gain: 'Cao Pi would mass his men on Liu Bei\'s northern side.',
-    why: [{ flag: 'king_knelt', v: 0.2, text: 'You knelt for his title' }, { flag: 'king_standing', v: -0.2, text: 'You read his letter standing up' }] } } },
+  // The Envoys page (js/envoys.js): officers of Shu can be won over.
+  envoys: { spy: { not: ['guanxing', 'zhangbao2', 'maliang', 'chengji', 'zhanghe', 'caozhen'] } },
 
   objectives: {
     text: 'Liu Bei is coming for his brother. Hold Xiaoting, Yidao, and Yiling.',
@@ -327,22 +318,6 @@ export default {
                 { do: 'toast', text: 'The whole army cheers him. Wei will come with more men when it comes.' },
               ] },
           ] },
-        { do: 'toast', text: '<b>New in Domestic Affairs: alliances.</b> An envoy could ask Cao Pi for more than a hat.' },
-      ],
-    },
-    // the alliance, if the player sends an envoy and Cao Pi agrees (trigger `pact`)
-    {
-      id: 'wei_sworn', trigger: 'pact', when: { with: 'wei' },
-      actions: [
-        { do: 'flag', set: 'wei_ally' },
-        { do: 'dialogue', place: 'xiangyang', lines: [
-          ['caopi', 'My general Cao Zhen will drill on the Han river this month, with a great many flags. I promise nothing. But Liu Bei will hear of it.'],
-          ['caozhen', 'And when Liu Bei is finished with, Majesty?'],
-          ['caopi', 'Then we shall see who is tired.', { mood: 'wry' }],
-        ] },
-        { do: 'losses', officers: ['liubei', 'guanxing', 'zhangbao2', 'fengxi', 'zhangnan', 'chengji', 'wuban'], troops: 0.72 },
-        { do: 'effects', list: [{ annal: 'Sun Quan swore an alliance with Cao Pi. Liu Bei had to send men north to watch the Han.' }] },
-        { do: 'toast', text: '<b>Cao Pi is your ally, for now.</b> Liu Bei sends men north: his camps are thinner.' },
       ],
     },
     // ───────── the crows ─────────

@@ -10,11 +10,14 @@
 //                  A lord has one ally at a time. Whoever breaks it may not march on the other until the other has had
 //                  a week to strike first (`s.hold`), and is trusted less from then on.
 //
+// The campaign has no alliances: who stands with whom there is the story's to say, and an oath of the player's own would
+// pull it out of shape. It has espionage where a chapter opens it (`envoys` in the chapter, see `open`).
+//
 // Both cost an order, and the envoy is away until the new week. In a campaign he leaves at once and the answer comes
 // with the new week. In Warlords what a lord sends is sealed with the marches (js/lords.js) and settled as the week
 // begins; an offer made to a player is answered in that player's next council. Every lord with a town on the map can be
 // asked, at the table or not (`realm`). The computer's lords at the table do all of
-// this too (lordsCourt). A chapter has neither affair unless it says so (`envoys` in the chapter, see `open`).
+// this too (lordsCourt).
 //
 // The state (all in `s`): `rel` who is allied (Game.setRel), `pacts` { 'a|b': { wk } }, `hold` { 'a|b': day } a may not
 // march on b before that day, `broke` { side: times it broke an alliance }, `wary` { 'side|officer': week } and `cold`
@@ -37,24 +40,19 @@ export const GIFTS = [0, 50, 100, 200];
 export const WARY = 3;   // weeks before an officer who said no hears another envoy of the same house
 export const COLD = 3;   // and a lord who turned an alliance down
 export const HOLD = 7;   // days the one who broke an alliance waits, from the moment the other has heard of it
-const JOIN = [0.02, 0.75], ALLY = [0.03, 0.85], PACT = [0.03, 0.95];
+const JOIN = [0.02, 0.75], PACT = [0.03, 0.95];
 
 const key = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
 const sum = (l, fn) => l.reduce((n, x) => n + fn(x), 0);
-/** What a chapter says of an alliance with side `f` (`envoys.ally` in the chapter), or undefined. */
-export const asked = (f) => C.scenario?.envoys?.ally?.[f];
-/** The lord of side `f`. (A house whose towns lie beyond the chapter's map has him in `off`: { name, zh, color, lord }.) */
-export const lordOf = (f) => C.FACTIONS[f]?.ruler || asked(f)?.off?.lord;
-const lordName = (f) => GEN[lordOf(f)]?.name || C.FACTIONS[f]?.name || asked(f)?.off?.name;
+/** The lord of side `f`. */
+export const lordOf = (f) => C.FACTIONS[f]?.ruler;
+const lordName = (f) => GEN[lordOf(f)]?.name || C.FACTIONS[f]?.name;
 
-/** Which of the two this game has now: { spy, ally: null | the sides that may be asked (all, when true) }. */
+/** Which of the two this game has now: { spy, ally }. */
 export function open(g) {
-  const s = g.s, E = C.scenario?.envoys;
   if (!C.scenario) return { spy: true, ally: true };
-  if (!E) return { spy: false, ally: null };
-  const now = (x) => (!x.from || !!s.flags[x.from]) && !(x.until && s.flags[x.until]);
-  const ally = Object.keys(E.ally || {}).filter((f) => now(E.ally[f]));
-  return { spy: !!E.spy && now(E.spy), ally: ally.length ? ally : null };
+  const E = C.scenario.envoys?.spy, F = g.s.flags;
+  return { spy: !!E && (!E.from || !!F[E.from]) && !(E.until && F[E.until]), ally: false };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -142,14 +140,12 @@ const NAMESAKES = new Set(['caoxing', 'caobao', 'sunqian', 'sunguan', 'maliang',
 export const house = (a, b) => (!NAMESAKES.has(a) && !NAMESAKES.has(b) && HOUSES.some((h) => h.test(GEN[a]?.zh) && h.test(GEN[b]?.zh))) || FAMILIES.some((l) => l.includes(a) && l.includes(b));
 export const spyTargets = (g, f) => Object.keys(g.s.gens).filter((id) => !whyNotSpy(g, f, id));
 
-// (a chapter may name a house whose towns lie beyond its map: `off` in the chapter's `envoys.ally`)
-const standing = (g, f) => !!g.s.facs[f]?.alive || !!asked(f)?.off;
+const standing = (g, f) => !!g.s.facs[f]?.alive;
 /** May side `f` ask side `o` for an alliance now? '' for yes, or why not. */
 export function whyNotAlly(g, f, o) {
   const s = g.s;
   if (f === o || !standing(g, o)) return 'gone';
-  const a = open(g).ally;
-  if (!a || (a !== true && !a.includes(o))) return 'story';
+  if (!open(g).ally) return 'story';
   if (g.repute(f).king) return 'king'; // (no lord stands beside the Enemy of All: js/repute.js)
   if (g.repute(o).king) return 'dread';
   if (allyOf(g, f) === o) return 'ours';
@@ -289,8 +285,8 @@ const firm = (p) => { const a = Math.max(0.001, p) ** 1.5, b = Math.max(0.001, 1
 export function allyOdds(g, d) {
   const s = g.s, why = [], add = (k, v, text) => { if (Math.abs(v) >= 0.005) why.push({ key: k, v, text }); };
   if (g.isHuman(d.to)) return null;
-  const E = GEN[d.gen], a = lordOf(d.by), b = lordOf(d.to), S = asked(d.to);
-  const dead = !S && b && s.gens[b] && bloodOf(s.gens[b], d.by);
+  const E = GEN[d.gen], a = lordOf(d.by), b = lordOf(d.to);
+  const dead = b && s.gens[b] && bloodOf(s.gens[b], d.by);
   if (dead) return { yes: 0, why: [{ key: 'blood', v: -1, text: `The blood of ${GEN[dead]?.name || 'a friend'} is on your hands` }] };
   add('int', (E.int - 70) / 250, `${E.name}'s INT ${E.int}`);
   if (d.gold) add('gift', goldPart(d.gold), `${d.gold} gold`);
@@ -301,16 +297,10 @@ export function allyOdds(g, d) {
     if (close(d.gen, b)) add('friend', 0.12, `${E.name} is close to ${lordName(d.to)}`);
     else { const f = closeTo(d.gen).find((x) => s.gens[x]?.status === 'active' && s.gens[x].faction === d.to); if (f) add('friend', 0.08, `${E.name} is close to ${GEN[f].name}`); }
   }
-  let base = 0.3;
-  if (S) { // (a chapter gives its own reasons: `why` [{ v, text, flag?, notFlag? }], each when its flag allows)
-    base = S.base ?? 0.4;
-    for (const w of S.why || []) if ((!w.flag || s.flags[w.flag]) && !(w.notFlag && s.flags[w.notFlag])) add('story', w.v, w.text);
-  } else {
-    // what the war says
-    for (const x of gains(g, d.to, d.by)) add(x.key, x.v, x.text);
-    // (two at the table: whatever they agree on, one of them has to beat the other)
-    if (s.lords && lords(g).length === 2 && seated(g, d.to) && seated(g, d.by)) add('rival', -0.2, 'You are the one to beat');
-  }
+  // what the war says
+  for (const x of gains(g, d.to, d.by)) add(x.key, x.v, x.text);
+  // (two at the table: whatever they agree on, one of them has to beat the other)
+  if (s.lords && lords(g).length === 2 && seated(g, d.to) && seated(g, d.by)) add('rival', -0.2, 'You are the one to beat');
   // (his word is worth what his name is: js/repute.js)
   if (b) {
     const N = nameParts(g, d.by, nature(GEN[b]));
@@ -320,8 +310,7 @@ export function allyOdds(g, d) {
   const n = s.broke?.[d.by] || 0;
   if (n) add('broke', -0.2 * n, n > 1 ? `You have broken ${n} alliances` : 'You have broken an alliance');
   why.sort((x, y) => Math.abs(y.v) - Math.abs(x.v));
-  const p = base + sum(why, (x) => x.v);
-  return { yes: S ? clamp(p, ...ALLY) : clamp(firm(clamp(p, 0, 1)), ...PACT), why };
+  return { yes: clamp(firm(clamp(0.3 + sum(why, (x) => x.v), 0, 1)), ...PACT), why };
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -360,15 +349,12 @@ export function between(g, d) {
     on('friend', d.gen && his && close(d.gen, his));
     if (d.gold || d.item) v.push([d.item ? 'treasure' : 'gold', d.item ? 0.18 : goldPart(d.gold)]);
     on('broke', s.broke?.[d.by]);
-    const S = asked(o);
-    if (S) { r.fear = S.fear || null; if (on('foe', r.fear)) v.push(['foe', 0.3]); } else {
-      const T = threat(g, o, d.by), a = might(g, d.by), b = Math.max(1, might(g, o)), m = share(g, d.by), all = s.lords ? realm(g) : lords(g);
-      if (T && T.r >= 0.8 && lordOf(T.f)) { r.fear = lordOf(T.f); is.add('foe'); v.push(['foe', 0.12 + clamp((T.r - 0.8) * 0.3, 0, 0.3)]); }
-      if (on('near', neighbours(g, d.by, o))) v.push(['near', 0.12]);
-      if (on('strong', a / b >= 1.6)) v.push(['strong', 0.1]);
-      on('weak', a / b <= 0.6);
-      on('lead', all.length > 2 && m > 0.3 && all.every((x) => x === d.by || share(g, x) < m));
-    }
+    const T = threat(g, o, d.by), a = might(g, d.by), b = Math.max(1, might(g, o)), m = share(g, d.by), all = s.lords ? realm(g) : lords(g);
+    if (T && T.r >= 0.8 && lordOf(T.f)) { r.fear = lordOf(T.f); is.add('foe'); v.push(['foe', 0.12 + clamp((T.r - 0.8) * 0.3, 0, 0.3)]); }
+    if (on('near', neighbours(g, d.by, o))) v.push(['near', 0.12]);
+    if (on('strong', a / b >= 1.6)) v.push(['strong', 0.1]);
+    on('weak', a / b <= 0.6);
+    on('lead', all.length > 2 && m > 0.3 && all.every((x) => x === d.by || share(g, x) < m));
   }
   const rep = g.ledgerOf(d.by)?.rep;
   on('virtue', rep && rep.virtue >= 40 && rep.virtue > rep.dread + 10); on('dread', rep && rep.dread >= 40 && rep.dread > rep.virtue);
@@ -401,10 +387,10 @@ export function send(g, d) {
   return { ok: true, msg: spy ? `${GEN[d.gen].name} leaves by night to speak with ${GEN[d.to].name}. The answer comes with the new week.`
     : `${GEN[d.gen].name} sets out for ${lordName(d.to)}. ${g.isHuman(d.to) ? 'The answer comes when that lord has held council.' : 'The answer comes with the new week.'}` };
 }
-/** Say that the alliance with side `o` ends as the week begins (no order, and it can be taken back). Warlords only: in a chapter the story does it. */
+/** Say that the alliance with side `o` ends as the week begins (no order, and it can be taken back). */
 export function breakOff(g, o) {
   const s = g.s, f = s.player;
-  if (C.scenario || !s.pacts?.[key(f, o)] || sent(g, f, 'break').length) return { ok: false, msg: 'There is no alliance to break.' };
+  if (!s.pacts?.[key(f, o)] || sent(g, f, 'break').length) return { ok: false, msg: 'There is no alliance to break.' };
   (s.deeds ||= []).push({ k: 'break', by: f, to: o });
   return { ok: true, msg: `The alliance with ${C.FACTIONS[o].name} ends as the week begins.` };
 }
@@ -462,7 +448,7 @@ export function recallEnvoy(g, id) {
   if (d) callBack(g, d); else st.status = 'active';
 }
 /** Nothing has happened yet: the envoy turns round at the gate, and what he took comes back. */
-export function callBack(g, d) {
+export function callBack(g, d, quiet = false) {
   const s = g.s;
   if (!s.deeds?.includes(d)) return false;
   s.deeds = s.deeds.filter((x) => x !== d);
@@ -471,7 +457,7 @@ export function callBack(g, d) {
     s.gold += d.gold || 0;
     if (d.item) s.treasury.push(d.item);
     s.orders++;
-    g.emit('roster');
+    if (!quiet) g.emit('roster');
   }
   return true;
 }
@@ -547,7 +533,7 @@ function hail(g) {
     const rep = s.facs[f].alive && g.repute(f).king && g.ledgerOf(f).rep;
     if (!rep) continue;
     const ex = allyOf(g, f);
-    if (ex && partWays(g, f, ex)) { g.setRel(f, ex, 'hostile'); g.supply(); }
+    if (ex) partWays(g, f, ex);
     // (`fresh`: the messenger died in the week that has just ended. The level can come much later, by some other cruelty)
     if (!rep.hailed) { rep.hailed = s.week; g.emit('envoy', { k: 'king', by: f, to: f, ex: ex || null, fresh: rep.slew >= s.week - 1 }); }
   }
@@ -645,10 +631,23 @@ function turnHome(g, a, through) {
   a.i = 0; a.dest = back.nodes[back.nodes.length - 1]; a.away = true; if (through) a.pass = through; if (back.cut || !through) a.slip = true;
   g.emit('army', a, 'recall');
 }
-/** The story ends the alliance of sides `f` and `o` (event action `relation`): nobody has broken a word, so nobody waits and nobody is blamed. */
-export const partWays = (g, f, o) => dissolve(g, f, o, 0, true);
+/**
+ * A campaign saved before December 29, when three chapters had alliances: the lords are to each other what the chapter says
+ * they are, and an envoy on the way to one is home, with his gift and the order he cost.
+ */
+export function unswear(g) {
+  const s = g.s;
+  for (const k of Object.keys(s.pacts || {})) {
+    const [a, b] = k.split('|');
+    if (s.facs[a] && s.facs[b]) g.setRel(a, b, (C.scenario?.relations || []).find(([x, y]) => key(x, y) === k)?.[2] || 'hostile');
+  }
+  for (const d of (s.deeds || []).filter((x) => x.k !== 'spy')) callBack(g, d, true); // (nothing else is sent to another lord in a chapter)
+  delete s.pacts; delete s.offers;
+}
+/** The alliance of side `f` and side `o` ends by itself: nobody has broken a word, so nobody waits and nobody is blamed. */
+const partWays = (g, f, o) => dissolve(g, f, o, 0, true);
 /** Side `f` breaks its alliance with side `o`. `lag`: the days before the other can answer (a player gives no orders until the next council). */
-export function dissolve(g, f, o, lag = 0, story = false) {
+export function dissolve(g, f, o, lag = 0, quiet = false) {
   const s = g.s, k = key(f, o);
   if (!s.pacts?.[k]) return false;
   // armies of either on the other's ground go home first, unharmed
@@ -658,9 +657,9 @@ export function dissolve(g, f, o, lag = 0, story = false) {
     turnHome(g, a, x);
   }
   delete s.pacts[k];
-  if (story) return true;
   g.setRel(f, o, 'hostile');
   g.supply();
+  if (quiet) return true;
   // the one who broke it waits: from the moment the other can answer, a full week is the other's
   const until = Math.floor(s.day / 7 + 1e-6) * 7 + lag + HOLD;
   (s.hold ||= {})[`${f}|${o}`] = until;

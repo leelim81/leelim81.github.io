@@ -43,8 +43,7 @@ const FLOOD = { weekGte: 6, notFlag: 'flood' };
 // From that week Guan Yu's side is `baseless` (events.js): no city of his is supplied, so none refills or rebuilds.
 // (Before, the supply rule made his best remaining city the new base when Jiangling fell. A Fan he held then
 // filled to 85 men in a hundred and raised its wall back to 3, and giving the city up lost the chapter.)
-// An alliance the player makes with Sun Quan (js/envoys.js, event `wu_sworn`) is worth two weeks, like the silence; both, three.
-const ROBES = { flag: 'wu_asked', any: [{ weekGte: 15 }, { weekGte: 13, flag: 'letter_kept' }, { weekGte: 13, flag: 'wu_ally' }, { weekGte: 12, since: { letter_kept: 0, wu_ally: 0 } }, { since: { siege_broken: 1 } }] };
+const ROBES = { flag: 'wu_asked', any: [{ weekGte: 15 }, { weekGte: 13, flag: 'letter_kept' }, { since: { siege_broken: 1 } }] };
 // What the water leaves of an army camped in the low ground (share of its men kept).
 const FLOOD_KEEP = 0.3;
 // Guan Yu's boats take the drowned valley. Nobody camps in it until the water falls (event `twelve_camps`).
@@ -215,16 +214,6 @@ export default {
   // it mended, 1.25 gave a Musou player 68% and a good one 91% (600 runs, random answers). 1.3, whose story battles
   // were all fought live, gives 60% and 87%. The target is a coin flip and two in three; 1.35 is not measured live.
   difficulty: { easy: { enemyPower: 1.1, storyPower: 0.85 }, normal: { enemyPower: 2.2, ai: 1.4, enemyRecruit: 2, storyPower: 1 }, hard: { enemyPower: 2.4, ai: 1.5, enemyRecruit: 2.1, storyPower: 1.3 } }, // (measured with the whole path in play: docs/PROGRESSION.md 2.2)
-  // Alliances (js/envoys.js) are new in this chapter: Sun Quan can be asked from the letter (`the_capital`) to the white robes.
-  envoys: { ally: { wu: { from: 'wu_asked', until: 'white_robes', base: 0.4, gain: 'Lü Meng would cross the river two weeks sooner.',
-    where: { en: 'Jianye', zh: '建業' },
-    talk: [ // (how the hall opens; the plea, the adviser, and the answer follow: js/envoytalk.js)
-      [['sunquan', 'At Hefei, Zhang Liao and eight hundred men chased me over a broken bridge. And now his King would like a favour of me?'], ['envoy', 'The King tells that story himself, my lord. He always finishes by saying how well you jumped.']],
-      [['envoy', 'Guan Yu shot these letters into Fan, my lord, telling the city to open its gates. He never speaks of you. He thinks that you will sit still.'], ['sunquan', 'Yes, he would think that. ...Leave the letters here. Lü Meng should read them. He is not nearly as ill as people say.']],
-      [['sunquan', "Suppose that I do it, and Guan Yu is gone. Whose is Jing then, Cao Cao's or mine?"], ['envoy', "Yours, my lord, under the Emperor's own seal. On the map of Jing, the King would much rather read your name than Guan Yu's."]],
-    ],
-    why: [{ v: 0.15, text: 'Guan Yu insulted his son' }, { v: 0.05, text: 'Wants Jing for himself' }] } } },
-
   objectives: {
     text: 'Hold Fan and Wan against Guan Yu until help comes. Then break the rings of stakes round his camp at Sizhong before the end of week 24.',
     win: [
@@ -703,21 +692,6 @@ export default {
         ] },
         { do: 'flag', set: 'wu_asked' },
         { do: 'effects', list: [{ annal: 'Cao Cao thought of moving the Emperor out of Xuchang. Sima Yi and Jiang Ji told him to write to Sun Quan instead.' }] },
-        { do: 'toast', text: '<b>New in Domestic Affairs: alliances.</b> Send an envoy to Sun Quan as well, and he may move sooner.' },
-      ],
-    },
-    // The alliance, if the player sends an envoy and Sun Quan agrees (trigger `pact`).
-    {
-      id: 'wu_sworn', trigger: 'pact', when: { with: 'wu' },
-      actions: [
-        { do: 'flag', set: 'wu_ally' },
-        { do: 'dialogue', place: 'lukou', lines: [
-          ['sunquan', 'I asked Guan Yu for his daughter, to marry my son. "My tiger\'s daughter," he said, "for a boy from Wu?" I have not forgotten it.'],
-          ['lumeng', 'The barges are ready, my lord. And now that Cao Cao is our friend, I need not wait for any more letters.'],
-          ['sunquan', 'Then go two weeks sooner, Lü Meng. And dress your men as people whom nobody will look at twice.'],
-        ] },
-        { do: 'effects', list: [{ annal: 'Cao Cao and Sun Quan swore an alliance against Guan Yu, and Lü Meng loaded his barges two weeks sooner.' }] },
-        { do: 'toast', text: '<b>Sun Quan is your ally.</b> Wu will cross the river two weeks sooner.' },
       ],
     },
     // Night Talk: the dream of the three horses (STORY_BIBLE §5.1: afraid of what Sima Yi might become).

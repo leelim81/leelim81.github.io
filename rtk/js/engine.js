@@ -324,7 +324,7 @@ export const Engine = {
   },
 
   frame() {
-    if (this.holding || this.covered) { this.clock.getDelta(); return; }
+    if (this.holding || this.covered || this.still) { this.clock.getDelta(); return; } // (`still`: js/deskwin.js)
     const rawDt = Math.min(this.clock.getDelta(), 0.1);
     const dt = rawDt * this.timeScale;
     this.time += rawDt;

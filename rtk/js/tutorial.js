@@ -35,8 +35,6 @@ export const MOMENT_STEPS = [
     text: '<b>仁 Virtue</b> and <b>威 Dread</b> change what your orders do: look for their marks on the cards. Tap here to see it all.' },
   { id: 'm_spy', on: 'spyOpen', target: '.mhud [data-a="affairs"]', until: 'affairs',
     text: 'New in <b>Affairs</b>: the <b>Envoys</b> page. A clever officer can win over an enemy one.' },
-  { id: 'm_ally', on: 'allyOpen', target: '.mhud [data-a="affairs"]', until: 'affairs',
-    text: 'You can ask for an <b>alliance</b> now. Open <b>Affairs</b>, then <b>Envoys</b>.' },
   { id: 'm_envoys', on: 'envoysTab', target: '.council [data-tab="envoys"]', until: 'envoysPage', modal: true,
     text: 'Officers are sent to other houses from here.' },
   { id: 'm_spy_odds', on: 'spyPlan', target: '.ev-key', until: 'envoySent', modal: true, below: true,

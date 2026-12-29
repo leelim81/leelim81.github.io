@@ -44,7 +44,7 @@ html[lang^='zh'] .ci-txt > .en { display: none; }
 html[lang='zh-Hant'] .rv.win::before { content: '勝'; }
 html[lang='zh-Hans'] .rv.win::before { content: '胜'; }
 /* (only where the enemy's armies stand below the player's own, as in English) */
-@media (max-width: 560px), (max-height: 480px) and (min-width: 700px) and (orientation: landscape) {
+@media (max-width: 560px), (max-height: 660px) and (min-width: 700px) and (orientation: landscape) {
   html[lang='zh-Hant'] .vs .ob-side.foe::before { content: '敵'; }
   html[lang='zh-Hans'] .vs .ob-side.foe::before { content: '敌'; }
 }

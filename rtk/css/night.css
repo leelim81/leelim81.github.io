@@ -41,10 +41,10 @@
 }
 @media (max-height: 520px) {
   .mh-right .ic.cap { height: calc(40px * var(--k)); min-width: calc(42px * var(--k)); }
-  .mhud ~ .sheet { max-height: calc(100% - 116px * var(--k) - var(--sat)); overflow-y: auto; }
+  .mhud ~ .sheet { max-height: calc(100% - 116px * var(--k) - var(--sat)); overflow: hidden auto; }
 }
 @media (min-height: 521px) and (max-height: 760px) {
-  .mhud ~ .sheet { max-height: calc(100% - 268px * var(--k) - var(--sat)); overflow-y: auto; }
+  .mhud ~ .sheet { max-height: calc(100% - 268px * var(--k) - var(--sat)); overflow: hidden auto; }
   .mhud:has(.night-action) ~ .sheet { max-height: calc(100% - 228px * var(--k) - var(--sat)); }
 }
 /* Leave room for the Council button next to the time controls on a folded phone. */
