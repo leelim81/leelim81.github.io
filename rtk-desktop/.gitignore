@@ -1,0 +1,8 @@
+node_modules/
+dist/
+game/
+out/
+*.log
+.DS_Store
+smoke-result.json
+smoke-*.json

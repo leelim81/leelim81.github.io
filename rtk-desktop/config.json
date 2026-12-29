@@ -1,0 +1,21 @@
+{
+  "publisher": "Pebbleblack",
+  "productName": "Three Kingdoms Force",
+  "demoProductName": "Three Kingdoms Force Demo",
+  "copyright": "Copyright © Pebbleblack",
+  "full": {
+    "appId": 4800000,
+    "depotId": 4800001,
+    "edition": "full",
+    "steamAppIdFile": "steam_appid.txt"
+  },
+  "demo": {
+    "appId": 4800002,
+    "depotId": 4800003,
+    "edition": "demo",
+    "storeAppId": 4800000,
+    "steamAppIdFile": "steam_appid.demo.txt"
+  },
+  "devSkipSteam": false,
+  "notes": "App IDs and depot IDs are placeholders (TBD) until Steamworks assigns them. Replace every 4800000–4800003 value in this file, steam_appid.txt, steam_appid.demo.txt, and steam/*.vdf before a real upload."
+}

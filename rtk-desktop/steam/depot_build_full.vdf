@@ -1,0 +1,13 @@
+"DepotBuildConfig"
+{
+  "DepotID"  "4800001"
+  "contentroot" "..\\dist\\full\\win-unpacked\\"
+  "FileMapping"
+  {
+    "LocalPath"  "*"
+    "DepotPath"  "."
+    "recursive"  "1"
+  }
+  "FileExclusion"  "*.pdb"
+  "FileExclusion"  "steam_appid.txt"
+}

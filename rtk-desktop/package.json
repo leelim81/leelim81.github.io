@@ -1,0 +1,29 @@
+{
+  "name": "three-kingdoms-force",
+  "productName": "Three Kingdoms Force",
+  "version": "1.0.0",
+  "description": "Three Kingdoms Force — Windows desktop build for Steam, published by Pebbleblack.",
+  "author": "Pebbleblack",
+  "license": "UNLICENSED",
+  "private": true,
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "pack:full": "node scripts/pack-game.mjs --edition full",
+    "pack:demo": "node scripts/pack-game.mjs --edition demo",
+    "start": "node scripts/pack-game.mjs --edition full && electron . --dev",
+    "start:demo": "node scripts/pack-game.mjs --edition demo && electron . --dev --demo",
+    "start:full": "npm start",
+    "build:win": "node scripts/build.mjs --edition full",
+    "build:win:demo": "node scripts/build.mjs --edition demo",
+    "build:win:all": "node scripts/build.mjs --edition full && node scripts/build.mjs --edition demo",
+    "smoke": "node scripts/smoke.mjs",
+    "verify:demo": "node scripts/verify-demo.mjs"
+  },
+  "dependencies": {
+    "steamworks.js": "0.4.0"
+  },
+  "devDependencies": {
+    "electron": "33.3.1",
+    "electron-builder": "25.1.8"
+  }
+}

@@ -1,0 +1,14 @@
+"appbuild"
+{
+  "appid"    "4800002"
+  "desc"     "Three Kingdoms Force Windows demo / playtest"
+  "buildoutput" "..\\output\\demo\\"
+  "contentroot" "..\\dist\\demo\\win-unpacked\\"
+  "setlive"  ""
+  "preview"  "0"
+  "local"    ""
+  "depots"
+  {
+    "4800003"  "depot_build_demo.vdf"
+  }
+}
