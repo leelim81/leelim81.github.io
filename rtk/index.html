@@ -2,277 +2,84 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#0e0b09">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="3K Force">
-<title>Three Kingdoms Force</title>
-<link rel="manifest" href="manifest.webmanifest">
-<meta name="offline" content="offline.json?v=b5a8ee31">
-<link rel="icon" href="assets/icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="assets/icon-180.png">
-<link rel="preload" href="assets/art/chronicle.webp" as="image" fetchpriority="high">
-<link rel="preload" href="assets/fonts/mashanzheng400.woff2?v=4d006c1b" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/fonts.css?v=bb4122b5">
-<link rel="stylesheet" href="css/style.css?v=d516abac">
-<link rel="stylesheet" href="css/campaign.css?v=83cd7995">
-<link rel="stylesheet" href="css/dialogue.css?v=04228f7f">
-<link rel="stylesheet" href="css/techniques.css?v=0fa3607a">
-<link rel="stylesheet" href="css/night.css?v=7049269f">
-<link rel="stylesheet" href="css/controls.css?v=bbc0391b">
-<link rel="stylesheet" href="css/career.css?v=98720d0d">
-<link rel="stylesheet" href="css/online.css?v=3356546a">
-<link rel="stylesheet" href="css/lang.css?v=28ff12d8">
-<script type="importmap">
-{
-  "imports": {
-    "three": "./vendor/three/three.module.min.js",
-    "three/addons/": "./vendor/three/addons/",
-    "./content/cast.js": "./content/cast.js?v=9762a817",
-    "./content/index.js": "./content/index.js?v=e4e13eeb",
-    "./content/scenarios/shu_01_taoyuan.js": "./content/scenarios/shu_01_taoyuan.js?v=f258e985",
-    "./content/scenarios/shu_02_xuzhou.js": "./content/scenarios/shu_02_xuzhou.js?v=d25bcec8",
-    "./content/scenarios/shu_03_longzhong.js": "./content/scenarios/shu_03_longzhong.js?v=170dc39b",
-    "./content/scenarios/shu_04_changban.js": "./content/scenarios/shu_04_changban.js?v=15253449",
-    "./content/scenarios/shu_05_luofeng.js": "./content/scenarios/shu_05_luofeng.js?v=f7e6a957",
-    "./content/scenarios/shu_06_dingjun.js": "./content/scenarios/shu_06_dingjun.js?v=1faa125d",
-    "./content/scenarios/shu_07_baidi.js": "./content/scenarios/shu_07_baidi.js?v=7c364bde",
-    "./content/scenarios/shu_08_wuzhang.js": "./content/scenarios/shu_08_wuzhang.js?v=4bff9405",
-    "./content/scenarios/wei_01_hulao.js": "./content/scenarios/wei_01_hulao.js?v=98334d9a",
-    "./content/scenarios/wei_02_puyang.js": "./content/scenarios/wei_02_puyang.js?v=60b69828",
-    "./content/scenarios/wei_03_wancheng.js": "./content/scenarios/wei_03_wancheng.js?v=a3dad7cf",
-    "./content/scenarios/wei_04_xiapi.js": "./content/scenarios/wei_04_xiapi.js?v=67f1a24f",
-    "./content/scenarios/wei_05_guandu.js": "./content/scenarios/wei_05_guandu.js?v=f25e7a23",
-    "./content/scenarios/wei_06_chibi.js": "./content/scenarios/wei_06_chibi.js?v=4dea2492",
-    "./content/scenarios/wei_07_tongguan.js": "./content/scenarios/wei_07_tongguan.js?v=54e17f55",
-    "./content/scenarios/wei_08_fancheng.js": "./content/scenarios/wei_08_fancheng.js?v=965e6960",
-    "./content/scenarios/wei_08_xiaoyao.js": "./content/scenarios/wei_08_xiaoyao.js?v=99ee79d5",
-    "./content/scenarios/wu_01_sishui.js": "./content/scenarios/wu_01_sishui.js?v=1f30d9a7",
-    "./content/scenarios/wu_02_xiangyang.js": "./content/scenarios/wu_02_xiangyang.js?v=16c87595",
-    "./content/scenarios/wu_03_jiangdong.js": "./content/scenarios/wu_03_jiangdong.js?v=3f184a95",
-    "./content/scenarios/wu_04_jiangxia.js": "./content/scenarios/wu_04_jiangxia.js?v=c6d9c01b",
-    "./content/scenarios/wu_05_chibi.js": "./content/scenarios/wu_05_chibi.js?v=c21db1a4",
-    "./content/scenarios/wu_06_hefei.js": "./content/scenarios/wu_06_hefei.js?v=78072fb1",
-    "./content/scenarios/wu_07_jingzhou.js": "./content/scenarios/wu_07_jingzhou.js?v=2a31163a",
-    "./content/scenarios/wu_08_yiling.js": "./content/scenarios/wu_08_yiling.js?v=1b6f1dc7",
-    "./content/treasures.js": "./content/treasures.js?v=643c1a78",
-    "./content/voices/advice.js": "./content/voices/advice.js?v=7797d56c",
-    "./content/voices/envoys_a.js": "./content/voices/envoys_a.js?v=a4d7c66f",
-    "./content/voices/envoys_b.js": "./content/voices/envoys_b.js?v=8d236c82",
-    "./content/voices/envoys_c.js": "./content/voices/envoys_c.js?v=d9f70ae5",
-    "./content/voices/envoys_d.js": "./content/voices/envoys_d.js?v=bca1c1bb",
-    "./content/voices/envoys_e.js": "./content/voices/envoys_e.js?v=86efa8c4",
-    "./content/voices/envoys_f.js": "./content/voices/envoys_f.js?v=4ebc849b",
-    "./content/voices/gifts_a.js": "./content/voices/gifts_a.js?v=e8f81153",
-    "./content/voices/gifts_b.js": "./content/voices/gifts_b.js?v=a9299ec6",
-    "./content/voices/gifts_c.js": "./content/voices/gifts_c.js?v=685a9cc1",
-    "./content/voices/guests_lords.js": "./content/voices/guests_lords.js?v=e989ead4",
-    "./content/voices/guests_own.js": "./content/voices/guests_own.js?v=fc991e46",
-    "./content/voices/houses_own.js": "./content/voices/houses_own.js?v=5b2928dd",
-    "./content/voices/index.js": "./content/voices/index.js?v=a1a3c119",
-    "./content/voices/natures_advice.js": "./content/voices/natures_advice.js?v=4d79f65a",
-    "./content/voices/natures_affairs.js": "./content/voices/natures_affairs.js?v=0f697455",
-    "./content/voices/natures_battle.js": "./content/voices/natures_battle.js?v=76e4645d",
-    "./content/voices/natures_envoys.js": "./content/voices/natures_envoys.js?v=b8f2258a",
-    "./content/voices/natures_gifts.js": "./content/voices/natures_gifts.js?v=c6caadc8",
-    "./content/voices/natures_guests.js": "./content/voices/natures_guests.js?v=44a9c0e5",
-    "./content/voices/natures_houses.js": "./content/voices/natures_houses.js?v=dafaa5c7",
-    "./content/voices/natures_lords.js": "./content/voices/natures_lords.js?v=8e9176eb",
-    "./content/voices/natures_slain.js": "./content/voices/natures_slain.js?v=bf9c7ba6",
-    "./content/voices/pairs.js": "./content/voices/pairs.js?v=6602cd6b",
-    "./content/voices/pairs_envoys.js": "./content/voices/pairs_envoys.js?v=4f35b2bc",
-    "./content/voices/slain_lords.js": "./content/voices/slain_lords.js?v=960a8b72",
-    "./content/voices/voices_a.js": "./content/voices/voices_a.js?v=91a98f6c",
-    "./content/voices/voices_b.js": "./content/voices/voices_b.js?v=88e2bae2",
-    "./content/voices/voices_c.js": "./content/voices/voices_c.js?v=67a95d02",
-    "./content/voices/voices_d.js": "./content/voices/voices_d.js?v=d8d1e06f",
-    "./content/voices/voices_e.js": "./content/voices/voices_e.js?v=784d47cd",
-    "./content/voices/voices_f.js": "./content/voices/voices_f.js?v=2850c70e",
-    "./content/wanderers.js": "./content/wanderers.js?v=65f027b0",
-    "./content/zh/index.js": "./content/zh/index.js?v=5b395c51",
-    "./content/zh/shu_01_taoyuan.js": "./content/zh/shu_01_taoyuan.js?v=09bb4cee",
-    "./content/zh/shu_02_xuzhou.js": "./content/zh/shu_02_xuzhou.js?v=17b6c40d",
-    "./content/zh/shu_03_longzhong.js": "./content/zh/shu_03_longzhong.js?v=8f8a18f3",
-    "./content/zh/shu_04_changban.js": "./content/zh/shu_04_changban.js?v=071cb50b",
-    "./content/zh/shu_05_luofeng.js": "./content/zh/shu_05_luofeng.js?v=e9fe5291",
-    "./content/zh/shu_06_dingjun.js": "./content/zh/shu_06_dingjun.js?v=8269fa4f",
-    "./content/zh/shu_07_baidi.js": "./content/zh/shu_07_baidi.js?v=3b48759a",
-    "./content/zh/shu_08_wuzhang.js": "./content/zh/shu_08_wuzhang.js?v=84d60cf9",
-    "./content/zh/ui.js": "./content/zh/ui.js?v=dab468d9",
-    "./content/zh/wei_01_hulao.js": "./content/zh/wei_01_hulao.js?v=6f93a748",
-    "./content/zh/wei_02_puyang.js": "./content/zh/wei_02_puyang.js?v=bcccacf1",
-    "./content/zh/wei_03_wancheng.js": "./content/zh/wei_03_wancheng.js?v=98b69f64",
-    "./content/zh/wei_04_xiapi.js": "./content/zh/wei_04_xiapi.js?v=27ae37db",
-    "./content/zh/wei_05_guandu.js": "./content/zh/wei_05_guandu.js?v=6c6f7384",
-    "./content/zh/wei_06_chibi.js": "./content/zh/wei_06_chibi.js?v=ed04cd50",
-    "./content/zh/wei_07_tongguan.js": "./content/zh/wei_07_tongguan.js?v=6eb2c377",
-    "./content/zh/wei_08_fancheng.js": "./content/zh/wei_08_fancheng.js?v=5460301c",
-    "./content/zh/wei_08_xiaoyao.js": "./content/zh/wei_08_xiaoyao.js?v=44fae751",
-    "./content/zh/wu_01_sishui.js": "./content/zh/wu_01_sishui.js?v=2909cdf0",
-    "./content/zh/wu_02_xiangyang.js": "./content/zh/wu_02_xiangyang.js?v=d0c07a80",
-    "./content/zh/wu_03_jiangdong.js": "./content/zh/wu_03_jiangdong.js?v=811616e5",
-    "./content/zh/wu_04_jiangxia.js": "./content/zh/wu_04_jiangxia.js?v=5340eb3c",
-    "./content/zh/wu_05_chibi.js": "./content/zh/wu_05_chibi.js?v=c8fb4c77",
-    "./content/zh/wu_06_hefei.js": "./content/zh/wu_06_hefei.js?v=74622636",
-    "./content/zh/wu_07_jingzhou.js": "./content/zh/wu_07_jingzhou.js?v=7bb4bbef",
-    "./content/zh/wu_08_yiling.js": "./content/zh/wu_08_yiling.js?v=4f2c7547",
-    "./js/adviser.js": "./js/adviser.js?v=ca7148fb",
-    "./js/affairs.js": "./js/affairs.js?v=40527de9",
-    "./js/aftermath.js": "./js/aftermath.js?v=579a8b3d",
-    "./js/app.js": "./js/app.js?v=901dfc30",
-    "./js/appkeys.js": "./js/appkeys.js?v=e6eb462a",
-    "./js/arts.js": "./js/arts.js?v=3fe71574",
-    "./js/assets.js": "./js/assets.js?v=8388f106",
-    "./js/audio.js": "./js/audio.js?v=98c12472",
-    "./js/aura.js": "./js/aura.js?v=98a1f94e",
-    "./js/awakelook.js": "./js/awakelook.js?v=74dd069b",
-    "./js/awaken.js": "./js/awaken.js?v=2ac7d4bb",
-    "./js/backdrop.js": "./js/backdrop.js?v=2dd4f42a",
-    "./js/banter.js": "./js/banter.js?v=b569c08b",
-    "./js/battle.js": "./js/battle.js?v=361e0bfe",
-    "./js/battlekeys.js": "./js/battlekeys.js?v=b56d3f40",
-    "./js/brushfx.js": "./js/brushfx.js?v=68fe54b6",
-    "./js/career.js": "./js/career.js?v=e4decc8a",
-    "./js/chars.js": "./js/chars.js?v=4ced8652",
-    "./js/citybuild.js": "./js/citybuild.js?v=1ee48512",
-    "./js/classes.js": "./js/classes.js?v=f92b932e",
-    "./js/command.js": "./js/command.js?v=fc9e69f7",
-    "./js/content.js": "./js/content.js?v=b41b89b8",
-    "./js/coop.js": "./js/coop.js?v=e92aae7a",
-    "./js/council.js": "./js/council.js?v=9b49efaf",
-    "./js/court.js": "./js/court.js?v=0a482dda",
-    "./js/data.js": "./js/data.js?v=b25b683d",
-    "./js/defect.js": "./js/defect.js?v=57741006",
-    "./js/demo.js": "./js/demo.js?v=912b819e",
-    "./js/deskwin.js": "./js/deskwin.js?v=8d5b2c33",
-    "./js/dialogue.js": "./js/dialogue.js?v=ddaf32c4",
-    "./js/duel.js": "./js/duel.js?v=05123b1e",
-    "./js/economy.js": "./js/economy.js?v=66fa237a",
-    "./js/edges.js": "./js/edges.js?v=a56aa859",
-    "./js/edition.js": "./js/edition.js?v=ba418af1",
-    "./js/elephant.js": "./js/elephant.js?v=f139c2e6",
-    "./js/engine.js": "./js/engine.js?v=bface4d7",
-    "./js/envoys.js": "./js/envoys.js?v=171865f0",
-    "./js/envoytalk.js": "./js/envoytalk.js?v=cda3de83",
-    "./js/envoyui.js": "./js/envoyui.js?v=f9d6dee9",
-    "./js/events.js": "./js/events.js?v=b5ca4da3",
-    "./js/factionart.js": "./js/factionart.js?v=df53f392",
-    "./js/field.js": "./js/field.js?v=fde4f155",
-    "./js/finds.js": "./js/finds.js?v=a57fec82",
-    "./js/flawless.js": "./js/flawless.js?v=eb8d6ba4",
-    "./js/formations.js": "./js/formations.js?v=184b367f",
-    "./js/frame.js": "./js/frame.js?v=9f3d732b",
-    "./js/fx.js": "./js/fx.js?v=bfdfbb3d",
-    "./js/game.js": "./js/game.js?v=3466f310",
-    "./js/gear.js": "./js/gear.js?v=e0aad269",
-    "./js/gearui.js": "./js/gearui.js?v=6d1ad133",
-    "./js/geo.js": "./js/geo.js?v=d9822ac1",
-    "./js/glyphs.js": "./js/glyphs.js?v=faff9db1",
-    "./js/grudge.js": "./js/grudge.js?v=e5ae28a1",
-    "./js/guests.js": "./js/guests.js?v=54e5c42f",
-    "./js/guesttalk.js": "./js/guesttalk.js?v=915848e1",
-    "./js/hall.js": "./js/hall.js?v=b00ba11e",
-    "./js/hanchar.js": "./js/hanchar.js?v=57d16b91",
-    "./js/hudlayout.js": "./js/hudlayout.js?v=754a5963",
-    "./js/itemname.js": "./js/itemname.js?v=f44cb986",
-    "./js/keys.js": "./js/keys.js?v=e07d841c",
-    "./js/lang.js": "./js/lang.js?v=6593fb25",
-    "./js/langcore.js": "./js/langcore.js?v=d3e04cb4",
-    "./js/laststand.js": "./js/laststand.js?v=b7758701",
-    "./js/lords.js": "./js/lords.js?v=56fa3d6f",
-    "./js/mapscene.js": "./js/mapscene.js?v=d88edd5b",
-    "./js/materials.js": "./js/materials.js?v=b151104a",
-    "./js/models.js": "./js/models.js?v=760f5413",
-    "./js/musoudrama.js": "./js/musoudrama.js?v=6c2a4ee6",
-    "./js/musoufin.js": "./js/musoufin.js?v=b2d3e31d",
-    "./js/naval.js": "./js/naval.js?v=4448dd57",
-    "./js/net-firebase.js": "./js/net-firebase.js?v=1d908023",
-    "./js/net-relay.js": "./js/net-relay.js?v=73fcd482",
-    "./js/net.js": "./js/net.js?v=328c67b1",
-    "./js/netbattle.js": "./js/netbattle.js?v=5d69f28e",
-    "./js/netconfig.js": "./js/netconfig.js?v=275a96e5",
-    "./js/netstate.js": "./js/netstate.js?v=3882cdc7",
-    "./js/officerarms.js": "./js/officerarms.js?v=703377b8",
-    "./js/offline.js": "./js/offline.js?v=57b1df55",
-    "./js/offlineui.js": "./js/offlineui.js?v=bcdac0c7",
-    "./js/onepress.js": "./js/onepress.js?v=cb68e026",
-    "./js/online.js": "./js/online.js?v=2aea329d",
-    "./js/onlineui.js": "./js/onlineui.js?v=b217f6a8",
-    "./js/paintings.js": "./js/paintings.js?v=23ecc87b",
-    "./js/pathdraw.js": "./js/pathdraw.js?v=ae265465",
-    "./js/performance.js": "./js/performance.js?v=98d5938f",
-    "./js/persona.js": "./js/persona.js?v=181defa7",
-    "./js/plan.js": "./js/plan.js?v=4447e61d",
-    "./js/portraits.js": "./js/portraits.js?v=aebec160",
-    "./js/prize.js": "./js/prize.js?v=a1dda5ab",
-    "./js/prizeui.js": "./js/prizeui.js?v=2e3c410c",
-    "./js/profile.js": "./js/profile.js?v=0bfcf59a",
-    "./js/record.js": "./js/record.js?v=0abb4224",
-    "./js/regalia.js": "./js/regalia.js?v=236c34b2",
-    "./js/repute.js": "./js/repute.js?v=3a06639b",
-    "./js/reputeui.js": "./js/reputeui.js?v=98b3e1af",
-    "./js/rewind.js": "./js/rewind.js?v=ce89d50e",
-    "./js/room.js": "./js/room.js?v=9691a7cd",
-    "./js/setback.js": "./js/setback.js?v=2d81c034",
-    "./js/storyrules.js": "./js/storyrules.js?v=3f4b89d7",
-    "./js/storyui.js": "./js/storyui.js?v=c38a9b64",
-    "./js/strategy.js": "./js/strategy.js?v=4c5b556f",
-    "./js/supers.js": "./js/supers.js?v=96584eb6",
-    "./js/textures.js": "./js/textures.js?v=7f678638",
-    "./js/tips.js": "./js/tips.js?v=4b920afb",
-    "./js/troops.js": "./js/troops.js?v=86ae5d73",
-    "./js/tutorial.js": "./js/tutorial.js?v=4c03096e",
-    "./js/uiscale.js": "./js/uiscale.js?v=0751e223",
-    "./js/upload.js": "./js/upload.js?v=1afc4536",
-    "./js/util.js": "./js/util.js?v=685b9e5c",
-    "./js/versus.js": "./js/versus.js?v=ac648fb0",
-    "./js/versusmode.js": "./js/versusmode.js?v=3ae3b95d",
-    "./js/vistas.js": "./js/vistas.js?v=85c6f309",
-    "./js/voicecore.js": "./js/voicecore.js?v=9ad023ba",
-    "./js/voices.js": "./js/voices.js?v=e7f7cdf2",
-    "./js/warmap.js": "./js/warmap.js?v=ca63fddd",
-    "./js/warview.js": "./js/warview.js?v=aa34d60a"
-  }
-}
-</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080d10">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="origin">
+<title>Three Kingdoms Force has moved</title>
+<!-- What the old address shows once the game has a new one (tools/site.mjs --moved). A browser keeps a site's saves under the
+     site's address, so this page takes them along: packed into the part of the link after the #, which a browser keeps to
+     itself and sends to no server. bring.html at the new address unpacks them. The letters and the sign are in the page, so
+     nothing else has to stay at the old address. -->
+<style>
+@font-face{font-family:Brush;src:url(data:font/woff2;base64,d09GMgABAAAAAASkAA0AAAAABzgAAARWAAIAxQAAAAAAAAAAAAAAAAAAAAAAAAAAGyAcIAZgAEQRCAqJNIcbATYCJAMKCwoABCAFBgcgGzAFIMaHx017P0FD68FqTs2oyVSYicPmYechqSmsnYmly4k7k7d0w9Fu/AMPdSKjHkr0p/wHizCaQGL9uIsyCFTTG5YV+ZSYuHweCAAGYYgA6dVnkA0aKADA6wUAgLKsoN8jr0IJUBw1FsDAdB6ZjGySicAarIfx43pX48oQ7TgLvdS7G6C/JKsAEAAgf1N/AogCBQDSBQsaRIgCmUoDDSjHEO0Q3TiL12vNo38e/cP9NgigERCvF/5IFLcArZO8BJAeoOkbBRoUKFO8JdQc3HdLyAbn2YONJskmSWE1tunco9Bmecw7Y+rHrOVP3rY6b8uyU995UueQx8hyqHjqRi536wV3i+E4ZuvYFmmDSHiX/mQX7AdY/pZBeCH1kmwnuDO5nJDQzXB1BsEoeqzyGHm67LnptHTVsjzLF7lzT0gsLyS4BUOdUZxw2tPZo3e1xPEdCaek3BMMd47hQkIGyitEnbPTctZVa5LKhEuHuonDM0EkpwdNdp711HDOdkNKH2TuSeKl8MYWuyTxdpYNqTMITcTR9g4hcSdsHTzDnYF9gJDwaIyoOy3L1jGyzikuEMX4Tpe51mSyejxG0Rnfmejp1N/neUf+LYbrMNl7LF09hWctXV3xrouwx90oYBPcyc8MZd3CNcMx4hAYzl7DNpTsg30fn9TxIO4MwxWLRo/oPG/0yDkycRhF2SgKbIfE8lyCIBhF0Xh+YPXu+tjmMfedZrOphje4CzoSXhiEBLfbLRjFvrflzOsD2LKLPwRoxrDPg45Ffbxl/ixymU5s1YUGurTzUjr9l+j/pnqe4l9wNYppHUD6w7r0jbaglYa//XdqB/ksSI8cezVAs3QgBi3VmNOC/BKswwKrkPWhPMv3TeNPvd8y+81sW/HlipjagL6a2HGqhliL7hxMH6faFYqtKeYfzuUnfp8ia06r1r9VyfTdFpoVXfTDgdGPKpOyVtgCZ45qHZj0YND2XafP61YM0vdihK9CfGsCezMrmA+adapFtG8qpg01wHZxWXiw4diEjCZHZJXqwA/eKpoe+/3Q9gqyY/qsYL+xK/7KvBW1mvpR1MVEv2oZws7ULgvVqrt9+2oGzDT98MGJ40FV1LiJalLv47stZhnLj/bxmapiLX8wmKPPVKimsrcD2m3qdT7WqNG4Oa7QrlU32Ob646OPcnN6q+nZw6ON4778f3dBXMBUR1qiWemfZJuYNHTwwEWfXF+l/nO42n+7du7fE/pn3r5IjXnlh5IfVMpDNKXzFny4GzT17esx/u/Et8XGKIHCtYo9rnHl/a4l9fJXBGdFjI8wRjtGjIvasTtI6xlr1vVzj/i4V5CrMn+mtf92yvzZ8cMXey03fmr9pJ/qjRWOoyfZINrksfYLAj7NsRRuRv5/5tkU/5LfNDT9JQA8nn/iPgB8Mfb/fxDq3UcfpIcAUIEaDP6HJSAUT3yJiEmxvh2VCMViVArUgl46CqoCDZO3AdkA) format("woff2")}
+@font-face{font-family:Brush2;src:url(data:font/woff2;base64,d09GMgABAAAAAAScAA8AAAAAB5AAAARGAAMAgwAAAAAAAAAAAAAAAAAAAAAAAAAAGYFSHCoGYAA0EQgKiBiGFgE2AiQDCAsGAAQgBQYHIBckGAYbfwVRlA3ORIgfC5mbPmgWFoteOQmPtHKIf8QD/Vp7Xw5Rq5Y2YpLNG41IF2vUSqgauenX9wBPu6ApxnZBm8EPgOmTwSgUL4CAzXXiaEs0ro2NgbPFi2UQzf/N9MdtsF5ggWYaSLgoHvv5mL7J4jSw9uHXeyc0lgjc86ws5kmTSJvjc1cCGty4kNWtj5lmc+v+71YcO7aqOJe3y1xd3oq5e/nfFAgQZWPctHENCJBkLTqQOEAMQuKfUJ4BXB/8duW+QP//YsIQ3/u0dPwdEC340NKhCaDuk03mtIOmUdsu/WEADuV/0O2cPsMVkBHf0XnAXvkpXMBSGAticx0kG5TtjZnlnPim2N3/MwD5FXEBECBOoj+BCQQiEnpgAtG4CSSDEBym//8rJ+obBJCD21RxwTkZzYR9EN4BMEpFXU4Kc3ZqMKlUhkPKrYgFCy0XLVywXjZvntWCg2F5WiNcZxYngMCRvIDwXn5kRglbYTDMCivz4IHjyYicGFqUGKlJoj3vwwiUwISY3fWBSKDJSYzwlmjJl6k1zzXTRVJkJBNent5e4El+ER9GRySwPuB6JeX1WoekWPs0gwdCdpD0tKhnIivbZpr7CuFUbKq9Twgb5ufXjhcoAfywsjIPKZNhOazoy/gGDs2HjXjqyMy2Ei0ymdWeAuUTwJ5L8whLU52rYTPN5r4+CW0kiTEY+gleZDA3CwwGMD+eLfnODTA5601OiFhh6HXunOrcOVKIpMLzteHpOj6N5IyOUmggHRmt8zN0Ery9Kd9Qe+9gnbe/ztfkpBdX8GlpJO/nrxUin0DssL6BK3mRzDCx6cZtkq+vD8n5cbD0y9Kfz4IGjHCNm5mg/id27aaKt4/4z0G/Hn7Thodgi4hyrAidgxM4YaNDhsGIwVxMv9NZYzg4qxyOt+y8CjJM0f3a6JjKrX+PD1+p6ePQpk23jqB2H9YTVmrUGrUSmT1psHb2aL2xRphfwdtNwcZjAjoa67Nyl8c82Rt8vCWNi855yca2pdOGjZ+WW1U1C4ufdvfGVdlI7c8JIyFypAJFCbcPc0+1G0b1Pa5IttwdH2req9q3BW1DqdUeGDs7JBKn7VAKDx43u4Ous6btTIOXbf8eRS6r+mh69nADYqCr7bIJI+y+HluZpnbY7NVjHrZAMcc5Y7BdL2wk7GKub1UmqA/BcBRGY5eHn7OUE5vwLh0ghoQJ+DBsbyF+yzgRGSGzklvpZhxvCq22v7w6f+6zbmJb9biVl5sDrU4Uej9xHosyF16fHC2umhA1f96F6XuJtgeMmD81wn11OI0rJx48aVnePA2Vxa1FMWpPkeTYdVhA1ei2Dv4ka0264L09ASAgebi5wOi81GbQV0VMVfh6L20D/M/794cyDjuNLQXqRBDIr/8eEDCaXgBB9BhqB/QiOMwNqAuuVLZOQlDpBz1AOXQAUvvXxSpP0vOIZaRVw6ZyBAAAAA==) format("woff2")}
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;display:grid;place-items:center;padding:24px max(20px,env(safe-area-inset-left)) 24px max(20px,env(safe-area-inset-right));background:radial-gradient(ellipse at 50% 24%,#26333a 0%,#101a20 46%,#080d10 80%);color:#fff4db;font:500 18px/1.55 "Barlow Condensed","PingFang SC","Microsoft YaHei",system-ui,sans-serif;text-align:center}
+main{width:min(560px,100%)}
+.zh{font:400 46px/1.1 Brush,Brush2,"STKaiti","KaiTi",serif;color:#e7bd77}
+h1{font:700 26px/1.25 Cinzel,Georgia,serif;margin:14px 0 6px;letter-spacing:.02em}
+p{margin:8px 0;color:#d5cfc0}
+button,a.b{display:block;width:100%;min-height:54px;margin-top:14px;padding:14px 18px;border:1px solid #ca9859;border-radius:4px;background:linear-gradient(#a63526,#702018);color:#ffeed7;font:700 17px/1.4 Cinzel,Georgia,"PingFang SC","Microsoft YaHei",serif;cursor:pointer;text-decoration:none}
+a.b{background:none;border-color:#7d6a4a;color:#e9dcc2}
+a.red{background:linear-gradient(#a63526,#702018);border-color:#ca9859;color:#ffeed7}
+button:focus-visible,a:focus-visible{outline:2px solid #e7bd77;outline-offset:3px}
+#say{min-height:1.6em;color:#e7bd77}
+.quiet{background:none;border-color:#7d6a4a;color:#e9dcc2}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0 4px}
+dl div{border:1px solid #6b5c40;border-radius:4px;padding:12px 10px;background:#0c1419a6}
+dt{color:#e7bd77}dd{margin:4px 0 0;color:#d5cfc0}
+[hidden]{display:none!important}
+</style>
 </head>
 <body>
-<canvas id="gl"></canvas>
-<div id="ui"></div>
-<div id="boot" class="boot">
-  <div class="front-art"></div><div class="front-copy"><div class="wordmark"><div class="zh">三國天下</div><h1><span class="w1">Three Kingdoms</span> Force</h1><div class="strap">Chronicle of Wei, Shu and Wu</div></div>
-  <div class="boot-bar"><i></i></div>
-  <div class="boot-msg" role="status">Raising the banners…</div></div>
-</div>
-<noscript>Three Kingdoms Force needs JavaScript and WebGL.</noscript>
+<main>
+<div class="zh" aria-hidden="true">三國天下</div>
+<h1 data-t="h"></h1>
+<p data-t="p" id="why"></p>
+<button type="button" id="go" data-t="go"></button>
+<a class="b" id="new" data-t="new" href="https://pebbleblack.github.io/three-kingdoms-force/"></a>
+<p id="say" role="status"></p>
+</main>
 <script>
-// Boot safety net, before any module loads: show the logo even if a font never arrives, and offer a Retry
-// when loading fails or stops moving (js/main.js stamps #boot's data-t on every step of progress).
 (function () {
-  var boot = document.getElementById('boot'), t0 = Date.now();
-  setTimeout(function () { boot.classList.add('fonts'); }, 3500);
-  window.__bootFail = function (text, soft) {
-    if (!boot.isConnected || boot.classList.contains('ready')) return;
-    boot.classList.add('fonts');
-    var m = boot.querySelector('.boot-msg');
-    if (!soft) m.textContent = text;
-    if (boot.querySelector('.boot-retry')) return;
-    var w = document.createElement('div');
-    w.className = 'boot-retry';
-    w.innerHTML = '<button type="button">Retry</button>';
-    if (soft) m.textContent = text;
-    w.querySelector('button').addEventListener('click', function () { location.reload(); });
-    m.after(w);
+  var HOME = 'https://pebbleblack.github.io/three-kingdoms-force/', LONG = 64000, // (every browser takes a link this long)
+       T = {
+    en: { h: 'The game has a new home', p: 'Your saves are kept in this browser, under this address. Take them with you.', go: 'Go there with my saves', 'new': 'Go there without them', none: 'The game starts fresh at the new address.', open: 'Open the game', again: 'Bring my saves again', done: 'Your saves went to the new address from here.', wait: 'Packing your saves.' },
+    'zh-Hans': { h: '游戏搬到新网址了', p: '存档保存在这个浏览器里，只跟着这个网址。请把它们一起带走。', go: '带着存档前往', 'new': '不带存档，直接前往', none: '新网址将从头开始。', open: '打开游戏', again: '再带一次存档', done: '存档已经从这里带到新网址。', wait: '正在收拾存档。' },
+    'zh-Hant': { h: '遊戲搬到新網址了', p: '存檔保存在這個瀏覽器裡，只跟着這個網址。請把它們一起帶走。', go: '帶着存檔前往', 'new': '不帶存檔，直接前往', none: '新網址將從頭開始。', open: '打開遊戲', again: '再帶一次存檔', done: '存檔已經從這裡帶到新網址。', wait: '正在收拾存檔。' }
   };
-  var watch = setInterval(function () {
-    if (!boot.isConnected || boot.classList.contains('ready')) { clearInterval(watch); return; }
-    var last = +boot.dataset.t || t0;
-    if (Date.now() - last > 30000) { clearInterval(watch); window.__bootFail('Still loading. A slow connection can take a while.', true); }
-  }, 2000);
+  var get = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, at = function (id) { return document.getElementById(id); };
+  var lang = get('rtk.lang') || (/^zh/i.test(navigator.language) ? (/TW|HK|MO|Hant/i.test(navigator.language) ? 'zh-Hant' : 'zh-Hans') : 'en');
+  var t = T[lang] || T.en, go = at('go'), link = at('new'), busy = false;
+  document.documentElement.lang = lang; document.title = t.h;
+  document.querySelectorAll('[data-t]').forEach(function (n) { n.textContent = t[n.dataset.t]; });
+  function saves() { var o = {}; try { for (var i = 0; i < localStorage.length; i++) { var k = localStorage.key(i); if (k.indexOf('rtk.') === 0) o[k] = localStorage.getItem(k); } } catch (e) { /* storage refused */ } return o; }
+  var played = Object.keys(saves()).some(function (k) { return /^rtk\.(save|progress|profile)/.test(k); });
+  function show() { // (nothing to take: one way on. Taken before: the game first, the saves again only if asked for)
+    var gone = get('moved.done');
+    go.hidden = !played; go.className = gone ? 'quiet' : ''; go.textContent = gone ? t.again : t.go;
+    link.className = gone || !played ? 'b red' : 'b'; link.textContent = gone || !played ? t.open : t['new'];
+    at('why').textContent = !played ? t.none : gone ? t.done : t.p; at('say').textContent = ''; busy = false;
+    if (gone) link.parentNode.insertBefore(link, go);
+  }
+  show(); addEventListener('pageshow', function (e) { if (e.persisted) show(); }); // (come back to with the browser's Back)
+  function text(buf) { var b = new Uint8Array(buf), s = ''; for (var i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  async function pack(o) {
+    var raw = new TextEncoder().encode(JSON.stringify(o));
+    if (!window.CompressionStream) return 'u.' + text(raw);
+    return 'z.' + text(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+  }
+  go.addEventListener('click', async function () {
+    if (busy) return; busy = true; at('say').textContent = t.wait;
+    var o = saves(), p = await pack(o);
+    if (p.length > LONG) { delete o['rtk.back']; delete o['rtk.back.tried']; p = await pack(o); } // (the moments to step back to are the most, and matter the least)
+    try { localStorage.setItem('moved.done', '1'); } catch (e) { /* full */ }
+    location.href = HOME + 'bring.html#' + p;
+  });
 })();
 </script>
-<script type="module" src="js/main.js?v=3c9155b5" onerror="__bootFail('The game could not be loaded. Check the connection and try again.')"></script>
 </body>
 </html>
