@@ -41,6 +41,9 @@ export const stage = (lines, left) => lines.filter(Boolean).map(([id, t, o]) => 
 // here first, so that whoever has never heard of either can follow all that they say (docs/VOICES.md, "Clear first").
 // Both stand on the stage while it is read (`show`, js/dialogue.js).
 const pick = (l) => l[Math.floor(Math.random() * l.length)];
+// (the same, but none of the last few openings again while there are others)
+let lately = [];
+const fresh = (l) => { const o = l.map((_, i) => i).filter((i) => !lately.includes(i)), i = pick(o.length ? o : [0]); lately = [...lately, i].slice(1 - l.length); return l[i]; };
 export const tell = (text, a, b) => ['narrator', text, a ? { show: [[a, 'left'], ...(b ? [[b, 'right']] : [])] } : {}];
 // (`old`: the two have a scene of their own to follow, which tells what lies between them. It may be the first word they
 // have ever said to each other, or one friend to another across an old wrong: "once more" and "bad blood" are not for it)
@@ -68,9 +71,13 @@ function hallOpening(r, L, old) {
   if (foe) return `${a} and ${b} both have reason to fear ${foe}. Today ${E} stands before ${b}, with an offer of alliance from ${a}.`;
   if (is.has('bad')) return `There is an old quarrel between ${a} and ${b}. Today ${E} has come before ${b}, to offer peace and an alliance.`;
   if (is.has('old')) return `${a} and ${b} have known each other for years. Today ${E} has come to ask ${b} for an alliance between the two houses.`;
-  return pick([
+  return fresh([
     `An envoy asks to be heard by ${b}. It is ${E}, sent by ${a} with an offer of alliance.`,
     `${a} wants an end to the war with ${b}. Today ${E} has come before ${b}, to ask for an alliance.`,
+    `${E} has ridden for days to see ${b}. ${a} proposes that the two houses fight each other no more, and become allies.`,
+    `The guards announce a visitor. ${E} has come in the name of ${a}, to offer ${b} an alliance.`,
+    `${a} would rather have ${b} as a friend than as an enemy. ${E} has come to say so, and to ask for an alliance.`,
+    `The hall falls quiet as ${E} walks in. ${a} has sent ${b} an offer of alliance, and everybody wants to hear it.`,
   ]);
 }
 
@@ -145,6 +152,8 @@ export function breakWords(r) {
 }
 /** The lord who was asked gives his yes to the envoy (`r.to`, a player who accepted an offer): for the card. */
 export const swornWords = (r) => { const L = lordOf(r.to), E = r.gen || lordOf(r.by); return [say(L, 'allyYes', moment(r, L, r.to, E, r.by, { who: lordName(r.by) }))].filter(Boolean); };
+/** And his no, for the card of a player who watched the rest of the scene on this device. */
+export const refusedWords = (r) => { const L = lordOf(r.to), E = r.gen || lordOf(r.by); return [say(L, 'allyNo', moment(r, L, r.to, E, r.by, { who: lordName(r.by) }))].filter(Boolean); };
 /**
  * What the listening lord's own adviser makes of an offer, by what the map says of it: { A: the adviser, yes, text }, or
  * null. A dull one may well read it the wrong way round (js/adviser.js).

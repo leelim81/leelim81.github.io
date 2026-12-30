@@ -327,7 +327,7 @@ export default {
   "Was that all you wished to say?": "你想說的，就這些麼？",
   "I am Lu Bu's daughter. I ride my own horse!": "我是呂布的女兒。我的馬，我自己騎！",
   "I was not born to be the price of an army!": "我生下來，可不是為了給人換救兵的！",
-  "Lu Lingqi. My father taught me this, {foe}. Tell me if he taught me well.": "呂玲綺。這一手是父親教的，{foe}。你來說說，他教得好不好。",
+  "Lu Hongying. My father taught me this, {foe}. Tell me if he taught me well.": "呂紅纓。這一手是父親教的，{foe}。你來說說，他教得好不好。",
   "Tell them the bride sends her regards.": "告訴他們，新娘子問他們好。",
   "Cao Xing. I never miss twice, {foe}.": "曹性在此。我不會連着射偏兩回，{foe}。",
   "He does not stop. Why does he not stop?": "他不停。他怎麼不停啊？",

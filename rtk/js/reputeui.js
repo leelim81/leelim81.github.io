@@ -30,8 +30,8 @@ export const namePlate = () => ['virtue', 'dread'].map((k) => `<span class="nm-p
 export function drawPlate(box) {
   const rep = game.s?.rep;
   if (!box || !rep) return;
-  const king = isKing(rep), lv = levelOf(rep);
-  box.setAttribute('aria-label', rankAt(rep.dread, 'dread') ? `Virtue ${rep.virtue} · Dread ${rep.dread}, ${lv.name}` : `Virtue ${rep.virtue} · Dread ${rep.dread}`);
+  const king = isKing(rep), lv = levelOf(rep).name;
+  box.setAttribute('aria-label', king ? `Virtue ${rep.virtue} · Dread ${rep.dread}, ${lv}` : `Virtue ${rep.virtue}, ${levelOf(rep, 'virtue').name} · Dread ${rep.dread}, ${lv}`);
   box.classList.toggle('king', king);
   for (const k of ['virtue', 'dread']) {
     const p = box.querySelector('.' + k), was = p.dataset.v, now = String(rep[k] || 0), seat = String(game.s.seat ?? '');
@@ -76,14 +76,18 @@ const worth = (side, n) => effects(side, n).filter((e) => !(C.scenario && e.zh =
 export function namePanel(app) {
   const r = game.s.rep, t = repTitle(r), king = isKing(r);
   const col = (k) => {
-    const v = r[k] || 0, n = rankAt(v, k), next = nextAt(v), dread = k === 'dread';
+    const v = r[k] || 0, n = rankAt(v, k), next = nextAt(v), dread = k === 'dread', L = LEVELS[k];
     return `<section class="nm-col ${k}"><h3><b class="zh">${SIDES[k].zh}</b>${SIDES[k].name}<em>${v}</em></h3>${pips(k, v)}
-      <p class="nm-rank"><span>${dread ? `<b class="zh">${LEVELS[n].zh}</b> ${LEVELS[n].name}` : n ? `Rank ${n} of 4` : king ? '' : 'No rank yet'}</span>${next && !king ? `<span>${dread ? `${next - v} more to be ${LEVELS[n + 1].name}` : `${next - v} more for rank ${n + 1}`}</span>` : dread && r.slain && !king ? `<span>${TOP - v} more to be ${LEVELS[5].name}</span>` : ''}</p>
+      <p class="nm-rank"><span>${king && !dread ? '' : `<b class="zh">${L[n].zh}</b> ${L[n].name}`}</span>${next && !king ? `<span>${next - v} more to be ${L[n + 1].name}</span>` : dread && r.slain && !king ? `<span>${TOP - v} more to be ${L[5].name}</span>` : ''}</p>
       <ul class="${n ? '' : 'off'}">${(king && !dread ? [] : worth(k, n)).map((e) => `<li class="${e.bad ? 'bad' : ''}"><b class="zh">${e.zh}</b><span>${e.name}</span><em>${esc(e.text)}</em></li>`).join('')}</ul>
       <p class="nm-how">${king ? (dread ? 'It will never change again.' : 'The Enemy of All has none, and can never have any.') : (C.scenario ? STORY : HOW)[k]}</p></section>`;
   };
-  // 威 the five levels by name, what being feared brings on, and how the last one opens
-  const all = banded(game, game.s.player), at = rankAt(r.dread, 'dread'), ladder = `<section class="nm-lad"><h3><b class="zh">威</b>Levels of Dread</h3><ol>${LEVELS.slice(1).map((l, i) => `<li class="${i + 1 < at ? 'past' : i + 1 === at ? 'on' : ''}${i === 4 ? ' top' : ''}">${i === 4 ? blackSun() : ''}<b class="zh">${l.zh}</b><span>${l.name}</span><em>${i === 4 ? TOP : STEPS[i]}</em></li>`).join('')}</ol>
+  // the levels of each by name, the one reached lit
+  const steps = (k) => { const at = rankAt(r[k], k); return `<ol>${LEVELS[k].slice(1).map((l, i) => `<li class="${i + 1 < at ? 'past' : i + 1 === at ? 'on' : ''}${i === 4 ? ' top' : ''}">${i === 4 ? blackSun() : ''}<b class="zh">${l.zh}</b><span>${l.name}</span><em>${i === 4 ? TOP : STEPS[i]}</em></li>`).join('')}</ol>`; };
+  // 仁 (gone for good under the Enemy of All)
+  const loved = king ? '' : `<section class="nm-lad virtue"><h3><b class="zh">仁</b>Levels of Virtue</h3>${steps('virtue')}</section>`;
+  // 威 what being feared brings on, and how the last level opens
+  const all = banded(game, game.s.player), ladder = `<section class="nm-lad dread"><h3><b class="zh">威</b>Levels of Dread</h3>${steps('dread')}
     <p><b>The more you are feared, the more other lords march on you.</b> ${king ? (all ? 'You stand against the world, and there is no way back. The lords have buried their old quarrels to bring you down, and nobody will be your ally.' : 'You stand against the world, and there is no way back. Nobody will be your ally, and whoever brings you down has right on their side.')
     : C.scenario ? 'The last level can only be reached in Warlords.'
       : r.slain ? (all ? 'You have put a messenger to death, so the last level is open to you. Nobody comes back from it: Virtue falls to 0 for good, no lord will be your ally, and all of them join forces to bring you down.'
@@ -91,29 +95,31 @@ export function namePanel(app) {
         : all ? 'The last level opens only if you put to death a messenger who offers you an alliance. Nobody comes back from it: Virtue falls to 0 for good, no lord will be your ally, and all of them join forces to bring you down.'
           : 'The last level opens only if you put to death a messenger who offers you an alliance. Nobody comes back from it: Virtue falls to 0 for good, no lord will be your ally, and whoever brings you down has right on their side.'}</p></section>`;
   const m = app.modal(`<h2><span class="zh">名</span>Your name${king ? blackSun('big') : ''}</h2>
-    <p class="nm-title"><b><span class="zh">${t.zh}</span> ${esc(t.en)}</b> ${esc(t.note)} <span>Your officers' loyalty settles at <b>${Math.round(restAt(r))}</b>.</span> ${king ? '' : '<span>Each rank adds as much again.</span>'}</p>
-    <div class="nm-cols scroll">${ladder}${col('virtue')}${col('dread')}</div>
+    <p class="nm-title"><b><span class="zh">${t.zh}</span> ${esc(t.en)}</b> ${esc(t.note)} <span>Your officers' loyalty settles at <b>${Math.round(restAt(r))}</b>.</span> ${king ? '' : '<span>Each level adds as much again.</span>'}</p>
+    <div class="nm-cols scroll">${loved}${ladder}${col('virtue')}${col('dread')}</div>
     <div class="row"><button class="btn primary">Close</button></div>`, 'namep', { dismiss: true });
   m.querySelector('.row .btn').addEventListener('click', () => { Audio.sfx('click'); m.close(); });
   app.tutorial?.signal('name');
   return m;
 }
 
-/** A new rank: the seal, what grows, and the title the realm now gives the player. */
+/** A new rank: the seal, the name of the level, and what grows. */
 export function rankScene(app, x) {
   if (x.side === 'dread' && x.to > STEPS.length) return kingScene(app);
-  const S = SIDES[x.side], now = worth(x.side, x.to), t = repTitle(game.s.rep);
+  const S = SIDES[x.side], now = worth(x.side, x.to), L = LEVELS[x.side][x.to], last = x.to === STEPS.length;
   return app.ceremony({
-    kind: `name ${x.side}`, zh: S.zh, title: x.side === 'virtue' ? `Your Virtue reaches rank ${x.to}` : `Your Dread grows: ${LEVELS[x.to].name}`,
-    sub: x.side === 'virtue' ? 'Even people you have never met speak of your kindness.' : FEARED[x.to],
+    kind: `name ${x.side}`, zh: S.zh, title: x.side === 'virtue' ? `Your Virtue grows: ${L.name}` : `Your Dread grows: ${L.name}`,
+    sub: (x.side === 'virtue' ? LOVED : FEARED)[x.to],
     visual: `<div class="cv-name ${x.side}"><i class="cn-ring"></i><b class="zh">${S.zh}</b>${pips(x.side, game.s.rep[x.side], x.to)}</div>
       <ul class="cn-list">${now.map((e, i) => `<li class="${e.bad ? 'bad' : ''}" style="--i:${i}"><b class="zh">${e.zh}</b><span>${e.name}</span><em>${esc(e.text)}</em></li>`).join('')}</ul>`,
-    note: x.side === 'dread' ? `<span class="zh">${LEVELS[x.to].zh}</span> ${LEVELS[x.to].name}<small class="cn-more">${x.to === STEPS.length && !C.scenario ? 'One level is left, and only a messenger\'s death opens it. Other lords already march on you more readily.' : 'Other lords will march on you more readily.'}</small>` : `<span class="zh">${t.zh}</span> ${esc(t.en)}`,
+    note: `<span class="zh">${L.zh}</span> ${L.name}<small class="cn-more">${x.side === 'virtue' ? (last ? 'All under heaven gives you its heart.' : 'Good people will come to you more readily.')
+      : last && !C.scenario ? 'One level is left, and only a messenger\'s death opens it. Other lords already march on you more readily.' : 'Other lords will march on you more readily.'}</small>`,
     sfx: x.side === 'virtue' ? [['heaven', 500, { vol: 0.6 }], ['cheer', 1100, { vol: 0.5 }]] : [['drum', 300, { vol: 0.6 }], ['gong', 700, { vol: 0.6 }], ['thunder', 900, { vol: 0.5 }]],
     delay: 0.9,
   });
 }
-// what is said of a lord at each level of Dread
+// what is said of a lord at each level of Virtue, and of Dread
+const LOVED = ['', 'A word from you is enough. Nobody asks for it in writing.', 'People walk for days to bring you their quarrels, and go home content.', 'Even people you have never met speak of your kindness.', 'Old and young line the road when your banner goes by, and nobody told them to.'];
 const FEARED = ['', 'People lower their voices when your banner goes by.', 'In the towns around, a crying child falls silent at your name.', 'Nobody asks you for mercy any more. They have heard the answer.', 'Whole streets close their shutters when you ride past.'];
 /** 獨夫 The last level of Dread: there is no way back from it. */
 export async function kingScene(app) {
@@ -138,7 +144,7 @@ export async function rankNews(app) {
     else app.toast(rose(x), 3600);
   }
 }
-const mark = (x) => (x.side === 'dread' ? LEVELS[x.to].name : `Rank ${x.to}`);
+const mark = (x) => LEVELS[x.side][x.to].name;
 const rose = (x) => `${nameTag(did(x.side, mark(x)))} ${x.side === 'virtue' ? 'Your Virtue has grown.' : 'Your Dread has grown.'}`;
 
 /** The scene of the two orders that shape the name: 賑 and 法. */

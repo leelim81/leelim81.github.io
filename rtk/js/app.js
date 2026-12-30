@@ -7,6 +7,7 @@ import { gearSeals, gearDots, gearLines, gearMark, gearBonusText, gearOf, gearEf
 import { treasury, giveTo, takeFor } from './gearui.js';
 import { Audio } from './audio.js';
 import { game, Game, CITY, GEN, ITEM, fac, DAY_SEC, ADJ, difficultyFor, foePowerOf, WALL_DEF, DRILL, LORDS_SLOT } from './game.js';
+import { newNames } from './repute.js';
 import { FACTIONS } from './data.js';
 import { C, useScenario, useConquest, useWarlordsMap } from './content.js';
 import { indexContent } from './game.js';
@@ -24,7 +25,7 @@ import { startOffline } from './offline.js';
 import { offlineChip, offlineRow } from './offlineui.js';
 import { recordScreen, rankPlaque, sealsHTML, goalsHTML, goalsNow, goalSeals, hasPrep, prepScreen, meritsScreen, noteBadges, showBadges, dropBadges, tellSteam, chapterOnSteam } from './record.js';
 import { versusModes } from './versusmode.js';
-import { lordsHere, lordsEncounter, lordsHud, lordsDrama, lordsCanPick, resumeLords, lordTag, lordsMap, lordsSaveMenu, lordsSession } from './lords.js';
+import { lordsHere, councilsHere, lordsEncounter, lordsHud, lordsDrama, lordsCanPick, resumeLords, lordTag, lordsMap, lordsSaveMenu, lordsSession } from './lords.js';
 import { coopChoices } from './coop.js';
 import { wholeTag } from './flawless.js';
 import { setbackWords } from './setback.js';
@@ -257,7 +258,7 @@ export class App {
     game.on('found', () => Career.bump('found'));
     game.on('treasure', () => Career.bump('treasures'));
     game.on('goal', () => this.newGoal()); // the towns it asked for are taken, or one it holds is lost
-    game.on('log', (m, cls, f) => this.feed(m, f));
+    game.on('log', (m, cls, f) => { if (cls !== 'watch' || !councilsHere()) this.feed(m, f); }); // ('watch': whoever still holds council reads it there)
     wireName(this);
     game.on('city', (c, old, nw, by, info = {}) => {
       map.refreshOwners();
@@ -299,7 +300,7 @@ export class App {
     game.on('envoy', (r) => { // (how an errand ended; in Warlords each lord hears it at their own council, js/lords.js)
       if (game.s.lords) return;
       const t = tells(r, game.s.player), said = rumour(r);
-      if (said) this.feed(said, r.by);
+      if (said && !t?.scene) this.feed(said, r.by); // (told once: a scene needs no line beside it)
       if (t?.scene) this.queue(() => this.drama({ kind: 'envoy', ...r }));
     });
     game.on('guest', (r) => { // (an officer who left one lord has asked another for a place; in Warlords: js/lords.js)
@@ -853,7 +854,7 @@ export class App {
   loadGame(raw) {
     if (!raw) return;
     let s;
-    try { s = JSON.parse(raw); } catch (e) { this.toast('Save could not be loaded.'); return; }
+    try { s = JSON.parse(newNames(raw)); } catch (e) { this.toast('Save could not be loaded.'); return; }
     if (DEMO && (s.lords || (s.scenario && !inDemo(SCENARIOS[s.scenario]?.chapter, SCENARIOS[s.scenario]?.path)))) { fullGameCard(this, 'That game is from the full game.'); return; }
     if (s.scenario && SCENARIOS[s.scenario]) useScenario(SCENARIOS[s.scenario]);
     else if (s.lords && s.lordsCfg?.map) useWarlordsMap(s.lordsCfg.map); // (a game of Warlords on its part of the map)
@@ -2540,6 +2541,7 @@ export class App {
     this.toasts.style.display = 'none';
     this.tutorial.hide();
     const { time, weather, place, flood } = this.fieldOf(e, ov);
+    const champ = (ov.left || ov.tag?.[0]) && GEN[ov.left || ov.tag[0]] ? (ov.tag || [ov.left]).filter((x) => GEN[x] && game.st(x)) : undefined; // (who rides out in the commander's place: applyResult has it as result.champ)
     const siegeSide = e.kind === 'siege' ? (playerAtt ? 1 : 0) : null;
     const enemyTroops = fieldMen(R.troops, R.type, R.fac);
     // difficulty scales every enemy army's fielded numbers (`real` keeps the campaign count to convert back)
@@ -2577,6 +2579,7 @@ export class App {
       hunt: ov.hunt ? { side: 1 } : null, // a story battle where the whole enemy hunts your officer (as Lu Bu's men hunt Cao Cao through burning Puyang)
       retreatAt: ov.retreatAt ? { side: 1, frac: ov.retreatAt, men: ov.retreatMen } : null, // (retreatMen: also when his men are down to that share)
       title: ov.titleZh ? { zh: ov.titleZh, en: ov.title } : null,
+      flawless: () => ({ ...game.wholeGain(e, playerAtt ? 0 : 1, champ), count: Career.flawlessCount() }), // won unhurt: what the banner says it brings
       note: ov.note, // one line said as the fighting starts (a pop-up note would sit on the battle plan)
       music: ov.music,
       tutorial: this.tutorialOn && game.s.tutorial,
@@ -2678,6 +2681,7 @@ export class App {
         document.body.appendChild(f);
       }
       f.style.pointerEvents = on ? 'auto' : 'none'; // (a curtain on its way down takes the presses: the button that brought it is not pressed twice)
+      this.veiled = on; // (from the first moment: a lesson that waited behind a panel does not take the half second for its turn)
       if (on && this.dark) { res(); return; } // (dark already: a battle draws its own curtain as it ends)
       this.dark = false; const nth = this.fades = (this.fades || 0) + 1;
       requestAnimationFrame(() => { if (nth === this.fades) f.style.opacity = on ? 1 : 0; });

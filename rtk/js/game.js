@@ -16,7 +16,7 @@ import { the } from './itemname.js';
 import { noteMarch } from './warview.js';
 import { marched, setback, overcome } from './setback.js';
 import { settle as settleDeeds, comeHome, lordsCourt, boldness, allyOf, unswear } from './envoys.js';
-import { powers, NOBODY, rankAt, restAt, swing, did, moved, isKing, TOP, RELIEF, LAW, renamed } from './repute.js';
+import { powers, NOBODY, rankAt, restAt, swing, did, moved, isKing, TOP, RELIEF, LAW, renamed, newNames } from './repute.js';
 import { roleOf, roleId, cityStart, devCap, foodOf, goldOf, recruitOf, plunder, buildCost, UPKEEP, FIELD_UPKEEP, HUNGER_DESERT, CUT_DESERT, CONSCRIPT_GOLD, LEVY_SHARE, REWARD_GOLD, BANQUET_GOLD, TRADE, START_RES, HUNGER_POWER } from './economy.js';
 
 export const DAY_SEC = 2.0;
@@ -106,7 +106,7 @@ const AI_LOYAL = 70; // where the loyalty of a computer lord's officers settles 
 const DEATH = 0.07, DARING = { fierce: 1.4, proud: 1.3, righteous: 1.2, steady: 1, kind: 0.9, cunning: 0.7, fickle: 0.6, craven: 0.4 }, LAST = 0.6;
 const FIND_ITEM = 0.45, FIND_MARKET = 0.6, FIND_AGAIN = 0.2; // a search of a town with a treasure in it: the chance, at a market, and what each search in vain adds
 export const GIFT = { plain: 6, rare: 10 }; // the loyalty a treasure from the treasury brings, the first time it is given out
-const WHOLE_XP = 40; // for an officer who wins on the field at full HP (js/flawless.js)
+const WHOLE_XP = 40, WHOLE_GOLD = 30; // for an officer who wins on the field without taking damage, and their lord (js/flawless.js)
 const REWARD_LOYALTY = 15; // a medal's own worth, before the lord's name
 const NO_ORDERS = () => ({ ok: false, msg: 'No orders left this week.' });
 const NO_GOLD = (n) => ({ ok: false, msg: `Not enough gold: that costs ${n}.` });
@@ -176,7 +176,7 @@ class Game {
     const sc = C.scenario;
     this.restoreLooks();
     this.restoreRulers();
-    const s = { v: 5, scenario: sc?.id || null, player, gold: sc?.resources?.gold ?? START_RES.gold, food: sc?.resources?.food ?? START_RES.food, cut: {}, day: 0, week: 1, year: C.START_YEAR, cities: {}, gens: {}, armies: [], nextId: 1, treasury: [...(sc?.treasury || [])], over: null, overText: '', orders: 0, domesticWeek: 0, stats: { battles: 0, wins: 0, captured: 0 }, rep: { ...REP0 }, flags: {}, fired: {}, rel: {}, burning: {}, formHist: {}, choices: {}, bonds: {}, odds: {}, lantern: null, talkWeek: -99, gifted: [], sought: {} };
+    const s = { v: 6, scenario: sc?.id || null, player, gold: sc?.resources?.gold ?? START_RES.gold, food: sc?.resources?.food ?? START_RES.food, cut: {}, day: 0, week: 1, year: C.START_YEAR, cities: {}, gens: {}, armies: [], nextId: 1, treasury: [...(sc?.treasury || [])], over: null, overText: '', orders: 0, domesticWeek: 0, stats: { battles: 0, wins: 0, captured: 0 }, rep: { ...REP0 }, flags: {}, fired: {}, rel: {}, burning: {}, formHist: {}, choices: {}, bonds: {}, odds: {}, lantern: null, talkWeek: -99, gifted: [], sought: {} };
     for (const c of C.CITIES) s.cities[c.id] = { owner: c.owner, fort: c.fort ?? (c.size === 3 ? 2 : 1), ...cityStart(c) };
     for (const g of C.GENERALS) {
       const st = { faction: g.faction, city: g.city, status: g.status || (g.faction ? 'active' : 'hidden'), lv: g.lv, xp: 0, medals: 0, items: [...(g.items || (C.scenario ? [] : HELD[g.id]) || [])].filter((i) => ITEM[i]), type: g.troops[0], troops: 0, hp: 0, captor: null, army: null, loyalty: g.faction ? 75 + Math.floor(Math.random() * 20) : 50 };
@@ -197,7 +197,7 @@ class Game {
   }
 
   load(json) {
-    const s = typeof json === 'string' ? JSON.parse(json) : json;
+    const s = typeof json === 'string' ? JSON.parse(newNames(json)) : json;
     for (const id of Object.keys(s.gens)) if (!GEN[id]) delete s.gens[id];
     for (const g of C.GENERALS) if (!s.gens[g.id]) {
       s.gens[g.id] = { faction: null, city: g.city, status: 'hidden', lv: g.lv, xp: 0, medals: 0, items: [], type: g.troops[0], troops: 10, hp: 300, loyalty: 50 };
@@ -238,7 +238,9 @@ class Game {
     for (const st of Object.values(s.gens)) if (st.city && !CITY[st.city]) st.city = this.citiesOf(st.faction)[0] || C.CITIES[0].id;
     // (saves from before December 28: a false oath, or a grief, held against a lord whose service has ended)
     for (const st of Object.values(s.gens)) if (st.status === 'active' && st.faction && !this.isHuman(st.faction)) { delete st.feign; delete st.leaving; delete st.vouched; }
-    s.v = 5;
+    // (and from before December 29, version 5: two lords whose alliance was broken could not ask each other again for three weeks)
+    if ((s.v || 0) < 6) for (const k of Object.keys(s.hold || {})) { const [a, b] = k.split('|'); delete s.cold?.[k]; delete s.cold?.[`${b}|${a}`]; }
+    s.v = 6;
     this.blocking = false;
     this.pending = null;
     if (s.scenario) unswear(this);
@@ -1140,6 +1142,14 @@ class Game {
     return { winner, auto: true, defeated: true, sides };
   }
 
+  // What a flawless victory brings side `i` of `e` (0 the attacker): `xp` to each of its officers who still has something to
+  // learn (`learns`), and `gold` to the lord. `who`: the officers who fought, when it was not the army's own commander.
+  // (Asked by the banner as the battle ends, and paid here when it is settled.)
+  wholeGain(e, i, who = [i ? e.def : e.att]) {
+    const mine = this.isHuman(i ? e.defFac : e.attFac), learns = who.filter((x) => this.isHuman(this.st(x)?.faction) && this.st(x).lv < 40);
+    return { ids: who, learns, xp: learns.length ? WHOLE_XP : 0, gold: mine ? WHOLE_GOLD : 0 };
+  }
+
   // result: {winner:0|1 (0 = attacker), sides:[{troops,hp,dead,kos}], withdraw, timeout}
   applyResult(e, r) {
     const s = this.s, toll = this.toll = []; // (what became of each officer, for the card that tells it: js/aftermath.js)
@@ -1187,13 +1197,17 @@ class Game {
         }
       }
     });
-    // won on the field with the officer at full HP (js/flawless.js): he learns more from such a day
+    // won on the field, and the officer took no damage (js/flawless.js): he learns more from such a day, and his lord has the gold
     const hale = r.sides.findIndex((x) => x?.whole);
-    if (hale >= 0) for (const x of r.champ?.side === hale ? r.champ.ids : [ids[hale]]) if (this.isHuman(s.gens[x]?.faction)) {
-      const l0 = s.gens[x].lv;
-      this.addXp(x, WHOLE_XP);
-      lines.push({ t: `${GEN[x].name} won at full HP: +${WHOLE_XP} XP.`, c: 'good' });
-      if (s.gens[x].lv > l0) lines.push({ t: `${GEN[x].name} reached level ${s.gens[x].lv}!`, c: 'lvup' });
+    if (hale >= 0) {
+      const G = this.wholeGain(e, hale, r.champ?.side === hale ? r.champ.ids : undefined);
+      if (G.gold) this.ledgerOf(hale ? e.defFac : e.attFac).gold += G.gold;
+      G.ids.forEach((x, i) => {
+        const l0 = s.gens[x].lv, xp = G.learns.includes(x) ? G.xp : 0, gold = i ? 0 : G.gold;
+        if (xp) this.addXp(x, xp);
+        if (xp || gold) lines.push({ t: xp && gold ? `${GEN[x].name} won unhurt: +${xp} XP, +${gold} gold.` : xp ? `${GEN[x].name} won unhurt: +${xp} XP.` : `${GEN[x].name} won unhurt: +${gold} gold.`, c: 'good' });
+        if (s.gens[x].lv > l0) lines.push({ t: `${GEN[x].name} reached level ${s.gens[x].lv}!`, c: 'lvup' });
+      });
     }
     const W = ids[r.winner], L = ids[1 - r.winner];
     const wSt = s.gens[W], lSt = s.gens[L];
